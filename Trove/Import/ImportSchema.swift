@@ -375,7 +375,7 @@ nonisolated enum ImportSchema {
         }
 
         /// Whether `reason` is a `sameTroveID(asRows:)` skip — the one the
-        /// confirmation follows with "Clear the Trove ID on the row that's a
+        /// review follows with "Clear the Trove ID on the row that's a
         /// new item."
         static func isSameTroveID(_ reason: String) -> Bool {
             reason.hasPrefix(sameTroveIDPrefix)
@@ -669,7 +669,7 @@ nonisolated enum ImportSchema {
 // MARK: - Row types (plan §Records)
 
 /// One row the import will not create, and why — composed into the
-/// confirmation as "Row 7 — no name", numbered as the spreadsheet shows it.
+/// review as "Row 7 — no name", numbered as the spreadsheet shows it.
 nonisolated struct SkippedRow: Sendable, Equatable {
     let rowNumber: Int
     let reason: String

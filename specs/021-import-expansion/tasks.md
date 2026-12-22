@@ -1270,6 +1270,19 @@ tried this screen.)*
   says what is known. `scripts/verify.sh` (implementer's output): 2059 tests in
   252 suites passed.
 
+- [x] **T021a — The phase review's notes.**
+  `ImportReviewView` takes `liveNotice` for the VoiceOver announcement, so a
+  successful import can't announce the notice of the one before it; what is drawn
+  is unchanged. `docs/csv-reference.md` step 2 says cells are counted, not listed.
+  Four stale "confirmation" comments reworded.
+  **Done 2026-12-21.** New `theReviewIsSettledWhenTheImportFlagFalls` on both
+  lists, red when the flag falls before the review is cleared. Untested: that
+  VoiceOver speaks, and that each list passes the live notice; the wrong
+  announcement was reasoned, never reproduced. Same stale wording left in
+  `ExportSchema.swift:427` and `:430`, for the sweep. `scripts/verify.sh`
+  (implementer's output): 2061 tests in 252 suites passed; the review UI test, 1
+  test, 0 failures.
+
 - [ ] **T022 — A look at the finished screen. [a `general-purpose` agent with simulator tools]**
   Per plan §14; criteria 48, 49, 53. One dispatch, a temporary iPhone 17 simulator of
   its own (the person is using theirs), starting
@@ -1587,7 +1600,10 @@ the spec runs, with escape-hatch misses recorded here too.
 | T018 (`sdd-implementer`) | `opus` | 128,198 (26 tool uses, 13.7 min) | Done first pass; one drawing bug found by its own scratch-copy look |
 | T019 (`sdd-implementer`) | `opus` | 159,830 (19 tool uses, 11.1 min) | Done first pass |
 | T020 (`sdd-implementer`) | `opus` | 198,147 (37 tool uses, 29.1 min) | Done first pass; one named mutation cannot go red (recorded) |
-| T021 (`sdd-implementer`) | `opus` | USAGE21 | Done first pass |
+| T021 (`sdd-implementer`) | `opus` | 136,758 (20 tool uses, 7.3 min) | Done first pass |
+| Phase 3b review (`skeptical-reviewer`) | `opus` | 173,458 (10 tool uses, 1.9 min) | **Signed off**, no blocking. Notes 1, 4, 5 → T021a; 2 (double tap on a re-shown review) recorded in plan §14; 3 (two sources of the alert title) for the sweep |
+| T022, first try (two `general-purpose`) | `opus` | 71,759 + 72,436 | Could not perform: the simulator tool had no access to the temporary simulators, and the permission card went unanswered |
+| T021a (`sdd-implementer`) | `opus` | USAGE21A | Done first pass |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

@@ -8,8 +8,9 @@
    there, in any order.
 2. **Check the review.** Before it writes anything, Trove opens a screen
    that lists what will change: every item to be added, every item to be
-   updated with the old and new value of each field, and anything Trove left
-   out or couldn't read. Nothing is written until you tap **Import**.
+   updated with the old and new value of each field, and every row Trove
+   left out. It also counts the cells Trove couldn't read. Nothing is written
+   until you tap **Import**.
 3. **From then on, work from Trove's export, not your old sheet.** Tap
    **⋯ → Export as CSV → Owned and sold**, edit that file, and import it
    again. Trove updates the items you changed and leaves the rest alone.

@@ -10,6 +10,10 @@ import SwiftUI
 /// from the bottom of the list too.
 struct ImportReviewView: View {
     let content: ImportReviewContent
+    /// The notice on the review that is up now, for VoiceOver alone; nil once
+    /// the import is through. Not read from `content`, which as the screen
+    /// slides away may be an older review with a notice of its own.
+    let liveNotice: String?
     /// True from the tap on Import until the write ends. The list's own busy
     /// badge is behind this screen, so Import carries the spinner.
     let isImporting: Bool
@@ -61,8 +65,8 @@ struct ImportReviewView: View {
         // The end of an import, not the notice's value: the same notice twice
         // running is still news.
         .onChange(of: isImporting) { _, isImporting in
-            guard !isImporting, let notice = content.notice else { return }
-            AccessibilityNotification.Announcement(notice).post()
+            guard !isImporting, let liveNotice else { return }
+            AccessibilityNotification.Announcement(liveNotice).post()
         }
     }
 
@@ -193,13 +197,13 @@ struct ImportReviewView: View {
 }
 
 #Preview("Dark") {
-    ImportReviewView(content: .preview, isImporting: false, confirm: {}, cancel: {})
+    ImportReviewView(content: .preview, liveNotice: nil, isImporting: false, confirm: {}, cancel: {})
         .environment(\.theme, .dark)
         .preferredColorScheme(.dark)
 }
 
 #Preview("Light") {
-    ImportReviewView(content: .preview, isImporting: false, confirm: {}, cancel: {})
+    ImportReviewView(content: .preview, liveNotice: nil, isImporting: false, confirm: {}, cancel: {})
         .environment(\.theme, .light)
         .preferredColorScheme(.light)
 }

@@ -638,7 +638,7 @@ private extension Cell<String> {
 }
 
 /// What reading a file produces (021, plan §4) — rows in file order, the
-/// skips, and what the confirmation reports beside them.
+/// skips, and what the review reports beside them.
 nonisolated struct ImportSheet<Row: Sendable>: Sendable {
     let rows: [Row]
     let skipped: [SkippedRow]

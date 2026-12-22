@@ -249,6 +249,7 @@ struct WishlistView: View {
         )) { staged in
             ImportReviewView(
                 content: viewModel.importReview ?? staged,
+                liveNotice: viewModel.importReview?.notice,
                 isImporting: viewModel.isImportingFile,
                 confirm: { viewModel.confirmImport() },
                 cancel: { viewModel.cancelImport() }

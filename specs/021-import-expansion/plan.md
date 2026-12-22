@@ -1153,6 +1153,10 @@ reads as edited, not as stored; nothing is known to leave one while an import is
 open, and that was not checked exhaustively. No real CloudKit merge was run: the
 two-device caveat stands.
 
+A quick **double tap** on Import can confirm a re-shown review unread: the first
+tap finds a change and redraws in place, and the second lands on Import again. It
+needs a change during the review and a double tap together; no delay is added.
+
 ### The screen
 
 `ImportReviewView(content:isImporting:confirm:cancel:)`, one view for both

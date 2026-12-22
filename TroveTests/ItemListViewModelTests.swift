@@ -1477,6 +1477,11 @@ nonisolated enum ChangeSource: CaseIterable {
     case anotherContext
 }
 
+/// What `importReview` was each time `isImportingFile` was seen to change.
+final class ReviewSeen {
+    var reviews: [ImportReviewContent?] = []
+}
+
 /// T011's guards: the commit path — placement, canonicalization, rollback,
 /// view-independence, and criterion 11's stated duplicate behavior.
 struct ItemListViewModelCommitTests {
@@ -2224,6 +2229,36 @@ struct ItemListViewModelCommitTests {
         let stored = try StoredItem.all(in: container)
         #expect(stored.map(\.currentValueCents) == [305_000])
         #expect(stored.map(\.notes) == ["Boxed"])
+    }
+
+    /// What VoiceOver's announcement relies on, read at the moment
+    /// `isImportingFile` turns false: a review shown again has its notice, the
+    /// same one twice running included, and an import that went through has no
+    /// review, so no older notice can be spoken over a success. Mutation: the
+    /// flag lowered and a yield taken before the review is cleared → red.
+    @Test func theReviewIsSettledWhenTheImportFlagFalls() async throws {
+        let (container, viewModel, _) = try await reviewing(["Current Value": "3050.00"])
+
+        func reviewAsTheFlagFalls() async throws -> ImportReviewContent? {
+            let seen = ReviewSeen()
+            let commit = try #require(viewModel.confirmImport())
+            withObservationTracking {
+                _ = viewModel.isImportingFile
+            } onChange: {
+                MainActor.assumeIsolated { seen.reviews.append(viewModel.importReview) }
+            }
+            await commit.value
+            try #require(seen.reviews.count == 1)
+            return seen.reviews[0]
+        }
+
+        let notice = "Your collection changed while this was open. Check the numbers again."
+        for cents in [299_500, 299_600] {
+            try change(from: .anotherContext, under: viewModel, in: container) { $0.currentValueCents = cents }
+            #expect(try await reviewAsTheFlagFalls()?.notice == notice)
+        }
+        #expect(try await reviewAsTheFlagFalls() == nil)
+        #expect(try StoredItem.all(in: container).map(\.currentValueCents) == [305_000])
     }
 
     /// One stored item, on the loaded list, with its own exported row changed

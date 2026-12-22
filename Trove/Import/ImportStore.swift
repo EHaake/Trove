@@ -2,8 +2,8 @@ import Foundation
 import SwiftData
 
 /// What an import will do, counted before anything is written — the
-/// confirmation's every line reads from here (021, plan §5). Pure data; the
-/// stores below fill it in `plan(for:in:timeZone:now:)`, and `ImportCopy`
+/// review's counts, skipped rows and notes read from here (021, plan §5). Pure
+/// data; the stores below fill it in `plan(for:in:timeZone:now:)`, and `ImportCopy`
 /// words it.
 nonisolated struct ImportSummary: Sendable, Equatable {
     var added = 0, updated = 0, unchanged = 0
