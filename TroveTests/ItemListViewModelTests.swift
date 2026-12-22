@@ -2160,7 +2160,7 @@ struct ItemListViewModelCommitTests {
             ImportReview.Field(label: "Current Value", old: dollars(290_000), new: dollars(305_000)),
         ])])
 
-        try change(from: source, under: viewModel, in: container) { $0.currentValueCents = 299_500 }
+        try change(from: source, under: viewModel, in: container) { $0.setCurrentValue(299_500, at: $0.updatedAt) }
         let before = try StoredItem.all(in: container)
         try #require(before.map(\.currentValueCents) == [299_500])
 
@@ -2254,7 +2254,7 @@ struct ItemListViewModelCommitTests {
 
         let notice = "Your collection changed while this was open. Check the numbers again."
         for cents in [299_500, 299_600] {
-            try change(from: .anotherContext, under: viewModel, in: container) { $0.currentValueCents = cents }
+            try change(from: .anotherContext, under: viewModel, in: container) { $0.setCurrentValue(cents, at: $0.updatedAt) }
             #expect(try await reviewAsTheFlagFalls()?.notice == notice)
         }
         #expect(try await reviewAsTheFlagFalls() == nil)

@@ -70,7 +70,7 @@ struct WishlistDeletionTests {
         let wanted = makeWanted(in: context, name: "Vox AC15")
         wanted.photos = [Photo(imageData: Data([0x01]), source: .device)]
         let owned = Item(name: "Blues Junior", categoryPath: "Music/Amps")
-        owned.currentValueCents = 54_000
+        owned.setCurrentValue(54_000, at: owned.updatedAt)
         context.insert(owned)
         wanted.plannedSaleItems = [owned]
         try context.save()

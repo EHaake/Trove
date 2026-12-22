@@ -61,7 +61,7 @@ struct EmptyStateTests {
         viewModel.load()
         #expect(viewModel.emptyReason == nil, "The un-valued item should still be listed")
 
-        item.currentValueCents = 32_000
+        item.setCurrentValue(32_000, at: item.updatedAt)
         viewModel.load()
 
         #expect(viewModel.emptyReason == .everythingIsValued)

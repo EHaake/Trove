@@ -383,7 +383,7 @@ struct SellPlanSelectionTests {
         viewModel.toggle(losesValue)
         #expect(viewModel.selectedValueCents == 70_000)
 
-        losesValue.currentValueCents = nil
+        losesValue.setCurrentValue(nil, at: losesValue.updatedAt)
         try context.save()
         viewModel.load()
 

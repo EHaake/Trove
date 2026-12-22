@@ -118,6 +118,10 @@ final class ItemFormViewModel {
         guard validationErrors.isEmpty else { return false }
 
         let item = editingItem ?? Item()
+        // Before the first change, so a `rollback()` is safe.
+        item.loadRelationships()
+        // One instant for the value's history entry and `updatedAt`.
+        let now = Date.now
         item.name = FieldNormalization.trimmed(name)
         item.categoryPath = canonicalCategoryPath()
         item.purchasePriceCents = Money.cents(from: purchasePrice ?? 0)
@@ -125,7 +129,7 @@ final class ItemFormViewModel {
         item.serialNumber = FieldNormalization.nilIfBlank(serialNumber)
         item.year = parsedYear
         item.purchaseLocation = FieldNormalization.nilIfBlank(purchaseLocation)
-        item.currentValueCents = currentValue.map(Money.cents(from:))
+        item.setCurrentValue(currentValue.map(Money.cents(from:)), at: now)
         item.desireToKeep = desireToKeep
         item.condition = condition
         item.conditionNotes = FieldNormalization.nilIfBlank(conditionNotes)
@@ -138,7 +142,7 @@ final class ItemFormViewModel {
             modelContext.delete(orphan)
         }
         item.photos = photos
-        item.updatedAt = .now
+        item.updatedAt = now
 
         if editingItem == nil {
             // New items go to the end of the manual order, same as the

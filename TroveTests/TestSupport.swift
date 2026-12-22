@@ -359,6 +359,23 @@ func makeInMemoryContainer() throws -> ModelContainer {
     try TroveStore.buildContainer(TroveStore.configurations(for: .ephemeral))
 }
 
+/// Gives an item exactly these history entries, or none: how a test makes an
+/// item from before `016`, or one an older copy of the app has changed since its
+/// history was written. `Item.init` always starts a history, and the app has no
+/// way to replace one.
+///
+/// The item must be inserted: that is what keeps both ends of the relationship
+/// in step, and it is checked here rather than assumed.
+func setValueHistory(_ entries: [ValueEntry], of item: Item) throws {
+    let context = try #require(item.modelContext, "insert the item first")
+    for entry in item.valueHistory ?? [] where !entries.contains(where: { $0 === entry }) {
+        entry.item = nil
+        context.delete(entry)
+    }
+    for entry in entries { entry.item = item }
+    try #require(Set((item.valueHistory ?? []).map(\.id)) == Set(entries.map(\.id)))
+}
+
 /// The perceptual colour model the design-correctness tests measure against.
 ///
 /// Oklab: a space built so equal steps look like equal steps, which HSV hue

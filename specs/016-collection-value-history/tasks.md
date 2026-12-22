@@ -101,7 +101,7 @@ cut after `git add -A`.
   so G1's mutation is no inverse at all. Reviewed on its own and signed off; its notes
   1–3 and 6 are folded into T003.
 
-- [ ] **T003 — The one writer and the catch-up on one item.**
+- [x] **T003 — The one writer and the catch-up on one item.**
   Per plan §2 and §3, Q3–Q5, Q7, R1–R3, R8. `currentValueCents` becomes
   `private(set)`; `setCurrentValue(_:at:timeZone:)`,
   `catchUpValueHistory(timeZone:)` and the private `record`, all working on the
@@ -116,7 +116,8 @@ cut after `git add -A`.
   an item from before `016`, or one an older copy changed.
   Pattern: `ItemSaleStore` for the contract's wording ("callers save");
   `PhotoSelection.orphaned`'s callers for deleting a related row.
-  Tests (`ValueHistoryTests`): **G3**, **G4**, **G5**.
+  Tests (`ValueHistoryTests`): **G3**, **G4**, **G5**. **G7**, in its own suite,
+  `ValueRollbackTests` (added with `Item.loadRelationships()`, plan §2).
   Files: `Trove/Models/Item.swift`, `Trove/ViewModels/ItemFormViewModel.swift`,
   `Trove/ViewModels/ItemDetailViewModel.swift`, `Trove/Import/ImportStore.swift`,
   `TroveTests/ValueHistoryTests.swift`, `TroveTests/TestSupport.swift`, and the
@@ -124,6 +125,17 @@ cut after `git add -A`.
   **Verify:** `scripts/verify.sh` green; mutations recorded; an assignment to
   `item.currentValueCents` in a view model shown to be a compile error, then
   removed.
+  **Done**: 2026-12-22. Writer, catch-up and `Item.init(valueCountsFrom:)` as planned;
+  `superseded` made `nonisolated`. 15 mutations red (before the load was added, which
+  only reads). An assignment to `currentValueCents` in a view model: `setter is
+  inaccessible`, then removed. **Crash found and fixed**: the import's rollback test
+  aborted inside SwiftData's `rollback()`; `Item.loadRelationships()` before the first
+  change fixes it, with G7 red on all four cases when the catch-up's load is removed.
+  Eight crash reports, 11:31:54–11:39:48, all this cause (one test run, seven probes);
+  none since. Re-spelled with assertions untouched: Dashboard, EmptyState,
+  ItemDeletion, ItemListViewModel, ItemReorder, SellPlanSummary, SellPlanViewModel,
+  SoldItemRow, StillSyncing, WishlistDeletion, WishlistDuplication tests. 2112 tests
+  in 261 suites.
 
   **Phase 1 closes here — review, then run on.**
 
@@ -138,7 +150,12 @@ cut after `git add -A`.
   context, with the days fixed by the clock; **G6**'s form leg (one instant); **G8**,
   including the retry with a photo added, and an edited item whose stored photo was
   removed before the refused save. If the added photo is lost, apply plan §2's
-  routine fix.
+  routine fix. The edited leg changes the name and the value and removes one of two
+  stored photos through `PhotoSelection.removing`. `save()` assigns
+  `PhotoSelection.renumbered(photos)`: a rollback puts stored photos back to their old
+  positions, so a retry could tie with a newly added one. Test: remove the first of two,
+  add one, refuse, retry, and the order is as shown in the form. One planned crash, for
+  G8's second mutation.
   Files: `Trove/ViewModels/ItemFormViewModel.swift`,
   `TroveTests/ItemFormViewModelTests.swift`.
   **Verify:** `scripts/verify.sh` green; G8's mutation recorded.
@@ -152,8 +169,12 @@ cut after `git add -A`.
   `confirmDeleteAll(.items)`.
   Pattern: `ItemDuplicationTests`, `ItemSaleStoreTests`, `ItemDeletionTests` and
   `SettingsViewModelTests.confirmDeletesEveryItemAndOnlyItems` for each path's
-  set-up; `ItemListViewModelTests.rollbackRestoresTheItemsAnUpdateWroteOnto` for G7.
-  Tests: new `TroveTests/ValueRecordingTests.swift` — **G6**, **G7**, **G11**.
+  set-up; 
+  **First**, an uncommitted probe in its own process: delete a fetched item that has one
+  entry and no photo, then `rollback()`. If it aborts, try deleting its entries and
+  photos before it. If that works, apply it to the two item deletes and Delete All
+  Items, with a test; if not, record the limit in plan §5. At most two planned crashes.
+  Tests: new `TroveTests/ValueRecordingTests.swift` — **G6**, **G11**.
   Files: `Trove/Models/WishlistPurchaseStore.swift`,
   `TroveTests/ValueRecordingTests.swift` (new).
   **Verify:** `scripts/verify.sh` green; mutations recorded.
@@ -168,7 +189,7 @@ cut after `git add -A`.
   store, reusing `StoredItem`; new `SettledWorkTests` — **G10**; a run with nothing
   to do leaves the context without changes; a value changed with no entry gains one
   dated the item's last edit, and a second run adds none. **Measure** two runs over
-  500 items on disk: the first run, with no history yet, and one with nothing to do
+  500 items on disk, each with a photo: the first run, with no history yet, and one with nothing to do
   over six entries each. Report both times; above 0.25 s with nothing to do, or 2 s
   for the first run, stop and report.
   Files: `Trove/Models/ValueHistory.swift`, `Trove/App/SettledWork.swift` (new),
@@ -217,8 +238,11 @@ cut after `git add -A`.
   of `spec.md`, `plan.md` and `tasks.md`.** It:
   ticks criteria 1–15 in `spec.md` with a record each, and leaves **16 unticked, an
   honest partial** until the two-device pass, with R8 in its record; criterion 5's
-  record carries R3's reading, 13's carries R2's, and 14's says that outside the
-  form no refused save has been run and G7 proves only SwiftData; adds steps 3.15, 3.16, 3.17 and the
+  record carries R3's reading, 13's carries R2's, and 14's reads: "The form's refused save is run through a test
+  seam. For the slider, an import and the launch catch-up, tests make the same writes and
+  roll them back by hand, because a real refusal can't be forced there. A refused Mark as
+  bought keeps neither, but can stop the app, as it could before `016`."; 15's mentions
+  the refused delete if T005 confirms it; adds steps 3.15, 3.16, 3.17 and the
   Production schema step to `specs/SYNC-CHECKS.md`, with its "Steps per spec" line;
   adds **As built** to `plan.md`; and drafts into `main-docs-draft.md` the `ROADMAP.md` entry
   and row (each item's values, not the collection's total, and why), the
@@ -283,3 +307,7 @@ escape-hatch misses recorded here too.
 | T001 (`sdd-implementer`) | `opus` | 101,131 (14 tool uses, 6.5 min) | Done first pass |
 | T002 (`sdd-implementer`) | `opus` | 85,099 (19 tool uses, 26.8 min) | Done first pass; one planned mutation (G1, `inverse:`) can't go red, amended |
 | T002 review (`skeptical-reviewer`) | `opus` | 55,343 (1 tool use, 1.5 min) | Signed off; `valueEntries` also leaves out superseded entries; notes folded into T003 |
+| T003, first dispatch (`sdd-implementer`) | `opus` | 96,759 (11 tool uses, 2.9 min) | Stopped on a judgment call: a future purchase date on a device that gets the item first. Already §5's accepted limit; the bundle had left §5 out |
+| T003 (`sdd-implementer`, resumed) | `opus` | 199,063 as returned (56 tool uses, 60.1 min) | Built; an existing test crashed the process. Cause: SwiftData's `rollback()` after a relationship change. `main` has the read-after-rollback form |
+| T003, crash isolated (`sdd-implementer`, resumed) | `opus` | 233,842 as returned (74 tool uses, 94.5 min) | Cause and preload found; 2110 tests in 260 suites green |
+| Decision review and Phase 1 review (`skeptical-reviewer`) | `opus` | 245,798 (49 tool uses, 5.2 min) | Load before the first change (option a). Phase 1: fix and re-review, 1 blocking (the load had no plan text and no test for the catch-up's call). Listed `main`'s exposed paths for a `fix/` branch |

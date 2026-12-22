@@ -166,7 +166,7 @@ struct StillSyncingTests {
         // Rated 5, so without the monitor this is `everythingIsAKeeper`.
         let keeper = Item(name: "Leica M6", categoryPath: "Photography/Cameras")
         keeper.desireToKeep = 5
-        keeper.currentValueCents = 345_000
+        keeper.setCurrentValue(345_000, at: keeper.updatedAt)
         context.insert(keeper)
 
         let midImport = SellPlanViewModel(

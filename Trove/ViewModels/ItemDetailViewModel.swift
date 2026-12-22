@@ -384,8 +384,11 @@ final class ItemDetailViewModel {
         defer { closeSheet() }
         guard canAdopt, let item else { return false }
 
-        item.currentValueCents = MarketAdoption.wholeCurrencyCents(from: cents)
-        item.updatedAt = now()
+        // One instant for the value's history entry and `updatedAt`.
+        let now = self.now()
+        // The value first: its catch-up loads what a `rollback()` needs.
+        item.setCurrentValue(MarketAdoption.wholeCurrencyCents(from: cents), at: now)
+        item.updatedAt = now
         do {
             try modelContext.save()
         } catch {

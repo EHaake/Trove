@@ -12,13 +12,13 @@ enum ValueHistory {
     ///    days, which is one write seen in two time zones: the earlier day stays.
     ///
     /// Both rules rank entries in one order that never looks at their position
-    /// in the array, since a fetch promises none. Every device therefore picks
-    /// the same entry to keep, and no two can delete each other's.
+    /// in the array, since a fetch promises none. Devices holding the
+    /// same entries keep the same one, and no two can ever delete each other's.
     ///
     /// A **repeat** of the value before it is not superseded: the entry that
     /// belongs between the two may not have arrived yet. `Item.valueEntries`
     /// leaves repeats out on reading instead.
-    static func superseded(in entries: [ValueEntry]) -> [ValueEntry] {
+    nonisolated static func superseded(in entries: [ValueEntry]) -> [ValueEntry] {
         entries.filter { entry in
             entries.contains { other in
                 if other.day == entry.day {
