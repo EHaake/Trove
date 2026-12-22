@@ -69,7 +69,7 @@ cut after `git add -A`.
   never synced, so it has none of CloudKit's own tables; upgrading a store that has
   been syncing is not covered here. 2066 tests in 253 suites, unchanged.
 
-- [ ] **T002 — `ValueEntry`, its relationship, and the duplicate rule. `review: per-task`.**
+- [x] **T002 — `ValueEntry`, its relationship, and the duplicate rule. `review: per-task`.**
   Per plan §1, §3 (*Duplicates*, *Repeats*), Q1–Q3. The model as written there,
   with no way to change an entry and `setAt` rounded down in its `init`;
   `Item.valueHistory` as `private(set)` with `.cascade` and the inverse;
@@ -85,6 +85,14 @@ cut after `git add -A`.
   `TroveTests/ValueHistoryTests.swift` (new), `TroveTests/CloudKitSchemaTests.swift`.
   **Verify:** `scripts/verify.sh` green (orchestrator re-runs), the new suite in
   the count; G1's and G2's mutations recorded.
+  **Done**: 2026-12-22. `@Model` accepts `private(set)` on properties and on the
+  relationship, so no fallback scan. 11 tests in 3 suites; 2077 in 256, re-run by the
+  orchestrator. Red: `unique` on `id`; no inverse at all; `day` without its default;
+  ties by position; earlier `setAt` kept; rewritten in place; nothing superseded;
+  later day kept; rule 2 ignoring value or instant; repeats kept; sort by `setAt`
+  first; rounding to nearest. **Plan amended**: removing `inverse:` alone stays green,
+  so G1's mutation is no inverse at all. Reviewed on its own and signed off; its notes
+  1–3 and 6 are folded into T003.
 
 - [ ] **T003 — The one writer and the catch-up on one item.**
   Per plan §2 and §3, Q3–Q5, Q7, R1–R3, R8. `currentValueCents` becomes
@@ -265,3 +273,6 @@ escape-hatch misses recorded here too.
 | Sign-off (`skeptical-reviewer`) | `opus` | 163,252 (36 tool uses, 4.7 min) | Fix and re-review: 3 blocking (duplicate/catch-up rules), 7 notes |
 | Sign-off fixes (`sdd-planner`, resumed) | `opus` | 445,070 as returned (33 tool uses, 3.3 min) | All applied; one review assertion (G2) corrected; added the one-second rule and R8 |
 | Sign-off re-review (`skeptical-reviewer`) | `opus` | 197,808 as returned (2 tool uses, 1.1 min) | **Signed off.** Four wording notes (G3, G6, `setAt`'s comment, §3) applied by the orchestrator |
+| T001 (`sdd-implementer`) | `opus` | 101,131 (14 tool uses, 6.5 min) | Done first pass |
+| T002 (`sdd-implementer`) | `opus` | 85,099 (19 tool uses, 26.8 min) | Done first pass; one planned mutation (G1, `inverse:`) can't go red, amended |
+| T002 review (`skeptical-reviewer`) | `opus` | 55,343 (1 tool use, 1.5 min) | Signed off; `valueEntries` also leaves out superseded entries; notes folded into T003 |

@@ -80,7 +80,8 @@ picked up), no dependency, no constitution amendment.
   devices could rank the same pair differently and each delete the other's.
 - **Q4. The setter is private to `Item.swift`.** `private(set)` on
   `currentValueCents` and on the relationship makes bypassing the recorder a
-  compile error, in place of a source scan.
+  compile error, in place of a source scan. An entry can still be attached through
+  `ValueEntry.item`, which tests use; shipping code must not.
 - **Q5. `Item.init` starts the history itself.** Every item created with a value
   has its first entry, whoever creates it.
 - **Q6. No marker on `Item` for "history started".** `009` used one. Here it
@@ -263,7 +264,9 @@ R3's, where the item is back at the value before.
 **Repeats are left out on reading, never deleted.** With 400, 500, 400 recorded
 and the 500 not here yet, deleting the second 400 would lose it for good.
 `valueEntries` leaves it out instead, so it counts again when the 500 lands. A
-first entry of "no value" is left out the same way. `record` and the catch-up work
+first entry of "no value" is left out the same way. It leaves out superseded entries
+too, through the same `superseded(in:)`, so a reader gets one answer whether or not a
+catch-up has run. `record` and the catch-up work
 on the stored entries, not on that list.
 
 The cases this settles:
@@ -374,9 +377,9 @@ read-only query the step prints:
 
 | # | Test | Red when |
 |---|---|---|
-| G1 | `CloudKitSchemaTests` over `ValueEntry` | `@Attribute(.unique)` on `id` · `inverse:` removed |
+| G1 | `CloudKitSchemaTests` over `ValueEntry` | `@Attribute(.unique)` on `id` · no inverse at all (`inverse:` removed and `ValueEntry.item` made `@Transient`; removing `inverse:` alone stays green, since SwiftData pairs the two ends itself) |
 | G2 | `ValueHistoryTests`, the duplicate rule. For every pair of subsets of a six-entry pool (two on one day, two on one day in one second, one instant on two days), each side deletes its own superseded entries: **every day in the union keeps its best entry, unless that entry has a same-instant, same-value copy on an earlier day**, and every fetch order gives one answer. And the first review's case, scripted as two devices: 500 at 10:00; B records 600 at 12:00; A, not having seen it, records 700 at 16:00. With the inserts and deletes delivered in every order, 700 survives | ties broken by array position · the earlier `setAt` kept · entries rewritten in place |
-| G3 | `ValueHistoryTests`, recording: P1; R3 both ways; cleared, then set another day; valued and cleared the same day; the R1 cases, with a future purchase edited on two devices and delivered in every order; two edits in one second, delivered to a second device before the deletion. The replacing entry's `setAt` is asserted later than the replaced one's, directly, for two edits in one second and for an entry left by a clock that was ahead | step 3 removed · step 4 always adding · the day not held at the last entry's · the one-second rule dropped |
+| G3 | `ValueHistoryTests`, recording: P1; R3 both ways; cleared, then set another day; valued and cleared the same day; the R1 cases, with a future purchase edited on two devices and delivered in every order; two edits in one second, delivered to a second device before the deletion. The replacing entry's `setAt` is asserted later than the replaced one's, directly, for two edits in one second and for an entry left by a clock that was ahead. The 500 / 600 / 700 case on two devices, in every order, through the real recorder | step 3 removed · step 4 always adding · the day not held at the last entry's · the one-second rule dropped |
 | G4 | `ValueHistoryTests`, catch-up: each table row; two runs equal one; sold before and after the last edit; an edit before the starting entry; an entry from the same instant as `updatedAt`, with a fraction of a second on it, counts as at or before. Row 3, on the same day and on a later one: nothing inserted, nothing deleted | `soldDate` ignored · `setAt` compared by day · row 3 writing · `setAt` rounded up · the writer not catching up first |
 | G5 | `ValueHistoryTests`, arrival: a value set in one time zone whose item reaches a device in another before its entry — **one entry stored** once it lands; the two halves of a history in either order; two devices starting from different `updatedAt`s — two stored, one read (R8); 400, 500, 400 with the 500 last — all three stored and read | `superseded` not called from the catch-up · duplicate rule 2 removed · repeats deleted rather than left out at reading |
 | G6 | `ValueRecordingTests` on a second context: form, slider, import update, import of other fields only, new item, new import, purchase in the past and in the future, copy, sale, edited sale and return; two time zones. **For the form, the slider and an import update, `setAt` is `updatedAt` rounded down**, under a clock that moves on 5 s each time it is read. For the form, the slider and an import update, one leg starts from an item with a value and no history: the old value's entry is dated its earlier `updatedAt`, and the new one today | `valueCountsFrom` dropped by the purchase · the form or the slider reading the clock twice · `updatedAt` stamped before the value |

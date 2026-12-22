@@ -125,6 +125,15 @@ final class Item {
     @Relationship(deleteRule: .cascade, inverse: \Photo.item)
     var photos: [Photo]? = []
 
+    /// 016: every value this item has been given, as stored: in no order, and
+    /// with any repeats. Read ``valueEntries`` instead. Optional for the same
+    /// CloudKit reason as `photos`.
+    ///
+    /// `.cascade`: the history is deleted with its item. An entry belongs to
+    /// this object, never to an `id`, which two items can share.
+    @Relationship(deleteRule: .cascade, inverse: \ValueEntry.item)
+    private(set) var valueHistory: [ValueEntry]? = []
+
     var createdAt: Date = Date.now
 
     /// Bumped on every edit by the view models that own mutation.
@@ -174,6 +183,23 @@ final class Item {
     var valueDeltaCents: Int? {
         guard let currentValueCents else { return nil }
         return currentValueCents - purchasePriceCents
+    }
+
+    /// The value history to read: oldest day first, without entries that repeat
+    /// the value before them. An opening "no value" is a repeat too, since an
+    /// item with no history has no value either.
+    ///
+    /// Repeats are left out here and never deleted: with 400, 500, 400 recorded
+    /// and the 500 not synced yet, the second 400 counts again once it lands.
+    var valueEntries: [ValueEntry] {
+        let stored = (valueHistory ?? []).sorted {
+            ($0.day, $0.setAt, $0.id) < ($1.day, $1.setAt, $1.id)
+        }
+        var kept: [ValueEntry] = []
+        for entry in stored where entry.valueCents != kept.last?.valueCents {
+            kept.append(entry)
+        }
+        return kept
     }
 
     /// The category path split for display, e.g. `["Photography", "Cameras"]`.

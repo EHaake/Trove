@@ -19,6 +19,7 @@ nonisolated enum TroveSchema {
         Item.self,
         WishlistItem.self,
         Photo.self,
+        ValueEntry.self,
     ]
 
     static let localModels: [any PersistentModel.Type] = [
