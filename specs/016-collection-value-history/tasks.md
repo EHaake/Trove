@@ -1,6 +1,7 @@
 # 016 — Value History: Tasks
 
-**Status**: Draft — pending sign-off
+**Status**: Draft — pending sign-off (revised after the first review; awaiting the
+re-review)
 
 Drafted against the approved `spec.md` (2026-12-22) and the draft `plan.md` in
 this directory, for branch `016-collection-value-history` off `main` (`ce6b7af`).
@@ -47,8 +48,8 @@ cut after `git add -A`.
   last edit and one sold after it, both with values; two items sharing an `id`
   with different values; one item with a small photo (under 1 KB, so it stays in
   the file); one item bought from a wanted entry; one entry still wanted. Every
-  instant is noon UTC, on a different day per row. Fold the write-ahead log in (`sqlite3 <file> "PRAGMA
-  wal_checkpoint(TRUNCATE)"`), commit the single file, and delete the temporary
+  instant is noon UTC, on a different day per row. Fold the write-ahead log in
+  (`sqlite3 <file> "PRAGMA wal_checkpoint(TRUNCATE)"`), commit the single file, and delete the temporary
   test. The note lists the commit, every row with its value and dates, and the
   test's code.
   Pattern: `TroveTests/TwoStoreContainerTests.swift` (a store in a scratch
@@ -58,13 +59,15 @@ cut after `git add -A`.
   `stores-fixtures.md` (all new).
   **Verify:** `git status` shows those three files and nothing under `Trove/`;
   `sqlite3 pre-016.store ".tables"` lists `ZITEM`, `ZPHOTO`, `ZWISHLISTITEM` and
-  no `ZVALUEENTRY`; the item count matches the note; `scripts/verify.sh` green
-  with the count unchanged.
+  no `ZVALUEENTRY`; the item count matches the note; `strings` over the store shows
+  no `/Users/` path, account name or email address (the repository is public);
+  `scripts/verify.sh` green with the count unchanged.
 
 - [ ] **T002 — `ValueEntry`, its relationship, and the duplicate rule. `review: per-task`.**
-  Per plan §1, §3 (*Duplicates*), Q1–Q3. The model as written there;
+  Per plan §1, §3 (*Duplicates*, *Repeats*), Q1–Q3. The model as written there,
+  with no way to change an entry and `setAt` rounded down in its `init`;
   `Item.valueHistory` as `private(set)` with `.cascade` and the inverse;
-  `Item.valueEntries`; `ValueEntry.self` in `TroveSchema.models`;
+  `Item.valueEntries`, leaving repeats out; `ValueEntry.self` in `TroveSchema.models`;
   `ValueHistory.superseded(in:)`. Nothing calls the rule yet. **Check first** that
   `@Model` accepts `private(set)`; if not, use plan §1's fallback and say so.
   Pattern: `Item.photos` and `Photo.item` for the relationship;
@@ -78,13 +81,15 @@ cut after `git add -A`.
   the count; G1's and G2's mutations recorded.
 
 - [ ] **T003 — The one writer and the catch-up on one item.**
-  Per plan §2 and §3, Q4, Q5, Q7, R1–R3. `currentValueCents` becomes
+  Per plan §2 and §3, Q3–Q5, Q7, R1–R3, R8. `currentValueCents` becomes
   `private(set)`; `setCurrentValue(_:at:timeZone:)`,
-  `catchUpValueHistory(at:timeZone:)` and the private `record`; `Item.init` gains
-  `valueSetAt:` and starts the history. The three assignments that stop compiling
-  move to the writer, each **before** `updatedAt` is stamped: `ItemFormViewModel`
-  `:128` (with `.now` until T004), `ItemDetailViewModel.adopt` `:387`,
-  `ImportStore` `:221` (`write` takes `now`). Tests that assign the property are
+  `catchUpValueHistory(timeZone:)` and the private `record`, all working on the
+  stored entries, never on `valueEntries`; `Item.init` gains `valueCountsFrom:` and
+  starts the history with the `now` it stamps `updatedAt` with. The three
+  assignments that stop compiling move to the writer, each **before** `updatedAt`
+  is stamped and **with the same instant, read once**: `ItemFormViewModel` `:128`
+  (one `Date.now` in a local until T004), `ItemDetailViewModel.adopt` `:387`,
+  `ImportStore` `:221` (`write` takes `apply`'s `now`). Tests that assign the property are
   re-spelled, assertions untouched, and listed in the Done note. `TestSupport`
   gains one helper that gives an item an exact history, or none — how a test makes
   an item from before `016`, or one an older copy changed.
@@ -109,39 +114,42 @@ cut after `git add -A`.
   `catch` rolls back before setting the message.
   Pattern: `ItemDetailViewModel.init`'s `now`; `ItemDetailViewModel.adopt`'s catch.
   Tests (`ItemFormViewModelTests`): the five criteria through the form, on a second
-  context, with the days fixed by the clock; **G8**, including the retry with a
-  photo added. If the photo is lost, apply plan §2's routine fix.
+  context, with the days fixed by the clock; **G6**'s form leg (one instant); **G8**,
+  including the retry with a photo added, and an edited item whose stored photo was
+  removed before the refused save. If the added photo is lost, apply plan §2's
+  routine fix.
   Files: `Trove/ViewModels/ItemFormViewModel.swift`,
   `TroveTests/ItemFormViewModelTests.swift`.
   **Verify:** `scripts/verify.sh` green; G8's mutation recorded.
 
 - [ ] **T005 — The slider, imports, purchases, copies, sales and deletes.**
-  Per plan §2's table, R5; criteria 2, 3, 10, 11, 12 and 14. Two production edits:
-  `ItemImportStore.apply` passes `valueSetAt: now`, and
-  `WishlistPurchaseStore.markBought` passes `valueSetAt: purchase.date`. The rest
-  is tests, each driving the real path: `adopt`, `confirmImport`, `markBought`,
+  Per plan §2's table, R5; criteria 2, 3, 10, 11, 12 and 14. One production edit:
+  `WishlistPurchaseStore.markBought` passes `valueCountsFrom: purchase.date`. The
+  rest is tests, each driving the real path (a new item's day is checked against
+  its own `createdAt`, which `Item.init` stamps): `adopt`, `confirmImport`, `markBought`,
   `duplicate`, the three sale functions, both single deletes and
   `confirmDeleteAll(.items)`.
   Pattern: `ItemDuplicationTests`, `ItemSaleStoreTests`, `ItemDeletionTests` and
   `SettingsViewModelTests.confirmDeletesEveryItemAndOnlyItems` for each path's
   set-up; `ItemListViewModelTests.rollbackRestoresTheItemsAnUpdateWroteOnto` for G7.
   Tests: new `TroveTests/ValueRecordingTests.swift` — **G6**, **G7**, **G11**.
-  Files: `Trove/Import/ImportStore.swift`, `Trove/Models/WishlistPurchaseStore.swift`,
+  Files: `Trove/Models/WishlistPurchaseStore.swift`,
   `TroveTests/ValueRecordingTests.swift` (new).
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T006 — The catch-up at launch, and the upgrade.**
   Per plan §3 (*When it runs*) and §4; criteria 7, 8, 9, 13 and 15.
-  `ValueHistory.runCatchUp(in:now:timeZone:)`; `SettledWork.run(in:now:)`; the
+  `ValueHistory.runCatchUp(in:timeZone:)`; `SettledWork.run(in:now:)`; the
   `SyncMonitor` closure in `TroveApp` calls it in place of `runCarryOver`.
   Pattern: `SellPlanStore.runCarryOver` and
   `SellPlanStoreTests.runCarryOverSavesThePlansItMakes`.
   Tests: new `ValueHistoryUpgradeTests` — **G9**, on a scratch copy of T001's
   store, reusing `StoredItem`; new `SettledWorkTests` — **G10**; a run with nothing
   to do leaves the context without changes; a value changed with no entry gains one
-  dated the item's last edit, and a second run adds none. **Measure** a run over
-  500 items with six entries each, on disk, with nothing to do and as a first run,
-  and record both times; above 0.25 s with nothing to do, stop and report.
+  dated the item's last edit, and a second run adds none. **Measure** two runs over
+  500 items on disk: the first run, with no history yet, and one with nothing to do
+  over six entries each. Report both times; above 0.25 s with nothing to do, or 2 s
+  for the first run, stop and report.
   Files: `Trove/Models/ValueHistory.swift`, `Trove/App/SettledWork.swift` (new),
   `Trove/App/TroveApp.swift`, `TroveTests/ValueHistoryUpgradeTests.swift` (new),
   `TroveTests/SettledWorkTests.swift` (new).
@@ -162,15 +170,17 @@ cut after `git add -A`.
   unavailable, or if the app already holds rows that aren't from an earlier pass.
   Build `main` in a separate `git worktree` and remove it at the end.
   **Do.** Install `main`'s build, launch with no arguments, and add three items:
-  one with a value, one without, and one with a value marked sold with a sale date
-  last month. Quit, and copy `ZITEM` out of `default.store` (in the app
+  one with a value and one ordinary-sized photo from the simulator's own library
+  (large enough to be stored outside the database file), one without a value, and
+  one with a value marked sold with a sale date last month. Quit, and copy `ZITEM` out of `default.store` (in the app
   container's `Library/Application Support`). Install this branch's build over it,
   launch, quit. Read `ZVALUEENTRY`. Launch and quit again. Then change the first
   item's value in the form and delete the sold item.
   **Check.** One entry for each valued item, with its value and the right day; none
-  for the third; every earlier `ZITEM` column unchanged; no more entries after the
-  relaunch; then the first item's entry holding the new value (same day, so
-  replaced), and none left for the deleted item. Read the database only while the
+  for the item without a value; every earlier `ZITEM` column unchanged, and the photo
+  still shown on its item's page; no more entries after the relaunch; then the first
+  item with one entry, holding the new value (same day), and none left for the
+  deleted item. Read the database only while the
   app is not running.
   Any failure goes to the `sdd-implementer` as a diagnosis bundle and is logged as
   a sub-lettered task.
@@ -185,12 +195,15 @@ cut after `git add -A`.
   shape to copy, and plan §4's sync steps and §5. **The dispatch forbids full reads
   of `spec.md`, `plan.md` and `tasks.md`.** It:
   ticks criteria 1–15 in `spec.md` with a record each, and leaves **16 unticked, an
-  honest partial** until the two-device pass; adds steps 3.15, 3.16, 3.17 and the
+  honest partial** until the two-device pass, with R8 in its record; criterion 5's
+  record carries R3's reading, 13's carries R2's, and 14's says that outside the
+  form no refused save has been run and G7 proves only SwiftData; adds steps 3.15, 3.16, 3.17 and the
   Production schema step to `specs/SYNC-CHECKS.md`, with its "Steps per spec" line;
   adds **As built** to `plan.md`; and drafts into `main-docs-draft.md` the `ROADMAP.md` entry
   and row (each item's values, not the collection's total, and why), the
-  `README.md` lines, and the `DECISIONS.md` section: one writer; why guesses are
-  marked; the duplicate rule; what a day is; **read history through the item, never
+  `README.md` lines, and the `DECISIONS.md` section: one writer; why
+  entries never change and repeats are left out on reading, not deleted; the
+  duplicate rule; R2 and R8 as differences from the spec; what a day is; **read history through the item, never
   on its own**; the CloudKit step before any TestFlight build.
   Then `scripts/verify.sh all`, then the pre-merge `skeptical-reviewer` sweep over
   `git diff main...HEAD`.
@@ -242,4 +255,5 @@ escape-hatch misses recorded here too.
 
 | Task / invocation | Tier | Tokens | Outcome / miss reason |
 |---|---|---|---|
-| Plan and tasks draft (`sdd-planner`) | `opus` | *(from the return)* | Plan-and-tasks draft at the implementation tier, no override (trial continuing). 8 tasks, 3 phases, 11 guards |
+| Plan and tasks draft (`sdd-planner`) | `opus` | 399,275 (85 tool uses, 9.5 min) | Plan-and-tasks draft at the implementation tier, no override (trial continuing). 8 tasks, 3 phases, 11 guards |
+| Sign-off (`skeptical-reviewer`) | `opus` | 163,252 (36 tool uses, 4.7 min) | Fix and re-review: 3 blocking (duplicate/catch-up rules), 7 notes |

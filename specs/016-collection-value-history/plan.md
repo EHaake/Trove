@@ -1,11 +1,13 @@
 # 016 — Value History — Technical Plan
 
-**Status**: Draft — pending sign-off
+**Status**: Draft — pending sign-off (revised after the first review: §1–§3, §5
+and §6 now build on entries that never change; awaiting the re-review)
 
 Drafted 2026-12-22 by the `sdd-planner` (implementation tier, no override, the
 trial continuing) against the approved `spec.md` and `main` at `ce6b7af`. The
-planning choices (Q1–Q8) and the readings (R1–R7) become decisions on plan
-approval. No product question is open.
+planning choices (Q1–Q8) and the readings (R1–R8) become decisions on plan
+approval. **R2 and R8 differ from the spec's words**, both only where two devices
+are involved. No product question is open.
 
 ## Context
 
@@ -25,20 +27,25 @@ picked up), no dependency, no constitution amendment.
 ## Readings for sign-off (not open questions — the plan builds to each)
 
 - **R1 — An entry never lands before the entry already at the end.** A history
-  whose last entry isn't the current value would be wrong on every chart and
-  re-added on every launch. So a new entry's day is never earlier than the last
-  entry's. This bites in three rare cases: a wish marked bought with a **future**
-  purchase date (the sheet allows one, `015` Q9), then edited before that date;
-  travel west across midnight; a clock that was wrong and ahead. In each, the
-  edit replaces the value of the later-dated entry until that day passes.
-- **R2 — P5's date when the last edit is older than the history.** Two offline
-  devices can leave an item holding a value whose last edit predates the last
-  entry. P5's date would put the entry before the end, so it is dated **the day
-  Trove noticed**. Nothing already recorded on an earlier day is lost.
+  whose last entry isn't the current value would be wrong on every chart. So a
+  new entry's day is never earlier than the last entry's. This bites in three
+  rare cases: a wish marked bought with a **future** purchase date (the sheet
+  allows one, `015` Q9), then edited before that date; travel west across
+  midnight; a clock that was wrong and ahead. In each, the edit's entry takes the
+  place of the later-dated one, on that day, until the day passes.
+- **R2 — An entry newer than the item's last edit is left alone.** *A difference
+  from the spec.* P5 says that a value the history doesn't end with is added.
+  When the last entry was set **after** the item's last edit, Trove adds nothing:
+  the item's own change may still be arriving, or may have lost to another
+  device's. The two look the same, and guessing would delete a real entry or
+  record a value nobody set. After the item's next edit of any kind, the history
+  comes back in step. P5's own case, an older copy changing a value, is recorded
+  as written.
 - **R3 — A value changed and changed back on one day leaves no entry for that
   day.** P1 says a corrected typo "leaves no mark", and an entry repeating the
   value before it would be one: it bends a straight-line chart. Clearing and
-  re-entering the same value on one day is the same case.
+  re-entering the same value on one day is the same case. Criterion 5's "one
+  entry" is for a day that ends on a different value from the day before.
 - **R4 — The starting date is `updatedAt`, literally** (Decision 1). It also
   moves for a Reverb match, a photo, the desire dial, a sale and a notes edit.
   It does not move for a reorder, a Reverb refresh or a Sell Plan change.
@@ -54,6 +61,13 @@ picked up), no dependency, no constitution amendment.
 - **R7 — A "day" is the calendar day where the device was when it recorded.** It
   is stored as text (`2026-12-22`) and never worked out again, so travel and a
   second device in another zone never move an entry.
+- **R8 — Criterion 16's "one starting entry" is what a reader gets, and usually
+  what is stored.** *A difference from the spec*, whose criteria are checked
+  against the stored history. Two devices that hold the same copy of an item
+  store one. If one was edited on the old build while offline, the two starting
+  entries have different dates, and both stay stored. When they hold the same
+  value, the later is left out on reading (§3). When they don't, both are real
+  history. Deleting the repeat is what the first review showed to be unsafe.
 
 ## Proposed at planning — approved on plan approval unless overturned
 
@@ -61,9 +75,9 @@ picked up), no dependency, no constitution amendment.
   one value, so two devices' entries would overwrite each other.
 - **Q2. Entries relate to the `Item` object, never to `id`**, since two items can
   share an `id` (`021` plan §1). `.cascade` deletes them with their own item.
-- **Q3. `isInferred` marks an entry Trove worked out** rather than one recorded as
-  the person set the value. Without it, removing duplicates could remove the
-  person's own entries (§3). It is the one field beyond what the spec names.
+- **Q3. An entry never changes after it is made.** A later value for the same day
+  is a new entry, and the old one is deleted. If entries were rewritten, two
+  devices could rank the same pair differently and each delete the other's.
 - **Q4. The setter is private to `Item.swift`.** `private(set)` on
   `currentValueCents` and on the relationship makes bypassing the recorder a
   compile error, in place of a source scan.
@@ -72,8 +86,8 @@ picked up), no dependency, no constitution amendment.
 - **Q6. No marker on `Item` for "history started".** `009` used one. Here it
   would rewrite every item on every device at upgrade, and a rule for duplicates
   is needed with or without it. The simpler shape; criterion 9 holds by
-  construction. Its cost: on a new device, items arriving before their history
-  get a temporary entry, removed when the real ones land (§3).
+  construction. Its cost: on a new device, an item arriving before its history
+  gets an entry of its own, which may stay stored as a repeat (§3).
 - **Q7. The day reuses `ExportSchema.day(from:timeZone:)`** (Gregorian,
   `yyyy-MM-dd`, sorts as text). No new date type.
 - **Q8. The upgrade test opens a store the shipped code wrote**, recorded before
@@ -103,24 +117,28 @@ to an `Item` are re-spelled to the writer; the compiler finds them.
 
 ```swift
 /// 016: one value an item was given, and the day it counts from.
+/// Never changed after it is made (Q3): there is no setter and no method that does.
 @Model
 final class ValueEntry {
-    var id: UUID = UUID()
+    private(set) var id: UUID = UUID()
     /// nil: the item had no value from this day (P2).
     private(set) var valueCents: Int?
     /// "2026-12-22", the calendar day on the device that recorded it (R7).
     private(set) var day: String = ""
-    /// The instant `day` was taken from. Orders two entries for one day.
+    /// When the value was set. The same instant as the item's `updatedAt` for that
+    /// write, rounded down to the whole second.
     private(set) var setAt: Date = Date.now
-    /// Worked out by Trove, not recorded as the person set the value (Q3).
-    private(set) var isInferred: Bool = false
     var item: Item?                                   // inverse of Item.valueHistory
 
-    init(valueCents: Int?, day: String, setAt: Date, isInferred: Bool)
-    /// The same-day rule's write: this day's entry takes a later value.
-    func replace(valueCents: Int?, setAt: Date, isInferred: Bool)
+    init(valueCents: Int?, day: String, setAt: Date)  // rounds `setAt` down
 }
 ```
+
+`day` and `setAt` differ for a purchase: the day is the purchase date (P3), and
+`setAt` is when it was recorded. `setAt` always **rounds down**, so it reads the
+same on every device and is never later than the `updatedAt` it came from. "At or
+before `updatedAt`" below compares it with the unrounded `updatedAt`, so equal
+instants count as at or before.
 
 `Item` gains the owning side, and `ValueEntry.self` joins `TroveSchema.models`:
 
@@ -145,45 +163,52 @@ All in `Item.swift`, since the setters are private to it.
 ```swift
 private(set) var currentValueCents: Int?
 
-/// Oldest first, by (day, setAt, id). What stages 3, 5 and 7 read.
+/// Oldest first, by (day, setAt, id), without an entry that repeats the value
+/// before it. What stages 3, 5 and 7 read. Never used to decide a write.
 var valueEntries: [ValueEntry]
 
 /// The only way a value changes. Nothing when it isn't different.
-/// Call before stamping `updatedAt`: the catch-up reads the previous edit's date.
+/// Call before stamping `updatedAt`, which the catch-up reads as the previous
+/// edit's date, and stamp it with the same `now`.
 func setCurrentValue(_ cents: Int?, at now: Date, timeZone: TimeZone = .current) {
     guard cents != currentValueCents else { return }
-    catchUpValueHistory(at: now, timeZone: timeZone)      // the old value first
+    catchUpValueHistory(timeZone: timeZone)               // the old value first
     currentValueCents = cents
-    record(cents, on: day(now), setAt: now, isInferred: false)
+    record(cents, on: day(now), setAt: now)
 }
 ```
 
-`record(_:on:setAt:isInferred:)`, private, in this order:
+`record(_:on:setAt:)`, private, works on every stored entry, in this order:
 
 1. The day is the later of the one asked for and the last entry's (R1).
 2. *The value before* is the last entry on an earlier day, or none. No entry and
    "no value" are equal here, so clearing an item never recorded, or an item
    valued and cleared on one day, records nothing.
-3. If the new value equals the value before, that day's entry is deleted if
-   there is one, and nothing is added (R3).
-4. Otherwise that day's entry is replaced (P1), or a new one is appended.
+3. Every entry already on that day is deleted.
+4. If the new value differs from the value before, a new entry is added. If not,
+   nothing is (R3). The new entry's `setAt` is **at least one second after any
+   entry step 3 deleted**, so it outranks what it replaces on every device (§3).
+
+Step 4's second matters twice: two edits within one second, and an entry left by a
+clock that was ahead. Without it another device could see both, keep the old one,
+then receive its deletion, and have neither.
 
 Deleting removes the entry from the array and from `entry.modelContext`.
 
-`Item.init` gains `valueSetAt: Date? = nil` after `bought`. With a value, it
-creates one entry dated `valueSetAt ?? now`, not inferred. The callers:
+`Item.init` gains `valueCountsFrom: Date? = nil` after `bought`. With a value, it
+creates one entry whose day is that date's, or today's, and whose `setAt` is the
+`now` it stamps `updatedAt` with. **One instant per write**, on every path:
 
 | Path | Change |
 |---|---|
-| Item form | `setCurrentValue(…, at: now())` where `:128` assigns, ahead of `updatedAt` at `:141` |
-| Reverb slider | `adopt`: the same at `:387`, ahead of `:388` |
-| Import, update | `write(_:to:in:)` takes `now`; `:221` becomes the writer inside its `if let`; `apply` stamps `updatedAt` after it, as now |
-| Import, new row | `apply` passes `valueSetAt: now` |
-| Mark as bought | `valueSetAt: purchase.date` (P3) |
-| Copy, UI-test seeds | none: `Item.init` starts a fresh history (P4) |
+| Item form | one `now()` read into a local; the writer where `:128` assigns, then `updatedAt` at `:141`, both from it |
+| Reverb slider | `adopt`: the same, at `:387` and `:388` |
+| Import, update | `write(_:to:in:)` takes `apply`'s `now`; `:221` becomes the writer inside its `if let`; `apply` stamps `updatedAt` with the same `now` after it |
+| Mark as bought | `valueCountsFrom: purchase.date` (P3) |
+| Import of a new row, Copy, UI-test seeds | none: `Item.init` starts a fresh history (P4) |
 
 **The form.** `ItemFormViewModel` gains `now: @escaping () -> Date = Date.init`
-(`ItemDetailViewModel`'s shape), used for the value and `updatedAt`, and
+(`ItemDetailViewModel`'s shape), and
 `saveContext: (ModelContext) throws -> Void = { try $0.save() }`. The second is a
 seam for one test: a refused save can't be forced on the test store, and this is
 the one path whose failure handling changes (R6). The `catch` calls `rollback()`.
@@ -204,54 +229,61 @@ takes only the history of the row deleted when two items share an `id`.
 ## 3. Catching up, and two devices
 
 ```swift
-/// Removes duplicates, then adds the current value if the history doesn't end with it.
-func catchUpValueHistory(at now: Date, timeZone: TimeZone = .current)
+/// Deletes superseded entries, then adds the current value if the history doesn't
+/// end with it and isn't newer than the item.
+func catchUpValueHistory(timeZone: TimeZone = .current)
 ```
 
-| The history… | Adds an inferred entry dated |
+| The stored history… | Records the current value at |
 |---|---|
 | is empty, and the item has a value | the earlier of `updatedAt` and `soldDate` (Decision 1, P6) |
-| ends with another value, last edit on or after the last entry's day | `updatedAt` (P5) |
-| ends with another value, last edit on an earlier day | the later of today and the last entry's day (R2) |
+| ends with another value, and that entry's `setAt` is at or before `updatedAt` | `updatedAt` (P5) |
+| ends with another value, and that entry's `setAt` is after `updatedAt` | nothing: the item's own change hasn't arrived, or it lost to another device's (R2) |
 | ends with the current value, or both are "no value" | nothing |
 
-It writes the history and nothing else, so criterion 9 holds by construction.
-After any row the history ends with the current value, so a second run adds
-nothing (criteria 8 and 13).
+That instant gives both the day and `setAt`, and the entry goes through `record`.
+The catch-up writes the history and nothing else, so criterion 9 holds by
+construction. After any row but the third the history ends with the current value;
+a second run still adds nothing (criteria 8 and 13).
 
-**Duplicates.** `ValueHistory.superseded(in: [ValueEntry]) -> [ValueEntry]`, pure:
+**Duplicates.** `ValueHistory.superseded(in: [ValueEntry]) -> [ValueEntry]`, pure,
+returns only entries a better one replaces for good:
 
-1. **Per day**, keep one: the person's before an inferred one, then the later
-   `setAt`, then the greater `id`.
-2. **Then**, oldest first, an *inferred* entry goes if the kept entry before it
-   has the same value, or if the next one is the person's and has the same value.
+1. **Two entries for one day**: the later `setAt` stays, then the greater `id`.
+2. **Two entries with the same `setAt` and the same value on different days** (one
+   write seen in two time zones): the earlier day stays.
 
-Why two devices can't delete each other's copy: the order depends only on synced
-fields, so both pick the same one. An entry goes only because a better one is
-there to be seen. The person's best entry for each day is never removed, and if
-all are inferred, the earliest day's best never is. That holds when each device
-sees only part of the set, which is what batches do.
+Entries never change, and every deletion here and in `record`'s replacing goes
+from lower to higher in one order: `setAt`, then the earlier day, then `id`. So
+there is no circle in which devices delete each other's, whatever has arrived, and
+the highest entry always survives. The one deletion with nothing in its place is
+R3's, where the item is back at the value before.
 
-**Why `isInferred`.** "Drop any entry that repeats the one before" needs no flag,
-but fails on partial arrival: with 400, 500, 400 recorded and the 500 not here
-yet, it would delete the person's second 400 for good. Only Trove's own guesses
-can be removed that way, and the catch-up replaces one that was needed.
+**Repeats are left out on reading, never deleted.** With 400, 500, 400 recorded
+and the 500 not here yet, deleting the second 400 would lose it for good.
+`valueEntries` leaves it out instead, so it counts again when the 500 lands. A
+first entry of "no value" is left out the same way. `record` and the catch-up work
+on the stored entries, not on that list.
 
 The cases this settles:
 
 - **An edit before the starting entry exists** (before the first settle, or a
   `.localOnly` launch): the writer catches up first, so the old value is recorded
-  at its own date. If another device's history then arrives, the inferred copy
-  is removed as a duplicate.
-- **Both devices make a starting entry**: one stays. In different time zones they
-  may differ by a day; the earlier stays.
-- **An item arrives before its history**: it may gain an inferred entry. When the
-  real ones land, that import settles too, and the duplicate goes.
-- **History arrives before its item's new value**: the end briefly disagrees and
-  an inferred entry is written, on today's date or over today's entry. The next
-  settle, with the item current, corrects it.
+  at its own date. If another device's history then arrives, the extra entry is
+  deleted as a duplicate or left out as a repeat.
+- **Both devices make a starting entry**: from the same copy of the item, one
+  stays stored, on the earlier day if their time zones differ. From different
+  copies, R8.
+- **An item arrives before its history**: it gains an entry at its `updatedAt`. If
+  its last edit was the value change, the two entries share `setAt`, and one is
+  deleted when the real one lands. If it was edited since, the extra may stay
+  stored as a repeat, left out on reading.
+- **History arrives before its item's new value**: the third row. No write.
+- **A future purchase date, edited on both devices before that date** (R1): each
+  edit's entry sits on the purchase day and outranks the one it replaced, since
+  `setAt` is when each was recorded. Both devices keep the later edit.
 
-**When it runs.** `ValueHistory.runCatchUp(in:now:timeZone:)` fetches every item
+**When it runs.** `ValueHistory.runCatchUp(in:timeZone:)` fetches every item
 with `relationshipKeyPathsForPrefetching = [\.valueHistory]`, catches each up,
 saves only if `context.hasChanges`, and rolls back on failure — `runCarryOver`'s
 shape. `SettledWork.run(in:now:)` calls the carry-over and then the catch-up, and
@@ -262,8 +294,9 @@ the carry-over's rules: every successful import, a signed-out launch, never
 `.localOnly`, never after a failed import.
 
 It adds no reload: no view reads the history, and `completedImports` and
-`settledCount` move as before. Its cost over 500 items is **measured** in T006,
-not asserted, since a timing test would be flaky.
+`settledCount` move as before. Its cost over 500 items, on the first run and with
+nothing to do, is **measured** in T006, not asserted, since a timing test would be
+flaky.
 
 **Reading it later.** Stages 3, 5 and 7 read `item.valueEntries`: the value on a
 date is the last entry on or before that day, preceded by the item's own purchase
@@ -299,7 +332,9 @@ read-only query the step prints:
   value; on A, wait and relaunch. A's history gains one entry with B's value,
   dated B's edit (criterion 13).
 - **3.16** (after 3.2, both on the new build): every item with a value has the
-  same entries on both devices, and one starting entry (criterion 16).
+  same stored entries on both devices, and one starting entry. Known edge, not a
+  failure: a second entry with the same value and a later date, on an item edited
+  on the old build in between (R8, criterion 16).
 - **3.17**: change a value on A and delete another item on A. B shows the new
   entry, and none for the deleted item (criterion 16).
 - **Before the first TestFlight or App Store build**: deploy the CloudKit schema
@@ -309,13 +344,28 @@ read-only query the step prints:
 
 - **Two real devices** (criterion 16). The rule is tested over partial and
   repeated arrival; CloudKit's own ordering and merging is not.
-- **A real refused save**, except in the form. Elsewhere: existing scans, plus G7.
+- **A refused save**, except in the form. Elsewhere there are existing scans, and
+  G7, which only shows that SwiftData's `rollback()` restores the pair. Criterion
+  14's record says so.
 - **An older copy changing a value twice** leaves only the last one to record.
+- **Stored repeats.** A new device can leave one stored repeat per item. Reading
+  leaves it out.
+- **Conflicting edits.** If two devices' edits conflict and the item keeps the
+  older value, the history ends with the newer one until the item is next edited
+  (R2).
+- **A backdated sale on a partly downloaded device.** If an item sold with a date
+  *before* its last value change arrives ahead of its history, the first row
+  records its final value on the sale date. That entry stays among the real ones,
+  so a chart ending at the sale would end on the final value, not the one it had
+  then. A rule to spot it would need a mark on the entry, for a case this narrow.
+- **A future purchase date** whose item arrives ahead of its entry keeps the day
+  it was recorded, not the purchase date (duplicate rule 2).
 - **Stray entries.** An older copy that deletes an item doesn't know its history,
   and a device adding an entry as another deletes the item leaves it behind.
   These belong to no item, so nothing shows them. They are not cleaned up: one
   can't be told from an entry whose item hasn't arrived.
-- **A clock wrong and ahead** holds the end of the history until that day (R1).
+- **A clock wrong and ahead** holds the end of the history until that day (R1),
+  and an older copy's change isn't recorded until then (R2).
 - **Uploads.** Whether adding an entry makes CloudKit re-upload its item is not
   known. No field on the item changes either way.
 
@@ -324,13 +374,13 @@ read-only query the step prints:
 | # | Test | Red when |
 |---|---|---|
 | G1 | `CloudKitSchemaTests` over `ValueEntry` | `@Attribute(.unique)` on `id` · `inverse:` removed |
-| G2 | `ValueHistoryTests`, the duplicate rule: for every pair of subsets of a six-entry pool (two inferred, four the person's, two on one day), each side deletes its own superseded entries; what is left is never empty and keeps the person's best entry for each day. Every fetch order gives one answer. Two starting entries leave one | ties broken by array position · the person's entry made droppable in step 2 · an inferred entry preferred for a day |
-| G3 | `ValueHistoryTests`, recording: P1's replace; R3 both ways; cleared, then set another day; valued and cleared the same day; the R1 cases | always append · step 3 removed · the day not held at the last entry's |
-| G4 | `ValueHistoryTests`, catch-up: each table row; two runs equal one; sold before and after the last edit; an edit before the starting entry | `soldDate` ignored · R2's row using `updatedAt` · the writer not catching up first |
-| G5 | `ValueHistoryTests`, arrival: item first and history later; the two halves of a history in either order; two edits on one day from two devices. Each ends as the full history | `superseded` not called from the catch-up |
-| G6 | `ValueRecordingTests` on a second context: form, slider, import update, import of other fields only, new item, new import, purchase in the past and in the future, copy, sale, edited sale and return; two time zones | `valueSetAt` dropped by the purchase or the import · `updatedAt` stamped before the value |
-| G7 | `ValueRecordingTests`: after `rollback()`, value and entries are as stored, for a change and for a clear | *(mechanism; `rollback()` removed from the test → red)* |
-| G8 | `ItemFormViewModelTests`: a refused save leaves nothing pending, for a new and an edited item, and a retry stores one item with one entry and its photo | the form's `rollback()` removed |
+| G2 | `ValueHistoryTests`, the duplicate rule. For every pair of subsets of a six-entry pool (two on one day, two on one day in one second, one instant on two days), each side deletes its own superseded entries: **every day in the union keeps its best entry, unless that entry has a same-instant, same-value copy on an earlier day**, and every fetch order gives one answer. And the first review's case, scripted as two devices: 500 at 10:00; B records 600 at 12:00; A, not having seen it, records 700 at 16:00. With the inserts and deletes delivered in every order, 700 survives | ties broken by array position · the earlier `setAt` kept · entries rewritten in place |
+| G3 | `ValueHistoryTests`, recording: P1; R3 both ways; cleared, then set another day; valued and cleared the same day; the R1 cases, with a future purchase edited on two devices and delivered in every order; two edits in one second, delivered to a second device before the deletion | step 3 removed · step 4 always adding · the day not held at the last entry's · the one-second rule dropped |
+| G4 | `ValueHistoryTests`, catch-up: each table row; two runs equal one; sold before and after the last edit; an edit before the starting entry; an entry from the same instant as `updatedAt`, with a fraction of a second on it, counts as at or before. Row 3, on the same day and on a later one: nothing inserted, nothing deleted | `soldDate` ignored · `setAt` compared by day · row 3 writing · `setAt` rounded up · the writer not catching up first |
+| G5 | `ValueHistoryTests`, arrival: a value set in one time zone whose item reaches a device in another before its entry — **one entry stored** once it lands; the two halves of a history in either order; two devices starting from different `updatedAt`s — two stored, one read (R8); 400, 500, 400 with the 500 last — all three stored and read | `superseded` not called from the catch-up · duplicate rule 2 removed · repeats deleted rather than left out at reading |
+| G6 | `ValueRecordingTests` on a second context: form, slider, import update, import of other fields only, new item, new import, purchase in the past and in the future, copy, sale, edited sale and return; two time zones. **For the form, the slider and an import update, `setAt` is `updatedAt` rounded down**, under a clock that moves on 5 s each time it is read | `valueCountsFrom` dropped by the purchase · the form or the slider reading the clock twice · `updatedAt` stamped before the value |
+| G7 | `ValueRecordingTests`: after `rollback()`, value and entries are as stored, for a change and for a clear. Proves SwiftData, not that a path calls it | *(mechanism; `rollback()` removed from the test → red)* |
+| G8 | `ItemFormViewModelTests`: a refused save leaves nothing pending, for a new and an edited item, and a retry stores one item with one entry and its photo; an edited item whose stored photo was removed in the form has it back after the refusal | the form's `rollback()` removed |
 | G9 | `ValueHistoryUpgradeTests`: the recorded store opens; one entry per valued item with literal value and date; none for the others; a second run and a reopen add none; every `StoredItem` as before; the CSV byte for byte the recorded one | a stored property without a default · the catch-up stamping `updatedAt` |
 | G10 | `SettledWorkTests`: one run makes both the carried plan and the starting entry, on a second context | either call dropped |
 | G11 | `ValueRecordingTests`: each delete path takes its item's entries and no others, a shared `id` included; Delete All Items leaves none | `.nullify` in place of `.cascade` |
