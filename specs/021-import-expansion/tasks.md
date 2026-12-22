@@ -811,7 +811,7 @@ is plain language.
   **43 and 47 by test name**.
   **Done (2026-12-21):** as written; 28 new tests, no shipped test changed. **Criterion 43**: `keptCodeAddsCountsOnlyTheRowsAddedKeepingACode`, `theUnknownCodesWarningCountsTheRowsAddedKeepingACode`. **Criterion 47**: `anItemArrivingUnderAStagedCodeIsAskedAboutAgainNotUpdated`, `anUntouchedStoreIsWrittenAtTheFirstConfirm`, `aRowSkippedForANewReasonIsAskedAboutAgainThoughNoCountMoved`. Others — 22: `anUntouchedExportReimportsAsUnchanged`, `anUnchangedRowWritesNothingAtAll`, `twoStoredCasingsOfOneCategoryAreBothUnchanged`; 23: `aRowChangingOnlyTheNotesLeavesEveryOtherStoredFieldAsItWas` (guard i), `theFifteenFieldsChangedInAFileLandOnTheItem`, `anUpdatesCategoryTakesTheCasingAlreadyInUse`; 24/25: `emptyUnreadableAndNACellsLeaveTheStoredValues` (ii), `columnsMissingFromTheFileLeaveTheStoredValues` (iii); 26: `aMatchedRowWithNoNameUpdatesTheRestAndKeepsTheName` (iv); 27: `aRowWithNoTroveIDIsAddedBesideAnItemOfTheSameName`, `committingTheSameFileTwiceDuplicatesEveryRow`; 28: `anUnmatchedCodeIsKeptAndInheritsNoMarketRows`, `aRowKeepingItsCodeIsNotAddedASecondTime`; 29: `twoRowsSharingAStoredCodeAreBothListedAndTheItemIsUntouched`; 30: `textThatIsNotACodeAddsTheRowWithAFreshCodeAndIsCounted`; 31: `itemsAbsentFromTheFileAreAsTheyWere`; 32: `anUpdateKeepsPhotosPlansOrderAndMarketRows`, `aChangedReverbProductClearsThatItemsMarketRowsAndNobodyElses`; 33: `fillingInBoughtOnEveryRowOfAnExportSetsEachItem`; 34: `theSaleRules`; 42: `aCodeTwoStoredItemsShareTouchesNeither`; 44: `aWishlistEntrysCodeInAnItemsFileIsLeftOut`. Q5: `theComparisonSnapshotReadsNoPhoto` pins the initializer, not `plan`'s call site. `rollbackRestoresTheItemsAnUpdateWroteOnto`; that `confirmImport`'s catch calls `rollback()` stays with the `ImportWiringTests` scan and is otherwise untested. Mutations: 26 run (the unconditional serial number first), all red but one — **`id` assigned after insert stays green**, since the same `id` is persisted by the one save; the half that matters, `id` never assigned, is red. `updatedAt` stamped on unchanged rows is red in `anUnchangedRowWritesNothingAtAll`, not in the round trip, which returns before `apply`. Categories of adds and updates resolve together in file order, so one file cannot store two casings of a new category. Unit 1,966 / 249 green, re-run by the orchestrator. Per-task review signed off; notes → T010a.
 
-- [ ] **T010a — T010 review notes: sale cells on an unchanged row, the market clear under rollback, the sale's plan link, one resolved category.**
+- [x] **T010a — T010 review notes: sale cells on an unchanged row, the market clear under rollback, the sale's plan link, one resolved category.**
   *(Added 2026-12-21 — T010's per-task review, notes 1, 2, 4, 5, 9.)* (1) An
   owned item whose row fills only the sale cells: `unchanged == 1`,
   `unusedSaleRows == 1`, `updated == 0`. (2) The rollback test also changes a
@@ -826,6 +826,7 @@ is plain language.
   **Verify:** `scripts/verify.sh` green; mutations: the unused-sale count moved
   into the updates branch → red; the plan link dropped on a sale correction →
   red; `apply` ignoring the resolved path → red.
+  **Done (2026-12-21):** `Plan.adds` is `[(row:, categoryPath:)]`, resolved once in `plan`; `apply` resolves nothing. New: `anOwnedItemsUnusedSaleCellsAreCountedOnAnUnchangedRow` (34). `rollbackRestoresTheItemsAnUpdateWroteOnto` (in `ItemListViewModelTests.swift`, so that file was touched too) now changes the Reverb product and sees the market rows return; `StoredItem` gains `boughtFrom`; the corrected item in `theSaleRules` has a real plan link. Mutations, all red: the unused-sale count moved into the updates branch; the plan link dropped on a correction; `apply` ignoring the resolved path. Unit 1,967 / 249 green.
 
 - [ ] **T011 — Wishlist: matching and updates through the store and the view model.**
   Per plan §8, spec Decisions 20 and 21 (R4 as first drafted is overturned).
@@ -1167,7 +1168,8 @@ the spec runs, with escape-hatch misses recorded here too.
 | T009 per-task review (`skeptical-reviewer`) | `opus` | 77,769 (2 tool uses, 0.9 min) | Signed off, no blocking. Notes 1, 2, 4 → T009a; note 3 (a store already holding two casings of one category would break criterion 22) → plan §8 and T010; notes 5, 6 recorded for T010 |
 | T009a (`sdd-implementer`, resumed) | `opus` | 138,218 as returned (2 tool uses, 4.7 min) | Done first pass |
 | T010 (`sdd-implementer`) | `opus` | 233,237 (51 tool uses, 54.0 min) | Done first pass; one listed mutation cannot go red (recorded) |
-| T010 per-task review (`skeptical-reviewer`) | `opus` | see the harness note | Signed off, no blocking. Notes 1, 2, 4, 5, 9 → T010a; 6 → plan §9; 7 → plan §13; 3 in the Done note; 8 stays with T014(e) |
+| T010 per-task review (`skeptical-reviewer`) | `opus` | 127,459 (5 tool uses, 1.8 min) | Signed off, no blocking. Notes 1, 2, 4, 5, 9 → T010a; 6 → plan §9; 7 → plan §13; 3 in the Done note; 8 stays with T014(e) |
+| T010a (`sdd-implementer`, resumed) | `opus` | cumulative with T010; not separated | Done first pass |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

@@ -1188,6 +1188,7 @@ final class ItemListViewModel {
     /// come to be skipped for a different reason with every count holding.
     /// Otherwise nothing is written and the confirmation is staged again over
     /// the new summary, `recounted`; confirming that one runs this same method.
+    ///
     /// **Synchronous capture, async commit** — reshaped by a T017 device
     /// finding: an alert button's dismissal writes nil through the
     /// presentation binding, and the original `Task`-wrapped async intent

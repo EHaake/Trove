@@ -20,7 +20,7 @@ struct StoredItem: Equatable {
     var conditionRefinement, boughtRawValue: String?
     var photos: [Data]
     var plans: [String]
-    var soldToward: String?
+    var soldToward, boughtFrom: String?
 
     init(_ item: Item) {
         id = item.id
@@ -50,6 +50,7 @@ struct StoredItem: Equatable {
         photos = PhotoSelection.inDisplayOrder(item.photos ?? []).map(\.imageData)
         plans = (item.plannedForWishlistItems ?? []).map(\.name).sorted()
         soldToward = item.soldTowardWishlistItem?.name
+        boughtFrom = item.boughtFromWishlistItem?.name
     }
 
     /// Every item in the store, in custom order, on a context of its own.
@@ -57,6 +58,32 @@ struct StoredItem: Equatable {
         try ModelContext(container)
             .fetch(FetchDescriptor<Item>(sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.name)]))
             .map(StoredItem.init)
+    }
+}
+
+/// The device-local market rows filed under one code — one of each kind
+/// `MarketLocalStore.clear` removes.
+enum StoredMarketRows {
+    static func insert(for id: UUID, in context: ModelContext) throws {
+        let taken = Date(timeIntervalSince1970: 1_600_000_000)
+        let figure = MarketFigureRecord(subjectID: id, subjectKind: .owned, productID: 160_322, fetchedAt: taken)
+        figure.medianCents = 333_000
+        context.insert(figure)
+        context.insert(MarketHistoryPoint(
+            subjectID: id, fetchedAt: taken, medianCents: 333_000, lowCents: 300_000, highCents: 360_000, count: 9
+        ))
+        context.insert(MarketMatchSnapshot(
+            subjectID: id, productID: 160_322, slug: "leica-m6", title: "Leica M6", usedLowCents: 300_000, takenAt: taken
+        ))
+    }
+
+    /// How many figures, history points and snapshots `context` finds.
+    static func counts(for id: UUID, in context: ModelContext) throws -> [Int] {
+        [
+            try MarketLocalStore.figure(for: id, in: context) == nil ? 0 : 1,
+            try MarketLocalStore.history(for: id, in: context).count,
+            try MarketLocalStore.snapshot(for: id, in: context) == nil ? 0 : 1,
+        ]
     }
 }
 
@@ -233,7 +260,8 @@ struct ItemImportStoreTests {
 
     /// Criterion 23's category: a stored casing wins over the typed one, and
     /// a path new to the store takes the file's first casing, whichever of an
-    /// add and an update comes first.
+    /// add and an update comes first. Mutation: `apply` writing an add's
+    /// category as typed → red.
     @Test func anUpdatesCategoryTakesTheCasingAlreadyInUse() throws {
         let container = try makeInMemoryContainer()
         let context = ModelContext(container)
@@ -289,18 +317,18 @@ struct ItemImportStoreTests {
         let context = ModelContext(container)
         let neighbour = fullItem(name: "Rolleiflex", in: context)
         let code = UUID()
-        try insertMarketRows(for: code, in: context)
-        try insertMarketRows(for: neighbour.id, in: context)
+        try StoredMarketRows.insert(for: code, in: context)
+        try StoredMarketRows.insert(for: neighbour.id, in: context)
         try context.save()
-        try #require(try marketRows(for: code, in: container) == [1, 1, 1])
+        try #require(try StoredMarketRows.counts(for: code, in: ModelContext(container)) == [1, 1, 1])
 
         let sheet = try itemsSheet([cells(["Name": "Vox AC15", "Trove ID": code.uuidString])])
         let summary = try commit(sheet, in: context)
         #expect(summary.added == 1)
         #expect(summary.keptCodeAdds == 1)
         #expect(try StoredItem.all(in: container).map(\.id) == [neighbour.id, code])
-        #expect(try marketRows(for: code, in: container) == [0, 0, 0])
-        #expect(try marketRows(for: neighbour.id, in: container) == [1, 1, 1])
+        #expect(try StoredMarketRows.counts(for: code, in: ModelContext(container)) == [0, 0, 0])
+        #expect(try StoredMarketRows.counts(for: neighbour.id, in: ModelContext(container)) == [1, 1, 1])
 
         let before = try StoredItem.all(in: container)
         let again = try commit(sheet, in: context)
@@ -409,8 +437,8 @@ struct ItemImportStoreTests {
 
     // MARK: - G14: what an update never touches
 
-    /// Criterion 32: photos, sell plans, custom order and the market rows
-    /// survive an update; new rows append in file order. Mutations:
+    /// Criterion 32: photos, sell plans, the entry it was bought from, custom
+    /// order and the market rows survive an update; new rows append in file order. Mutations:
     /// `sortOrder` rewritten on update → red; the product clear run on every
     /// update → red.
     @Test func anUpdateKeepsPhotosPlansOrderAndMarketRows() throws {
@@ -419,13 +447,17 @@ struct ItemImportStoreTests {
         let item = fullItem(sortOrder: 3, in: context)
         item.photos = [Photo(imageData: Data([1]), sortOrder: 0), Photo(imageData: Data([2]), sortOrder: 1)]
         context.insert(WishlistItem(name: "Summicron 35", plannedSaleItems: [item]))
+        let wanted = WishlistItem(name: "A film body")
+        context.insert(wanted)
+        item.boughtFromWishlistItem = wanted
         context.insert(Item(name: "Telecaster", sortOrder: 9))
-        try insertMarketRows(for: item.id, in: context)
+        try StoredMarketRows.insert(for: item.id, in: context)
         try context.save()
         let id = item.id
         var expected = StoredItem(item)
         try #require(expected.photos.count == 2)
         try #require(expected.plans == ["Summicron 35"])
+        try #require(expected.boughtFrom == "A film body")
         expected.serialNumber = "7654321"
         expected.updatedAt = now
 
@@ -439,7 +471,7 @@ struct ItemImportStoreTests {
         #expect(stored[0] == expected)
         #expect(stored.map(\.name) == ["Leica M6", "Telecaster", "New 1", "New 2"])
         #expect(stored.map(\.sortOrder) == [3, 9, 10, 11])
-        #expect(try marketRows(for: id, in: container) == [1, 1, 1])
+        #expect(try StoredMarketRows.counts(for: id, in: ModelContext(container)) == [1, 1, 1])
     }
 
     /// Criterion 32's exception (P11): another product's figure is not this
@@ -449,8 +481,8 @@ struct ItemImportStoreTests {
         let context = ModelContext(container)
         let item = fullItem(in: context)
         let neighbour = fullItem(name: "Rolleiflex", sortOrder: 8, in: context)
-        try insertMarketRows(for: item.id, in: context)
-        try insertMarketRows(for: neighbour.id, in: context)
+        try StoredMarketRows.insert(for: item.id, in: context)
+        try StoredMarketRows.insert(for: neighbour.id, in: context)
         try context.save()
 
         try commit(itemsSheet([
@@ -459,22 +491,28 @@ struct ItemImportStoreTests {
         ]), in: context)
 
         #expect(try StoredItem.all(in: container).map(\.reverbProductID) == [998_877, 160_322])
-        #expect(try marketRows(for: item.id, in: container) == [0, 0, 0])
-        #expect(try marketRows(for: neighbour.id, in: container) == [1, 1, 1])
+        #expect(try StoredMarketRows.counts(for: item.id, in: ModelContext(container)) == [0, 0, 0])
+        #expect(try StoredMarketRows.counts(for: neighbour.id, in: ModelContext(container)) == [1, 1, 1])
     }
 
     // MARK: - G14: the sale
 
-    /// Criterion 34, all four rules in one file. Mutation: `purchaseLocation`
-    /// and `saleLocation` crossed in `apply` → red.
+    /// Criterion 34, all four rules in one file; a corrected sale keeps the
+    /// plan it was recorded toward. Mutations: `purchaseLocation` and
+    /// `saleLocation` crossed in `apply` → red; the plan link dropped on a
+    /// correction → red.
     @Test func theSaleRules() throws {
         let container = try makeInMemoryContainer()
         let context = ModelContext(container)
         let owned = fullItem(name: "Owned", sortOrder: 0, in: context)
         let corrected = fullItem(name: "Corrected", sold: true, sortOrder: 1, in: context)
         let emptied = fullItem(name: "Emptied", sold: true, sortOrder: 2, in: context)
+        let plan = WishlistItem(name: "Summicron 35")
+        context.insert(plan)
+        corrected.soldTowardWishlistItem = plan
         try context.save()
         var expected = [owned, corrected, emptied].map(StoredItem.init)
+        try #require(expected[1].soldToward == "Summicron 35")
         expected[0].year = 1991
         expected[1].soldDate = instant(2025, 9, 14)
         expected[1].salePriceCents = 299_900
@@ -501,6 +539,25 @@ struct ItemImportStoreTests {
         #expect(stored[3].name == "Arrives sold")
         #expect(stored[3].soldDate == instant(2025, 9, 14))
         #expect(stored[3].salePriceCents == 299_900)
+    }
+
+    /// Criterion 34: the unused sale cells are counted when they are all the
+    /// row holds that is new, so the row itself is unchanged. Mutation: the
+    /// count moved into the updates branch → red.
+    @Test func anOwnedItemsUnusedSaleCellsAreCountedOnAnUnchangedRow() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let item = fullItem(in: context)
+        try context.save()
+        let before = StoredItem(item)
+
+        let summary = try commit(itemsSheet([cells(of: item, [
+            "Sold Date": "2025-09-14", "Sale Price": "2999.00", "Sold At": "eBay", "Sale Note": "Local pickup",
+        ])]), in: context)
+        #expect(summary.unchanged == 1)
+        #expect(summary.unusedSaleRows == 1)
+        #expect(summary.updated == 0)
+        #expect(try StoredItem.all(in: container) == [before])
     }
 
     // MARK: - G22: the kept codes
@@ -675,7 +732,7 @@ struct ItemImportStoreTests {
         #expect(!context.hasChanges)
 
         let summary = plan.summary
-        #expect(plan.adds.map(\.record.name) == ["Leica M6", "Blues Junior", "Vox AC15"])
+        #expect(plan.adds.map(\.row.record.name) == ["Leica M6", "Blues Junior", "Vox AC15"])
         #expect(summary.added == 3)
         #expect(summary.skipped == [
             SkippedRow(rowNumber: 4, reason: "no name"),
@@ -738,30 +795,6 @@ struct ItemImportStoreTests {
         try #require(changes.keys.allSatisfy(ExportSchema.itemHeaders.contains))
         let own = ExportSchema.row(from: ItemExportRecord(item: item), timeZone: utc())
         return zip(ExportSchema.itemHeaders, own).map { changes[$0] ?? $1 }
-    }
-
-    /// One of each kind the device keeps for a matched item.
-    private func insertMarketRows(for id: UUID, in context: ModelContext) throws {
-        let figure = MarketFigureRecord(subjectID: id, subjectKind: .owned, productID: 160_322, fetchedAt: longAgo)
-        figure.medianCents = 333_000
-        context.insert(figure)
-        context.insert(MarketHistoryPoint(
-            subjectID: id, fetchedAt: longAgo, medianCents: 333_000, lowCents: 300_000, highCents: 360_000, count: 9
-        ))
-        context.insert(MarketMatchSnapshot(
-            subjectID: id, productID: 160_322, slug: "leica-m6", title: "Leica M6", usedLowCents: 300_000, takenAt: longAgo
-        ))
-    }
-
-    /// How many figures, history points and snapshots are stored under `id`,
-    /// on a context of its own.
-    private func marketRows(for id: UUID, in container: ModelContainer) throws -> [Int] {
-        let context = ModelContext(container)
-        return [
-            try MarketLocalStore.figure(for: id, in: context) == nil ? 0 : 1,
-            try MarketLocalStore.history(for: id, in: context).count,
-            try MarketLocalStore.snapshot(for: id, in: context) == nil ? 0 : 1,
-        ]
     }
 
     private func instant(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0) -> Date {

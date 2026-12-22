@@ -1757,22 +1757,27 @@ struct ItemListViewModelCommitTests {
     }
 
     /// The same mechanism over an update (021 T010): what `apply` wrote onto
-    /// a stored item is gone after a rollback, on a second context and on a
-    /// refetch of this one. That `confirmImport`'s catch is what calls
+    /// a stored item is gone after a rollback, and the market rows a changed
+    /// Reverb product cleared are back, on a second context and on a refetch
+    /// of this one. That `confirmImport`'s catch is what calls
     /// `rollback()` stays with `ImportWiringTests`' scan.
     @Test func rollbackRestoresTheItemsAnUpdateWroteOnto() throws {
         let container = try makeInMemoryContainer()
         let context = ModelContext(container)
         let item = awkwardItems(in: context)[0]
+        try StoredMarketRows.insert(for: item.id, in: context)
         try context.save()
         let before = try StoredItem.all(in: container)
 
-        let sheet = try exported([item], changing: [
-            0: ["Name": "Leica M7", "Current Value": "3600.00", "Purchase Date": "2021-05-17", "Condition": "fair"],
-        ])
+        let sheet = try exported([item], changing: [0: [
+            "Name": "Leica M7", "Current Value": "3600.00", "Purchase Date": "2021-05-17",
+            "Condition": "good", "Reverb Product ID": "998877",
+        ]])
         let plan = try ItemImportStore.plan(for: sheet, in: context, timeZone: .current, now: later)
         try ItemImportStore.apply(plan, in: context, now: later)
         try #require(item.name == "Leica M7")
+        try #require(item.reverbProductID == 998_877)
+        try #require(try StoredMarketRows.counts(for: item.id, in: context) == [0, 0, 0])
         try #require(context.hasChanges)
 
         context.rollback()
@@ -1780,6 +1785,8 @@ struct ItemListViewModelCommitTests {
         #expect(try StoredItem.all(in: container) == before)
         let refetched = try context.fetch(FetchDescriptor<Item>(sortBy: [SortDescriptor(\.sortOrder)]))
         #expect(refetched.map(StoredItem.init) == before)
+        #expect(try StoredMarketRows.counts(for: item.id, in: ModelContext(container)) == [1, 1, 1])
+        #expect(try StoredMarketRows.counts(for: item.id, in: context) == [1, 1, 1])
     }
 
     // MARK: - 021 T010: updates (G14)

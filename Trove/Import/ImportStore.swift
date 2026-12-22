@@ -36,7 +36,9 @@ typealias WishlistImportSheet = ImportSheet<WishlistImportRow>
 /// `ModelContext`.
 enum ItemImportStore {
     struct Plan {
-        let adds: [ValidatedRow<ItemExportRecord>]
+        /// `categoryPath` is the row's, in the casing the import settled on —
+        /// what `apply` writes, never the record's own as typed.
+        let adds: [(row: ValidatedRow<ItemExportRecord>, categoryPath: String)]
         /// Only the items a row changes something on. An unchanged row is a
         /// number in the summary and nothing here, so `apply` can't touch it.
         let updates: [(item: Item, changes: ItemChanges)]
@@ -58,9 +60,17 @@ enum ItemImportStore {
                 uniquingKeysWith: { first, _ in first }
             )
         )
+        // The canonical path set is fetched once; the per-row instance
+        // method is a full two-entity fetch per call (T009's reason for
+        // the static). Casing resolves here and nowhere else, for adds and
+        // updates alike, by file row order: first occurrence wins, each
+        // resolved path joining the set.
+        // Load-bearing beyond tidiness: chip casing follows the earliest
+        // `createdAt` across both entities, so an import restoring old
+        // dates could otherwise steal an existing path's casing.
         var knownPaths = try CategoryPathHelper(modelContext: context).allCategoryPaths()
 
-        var adds: [ValidatedRow<ItemExportRecord>] = []
+        var adds: [(row: ValidatedRow<ItemExportRecord>, categoryPath: String)] = []
         var updates: [(item: Item, changes: ItemChanges)] = []
         var summary = ImportSummary()
         var skipped = sheet.skipped
@@ -78,8 +88,7 @@ enum ItemImportStore {
                     skip(ImportSchema.SkipReason.noName)
                     continue
                 }
-                _ = resolvedPath(new.record.categoryPath, joining: &knownPaths)
-                adds.append(new)
+                adds.append((row: new, categoryPath: resolvedPath(new.record.categoryPath, joining: &knownPaths)))
                 if code != nil { summary.keptCodeAdds += 1 }
 
             case .update(let code):
@@ -108,7 +117,7 @@ enum ItemImportStore {
         summary.added = adds.count
         summary.updated = updates.count
         summary.skipped = skipped.sorted { $0.rowNumber < $1.rowNumber }
-        summary.defaultedOnNew = adds.reduce(0) { $0 + $1.defaultedFieldCount }
+        summary.defaultedOnNew = adds.reduce(0) { $0 + $1.row.defaultedFieldCount }
         summary.unusedColumns = sheet.unusedColumns
         summary.totalsRows = sheet.totalsRowNumbers
         summary.regionDateOrder = sheet.regionDateOrder
@@ -128,23 +137,11 @@ enum ItemImportStore {
         let existing = (try? context.fetch(FetchDescriptor<Item>())) ?? []
         let base = ManualOrderHelper.nextPosition(after: existing)
 
-        // The canonical path set is fetched once; the per-row instance
-        // method is a full two-entity fetch per call (T009's reason for
-        // the static). Batch-internal casing resolves by file row order,
-        // first occurrence wins, each resolved path joining the set — the
-        // updates' paths were resolved that way in `plan`, over the adds'
-        // rows too, so they join first.
-        // Load-bearing beyond tidiness: chip casing follows the earliest
-        // `createdAt` across both entities, so an import restoring old
-        // dates could otherwise steal an existing path's casing.
-        var knownPaths = (try? CategoryPathHelper(modelContext: context).allCategoryPaths()) ?? []
-        knownPaths += plan.updates.compactMap(\.changes.categoryPath)
-
-        for (offset, validated) in plan.adds.enumerated() {
-            let record = validated.record
+        for (offset, add) in plan.adds.enumerated() {
+            let record = add.row.record
             let item = Item(
                 name: record.name,
-                categoryPath: resolvedPath(record.categoryPath, joining: &knownPaths),
+                categoryPath: add.categoryPath,
                 purchasePriceCents: record.purchasePriceCents,
                 purchaseDate: record.purchaseDate,
                 currencyCode: record.currencyCode,
