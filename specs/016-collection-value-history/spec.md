@@ -78,34 +78,97 @@ overwritten before this ships is gone. So the recording goes first, on its own.
 
 Each is checked against the stored history, because nothing is visible yet.
 
-- [ ] 1. Changing a value in the item form adds one entry with the new value and
+Checked at T008's close-out (2026-12-22): 2,139 unit tests in 267 suites and
+44 UI tests green. "The simulator upgrade" below is T007's pass:
+`main`'s build, then this branch's installed over it, and the app's own store
+read before and after. It was signed out of iCloud.
+
+- [x] 1. Changing a value in the item form adds one entry with the new value and
   today's date, and earlier entries are unchanged.
-- [ ] 2. Setting a value from the Reverb slider does the same.
-- [ ] 3. A spreadsheet import that changes a value does the same. A row that
+  **Record**: `ItemFormViewModelValueHistoryTests.aNewValueAddsOneEntryAndLeavesTheEarlierOne`
+  and `theEntryIsSetAtTheInstantTheItemIsStamped`, read back from the store.
+- [x] 2. Setting a value from the Reverb slider does the same.
+  **Record**: `ValueRecordingTests.theSliderRecordsTheValueAtTheInstantTheItemIsStamped`. It
+  calls what the slider's button calls; the slider itself wasn't dragged.
+- [x] 3. A spreadsheet import that changes a value does the same. A row that
   changes other fields but not the value adds nothing.
-- [ ] 4. Saving the form with the value unchanged adds nothing.
-- [ ] 5. Two changes on one day leave one entry, holding the later value.
-- [ ] 6. Clearing a value keeps earlier entries and records "no value" from that
+  **Record**: `ValueRecordingTests.anImportThatChangesTheValueRecordsItAtTheInstantTheItemIsStamped`
+  and `anImportThatLeavesTheValueAddsNothing`, each with and without a history.
+- [x] 4. Saving the form with the value unchanged adds nothing.
+  **Record**: `ItemFormViewModelValueHistoryTests.savingWithTheValueUnchangedAddsNothing`,
+  with another field changed in the same save.
+- [x] 5. Two changes on one day leave one entry, holding the later value.
+  **Record**: `twoChangesInOneDayLeaveTheLaterValue`, through the form and through the
+  recorder. **A reading (R3)**: a value changed and changed back on one day leaves no
+  entry for that day, since P1 says a corrected typo leaves no mark
+  (`aValueChangedAndChangedBackInOneDayLeavesNoEntry`).
+- [x] 6. Clearing a value keeps earlier entries and records "no value" from that
   day. Setting a value again later adds a normal entry.
-- [ ] 7. After updating, every item that had a value has exactly one entry with
+  **Record**: `ItemFormViewModelValueHistoryTests.clearingTheValueIsRecordedAndALaterValueIsANewEntry`.
+- [x] 7. After updating, every item that had a value has exactly one entry with
   that value, dated its last edit, or its sale date if that is earlier. Items
   without a value have none.
-- [ ] 8. Relaunching, or updating again, adds no further starting entries.
-- [ ] 9. Updating changes no other field on any item.
-- [ ] 10. A new item, an imported item, a bought wish and a copy each start as
+  **Record**: `ValueHistoryUpgradeTests` on a store the code before `016` wrote: nine items,
+  with sales before and after the last edit. The simulator upgrade gave the same, with
+  one item sold earlier and one with no value.
+- [x] 8. Relaunching, or updating again, adds no further starting entries.
+  **Record**: `ValueHistoryUpgradeTests` settles again and reopens the store, and
+  `SettledWorkTests.aRunWithNothingToDoSavesNothing`. Relaunching after the simulator
+  upgrade added nothing.
+- [x] 9. Updating changes no other field on any item.
+  **Record**: The simulator upgrade: every column of the app's own was the same before and
+  after, with the links and the photo file. `ValueHistoryUpgradeTests` compares the
+  items' fields and the export.
+- [x] 10. A new item, an imported item, a bought wish and a copy each start as
   described above, and a copy has none of the original's entries.
-- [ ] 11. Selling an item and returning it to the collection both leave its
+  **Record**: `ValueRecordingTests.anItemAnImportAddsStartsOnTheDayItIsAdded`,
+  `aPurchaseCountsFromItsPurchaseDate` and `aCopyStartsAHistoryOfItsOwn`; for a new
+  item, `ItemFormViewModelValueHistoryTests.theEntryIsSetAtTheInstantTheItemIsStamped`.
+- [x] 11. Selling an item and returning it to the collection both leave its
   history as it was.
-- [ ] 12. Deleting an item deletes its history and no other item's. Delete All
+  **Record**: `ValueRecordingTests.aSaleAnEditedSaleAndAReturnLeaveTheHistoryAsItWas`,
+  checked after each step.
+- [x] 12. Deleting an item deletes its history and no other item's. Delete All
   Items leaves none.
-- [ ] 13. A value changed by an older copy of the app is added on the next
+  **Record**: `ValueHistoryDeletionTests.deletingAnItemTakesItsHistoryAndNoOthers` (from
+  the list and the item's page, two items sharing an `id` included) and
+  `deleteAllItemsLeavesNoHistory`. In the simulator upgrade, none was left for the
+  deleted item.
+- [x] 13. A value changed by an older copy of the app is added on the next
   launch, dated the item's last edit.
-- [ ] 14. If a save fails, neither the value nor its history entry is kept.
-- [ ] 15. Every screen looks and behaves as it did, and both exports are
+  **Record**: `SettledWorkTests.aValueChangedWithNoEntryGainsOneAtTheLastEditAndOnlyOnce`
+  and `ValueCatchUpTests`. The older copy's change is set up by the test; a real one is
+  `specs/SYNC-CHECKS.md` 3.15. **A difference from the spec (R2)**: when the last entry
+  is newer than the item's last edit, nothing is added until the item is next edited,
+  since the item's own change may still be arriving.
+- [x] 14. If a save fails, neither the value nor its history entry is kept.
+  **Record**: The form's refused save is run through a test seam
+  (`ItemFormViewModelRefusedSaveTests`), and the launch catch-up's is a real refusal, by
+  a read-only store (`SettledWorkTests.aRefusedCatchUpLeavesNothingBehind`). For the
+  slider and an import, tests make the same writes and roll them back by hand
+  (`ValueRollbackTests`,
+  `ItemListViewModelTests.rollbackRestoresTheItemsAnUpdateWroteOnto`); a real refusal
+  wasn't forced there. A refused Mark as bought keeps neither, but can stop the app, as
+  it could before `016`; no test here refuses one.
+- [x] 15. Every screen looks and behaves as it did, and both exports are
   identical to before.
+  **Record**: No file under `Trove/Views` or `Trove/Export` changed, and the UI tests and
+  the export tests pass unedited. The items CSV from the older store is byte for byte
+  the one recorded before (`ValueHistoryUpgradeTests`). The PDF and the wishlist CSV
+  rest on their untouched code and tests, and no screens were compared side by side.
+  Only refused saves differ: the form's is now undone, which can leave its photo tiles
+  out of order (plan §5), and undoing an unsaved delete no longer stops the app
+  (`ValueHistoryDeletionTests.aDeleteUndoneAsItSavesLeavesTheItemAsStored`).
 - [ ] 16. History reaches a second signed-in device, and two devices opening the
   update separately leave one starting entry per item. (Needs two devices; joins
   `specs/SYNC-CHECKS.md`.)
+  **Unticked — sync untested.** An honest partial until the two-device pass
+  (`specs/SYNC-CHECKS.md` 3.15 to 3.17). The rules are tested over entries arriving
+  late, twice and in any order (`ValueRecordingOnTwoDevicesTests`,
+  `ValueArrivalTests`); iCloud itself isn't. **A difference from the spec (R8)**:
+  "one starting entry" is what a reader gets, and usually what is stored. If an item was
+  edited on the old build in between, two devices can each store one with a different
+  date. The later repeat is left out on reading, never deleted.
 
 ## Non-goals
 

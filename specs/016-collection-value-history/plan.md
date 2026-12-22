@@ -443,3 +443,62 @@ read-only query the step prints:
 
 The compiler guards Q4. Every mutation is run and recorded before its test lands,
 and persisted claims are read on a second `ModelContext`.
+
+## As built (close-out, T008, 2026-12-22)
+
+The sections above were corrected as the work went, so they describe what was
+built. This one says where that differs from the plan as signed off, what was
+measured, and what nobody has tested.
+
+### Where it differs from the signed-off plan
+
+- **A refused save could stop the app** (T003). A value change is now a change to a
+  relationship, and SwiftData's `rollback()` aborted on one in an existing import
+  test. `Item.loadRelationships()` reads all five relationships before the first
+  change (§2). Eight crash reports, 11:31:54 to 11:39:48, all this cause.
+- **A refused delete needed its own fix** (T005). Deleting the children first, as
+  planned after T003, still aborted. `Item.loadForDeletion()` reads one property of
+  each entry and photo, and the three item deletes call it.
+- **The form reads its photos in display order, and numbers them again on save**
+  (T004). `PhotoSelection.renumbered` now writes only where the number differs, so
+  editing another field doesn't save the photos again.
+- **`Item.valueEntries` leaves out superseded entries too** (T003), so a reader gets
+  one answer whether or not a catch-up has run.
+- **G1's mutation changed** (T002): removing `inverse:` alone stays green, because
+  SwiftData pairs the two ends itself. Removing the inverse altogether goes red.
+- **More refused saves are tested than planned** (T006, T006a): the catch-up's on a
+  read-only store, and each of the three deletes undone as it saves.
+
+### What was measured
+
+All on the iOS 27.0 simulator.
+
+- **The launch catch-up**, 500 items on disk, each with a 300 KB photo: 0.152–0.155 s
+  the first time; 0.111–0.117 s with nothing to do and six entries each. It runs on
+  the main thread at every settle.
+- **Delete All** over 300 items: 0.75 s, against 0.73–0.82 s without the new load.
+- **The upgrade on a simulator** (T007, signed out of iCloud): `main` at `ce6b7af`,
+  then this branch at `48b5cde` over it. One entry per valued item, the sold one on
+  its sale date, none for the item with no value. Every app column, the plan and
+  sold-toward links and the 4.1 MB photo file were unchanged. Relaunching added
+  nothing. The items were made and upgraded on one day; earlier days are G9's.
+- **Time zones**: the recording suites also passed by hand in Tokyo and Honolulu.
+
+### What is untested
+
+§5 has the full list, with the limits that ship. The ones to remember:
+
+- **Two devices** (criterion 16; `specs/SYNC-CHECKS.md` 3.15 to 3.17), and a real
+  older copy changing a value (criterion 13).
+- **Upgrading a store that has been syncing.** The recorded store and the
+  simulator's had never synced, so neither had CloudKit's own tables.
+- **CloudKit's Production schema.** It has to be deployed by hand before the first
+  TestFlight or App Store build (`specs/SYNC-CHECKS.md` 6.1).
+- **A real refused save** in the form, the slider, an import or a copy.
+- **iOS 26.**
+
+### Left for a `fix/` branch
+
+Both were there before `016`. Mark as sold, Mark as bought and deleting a plan can
+stop the app when a save is refused. A refused delete on the item page isn't rolled
+back, so a later save can carry it out.

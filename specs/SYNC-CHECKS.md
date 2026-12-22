@@ -21,6 +21,26 @@ nothing has to be looked up during the pass.
   - **the new build**: current `main`.
   Parts 1–3 install the old build first and then upgrade over it, because
   several checks are about what happens to data from before `009`.
+  The old build is from before `016` too, so it keeps no value history. The new
+  build has to include `016`. Step 3.15 wants A on the new build and B on the
+  old one; 3.16 and 3.17 want both on the new one.
+- **A way to read the value history** (3.15 to 3.17). No screen shows it yet, so
+  those steps read the app's store on each simulator, from the Mac. They need A
+  and B to be simulators. Put the simulator's name in `DEVICE`:
+
+  ```sh
+  DEVICE="iPhone A"
+  DB="$(xcrun simctl get_app_container "$DEVICE" com.erikhaake.trove data)/Library/Application Support/default.store"
+  sqlite3 -readonly -header -column "$DB" "
+    SELECT i.ZNAME AS item, e.ZDAY AS day, e.ZVALUECENTS AS cents,
+           datetime(e.ZSETAT + 978307200, 'unixepoch') AS set_at_utc,
+           substr(hex(e.ZID), 1, 8) AS entry
+    FROM ZITEM i LEFT JOIN ZVALUEENTRY e ON e.ZITEM = i.Z_PK ORDER BY 1, 2, 4;
+    SELECT count(*) AS entries_with_no_item FROM ZVALUEENTRY WHERE ZITEM IS NULL;"
+  ```
+
+  It only reads. One line is one entry; an item with an empty `day` has none. An
+  empty `cents` beside a day means "no value from that day".
 - About an hour of wall-clock time between steps 1.3's setup and 1.3 itself
   (a market figure has to be over an hour old before Refresh will run).
 
@@ -168,6 +188,20 @@ A is on the new build. **B is still on the old build.**
   untested*, and the matching sentence in `DECISIONS.md` ("whether an app
   older than `020` editing a row keeps Bought and Looking for").
 
+- [ ] **3.15 — A value changed on the older app joins the history.** `016`
+  criterion 13. **Run this here, straight after 3.11, while B is still on the
+  old build.** A is on the new build.
+  **Do**: pick an owned item with a value and read its history on A. On B (old
+  build), change that item's value and save. Wait for the new value to show on
+  A, then quit and reopen Trove on A and read the history again.
+  **You should see**: A's last entry for the item holding B's value, with B's
+  edit as its day and time. An entry from an earlier day is still there above it.
+  **Known edge, not a failure**: if the entry before it was for the same day, the
+  new one takes its place, because a day keeps one entry. An item last edited
+  before today shows both.
+  **Record**: `specs/016-collection-value-history/spec.md`, criterion 13: add
+  the result to its record. Also `016` plan.md *As built → What is untested*.
+
 - [ ] **3.2 — Plans carried over on one device, seen on the other.** `009`
   criterion 17 (sync half, part 1).
   **Do**: install the **new build** on B over the old one and open it
@@ -178,6 +212,22 @@ A is on the new build. **B is still on the old build.**
   **Record**: with 3.3, `specs/009-sell-plan-list/spec.md` criterion 17.
   Tick it once 3.2 and 3.3 both pass, and replace "**What has not been
   done**…" with the result.
+
+- [ ] **3.16 — The same history on both devices, started once.** `016`
+  criterion 16 (part 1). **Run this straight after 3.2.** Both devices are on
+  the new build, each having updated on its own.
+  **Do**: once B has settled, quit and reopen Trove on both. Read the history on
+  each.
+  **You should see**: every item with a value has the same entries on both, down
+  to the `entry` code, and one starting entry. An item with no value that never
+  had one has none. `entries_with_no_item` is 0 on both.
+  **Known edge, not a failure**: a second entry with the same value on a later
+  day, for an item edited on the old build in between, such as 3.11's, when that
+  edit was on a later day than A's entry (`016` plan R8). The app leaves it out
+  when it reads the history.
+  **Write down** if B never gets A's entries. A uploaded them while B's build
+  didn't know them, and nobody has seen what iCloud does then.
+  **Record**: with 3.17.
 
 - [ ] **3.3 — A plan made, sold through and deleted on one device.** `009`
   criterion 17 (sync half, part 2).
@@ -299,6 +349,19 @@ A is on the new build. **B is still on the old build.**
   the result. Also `021` plan.md *As built → What is untested*, and
   `specs/ROADMAP.md`'s `021` status row ("one honest partial named").
 
+- [ ] **3.17 — A new value and a deletion reach the other device.** `016`
+  criterion 16 (part 2).
+  **Do**: both devices on the new build. On A, change one item's value, and
+  delete another item that has a value. Wait for both to reach B, then read the
+  history on each.
+  **You should see**: on B, the changed item's last entry holding the new value,
+  with the same `entry` code as on A. The deleted item is gone from the list, and
+  `entries_with_no_item` is 0 on both.
+  **Record**: `specs/016-collection-value-history/spec.md`, criterion 16. Tick
+  it once 3.16 and 3.17 both pass, and replace "**Unticked — sync untested.**…"
+  with the result. Also `016` plan.md *As built → What is untested*, and
+  `specs/ROADMAP.md`'s `016` status row ("one honest partial named").
+
 ## Part 4 — long absence and conflicts
 
 - [ ] **4.1 — A plan made on one device while the other deletes all.**
@@ -354,13 +417,31 @@ A is on the new build. **B is still on the old build.**
   **Record**: `specs/001-core-inventory/tasks.md`, under the bullet at line
   1064: observed or not, with the date and how many launches.
 
+## Before the first TestFlight or App Store build
+
+- [ ] **6.1 — Deploy the CloudKit schema to Production.** `016` plan §4. No
+  device is needed. Do it before the first such build, and again before any later
+  build that adds a type or a field.
+  **Why**: builds run from Xcode use CloudKit's Development environment, which
+  adds a new record type by itself. TestFlight and App Store builds use
+  Production, which doesn't. If this is skipped, value history stops syncing and
+  nothing says so.
+  **Do**: first run a build from Xcode, signed in to iCloud, and give an item a
+  value, so Development has the type. Then, in the CloudKit Console, open Trove's
+  container, check that `CD_ValueEntry` is among Development's record types, and
+  deploy the schema changes to Production.
+  **You should see**: in Production, `CD_ValueEntry` listed beside `CD_Item`,
+  `CD_WishlistItem` and `CD_Photo`.
+  **Record**: tick it here with the date, and add the date to `DECISIONS.md`,
+  "Every value, with its date", the Production entry.
+
 ## Steps per spec
 
 `009` — 11 (1.1, 1.2, 2.1, 3.1, 3.2, 3.3, 3.5, 3.10, 4.1, 4.2, 4.3) ·
 `002` — 3 (1.3, 3.7 covering criteria 3 and 12, 3.8) · `013` — 2 (2.2,
 3.9) · `015` — 2 (1.4, 3.4) · `005` — 1 (3.6) · `020` — 2 (3.11,
-3.12) · `021` — 2 (3.13, 3.14) · `001` — 2 bugs to observe
-(1.1's second reading, 5.1).
+3.12) · `021` — 2 (3.13, 3.14) · `016` — 4 (3.15, 3.16, 3.17, 6.1) ·
+`001` — 2 bugs to observe (1.1's second reading, 5.1).
 
 ## Already done — nothing to run
 
