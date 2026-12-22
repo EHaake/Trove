@@ -654,4 +654,8 @@ nonisolated struct ImportSheet<Row: Sendable>: Sendable {
     /// is a counted default for a new row — `ExportSchema.itemDefaultedColumns`
     /// or `wishlistDefaultedColumns`. Schema names, schema order.
     let missingDefaultColumns: [String]
+    /// The rows skipped as wider than the header that have a readable code in
+    /// the Trove ID column. The stores count them as sharing it: a copied row
+    /// with a stray comma is still a copy (criterion 29).
+    var overWideCodes: [(rowNumber: Int, troveID: UUID)] = []
 }

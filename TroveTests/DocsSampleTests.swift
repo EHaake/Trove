@@ -311,6 +311,10 @@ struct DocsSampleTests {
                 + "your collection down, wait \u{2014} importing now adds it a second time.",
             "Updates can't be undone.",
         ])
+        // And the README's block is those lines, whole. Mutation: any line of
+        // the block changed → red.
+        let readme = try text("README.md")
+        #expect(readme.contains("```\n" + lines(summary).joined(separator: "\n") + "\n```"))
 
         // The three edits and the two new items, as the README names them.
         let stored = try ModelContext(container).fetch(FetchDescriptor<Item>(sortBy: [SortDescriptor(\.sortOrder)]))

@@ -48,9 +48,10 @@ update.
 - **It never touches** photos, sell plans or your custom order.
 - **It never marks an item sold, or unsold.** See "Sold items" below.
 
-**Updates can't be undone.** Export first if you want a way back: importing
-that older export puts back every value it holds. It can't empty a field
-that was blank at the time.
+**Updates can't be undone.** If you want a way back, first export with
+**⋯ → Settings → Export All as CSV…**. Importing those files later puts back
+every value they hold, for anything whose sold or bought state hasn't changed
+since. It can't empty a field that was blank at the time.
 
 ## Columns
 
@@ -76,7 +77,8 @@ such as `none` or `-`, are read as text.
 In the tables, † means the confirmation counts the cell. On a new row the
 count is "missing or unreadable cells on new rows will use defaults". On a
 row for an item you already have, a blank cell is never counted. An
-unreadable one is counted and left as it is.
+unreadable one is counted and left as it is, except in the sale columns of
+an item you still own, which Trove ignores. See "Sold items" below.
 
 ### Items: 20 columns
 
@@ -138,6 +140,10 @@ for the whole file:
 - If no date settles it, or two dates disagree, Trove uses your iPhone's
   region and says so: "Dates read as month/day/year, from this iPhone's
   region." A date that doesn't work in that order is unreadable.
+
+Dates are compared in your iPhone's current time zone. If that has changed
+since the export, some dates can come out a day apart, and those rows count
+as updated.
 
 **Choices.** `Condition`, `Bought` and `Looking For` read in any mix of
 capitals. `very good` needs its space.

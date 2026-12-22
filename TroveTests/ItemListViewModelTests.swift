@@ -2048,6 +2048,35 @@ struct ItemListViewModelCommitTests {
         #expect(summary.skipped == [SkippedRow(rowNumber: 3, reason: "its Trove ID matches more than one item")])
     }
 
+    /// T012a: what arrived is the row itself, so the recounted confirmation
+    /// has nothing left to write and offers no Import. Mutation:
+    /// `importOffersConfirmation` true whenever `recounted` → red.
+    @Test func aRecountWithNothingLeftToWriteOffersNoImport() async throws {
+        let container = try makeInMemoryContainer()
+        let source = Item(name: "Vox AC15", purchasePriceCents: 80_000, notes: "From the file", sortOrder: 4)
+        let viewModel = importing(try exported([source]), in: ModelContext(container))
+        await viewModel.importCSV(from: dummyURL)
+        #expect(stagedSummary(of: viewModel)?.added == 1)
+        #expect(viewModel.importOffersConfirmation)
+
+        let arrival = ModelContext(container)
+        arrival.insert(source)
+        try arrival.save()
+        let before = try StoredItem.all(in: container)
+
+        await viewModel.confirmImport()?.value
+        guard case .confirmation(_, let summary, true) = viewModel.importPresentation else {
+            Issue.record("expected the confirmation again, recounted")
+            return
+        }
+        #expect(summary.unchanged == 1)
+        #expect(!summary.writesAnything)
+        #expect(viewModel.importOffersConfirmation == false)
+        #expect(viewModel.importAlertTitle == "Nothing to import")
+        #expect(viewModel.confirmImport() == nil)
+        #expect(try StoredItem.all(in: container) == before)
+    }
+
     // MARK: - 021 T010: helpers
 
     /// The clock `importing(_:in:)` gives the view model — what `updatedAt`

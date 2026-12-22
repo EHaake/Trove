@@ -396,7 +396,8 @@ nonisolated enum ImportSchema {
     /// file lacks, settle the slash order over `Purchase Date` and `Sold
     /// Date`, then per data row, in this order:
     ///
-    /// 1. More cells than the header → skipped (R7). Fewer → padded.
+    /// 1. More cells than the header → skipped (R7), its readable Trove ID
+    ///    joining `overWideCodes`. Fewer → padded.
     /// 2. Every recognised cell blank by `isBlank` → dropped silently.
     /// 3. A totals row → its number joins `totalsRowNumbers`; neither a row
     ///    nor a skip.
@@ -441,9 +442,13 @@ nonisolated enum ImportSchema {
         var sheetRows: [ItemImportRow] = []
         var skipped: [SkippedRow] = []
         var totals: [Int] = []
+        var overWideCodes: [(rowNumber: Int, troveID: UUID)] = []
 
         for row in dataRows {
             guard row.cells.count <= columns.width else {
+                if let troveIDPosition, case .value(let code) = Self.troveID(from: row.cells[troveIDPosition]) {
+                    overWideCodes.append((rowNumber: row.number, troveID: code))
+                }
                 skipped.append(SkippedRow(rowNumber: row.number, reason: SkipReason.extraHeaderColumns))
                 continue
             }
@@ -510,7 +515,8 @@ nonisolated enum ImportSchema {
             unusedColumns: columns.unused,
             totalsRowNumbers: totals,
             regionDateOrder: regionDecided ? order : nil,
-            missingDefaultColumns: missing
+            missingDefaultColumns: missing,
+            overWideCodes: overWideCodes
         )
     }
 
@@ -550,9 +556,13 @@ nonisolated enum ImportSchema {
         var sheetRows: [WishlistImportRow] = []
         var skipped: [SkippedRow] = []
         var totals: [Int] = []
+        var overWideCodes: [(rowNumber: Int, troveID: UUID)] = []
 
         for row in dataRows {
             guard row.cells.count <= columns.width else {
+                if let troveIDPosition, case .value(let code) = Self.troveID(from: row.cells[troveIDPosition]) {
+                    overWideCodes.append((rowNumber: row.number, troveID: code))
+                }
                 skipped.append(SkippedRow(rowNumber: row.number, reason: SkipReason.extraHeaderColumns))
                 continue
             }
@@ -609,7 +619,8 @@ nonisolated enum ImportSchema {
             unusedColumns: columns.unused,
             totalsRowNumbers: totals,
             regionDateOrder: regionDecided ? order : nil,
-            missingDefaultColumns: missing
+            missingDefaultColumns: missing,
+            overWideCodes: overWideCodes
         )
     }
 

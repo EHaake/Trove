@@ -365,6 +365,82 @@ struct ItemImportStoreTests {
         #expect(stored[0] == before)
     }
 
+    /// Criterion 29, T012a: a row wider than the header is left out for its
+    /// width, and its code still counts as shared, so the ordinary row
+    /// carrying it isn't applied either. Mutation: the store not passing
+    /// `overWideCodes` to `outcomes` → red.
+    @Test func aCodeAlsoOnARowWiderThanTheHeaderIsNotAppliedToTheItem() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let original = fullItem(in: context)
+        try context.save()
+        let before = StoredItem(original)
+
+        let summary = try commit(itemsSheet([
+            cells(of: original, ["Notes": "Sold the grip"]),
+            cells(of: original, ["Name": "Leica M6 copy"]) + ["stray"],
+        ]), in: context)
+        #expect(summary.updated == 0)
+        #expect(!summary.writesAnything)
+        #expect(summary.skipped == [
+            SkippedRow(rowNumber: 2, reason: "same Trove ID as row 3"),
+            SkippedRow(rowNumber: 3, reason: "more columns than the header"),
+        ])
+        #expect(ImportCopy.confirmationLines(summary: summary, target: .items, recounted: false)
+            .contains("Clear the Trove ID on the row that's a new item."))
+        #expect(try StoredItem.all(in: container) == [before])
+    }
+
+    /// The other side of the rule: over-wide rows whose code no ordinary row
+    /// carries, two of them sharing one, change nothing for the rows around
+    /// them, and each row still gets its own outcome. Mutation: the over-wide
+    /// codes passed ahead of the rows' → every outcome shifts → red.
+    @Test func overWideRowsLeaveTheRowsAroundThemAlone() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let first = fullItem(name: "First", sortOrder: 1, in: context)
+        let second = fullItem(name: "Second", sortOrder: 2, in: context)
+        let wideOnly = fullItem(name: "Third", sortOrder: 3, in: context)
+        try context.save()
+        let before = StoredItem(wideOnly)
+
+        let summary = try commit(itemsSheet([
+            cells(of: wideOnly, ["Notes": "Sold the grip"]) + ["stray"],
+            cells(of: first, ["Notes": "First from the file"]),
+            cells(["Name": "Vox AC15"]),
+            cells(of: wideOnly, ["Year": "1991"]) + ["stray"],
+            cells(["Name": "Strat", "Trove ID": UUID().uuidString]) + ["stray"],
+            cells(of: second, ["Notes": "Second from the file"]),
+        ]), in: context)
+        #expect(summary.updated == 2)
+        #expect(summary.added == 1)
+        #expect(summary.keptCodeAdds == 0)
+        #expect(summary.skipped == [2, 5, 6].map {
+            SkippedRow(rowNumber: $0, reason: "more columns than the header")
+        })
+
+        let stored = try StoredItem.all(in: container)
+        #expect(stored.map(\.name) == ["First", "Second", "Third", "Vox AC15"])
+        #expect(stored.prefix(2).map(\.notes) == ["First from the file", "Second from the file"])
+        #expect(stored[2] == before)
+    }
+
+    /// A stray comma mid-row moves the code out from under its column, so that
+    /// row has no readable code to share.
+    @Test func anOverWideRowWhoseCodeHasMovedSharesNothing() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let item = fullItem(in: context)
+        try context.save()
+
+        var moved = try cells(of: item, ["Name": "Leica M6 copy"])
+        moved.insert("stray", at: 1)
+        let summary = try commit(itemsSheet([cells(of: item, ["Notes": "Sold the grip"]), moved]), in: context)
+        #expect(summary.updated == 1)
+        #expect(summary.skipped == [SkippedRow(rowNumber: 3, reason: "more columns than the header")])
+        #expect(try StoredItem.all(in: container).map(\.notes) == ["Sold the grip"])
+    }
+
     /// Criterion 30.
     @Test func textThatIsNotACodeAddsTheRowWithAFreshCodeAndIsCounted() throws {
         let container = try makeInMemoryContainer()

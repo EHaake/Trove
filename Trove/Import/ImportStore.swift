@@ -53,7 +53,10 @@ enum ItemImportStore {
         let stored = Dictionary(grouping: try context.fetch(FetchDescriptor<Item>()), by: \.id)
         let otherList = try context.fetch(FetchDescriptor<WishlistItem>())
         let outcomes = ImportMatching.outcomes(
-            ids: sheet.rows.map { (rowNumber: $0.rowNumber, troveID: $0.troveID) },
+            // The over-wide rows' codes come after the rows', so the outcomes
+            // below still line up with `sheet.rows`.
+            ids: sheet.rows.map { (rowNumber: $0.rowNumber, troveID: $0.troveID) }
+                + sheet.overWideCodes.map { (rowNumber: $0.rowNumber, troveID: .value($0.troveID)) },
             storedCounts: stored.mapValues(\.count),
             refused: Dictionary(
                 otherList.map { ($0.id, ImportSchema.SkipReason.otherListTroveID) },
@@ -283,7 +286,10 @@ enum WishlistImportStore {
         let stored = Dictionary(grouping: wishes.filter { !$0.isBought }, by: \.id)
         let otherList = try context.fetch(FetchDescriptor<Item>())
         let outcomes = ImportMatching.outcomes(
-            ids: sheet.rows.map { (rowNumber: $0.rowNumber, troveID: $0.troveID) },
+            // The over-wide rows' codes come after the rows', so the outcomes
+            // below still line up with `sheet.rows`.
+            ids: sheet.rows.map { (rowNumber: $0.rowNumber, troveID: $0.troveID) }
+                + sheet.overWideCodes.map { (rowNumber: $0.rowNumber, troveID: .value($0.troveID)) },
             storedCounts: stored.mapValues(\.count),
             // Decision 21: a bought entry is history. Left out of `refused`
             // its code would match nothing and be added a second time.
