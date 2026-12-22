@@ -612,8 +612,13 @@ nonisolated enum ImportMatching {
 
         return ids.map { rowNumber, troveID in
             guard case .value(let code) = troveID else { return .new(keeping: nil) }
-            let others = rowNumbers[code, default: []].filter { $0 != rowNumber }
-            if !others.isEmpty { return .sharedInFile(with: others) }
+            // Shared by how many rows carry the code, never by whether their
+            // numbers differ.
+            var sharing = rowNumbers[code, default: []]
+            if sharing.count > 1 {
+                if let own = sharing.firstIndex(of: rowNumber) { sharing.remove(at: own) }
+                return .sharedInFile(with: sharing)
+            }
             if let reason = refused[code] { return .refused(reason) }
             switch storedCounts[code, default: 0] {
             case 0: return .new(keeping: code)

@@ -683,7 +683,7 @@ is plain language.
   recorded verbatim; the new suite in the count.
   **Done (2026-12-21):** as written. `ItemChanges` / `WishlistChanges`, `changes(against:category:timeZone:)` on both rows, the shared private `CellComparison`, and `ImportMatching.outcomes(ids:storedCounts:refused:)` over `(rowNumber, Cell<UUID>)`, `sharedInFile(with:)` carrying the other rows' numbers. `ImportUpdateTests`: 24 tests, no container, fixtures in Asia/Tokyo. Mutations, all red: `changes` built from `asNew` (first, alone: 90 issues); dates by instant; line endings raw; sale cells onto an owned item; an empty cell clearing (nil is ruled out by the type; an empty text cell writing `""` is red at the test); first sharing row as `update`; unmatched code dropped; `refused` after the store match; and six extra (time zone ignored, text untrimmed, unreadable uncounted, store before file-sharing, one reason for all refusals, two stored rows as `update`). Unit 1,936 / 249 green, re-run by the orchestrator. Per-task review signed off; its notes → T009a and the T010 dispatch.
 
-- [ ] **T009a — T009 review notes: the text rule on every text field, the wishlist category argument, a sharing test that needs no unique row numbers.**
+- [x] **T009a — T009 review notes: the text rule on every text field, the wishlist category argument, a sharing test that needs no unique row numbers.**
   *(Added 2026-12-21 — T009's per-task review, notes 1, 2 and 4.)* (1) The
   trimmed-text and line-ending tests cover every text field of both lists, on a
   sold record with multi-line stored values — condition notes and sale note
@@ -695,6 +695,7 @@ is plain language.
   **Verify:** `scripts/verify.sh` green; mutations: `comparison.text` replaced by
   raw equality on each newly covered field → red; the wishlist reading its own
   category cell → red; two entries with one row number and one code → shared.
+  **Done (2026-12-21):** `textEqualAfterTrimmingIsNoChange` covers all eight item text fields and the wishlist's three; `aNoteThatDiffersOnlyInItsLineEndingsIsNoChange` covers Condition Notes, Notes, Sale Note and the wishlist's Notes, CRLF and CR, both directions. New: `theWishCategoryComparedAndWrittenIsTheOneTheStoreHandsOver`, `twoEntriesWithTheSameRowNumberAndCodeAreStillShared`. Mutations: raw equality on all eleven text comparisons → every field red on its own; the wishlist reading its own cell → red; the filter-based sharing → the new leg red. Unit 1,938 / 249 green.
 
 - [ ] **T010 — Items: matching and updates through the store and the view model. `review: per-task`.**
   *(Marked per-task 2026-10-08 — sign-off B2.)* **Owns criteria 43 and 47 for
@@ -1147,6 +1148,7 @@ the spec runs, with escape-hatch misses recorded here too.
 | T008 (`sdd-implementer`) | `opus` | 182,791 (28 tool uses, 14.3 min) | Done first pass; four test files beyond the list, mechanical. First run after the Xcode 27.3 update: the baseline failed once while first-launch components were installing, green on retry (1,909 / 248) |
 | T009 (`sdd-implementer`) | `opus` | 128,751 (15 tool uses, 10.7 min) | Done first pass |
 | T009 per-task review (`skeptical-reviewer`) | `opus` | 77,769 (2 tool uses, 0.9 min) | Signed off, no blocking. Notes 1, 2, 4 → T009a; note 3 (a store already holding two casings of one category would break criterion 22) → plan §8 and T010; notes 5, 6 recorded for T010 |
+| T009a (`sdd-implementer`, resumed) | `opus` | cumulative with T009; not separated | Done first pass |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

@@ -54,7 +54,7 @@ struct ImportUpdateTests {
         expected.categoryPath = "Photography/Cameras"
         expected.purchaseLocation = "KEH"
         expected.currentValueCents = 345_000
-        expected.conditionNotes = "brassing"
+        expected.conditionNotes = "brassing\nworn lugs"
         expected.serialNumber = "1234567"
         expected.notes = "line one\nline two"
         expected.reverbProductID = 160_322
@@ -140,16 +140,41 @@ struct ImportUpdateTests {
         )
     }
 
+    /// Every text field of both lists, one at a time, on a sold item.
     @Test func textEqualAfterTrimmingIsNoChange() throws {
         // Padding in the file, and padding in the store.
-        #expect(try itemChanges(["Name": "  Leica M6 ", "Serial Number": "1234567\n"]) == ItemChanges())
-        #expect(try itemChanges(against: itemRecord(name: " Leica M6  ")) == ItemChanges())
+        for (header, text) in itemText {
+            let padded = "  \(text) \n"
+            #expect(try itemChanges([header: padded], against: itemRecord(sold: true)) == ItemChanges(), "\(header)")
+            let stored = itemRecord(sold: true, text: [header: padded])
+            #expect(try itemChanges(against: stored) == ItemChanges(), "\(header) stored")
+        }
+        for (header, text) in wishText {
+            let padded = "  \(text) \n"
+            #expect(try wishChanges([header: padded]) == WishlistChanges(), "wish \(header)")
+            let stored = wishRecord(text: [header: padded])
+            #expect(try wishChanges(against: stored) == WishlistChanges(), "wish \(header) stored")
+        }
     }
 
+    /// Every field that can hold more than one line, on a sold item.
     @Test func aNoteThatDiffersOnlyInItsLineEndingsIsNoChange() throws {
-        for note in ["line one\r\nline two", "line one\rline two"] {
-            #expect(try itemChanges(["Notes": note]) == ItemChanges())
-            #expect(try itemChanges(against: itemRecord(notes: note)) == ItemChanges())
+        let itemHeaders = itemText.filter { $0.value.contains("\n") }.keys.sorted()
+        #expect(itemHeaders == ["Condition Notes", "Notes", "Sale Note"])
+        for ending in ["\r\n", "\r"] {
+            for header in itemHeaders {
+                let resaved = itemText[header]!.replacingOccurrences(of: "\n", with: ending)
+                #expect(
+                    try itemChanges([header: resaved], against: itemRecord(sold: true)) == ItemChanges(),
+                    "\(header)"
+                )
+                let stored = itemRecord(sold: true, text: [header: resaved])
+                #expect(try itemChanges(against: stored) == ItemChanges(), "\(header) stored")
+            }
+            let resaved = wishText["Notes"]!.replacingOccurrences(of: "\n", with: ending)
+            #expect(try wishChanges(["Notes": resaved]) == WishlistChanges(), "wish Notes")
+            let stored = wishRecord(text: ["Notes": resaved])
+            #expect(try wishChanges(against: stored) == WishlistChanges(), "wish Notes stored")
         }
         // A lost line break is a change.
         #expect(try itemChanges(["Notes": "line one line two"]) == ItemChanges(notes: "line one line two"))
@@ -165,6 +190,19 @@ struct ImportUpdateTests {
         #expect(
             another.changes(against: itemRecord(), category: "Music/Amps", timeZone: tokyo)
                 == ItemChanges(categoryPath: "Music/Amps")
+        )
+    }
+
+    @Test func theWishCategoryComparedAndWrittenIsTheOneTheStoreHandsOver() throws {
+        let sameButForCase = try wishRow(["Category": "photography/cameras"])
+        #expect(
+            sameButForCase.changes(against: wishRecord(), category: "Photography/Cameras", timeZone: tokyo)
+                == WishlistChanges()
+        )
+        let another = try wishRow(["Category": "music/amps"])
+        #expect(
+            another.changes(against: wishRecord(), category: "Music/Amps", timeZone: tokyo)
+                == WishlistChanges(categoryPath: "Music/Amps")
         )
     }
 
@@ -309,6 +347,17 @@ struct ImportUpdateTests {
         }
     }
 
+    /// Sharing is decided by how many rows carry the code, so two entries
+    /// that somehow have one row number are still shared.
+    @Test func twoEntriesWithTheSameRowNumberAndCodeAreStillShared() {
+        let outcomes = ImportMatching.outcomes(
+            ids: [(rowNumber: 2, troveID: .value(codeA)), (rowNumber: 2, troveID: .value(codeA))],
+            storedCounts: [codeA: 1],
+            refused: [:]
+        )
+        #expect(outcomes == [.sharedInFile(with: [2]), .sharedInFile(with: [2])])
+    }
+
     @Test func aCodeOnTwoStoredRowsIsAmbiguous() {
         #expect(outcomes([.value(codeA), .value(codeB)], stored: [codeA: 2, codeB: 1]) == [
             .ambiguousInStore, .update(codeB),
@@ -340,6 +389,26 @@ struct ImportUpdateTests {
 
     private let saleHeaders = ["Sold Date", "Sale Price", "Sold At", "Sale Note"]
 
+    /// The item fixture's text, by column: what `itemRecord` stores and what
+    /// `itemRow`'s cells say.
+    private let itemText = [
+        "Name": "Leica M6",
+        "Category": "Photography/Cameras",
+        "Purchase Location": "KEH",
+        "Condition Notes": "brassing\nworn lugs",
+        "Serial Number": "1234567",
+        "Notes": "line one\nline two",
+        "Sold At": "Reverb",
+        "Sale Note": "with the strap\nand the box",
+    ]
+
+    /// As `itemText`, for the wish.
+    private let wishText = [
+        "Name": "Leica Q2",
+        "Category": "Photography/Cameras",
+        "Notes": "black\nwith the grip",
+    ]
+
     /// Far from UTC and from any American device zone, so a comparison that
     /// drops the zone it is handed lands on another day.
     private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
@@ -363,28 +432,30 @@ struct ImportUpdateTests {
         )
     }
 
+    /// `text` lays stored values over `itemText`, by column.
     private func itemRecord(
-        sold: Bool = false, hour: Int = 15, name: String = "Leica M6", notes: String = "line one\nline two"
+        sold: Bool = false, hour: Int = 15, text: [String: String] = [:]
     ) -> ItemExportRecord {
-        ItemExportRecord(
-            name: name,
-            categoryPath: "Photography/Cameras",
+        let text = itemText.merging(text) { _, new in new }
+        return ItemExportRecord(
+            name: text["Name"]!,
+            categoryPath: text["Category"]!,
             purchasePriceCents: 290_000,
             currencyCode: "GBP",
             purchaseDate: instant(2019, 3, 9, hour: hour),
-            purchaseLocation: "KEH",
+            purchaseLocation: text["Purchase Location"],
             currentValueCents: 345_000,
             desireToKeep: 5,
             conditionRawValue: "good",
-            conditionNotes: "brassing",
-            serialNumber: "1234567",
-            notes: notes,
+            conditionNotes: text["Condition Notes"],
+            serialNumber: text["Serial Number"],
+            notes: text["Notes"],
             reverbProductID: 160_322,
             year: 1984,
             soldDate: sold ? instant(2025, 8, 2, hour: hour) : nil,
             salePriceCents: sold ? 310_000 : nil,
-            saleLocation: sold ? "Reverb" : nil,
-            saleNote: sold ? "with the strap" : nil,
+            saleLocation: sold ? text["Sold At"] : nil,
+            saleNote: sold ? text["Sale Note"] : nil,
             bought: .used,
             troveID: codeA,
             firstPhotoID: nil,
@@ -404,27 +475,24 @@ struct ImportUpdateTests {
 
     private func itemRow(_ changes: [String: String], sold: Bool = false) throws -> ItemImportRow {
         var byHeader = [
-            "Name": "Leica M6",
-            "Category": "Photography/Cameras",
             "Purchase Price": "2900.00",
             "Currency": "GBP",
             "Purchase Date": "2019-03-09",
-            "Purchase Location": "KEH",
             "Current Value": "3450.00",
             "Desire to Keep": "5",
             "Condition": "good",
-            "Condition Notes": "brassing",
-            "Serial Number": "1234567",
-            "Notes": "line one\nline two",
             "Reverb Product ID": "160322",
             "Year": "1984",
             "Sold Date": sold ? "2025-08-02" : "",
             "Sale Price": sold ? "3100.00" : "",
-            "Sold At": sold ? "Reverb" : "",
-            "Sale Note": sold ? "with the strap" : "",
             "Bought": "used",
             "Trove ID": codeA.uuidString,
         ]
+        byHeader.merge(itemText) { _, text in text }
+        if !sold {
+            byHeader["Sold At"] = ""
+            byHeader["Sale Note"] = ""
+        }
         byHeader.merge(changes) { _, new in new }
         return try itemRow(cells: ExportSchema.itemHeaders.map { byHeader[$0]! })
     }
@@ -437,15 +505,16 @@ struct ImportUpdateTests {
         return try #require(sheet.rows.first)
     }
 
-    private func wishRecord(hour: Int = 15) -> WishlistExportRecord {
-        WishlistExportRecord(
-            name: "Leica Q2",
-            categoryPath: "Photography/Cameras",
+    private func wishRecord(hour: Int = 15, text: [String: String] = [:]) -> WishlistExportRecord {
+        let text = wishText.merging(text) { _, new in new }
+        return WishlistExportRecord(
+            name: text["Name"]!,
+            categoryPath: text["Category"]!,
             estimatedCostCents: 425_000,
             currencyCode: "GBP",
             desireToOwn: 3,
             createdAt: instant(2025, 11, 4, hour: hour),
-            notes: "black\nwith the grip",
+            notes: text["Notes"],
             reverbProductID: 160_322,
             year: 2019,
             lookingFor: .used,
@@ -456,24 +525,26 @@ struct ImportUpdateTests {
     }
 
     private func wishChanges(
-        _ changes: [String: String], against record: WishlistExportRecord? = nil
+        _ changes: [String: String] = [:], against record: WishlistExportRecord? = nil
     ) throws -> WishlistChanges {
+        let row = try wishRow(changes)
+        return row.changes(against: record ?? wishRecord(), category: text(row.category), timeZone: tokyo)
+    }
+
+    private func wishRow(_ changes: [String: String]) throws -> WishlistImportRow {
         var byHeader = [
-            "Name": "Leica Q2",
-            "Category": "Photography/Cameras",
             "Estimated Cost": "4250.00",
             "Currency": "GBP",
             "Desire to Own": "3",
             "Added": "2025-11-04",
-            "Notes": "black\nwith the grip",
             "Reverb Product ID": "160322",
             "Year": "2019",
             "Looking For": "used",
             "Trove ID": codeA.uuidString,
         ]
+        byHeader.merge(wishText) { _, text in text }
         byHeader.merge(changes) { _, new in new }
-        let row = try wishRow(cells: ExportSchema.wishlistHeaders.map { byHeader[$0]! })
-        return row.changes(against: record ?? wishRecord(), category: text(row.category), timeZone: tokyo)
+        return try wishRow(cells: ExportSchema.wishlistHeaders.map { byHeader[$0]! })
     }
 
     private func wishRow(cells: [String]) throws -> WishlistImportRow {
