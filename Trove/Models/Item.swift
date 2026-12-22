@@ -271,6 +271,18 @@ final class Item {
         _ = boughtFromWishlistItem
     }
 
+    /// 016: loads the history entries and photos a delete takes with it. **Call it
+    /// just before deleting the item.**
+    ///
+    /// Without it, a `rollback()` after the delete and before any save stops the
+    /// app, on an item with an entry or a photo (seen on iOS 27.0). Reading the
+    /// lists isn't enough: one property of each entry and photo has to be read.
+    /// `sortOrder` rather than the image, so the image stays on disk.
+    func loadForDeletion() {
+        for entry in valueHistory ?? [] { _ = entry.setAt }
+        for photo in photos ?? [] { _ = photo.sortOrder }
+    }
+
     /// Makes `cents` the value from `day` on, replacing what that day held.
     private func record(_ cents: Int?, on day: String, setAt: Date) {
         let stored = storedValueEntries

@@ -83,6 +83,7 @@ final class ItemDetailViewModel {
 
         // 002: the device's market rows for this item go with it, in the
         // same save (plan §1, "who clears").
+        item.loadForDeletion()
         modelContext.delete(item)
         do {
             try MarketLocalStore.clear(subjectID: item.id, in: modelContext)

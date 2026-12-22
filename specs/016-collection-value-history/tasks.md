@@ -167,7 +167,7 @@ cut after `git add -A`.
   clock ignored. Photo order after a refusal is a new limit in plan §5. No new crash
   reports. 2122 tests in 263 suites.
 
-- [ ] **T005 — The slider, imports, purchases, copies, sales and deletes.**
+- [x] **T005 — The slider, imports, purchases, copies, sales and deletes.**
   Per plan §2's table, R5; criteria 2, 3, 10, 11, 12 and 14. One production edit:
   `WishlistPurchaseStore.markBought` passes `valueCountsFrom: purchase.date`. The
   rest is tests, each driving the real path (a new item's day is checked against
@@ -194,6 +194,16 @@ cut after `git add -A`.
   `Trove/Models/Item.swift`, `Trove/ViewModels/ItemListViewModel.swift`,
   `ItemDetailViewModel.swift`, `SettingsViewModel.swift`.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
+  **Done**: 2026-12-22. **The planned delete fix didn't work**: with the children
+  deleted first a fully linked item still aborted. Loading one property of each entry
+  and photo does (`Item.loadForDeletion()`), and Delete All over 300 items stays at
+  0.75 s against 0.73–0.82 s without it. Not on the shipped code's own terms: a save
+  really refused by a read-only store (`allowsSave: false`) didn't abort on any of the
+  three delete paths even without the fix. Thirteen mutations red; both suites also
+  pass with the device in Tokyo and Honolulu. `adopt` and the import stamp `updatedAt`
+  after the value, from one instant. No test covers the three calls to
+  `loadForDeletion()`. `ItemDetailViewModel.delete` never rolls back, as before: for
+  the `fix/` branch. No new crash reports. 2132 tests in 265 suites.
 
 - [ ] **T006 — The catch-up at launch, and the upgrade.**
   Per plan §3 (*When it runs*) and §4; criteria 7, 8, 9, 13 and 15.
@@ -329,4 +339,5 @@ escape-hatch misses recorded here too.
 | Decision review and Phase 1 review (`skeptical-reviewer`) | `opus` | 245,798 (49 tool uses, 5.2 min) | Load before the first change (option a). Phase 1: fix and re-review, 1 blocking (the load had no plan text and no test for the catch-up's call). Listed `main`'s exposed paths for a `fix/` branch |
 | T003, fix round (`sdd-implementer`, resumed) | `opus` | 248,997 as returned (4 tool uses, 4.2 min) | G7 added; 2112 tests in 261 suites; no new crash reports |
 | Phase 1 re-review (`skeptical-reviewer`) | `opus` | 258,262 as returned (1 tool use, 0.5 min) | **Signed off**; T005's delete fix endorsed, with four edits applied |
-| T004 (`sdd-implementer`) | `opus` | T4K | Done first pass; one display limit returned, recorded in plan §5 for the phase review |
+| T004 (`sdd-implementer`) | `opus` | 114,992 (24 tool uses, 14.1 min) | Done first pass; one display limit returned, recorded in plan §5 for the phase review |
+| T005 (`sdd-implementer`) | `opus` | T5K | Done; the delete fix changed from the planned one on measured evidence, for the phase review |

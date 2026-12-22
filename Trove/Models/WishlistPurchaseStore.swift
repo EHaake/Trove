@@ -78,7 +78,9 @@ enum WishlistPurchaseStore {
             year: wanted.year,
             // 020: what the sheet recorded, never the entry's preference —
             // the preference only seeds the sheet (P6).
-            bought: purchase.bought
+            bought: purchase.bought,
+            // 016: the price paid is the value from the day it was paid.
+            valueCountsFrom: purchase.date
         )
         item.sortOrder = ManualOrderHelper.nextPosition(
             after: (try? context.fetch(FetchDescriptor<Item>())) ?? [])

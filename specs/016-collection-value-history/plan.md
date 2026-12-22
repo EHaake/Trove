@@ -213,7 +213,7 @@ creates one entry whose day is that date's, or today's, and whose `setAt` is the
 **The form.** `ItemFormViewModel` gains `now: @escaping () -> Date = Date.init`
 (`ItemDetailViewModel`'s shape), and
 `saveContext: (ModelContext) throws -> Void = { try $0.save() }`. The second is a
-seam for one test: a refused save can't be forced on the test store, and this is
+seam for one test, and this is
 the one path whose failure handling changes (R6). The `catch` calls
 `rollback()`. `save()` renumbers the photos it assigns, since a rollback restores stored
 photos' old positions and a retry could tie; and `populate` loads them in display order, since SwiftData returns
@@ -248,6 +248,13 @@ failure, each pinned by an existing scan. There is no undo of a purchase in the 
 **Deleting.** The two single deletes and Delete All Items all delete object by
 object (`SettingsViewModel` avoids `delete(model:)`), so the cascade applies, and
 takes only the history of the row deleted when two items share an `id`.
+
+Each calls `Item.loadForDeletion()` just before the delete. It reads one property of
+every entry and photo, because SwiftData's `rollback()` aborts when a deleted item's
+children were never fully loaded and no save was attempted (iOS 27.0).
+`loadRelationships()` isn't enough, and neither is deleting the children first. Unlinking
+and then deleting them works, but takes twice as long and shows the item without its
+photos until the save or rollback. The cascade still does the deleting.
 
 ## 3. Catching up, and two devices
 
@@ -376,10 +383,14 @@ read-only query the step prints:
 - **Refused saves outside `016`'s paths.** Mark as sold, Mark as bought and deleting a
   plan change relationships without loading them first, and can stop the app when a save
   is refused. They do on `main` too; `016` leaves them for a `fix/` branch.
-- **A refused delete.** Apple's forum describes an abort when a model with children is
-  deleted and rolled back, which loading first doesn't help. Until `016` that meant an
-  item with a photo; now it would mean any item with a history. T005 measures it, and
-  fixes the item deletes here if deleting the children first is enough.
+- **A refused delete.** Rolling back an unsaved delete stopped the app on any item with
+  an entry or a photo. The three item deletes now load both first (§2). Tests cover the
+  method, not the three calls to it. A save refused by a read-only store didn't stop the
+  app even without the fix; other kinds of refusal weren't measured. Deleting a wish that
+  has photos has the same shape, was not measured and is unchanged.
+- **A refused delete on the item page** isn't rolled back, so the page can lose its photos
+  and a later save can carry out the delete. The missing rollback predates `016`; left for
+  a `fix/` branch.
 - **Photo order after a refused save.** If the first photo was removed and another added,
   the form's tiles can show in the wrong order after the refusal, since a rollback
   restores the kept photo's old position. Saving again stores the right order; adding or
