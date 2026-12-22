@@ -1,6 +1,6 @@
 # 016 — Value History — Technical Plan
 
-**Status**: Draft — pending sign-off (revised after the first review: §1–§3, §5
+**Status**: **Final** (2026-12-22) — signed off by the `skeptical-reviewer` after one fix round (three blocking findings, all in §1–3) and its re-review
 and §6 now build on entries that never change; awaiting the re-review)
 
 Drafted 2026-12-22 by the `sdd-planner` (implementation tier, no override, the
@@ -126,7 +126,8 @@ final class ValueEntry {
     /// "2026-12-22", the calendar day on the device that recorded it (R7).
     private(set) var day: String = ""
     /// When the value was set. The same instant as the item's `updatedAt` for that
-    /// write, rounded down to the whole second.
+    /// write, rounded down to the whole second — except a sold item's starting
+    /// entry, and where §2 step 4 moves it on.
     private(set) var setAt: Date = Date.now
     var item: Item?                                   // inverse of Item.valueHistory
 
@@ -256,7 +257,7 @@ returns only entries a better one replaces for good:
 Entries never change, and every deletion here and in `record`'s replacing goes
 from lower to higher in one order: `setAt`, then the earlier day, then `id`. So
 there is no circle in which devices delete each other's, whatever has arrived, and
-the highest entry always survives. The one deletion with nothing in its place is
+the highest entry survives unless R3 removes it. The one deletion with nothing in its place is
 R3's, where the item is back at the value before.
 
 **Repeats are left out on reading, never deleted.** With 400, 500, 400 recorded
@@ -375,10 +376,10 @@ read-only query the step prints:
 |---|---|---|
 | G1 | `CloudKitSchemaTests` over `ValueEntry` | `@Attribute(.unique)` on `id` · `inverse:` removed |
 | G2 | `ValueHistoryTests`, the duplicate rule. For every pair of subsets of a six-entry pool (two on one day, two on one day in one second, one instant on two days), each side deletes its own superseded entries: **every day in the union keeps its best entry, unless that entry has a same-instant, same-value copy on an earlier day**, and every fetch order gives one answer. And the first review's case, scripted as two devices: 500 at 10:00; B records 600 at 12:00; A, not having seen it, records 700 at 16:00. With the inserts and deletes delivered in every order, 700 survives | ties broken by array position · the earlier `setAt` kept · entries rewritten in place |
-| G3 | `ValueHistoryTests`, recording: P1; R3 both ways; cleared, then set another day; valued and cleared the same day; the R1 cases, with a future purchase edited on two devices and delivered in every order; two edits in one second, delivered to a second device before the deletion | step 3 removed · step 4 always adding · the day not held at the last entry's · the one-second rule dropped |
+| G3 | `ValueHistoryTests`, recording: P1; R3 both ways; cleared, then set another day; valued and cleared the same day; the R1 cases, with a future purchase edited on two devices and delivered in every order; two edits in one second, delivered to a second device before the deletion. The replacing entry's `setAt` is asserted later than the replaced one's, directly, for two edits in one second and for an entry left by a clock that was ahead | step 3 removed · step 4 always adding · the day not held at the last entry's · the one-second rule dropped |
 | G4 | `ValueHistoryTests`, catch-up: each table row; two runs equal one; sold before and after the last edit; an edit before the starting entry; an entry from the same instant as `updatedAt`, with a fraction of a second on it, counts as at or before. Row 3, on the same day and on a later one: nothing inserted, nothing deleted | `soldDate` ignored · `setAt` compared by day · row 3 writing · `setAt` rounded up · the writer not catching up first |
 | G5 | `ValueHistoryTests`, arrival: a value set in one time zone whose item reaches a device in another before its entry — **one entry stored** once it lands; the two halves of a history in either order; two devices starting from different `updatedAt`s — two stored, one read (R8); 400, 500, 400 with the 500 last — all three stored and read | `superseded` not called from the catch-up · duplicate rule 2 removed · repeats deleted rather than left out at reading |
-| G6 | `ValueRecordingTests` on a second context: form, slider, import update, import of other fields only, new item, new import, purchase in the past and in the future, copy, sale, edited sale and return; two time zones. **For the form, the slider and an import update, `setAt` is `updatedAt` rounded down**, under a clock that moves on 5 s each time it is read | `valueCountsFrom` dropped by the purchase · the form or the slider reading the clock twice · `updatedAt` stamped before the value |
+| G6 | `ValueRecordingTests` on a second context: form, slider, import update, import of other fields only, new item, new import, purchase in the past and in the future, copy, sale, edited sale and return; two time zones. **For the form, the slider and an import update, `setAt` is `updatedAt` rounded down**, under a clock that moves on 5 s each time it is read. For the form, the slider and an import update, one leg starts from an item with a value and no history: the old value's entry is dated its earlier `updatedAt`, and the new one today | `valueCountsFrom` dropped by the purchase · the form or the slider reading the clock twice · `updatedAt` stamped before the value |
 | G7 | `ValueRecordingTests`: after `rollback()`, value and entries are as stored, for a change and for a clear. Proves SwiftData, not that a path calls it | *(mechanism; `rollback()` removed from the test → red)* |
 | G8 | `ItemFormViewModelTests`: a refused save leaves nothing pending, for a new and an edited item, and a retry stores one item with one entry and its photo; an edited item whose stored photo was removed in the form has it back after the refusal | the form's `rollback()` removed |
 | G9 | `ValueHistoryUpgradeTests`: the recorded store opens; one entry per valued item with literal value and date; none for the others; a second run and a reopen add none; every `StoredItem` as before; the CSV byte for byte the recorded one | a stored property without a default · the catch-up stamping `updatedAt` |

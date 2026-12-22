@@ -1,9 +1,9 @@
 # 016 — Value History: Tasks
 
-**Status**: Draft — pending sign-off (revised after the first review; awaiting the
-re-review)
+**Status**: **Final** (2026-12-22) — signed off by the `skeptical-reviewer` after one
+fix round and its re-review
 
-Drafted against the approved `spec.md` (2026-12-22) and the draft `plan.md` in
+Drafted against the approved `spec.md` (2026-12-22) and `plan.md` in
 this directory, for branch `016-collection-value-history` off `main` (`ce6b7af`).
 Every call traces to a plan section; where a task says "per plan", that section
 is the authority.
@@ -257,3 +257,5 @@ escape-hatch misses recorded here too.
 |---|---|---|---|
 | Plan and tasks draft (`sdd-planner`) | `opus` | 399,275 (85 tool uses, 9.5 min) | Plan-and-tasks draft at the implementation tier, no override (trial continuing). 8 tasks, 3 phases, 11 guards |
 | Sign-off (`skeptical-reviewer`) | `opus` | 163,252 (36 tool uses, 4.7 min) | Fix and re-review: 3 blocking (duplicate/catch-up rules), 7 notes |
+| Sign-off fixes (`sdd-planner`, resumed) | `opus` | 445,070 as returned (33 tool uses, 3.3 min) | All applied; one review assertion (G2) corrected; added the one-second rule and R8 |
+| Sign-off re-review (`skeptical-reviewer`) | `opus` | 197,808 as returned (2 tool uses, 1.1 min) | **Signed off.** Four wording notes (G3, G6, `setAt`'s comment, §3) applied by the orchestrator |
