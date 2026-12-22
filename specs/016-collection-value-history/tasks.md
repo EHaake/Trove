@@ -205,7 +205,7 @@ cut after `git add -A`.
   `loadForDeletion()`. `ItemDetailViewModel.delete` never rolls back, as before: for
   the `fix/` branch. No new crash reports. 2132 tests in 265 suites.
 
-- [ ] **T006 — The catch-up at launch, and the upgrade.**
+- [x] **T006 — The catch-up at launch, and the upgrade.**
   Per plan §3 (*When it runs*) and §4; criteria 7, 8, 9, 13 and 15.
   `ValueHistory.runCatchUp(in:timeZone:)`; `SettledWork.run(in:now:)`; the
   `SyncMonitor` closure in `TroveApp` calls it in place of `runCarryOver`.
@@ -224,6 +224,15 @@ cut after `git add -A`.
   **Verify:** `scripts/verify.sh` green; mutations and both times recorded; then
   `scripts/verify.sh ui` once, 44 tests, **with `TroveUITests` and every
   export test unedited** (criterion 15).
+  **Done**: 2026-12-22. The recorded store opens, gains one entry per valued item, and
+  its CSV is byte for byte the recorded one. Over 500 items on disk, each with a 300
+  KB photo: first run 0.152–0.155 s, nothing to do (six entries each) 0.111–0.117 s.
+  Eleven mutations red. G9's first run is `runCatchUp` in UTC, since `SettledWork.run`
+  takes no time zone; the second run and the reopen go through `SettledWork`.
+  `SellPlanStore`'s two doc comments re-pointed. Unit 2137 tests in 267 suites; UI 44
+  tests, 0 failures, `TroveUITests` and every export test unedited. No new crash
+  reports. **For the `fix/` branch**: a save really refused by a read-only store
+  aborts the same way (this corrects T005's hint that it might not).
 
   **Phase 2 closes here — review, then run on.**
 
@@ -340,4 +349,5 @@ escape-hatch misses recorded here too.
 | T003, fix round (`sdd-implementer`, resumed) | `opus` | 248,997 as returned (4 tool uses, 4.2 min) | G7 added; 2112 tests in 261 suites; no new crash reports |
 | Phase 1 re-review (`skeptical-reviewer`) | `opus` | 258,262 as returned (1 tool use, 0.5 min) | **Signed off**; T005's delete fix endorsed, with four edits applied |
 | T004 (`sdd-implementer`) | `opus` | 114,992 (24 tool uses, 14.1 min) | Done first pass; one display limit returned, recorded in plan §5 for the phase review |
-| T005 (`sdd-implementer`) | `opus` | T5K | Done; the delete fix changed from the planned one on measured evidence, for the phase review |
+| T005 (`sdd-implementer`) | `opus` | 190,309 (37 tool uses, 46.2 min) | Done; the delete fix changed from the planned one on measured evidence, for the phase review |
+| T006 (`sdd-implementer`) | `opus` | T6K | Done first pass |

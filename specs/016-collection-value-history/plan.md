@@ -396,6 +396,10 @@ read-only query the step prints:
   restores the kept photo's old position. Saving again stores the right order; adding or
   removing another photo first may keep the wrong one. Fixing it needs the form to hold
   its own order, which is more than this spec's change.
+- **The launch catch-up's cost grows with the history.** With nothing to do it takes
+  0.11 s over 500 items with six entries each, on the simulator, on the main thread at
+  every settle; about 0.25 s at roughly fourteen entries each, extrapolated. Worth
+  revisiting if collections or histories get that large.
 - **iOS 26** was not measured, only 27.0.
 - **An older copy changing a value twice** leaves only the last one to record.
 - **Stored repeats.** A new device can leave one stored repeat per item. Reading
