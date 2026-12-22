@@ -1,7 +1,7 @@
 # 016 — Value History
 
-**Status**: **Draft** (2026-12-22) — awaiting the person's approval. The
-**P-items** are Claude's proposals and become decisions on approval.
+**Status**: **Approved** (2026-12-22) by the person, with the six **P-items**
+as written; they are now decisions.
 
 **Depends on**: `001-core-inventory` (`Item`, its value), `006-mark-as-sold`,
 `015-mark-as-bought`, `021-import-expansion` (updates by re-import). Adds no
@@ -127,4 +127,4 @@ Each is checked against the stored history, because nothing is visible yet.
 
 ## Open questions
 
-None. The six P-items above are the choices to check.
+None.
