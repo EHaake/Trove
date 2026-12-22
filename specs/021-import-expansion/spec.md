@@ -10,7 +10,9 @@ each put to the person and answered by them; the amended passages are
 marked inline. **Amended again 2026-10-09** (Decision 19 reworded, Decision
 24 added): the still-syncing warning as first decided could not be built —
 the app cannot tell that iCloud has finished — so the person chose a
-warning about what the import is about to do instead.
+warning about what the import is about to do instead. **Amended a third time
+2026-12-21, after the person tried Phase 3** (Decision 25): the confirmation
+becomes a full review screen that shows what each update changes.
 
 Authored in a Claude Code spec session of its own, per `CLAUDE.md`'s model
 policy (Opus profile, the session raised to high effort for the spec
@@ -268,6 +270,41 @@ meanwhile — so that the numbers shown are no longer true, **nothing is
 written**: the confirmation is shown again with the current numbers and a
 line saying the collection changed.
 
+### The review screen
+
+*(Added 2026-12-21, Decision 25. It replaces the pop-up; everything "The
+confirmation" above says is still said, here.)* Trying the pop-up, the
+person could not tell what an import was about to add or change, and it was
+a dense wall of dim text. A full screen now takes its place, on both lists:
+
+- **Updated**: each item that will change, by the name it has in the app
+  now, and under it every field that will change with its **old and new
+  value**. A field that was empty says so rather than showing a blank. Text
+  such as notes is shown whole, old and new, not cut short.
+- **Added**: each new item, by name.
+- **Skipped**: every row left out, by spreadsheet row number with its
+  reason. All of them: "the first five, then and N more" was the pop-up's
+  limit and goes.
+- **Notes**: every other line the confirmation carries — unreadable cells,
+  missing and unused columns, the totals row, unused sale details, the date
+  order, the unknown Trove IDs.
+- The counts lead, unchanged rows among them; unchanged rows are counted,
+  not listed. **"Updates can't be undone."** is shown whenever anything
+  will be updated.
+- Items appear in the file's order. A part with nothing in it isn't shown.
+- **Import** and **Cancel** are both always in reach, however long the list.
+  Nothing is written until Import; Cancel writes nothing. With nothing to
+  add or update there is no Import, only a way to close.
+- If the collection changes while it is open so that **anything shown would
+  differ** — an old value included, not only a count — Import writes nothing
+  and the screen shows the current state with the "collection changed" line
+  (Decision 24, now covering what this screen shows).
+- A file that can't be imported at all still gets its alert; there is
+  nothing to review.
+
+Nothing marks items in the list after the import: that was the person's
+first thought, and they chose this screen instead.
+
 ### Export and templates
 
 - The template and every CSV export write a star after each required
@@ -337,8 +374,12 @@ Proposed wording; the plan may adjust it for fit, not for meaning.
   single confirm-or-cancel step; if an alert can't hold it legibly, it
   becomes a sheet in the app's own style with the same two actions (the
   destructive-colour rule doesn't apply — nothing is deleted).
-- No new screen, menu item or setting. Import and the templates stay where
-  they are.
+  *(Superseded 2026-12-21, Decision 25: it is a full screen.)*
+- The review screen uses the app's current design system and stays simple;
+  a redesign follows and will restyle it. Its text meets the contrast the
+  app holds its own text to, in light and dark — the alert's did not.
+- No new menu item or setting, and no new screen but the review screen
+  *(amended 2026-12-21)*. Import and the templates stay where they are.
 
 ## Acceptance criteria
 
@@ -502,6 +543,32 @@ Proposed wording; the plan may adjust it for fit, not for meaning.
     confirmation again with the current numbers and the "collection
     changed" line; confirming that one applies it.
 
+**Added 2026-12-21 after the Phase 3 walkthrough (Decision 25).** Where 36
+says "first five, then 'and N more'", 50 replaces it; where 47 says counts
+or listed rows, 52 widens it. The rest of both stands.
+
+48. [ ] On both lists, a readable file opens a full review screen in place
+    of the pop-up. Import and Cancel are visible without scrolling at any
+    length. Cancel leaves the store untouched; Import applies exactly what
+    was shown.
+49. [ ] The screen lists every item that will be updated, by its current
+    name, with each field that will change and its old and new value, and
+    no field that won't. An empty old value is named as empty. With
+    `items-edited.csv` after `items-full.csv` those are the Summicron's
+    current value (2,900 to 3,050), the X100V's notes and the Apollo's
+    desire to keep (4 to 2), and nothing else.
+50. [ ] The screen lists every item that will be added, by name, and every
+    skipped row with its row number and reason, with no cap.
+51. [ ] Every line 36, 41 and 43 require is on the screen; unchanged rows
+    are a count; "Updates can't be undone." shows exactly when something
+    will be updated; with nothing to add or update there is no Import.
+52. [ ] If the store changes while the screen is open so that anything it
+    shows would differ, one item's old value included, tapping Import
+    writes nothing and shows the current state with the "collection
+    changed" line; Import on that applies it.
+53. [ ] The screen's text is readable in light and dark: it meets the same
+    contrast floor the app's own text is tested to.
+
 ## Decisions record
 
 All made by the person, 2026-10-07, in the spec conversation.
@@ -564,6 +631,15 @@ sign-off review, put to the person, and decided by them:
     shown again** with the current numbers; nothing is written on numbers
     the person didn't see. (2026-10-09.)
 
+Added 2026-12-21, after trying Phase 3 on the simulator:
+
+25. **A review screen shows exactly what an import will change, before it is
+    confirmed.** A full screen replaces the pop-up: updated items with old
+    and new values, added items, and skipped rows. Chosen over finishing
+    with the pop-up and leaving this to the redesign, knowing the import
+    work takes longer. It overturns P9 and the "per-item preview" non-goal.
+    No icon marks updated items in the list afterwards.
+
 ### The P-items
 
 Claude Code's proposals. Each becomes a decision on approval; say so to
@@ -590,7 +666,8 @@ change one.
   the name, rather than being skipped as nameless.
 - **P9. The confirmation gives counts, not a list of what will change in
   each item**, and adds "Updates can't be undone." It may become a sheet
-  instead of an alert if an alert can't hold it.
+  instead of an alert if an alert can't hold it. *(Overturned 2026-12-21,
+  Decision 25.)*
 - **P10. Export keeps writing plain numbers and `yyyy-MM-dd`.** It does
   not start writing `$3,179.95` or `5/1/2025` to look like your sheet;
   Sheets can format the columns, and the importer reads either.
@@ -617,7 +694,11 @@ change one.
 - **Deleting by omission**, and any other delete through import.
 - **Clearing a field from a sheet.**
 - **Marking sold or un-selling from a sheet**; sell plans in a file.
-- **A per-item preview of changes**, and **undo** of an import.
+- **Undo** of an import. *(Until 2026-12-21 this line also ruled out a
+  per-item preview of changes; Decision 25 brings it in.)*
+- **Marking updated items in the lists after an import**, and choosing row
+  by row what to import on the review screen: it is still one confirm or
+  cancel for the whole file.
 - **European number formats, two-digit years, title rows above the
   header.**
 - **`.xlsx`, Numbers files, or a live Google Sheets connection** — CSV
