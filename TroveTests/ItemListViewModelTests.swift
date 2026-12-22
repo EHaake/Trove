@@ -1755,6 +1755,373 @@ struct ItemListViewModelCommitTests {
         context.rollback()
         #expect(try context.fetch(FetchDescriptor<Item>()).isEmpty)
     }
+
+    /// The same mechanism over an update (021 T010): what `apply` wrote onto
+    /// a stored item is gone after a rollback, on a second context and on a
+    /// refetch of this one. That `confirmImport`'s catch is what calls
+    /// `rollback()` stays with `ImportWiringTests`' scan.
+    @Test func rollbackRestoresTheItemsAnUpdateWroteOnto() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let item = awkwardItems(in: context)[0]
+        try context.save()
+        let before = try StoredItem.all(in: container)
+
+        let sheet = try exported([item], changing: [
+            0: ["Name": "Leica M7", "Current Value": "3600.00", "Purchase Date": "2021-05-17", "Condition": "fair"],
+        ])
+        let plan = try ItemImportStore.plan(for: sheet, in: context, timeZone: .current, now: later)
+        try ItemImportStore.apply(plan, in: context, now: later)
+        try #require(item.name == "Leica M7")
+        try #require(context.hasChanges)
+
+        context.rollback()
+        #expect(!context.hasChanges)
+        #expect(try StoredItem.all(in: container) == before)
+        let refetched = try context.fetch(FetchDescriptor<Item>(sortBy: [SortDescriptor(\.sortOrder)]))
+        #expect(refetched.map(StoredItem.init) == before)
+    }
+
+    // MARK: - 021 T010: updates (G14)
+
+    /// Criterion 22: a full export, sold item included, re-imported
+    /// untouched adds nothing, updates nothing, and leaves every stored value
+    /// — the time of day in the dates, `updatedAt` — as it was.
+    @Test func anUntouchedExportReimportsAsUnchanged() async throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let items = awkwardItems(in: context)
+        try context.save()
+        let before = try StoredItem.all(in: container)
+
+        let viewModel = importing(try exported(items), in: context)
+        await viewModel.importCSV(from: dummyURL)
+
+        let summary = try #require(stagedSummary(of: viewModel))
+        #expect(summary.added == 0)
+        #expect(summary.updated == 0)
+        #expect(summary.unchanged == items.count)
+        #expect(summary.skipped.isEmpty)
+        #expect(summary.unreadableOnUpdates == 0)
+        #expect(viewModel.importAlertTitle == "Nothing to import")
+        #expect(viewModel.importAlertMessage == "\(items.count) rows are unchanged.")
+        #expect(viewModel.confirmImport() == nil)
+        #expect(try StoredItem.all(in: container) == before)
+    }
+
+    /// Criterion 23: the fifteen fields, each to a value that is neither its
+    /// default nor the item's, and nothing beside them. Mutation:
+    /// `purchaseLocation` and `saleLocation` crossed in `apply` → red.
+    @Test func theFifteenFieldsChangedInAFileLandOnTheItem() async throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let item = awkwardItems(in: context)[0]
+        try context.save()
+
+        let others = try StoredItem.all(in: container).dropFirst()
+        var expected = StoredItem(item)
+        expected.name = "Leica M7"
+        expected.categoryPath = "Photography/Rangefinders"
+        expected.purchasePriceCents = 310_050
+        expected.currencyCode = "EUR"
+        expected.purchaseDate = localInstant(2021, 5, 17)
+        expected.purchaseLocation = "MPB"
+        expected.currentValueCents = 360_000
+        expected.desireToKeep = 2
+        expected.conditionRawValue = "good"
+        expected.conditionRefinement = "very good"
+        expected.conditionNotes = "New covering"
+        expected.serialNumber = "7654321"
+        expected.notes = "Sold the grip"
+        expected.reverbProductID = 998_877
+        expected.year = 1991
+        expected.boughtRawValue = "new"
+        expected.updatedAt = later
+        try #require(item.condition == .fair)
+
+        let viewModel = importing(try exported([item], changing: [0: [
+            "Name": "Leica M7", "Category": "Photography/Rangefinders", "Purchase Price": "3100.50",
+            "Currency": "EUR", "Purchase Date": "2021-05-17", "Purchase Location": "MPB",
+            "Current Value": "3600.00", "Desire to Keep": "2", "Condition": "Very Good",
+            "Condition Notes": "New covering", "Serial Number": "7654321", "Notes": "Sold the grip",
+            "Reverb Product ID": "998877", "Year": "1991", "Bought": "new",
+        ]]), in: context)
+        await viewModel.importCSV(from: dummyURL)
+        #expect(stagedSummary(of: viewModel)?.updated == 1)
+        #expect(viewModel.importAlertMessage == "1 item will be updated.\nUpdates can't be undone.")
+        await viewModel.confirmImport()?.value
+
+        #expect(viewModel.importPresentation == nil)
+        #expect(try StoredItem.all(in: container) == [expected] + others)
+    }
+
+    /// Criterion 28 through the intents: the code from the file is the
+    /// item's, and the same file again offers nothing.
+    @Test func aRowKeepingItsCodeIsNotAddedASecondTime() async throws {
+        let container = try makeInMemoryContainer()
+        let code = UUID()
+        let viewModel = importing(try importSheet([["Name": "Vox AC15", "Trove ID": code.uuidString]]), in: ModelContext(container))
+        await viewModel.importCSV(from: dummyURL)
+        await viewModel.confirmImport()?.value
+        #expect(try StoredItem.all(in: container).map(\.id) == [code])
+
+        await viewModel.importCSV(from: dummyURL)
+        let again = try #require(stagedSummary(of: viewModel))
+        #expect(again.added == 0)
+        #expect(again.updated == 0)
+        #expect(again.unchanged == 1)
+        #expect(viewModel.confirmImport() == nil)
+        #expect(try StoredItem.all(in: container).map(\.id) == [code])
+    }
+
+    /// Criterion 33: the bulk edit the feature exists for.
+    @Test func fillingInBoughtOnEveryRowOfAnExportSetsEachItem() async throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let items = zip(["A", "B", "C", "D"], [nil, .used, nil, .new] as [NewOrUsed?]).enumerated().map {
+            Item(name: $1.0, sortOrder: $0, bought: $1.1)
+        }
+        items.forEach(context.insert)
+        try context.save()
+
+        let viewModel = importing(try exported(items, changing: [
+            0: ["Bought": "new"], 1: ["Bought": "new"], 2: ["Bought": "used"], 3: ["Bought": "used"],
+        ]), in: context)
+        await viewModel.importCSV(from: dummyURL)
+        #expect(stagedSummary(of: viewModel)?.updated == 4)
+        await viewModel.confirmImport()?.value
+
+        let stored = try ModelContext(container).fetch(FetchDescriptor<Item>(sortBy: [SortDescriptor(\.sortOrder)]))
+        #expect(stored.map(\.name) == ["A", "B", "C", "D"])
+        #expect(stored.map(\.bought) == [.new, .new, .used, .used])
+    }
+
+    // MARK: - 021 T010: the unknown-codes warning (G22, criterion 43)
+
+    @Test func theUnknownCodesWarningCountsTheRowsAddedKeepingACode() async throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let items = ["A", "B"].enumerated().map { Item(name: $1, sortOrder: $0) }
+        items.forEach(context.insert)
+        try context.save()
+        let codes = items.map(\.id.uuidString)
+        func staged(_ rows: [[String: String]]) async throws -> (summary: ImportSummary, message: String) {
+            let viewModel = importing(try importSheet(rows), in: context)
+            await viewModel.importCSV(from: dummyURL)
+            return (try #require(stagedSummary(of: viewModel)), viewModel.importAlertMessage)
+        }
+
+        let mixed = try await staged([
+            ["Name": "A", "Trove ID": codes[0]], ["Name": "B", "Trove ID": codes[1]],
+            ["Name": "C", "Trove ID": UUID().uuidString], ["Name": "D", "Trove ID": UUID().uuidString],
+            ["Name": "E"],
+        ])
+        #expect(mixed.summary.added == 3)
+        #expect(mixed.summary.keptCodeAdds == 2)
+        #expect(mixed.message.split(separator: "\n").contains(
+            "2 rows have a Trove ID this iPhone doesn't have yet. If iCloud is still bringing your collection "
+                + "down, wait \u{2014} importing now adds them a second time."
+        ))
+
+        let matching = try await staged([["Name": "A", "Trove ID": codes[0]], ["Name": "B", "Trove ID": codes[1]]])
+        #expect(matching.summary.updated == 2)
+        #expect(matching.summary.keptCodeAdds == 0)
+        #expect(!matching.message.contains("this iPhone doesn't have yet"))
+
+        let withoutCodes = try await staged([["Name": "C"], ["Name": "D"]])
+        #expect(withoutCodes.summary.added == 2)
+        #expect(withoutCodes.summary.keptCodeAdds == 0)
+        #expect(!withoutCodes.message.contains("this iPhone doesn't have yet"))
+    }
+
+    // MARK: - 021 T010: the collection changed under the confirmation (G23, criterion 47)
+
+    /// An item carrying the staged row's code arrives, as iCloud would
+    /// deliver it: the confirm writes nothing and asks again over the new
+    /// numbers, and confirming that one updates the item. Mutations: the
+    /// summaries not compared → the first confirm writes → red; `recounted`
+    /// left false → the first line → red; re-presented over the staged
+    /// summary → `updated == 1` → red.
+    @Test func anItemArrivingUnderAStagedCodeIsAskedAboutAgainNotUpdated() async throws {
+        let container = try makeInMemoryContainer()
+        let code = UUID()
+        let viewModel = importing(
+            try importSheet([["Name": "Vox AC15", "Notes": "From the file", "Trove ID": code.uuidString]]),
+            in: ModelContext(container)
+        )
+        await viewModel.importCSV(from: dummyURL)
+        #expect(stagedSummary(of: viewModel)?.added == 1)
+
+        let arrival = ModelContext(container)
+        let arrived = Item(name: "Vox AC15", purchasePriceCents: 80_000, notes: "From iCloud", sortOrder: 4)
+        arrived.id = code
+        arrival.insert(arrived)
+        try arrival.save()
+        let before = try StoredItem.all(in: container)
+
+        await viewModel.confirmImport()?.value
+        #expect(try StoredItem.all(in: container) == before)
+        guard case .confirmation(_, let summary, let recounted) = viewModel.importPresentation else {
+            Issue.record("expected the confirmation again")
+            return
+        }
+        #expect(recounted)
+        #expect(summary.updated == 1)
+        #expect(summary.added == 0)
+        #expect(viewModel.importAlertMessage.split(separator: "\n").first
+            == "Your collection changed while this was open. Check the numbers again.")
+        #expect(viewModel.importAlertMessage.contains("Updates can't be undone."))
+        #expect(viewModel.importOffersConfirmation)
+
+        await viewModel.confirmImport()?.value
+        #expect(viewModel.importPresentation == nil)
+        let stored = try StoredItem.all(in: container)
+        #expect(stored.map(\.id) == [code])
+        #expect(stored.map(\.notes) == ["From the file"])
+        #expect(stored.map(\.sortOrder) == [4])
+    }
+
+    /// The other side: a store nothing touched is written at the first
+    /// confirm, updates and adds together.
+    @Test func anUntouchedStoreIsWrittenAtTheFirstConfirm() async throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let item = Item(name: "Vox AC15", notes: "Before", sortOrder: 0)
+        context.insert(item)
+        try context.save()
+
+        let viewModel = importing(try importSheet([
+            ["Name": "Vox AC15", "Notes": "From the file", "Trove ID": item.id.uuidString],
+            ["Name": "Strat", "Trove ID": UUID().uuidString],
+        ]), in: context)
+        await viewModel.importCSV(from: dummyURL)
+        await viewModel.confirmImport()?.value
+
+        #expect(viewModel.importPresentation == nil)
+        let stored = try StoredItem.all(in: container)
+        #expect(stored.map(\.name) == ["Vox AC15", "Strat"])
+        #expect(stored.map(\.notes) == ["From the file", nil])
+    }
+
+    /// A change that moves no count: the same row is skipped for another
+    /// reason. The summaries are compared whole, so it asks again. Mutation:
+    /// compared on the counts alone → the other row is added → red.
+    @Test func aRowSkippedForANewReasonIsAskedAboutAgainThoughNoCountMoved() async throws {
+        let container = try makeInMemoryContainer()
+        let store = ModelContext(container)
+        let wish = WishlistItem(name: "Summicron 35")
+        let code = wish.id
+        store.insert(wish)
+        try store.save()
+
+        let viewModel = importing(
+            try importSheet([["Name": "Strat"], ["Name": "Summicron 35", "Trove ID": code.uuidString]]),
+            in: ModelContext(container)
+        )
+        await viewModel.importCSV(from: dummyURL)
+        let staged = try #require(stagedSummary(of: viewModel))
+        #expect(staged.added == 1)
+        #expect(staged.skipped == [SkippedRow(rowNumber: 3, reason: "its Trove ID belongs to the other list")])
+
+        store.delete(wish)
+        for name in ["Twin 1", "Twin 2"] {
+            let twin = Item(name: name)
+            twin.id = code
+            store.insert(twin)
+        }
+        try store.save()
+
+        await viewModel.confirmImport()?.value
+        #expect(try StoredItem.all(in: container).map(\.name) == ["Twin 1", "Twin 2"])
+        guard case .confirmation(_, let summary, true) = viewModel.importPresentation else {
+            Issue.record("expected the confirmation again, recounted")
+            return
+        }
+        #expect(summary.added == 1)
+        #expect(summary.skipped == [SkippedRow(rowNumber: 3, reason: "its Trove ID matches more than one item")])
+    }
+
+    // MARK: - 021 T010: helpers
+
+    /// The clock `importing(_:in:)` gives the view model — what `updatedAt`
+    /// reads on an updated item.
+    private var later: Date { Date(timeIntervalSince1970: 1_780_000_000) }
+
+    private func importing(_ sheet: ItemsImportSheet, in context: ModelContext) -> ItemListViewModel {
+        let later = later
+        return ItemListViewModel(
+            modelContext: context, importService: ImportServiceSpy(items: .success(sheet)), now: { later }
+        )
+    }
+
+    private func stagedSummary(of viewModel: ItemListViewModel) -> ImportSummary? {
+        guard case .confirmation(_, let summary, false) = viewModel.importPresentation else { return nil }
+        return summary
+    }
+
+    /// The items' export as the app writes and reads it — records, CSV text,
+    /// parser, sheet, in the device's own time zone — with cells replaced by
+    /// row and header.
+    private func exported(_ items: [Item], changing changes: [Int: [String: String]] = [:]) throws -> ItemsImportSheet {
+        let table = ExportSchema.itemsTable(items.map { ItemExportRecord(item: $0) })
+        let rows = table.rows.enumerated().map { index, row in
+            zip(ExportSchema.itemHeaders, row).map { changes[index]?[$0] ?? $1 }
+        }
+        return try ImportSchema.itemsSheet(
+            from: CSVParser.parse(CSVWriter.write(CSVTable(headers: table.headers, rows: rows)))
+        )
+    }
+
+    /// A sheet read from rows given by header, the required cells filled in.
+    private func importSheet(_ rows: [[String: String]]) throws -> ItemsImportSheet {
+        let table = CSVTable(headers: ExportSchema.itemHeaderRow, rows: rows.map { row in
+            let filled = ["Purchase Price": "550.00", "Purchase Date": "2024-01-01", "Desire to Keep": "4", "Condition": "good"]
+                .merging(row) { _, new in new }
+            return ExportSchema.itemHeaders.map { filled[$0] ?? "" }
+        })
+        return try ImportSchema.itemsSheet(from: CSVParser.parse(CSVWriter.write(table)))
+    }
+
+    /// Values an export can lose or a careless comparison can call changed:
+    /// dates with a time of day, a sold item, Very Good, no current value,
+    /// padded and multi-line notes, a name that needs quoting. The first has
+    /// every field but the sale filled. Inserted, not saved.
+    private func awkwardItems(in context: ModelContext) -> [Item] {
+        let items = [
+            Item(
+                name: "Leica M6", categoryPath: "Photography/Cameras", purchasePriceCents: 290_000,
+                purchaseDate: localInstant(2019, 3, 9, hour: 15), currencyCode: "GBP", serialNumber: "1234567",
+                purchaseLocation: "KEH", currentValueCents: 345_000, desireToKeep: 5, condition: .fair,
+                conditionNotes: "Brassing", notes: "Line one\nLine two\r\n\r\nLine four", sortOrder: 0,
+                reverbProductID: 160_322, year: 1984, bought: .used
+            ),
+            Item(
+                name: "Strat, \"sunburst\"", categoryPath: "Music/Guitars", purchasePriceCents: 120_000,
+                purchaseDate: localInstant(2022, 11, 30, hour: 23), condition: .veryGood,
+                notes: "  padded on both sides \n", sortOrder: 1
+            ),
+            Item(
+                name: "Blues Junior", categoryPath: "Music/Amps", purchasePriceCents: 69_099,
+                purchaseDate: localInstant(2020, 1, 1, hour: 14), currentValueCents: 0, condition: .good, sortOrder: 2
+            ),
+        ]
+        items[2].sale = Sale(
+            date: localInstant(2025, 8, 2, hour: 16), priceCents: 55_000, location: "Reverb", note: "Shipped, insured"
+        )
+        for item in items {
+            item.createdAt = Date(timeIntervalSince1970: 1_600_000_000)
+            item.updatedAt = Date(timeIntervalSince1970: 1_600_000_000)
+            context.insert(item)
+        }
+        return items
+    }
+
+    /// In the device's time zone, which is the one the view model imports in.
+    private func localInstant(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
 }
 
 // 012's `ItemListViewModelTemplateTests` moved to

@@ -173,11 +173,15 @@ extension ItemExportRecord {
     /// runs at snapshot time on the main actor (plan.md's Architecture
     /// section), which is also where the first photo must be chosen, via the
     /// one definition of photo display order.
+    ///
+    /// `includingPhoto: false` is the import's comparison snapshot (021, Q5):
+    /// both photo fields are nil and `item.photos` is **not read**, so
+    /// matching a whole file faults no photo relationship.
     @MainActor
-    init(item: Item) {
+    init(item: Item, includingPhoto: Bool = true) {
         // One read of the display order, so the identifier and the credit
         // can never describe two different photos.
-        let leadingPhoto = PhotoSelection.inDisplayOrder(item.photos ?? []).first
+        let leadingPhoto = includingPhoto ? PhotoSelection.inDisplayOrder(item.photos ?? []).first : nil
         // One read of the pair, for the same reason: the four cells must
         // describe one sale or none.
         let sale = item.sale

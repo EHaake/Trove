@@ -1182,6 +1182,12 @@ final class ItemListViewModel {
     /// free beats background-context refetch plumbing. The store is planned
     /// again here, never trusted from staging — placement is computed at
     /// commit time (021, Q3).
+    ///
+    /// **Applied only if that second plan's summary is the one the person was
+    /// shown** (021, R9; spec Decision 24) — compared whole, since a row can
+    /// come to be skipped for a different reason with every count holding.
+    /// Otherwise nothing is written and the confirmation is staged again over
+    /// the new summary, `recounted`; confirming that one runs this same method.
     /// **Synchronous capture, async commit** — reshaped by a T017 device
     /// finding: an alert button's dismissal writes nil through the
     /// presentation binding, and the original `Task`-wrapped async intent
@@ -1206,13 +1212,17 @@ final class ItemListViewModel {
 
             do {
                 let plan = try ItemImportStore.plan(for: sheet, in: modelContext, timeZone: .current, now: now())
-                try ItemImportStore.apply(plan, in: modelContext, now: now())
-                try modelContext.save()
+                if plan.summary == summary {
+                    try ItemImportStore.apply(plan, in: modelContext, now: now())
+                    try modelContext.save()
+                } else {
+                    importPresentation = .confirmation(sheet: sheet, summary: plan.summary, recounted: true)
+                }
             } catch {
                 // Without the rollback, `load()` on this same context would
-                // show the phantom batch — unsaved objects the context happily
-                // returns — which would vanish on relaunch (criterion 37's
-                // "never a partial batch").
+                // show the phantom batch — unsaved objects, and half-applied
+                // updates, the context happily returns — which would vanish
+                // on relaunch (criterion 37's "never a partial batch").
                 modelContext.rollback()
                 importPresentation = .failure(
                     title: ImportCopy.failureTitle,
