@@ -141,7 +141,7 @@ cut after `git add -A`.
 
 ## Phase 2 — Every path, and the launch · walkthrough: none — values are recorded from here on, but no screen shows them
 
-- [ ] **T004 — The item form, and its refused save.**
+- [x] **T004 — The item form, and its refused save.**
   Per plan §2 (*The form*), R6; criteria 1, 4, 5, 6 and 14. `ItemFormViewModel`
   gains `now:` and `saveContext:`; the value and `updatedAt` read one `now()`; the
   `catch` rolls back before setting the message.
@@ -159,6 +159,13 @@ cut after `git add -A`.
   Files: `Trove/ViewModels/ItemFormViewModel.swift`,
   `TroveTests/ItemFormViewModelTests.swift`.
   **Verify:** `scripts/verify.sh` green; G8's mutation recorded.
+  **Done**: 2026-12-22. An added photo survives the rollback, so no rebuild.
+  `populate` also loads photos in display order: `renumbered` alone shuffled them when
+  only the name was edited. Red: `rollback()` removed (13 issues); the form's load
+  removed (link reads nil, no abort, so G8's row is corrected); clock read twice;
+  `updatedAt` stamped first; `renumbered` dropped; `populate` unordered; injected
+  clock ignored. Photo order after a refusal is a new limit in plan §5. No new crash
+  reports. 2122 tests in 263 suites.
 
 - [ ] **T005 — The slider, imports, purchases, copies, sales and deletes.**
   Per plan §2's table, R5; criteria 2, 3, 10, 11, 12 and 14. One production edit:
@@ -322,3 +329,4 @@ escape-hatch misses recorded here too.
 | Decision review and Phase 1 review (`skeptical-reviewer`) | `opus` | 245,798 (49 tool uses, 5.2 min) | Load before the first change (option a). Phase 1: fix and re-review, 1 blocking (the load had no plan text and no test for the catch-up's call). Listed `main`'s exposed paths for a `fix/` branch |
 | T003, fix round (`sdd-implementer`, resumed) | `opus` | 248,997 as returned (4 tool uses, 4.2 min) | G7 added; 2112 tests in 261 suites; no new crash reports |
 | Phase 1 re-review (`skeptical-reviewer`) | `opus` | 258,262 as returned (1 tool use, 0.5 min) | **Signed off**; T005's delete fix endorsed, with four edits applied |
+| T004 (`sdd-implementer`) | `opus` | T4K | Done first pass; one display limit returned, recorded in plan §5 for the phase review |

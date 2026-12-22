@@ -57,7 +57,8 @@ picked up), no dependency, no constitution amendment.
 - **R6 — A refused save in the item form now rolls back.** Today the form leaves
   the unsaved edit in the context, where a later save would keep it, and a retry
   on a new item would store it twice. Criterion 14 requires the change. The
-  form's own fields keep what was typed, so nothing on screen differs.
+  form's own fields keep what was typed, so nothing on screen differs, except the
+  photo order §5 describes.
 - **R7 — A "day" is the calendar day where the device was when it recorded.** It
   is stored as text (`2026-12-22`) and never worked out again, so travel and a
   second device in another zone never move an entry.
@@ -215,7 +216,8 @@ creates one entry whose day is that date's, or today's, and whose `setAt` is the
 seam for one test: a refused save can't be forced on the test store, and this is
 the one path whose failure handling changes (R6). The `catch` calls
 `rollback()`. `save()` renumbers the photos it assigns, since a rollback restores stored
-photos' old positions and a retry could tie.
+photos' old positions and a retry could tie; and `populate` loads them in display order, since SwiftData returns
+them in none.
 **To verify in T004**: that a retry after the rollback stores one item, with a
 photo added in the form. If the photo doesn't survive the rollback, the routine
 fix is to rebuild new photos from their values.
@@ -378,6 +380,11 @@ read-only query the step prints:
   deleted and rolled back, which loading first doesn't help. Until `016` that meant an
   item with a photo; now it would mean any item with a history. T005 measures it, and
   fixes the item deletes here if deleting the children first is enough.
+- **Photo order after a refused save.** If the first photo was removed and another added,
+  the form's tiles can show in the wrong order after the refusal, since a rollback
+  restores the kept photo's old position. Saving again stores the right order; adding or
+  removing another photo first may keep the wrong one. Fixing it needs the form to hold
+  its own order, which is more than this spec's change.
 - **iOS 26** was not measured, only 27.0.
 - **An older copy changing a value twice** leaves only the last one to record.
 - **Stored repeats.** A new device can leave one stored repeat per item. Reading
@@ -412,7 +419,7 @@ read-only query the step prints:
 | G5 | `ValueHistoryTests`, arrival: a value set in one time zone whose item reaches a device in another before its entry — **one entry stored** once it lands; the two halves of a history in either order; two devices starting from different `updatedAt`s — two stored, one read (R8); 400, 500, 400 with the 500 last — all three stored and read | `superseded` not called from the catch-up · duplicate rule 2 removed · repeats deleted rather than left out at reading |
 | G6 | `ValueRecordingTests` on a second context: form, slider, import update, import of other fields only, new item, new import, purchase in the past and in the future, copy, sale, edited sale and return; two time zones. **For the form, the slider and an import update, `setAt` is `updatedAt` rounded down**, under a clock that moves on 5 s each time it is read. For the form, the slider and an import update, one leg starts from an item with a value and no history: the old value's entry is dated its earlier `updatedAt`, and the new one today | `valueCountsFrom` dropped by the purchase · the form or the slider reading the clock twice · `updatedAt` stamped before the value |
 | G7 | `ValueRollbackTests`, on an item fetched into a fresh context, with a photo, on a plan, sold toward one wish and bought from another. After `rollback()`, value, entries and **all five relationships, read on the same object and not a refetch**, are as stored: for a change on a new day, a second change on one day, a clear, and a catch-up with no history. A single link is required first, so a regression fails instead of aborting. The same change then made again and saved stores one entry and keeps every link. A new item with a value and a photo leaves no item, entry or photo. `ItemListViewModelTests.rollbackRestoresTheItemsAnUpdateWroteOnto` guards the import's own call | the load removed from `catchUpValueHistory` · the load removed from `ImportStore.write` (aborts; seen when T003 was built, not run again) |
-| G8 | `ItemFormViewModelTests`: a refused save leaves nothing pending, for a new and an edited item, and a retry stores one item with one entry and its photo; an edited item whose stored photo was removed in the form has it back after the refusal. The edited item is opened from a fresh context with its name, value and photos all changed; after the refusal all five relationships read right on the same object | the form's `rollback()` removed · the form's `loadRelationships()` removed (aborts: one planned crash) |
+| G8 | `ItemFormViewModelTests`: a refused save leaves nothing pending, for a new and an edited item, and a retry stores one item with one entry and its photo; an edited item whose stored photo was removed in the form has it back after the refusal. The edited item is opened from a fresh context with its name, value and photos all changed; after the refusal all five relationships read right on the same object | the form's `rollback()` removed · the form's `loadRelationships()` removed (the single link reads nil on the same object; no abort in this shape) |
 | G9 | `ValueHistoryUpgradeTests`: the recorded store opens; one entry per valued item with literal value and date; none for the others; a second run and a reopen add none; every `StoredItem` as before; the CSV byte for byte the recorded one | a stored property without a default · the catch-up stamping `updatedAt` |
 | G10 | `SettledWorkTests`: one run makes both the carried plan and the starting entry, on a second context | either call dropped |
 | G11 | `ValueRecordingTests`: each delete path takes its item's entries and no others, a shared `id` included; Delete All Items leaves none | `.nullify` in place of `.cascade` |
