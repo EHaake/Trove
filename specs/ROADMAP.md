@@ -43,6 +43,7 @@ about sync is listed there.
 | `009-sell-plan-list` | **Shipped** — merged to `main` 2026-09-24 via [PR #30](https://github.com/EHaake/Trove/pull/30); every task through T016's close-out and the pre-merge sweep done (2026-09-23); twenty-one tasks (T001–T021, Amendment A's T017–T021 among them) with seven sub-lettered additions (T009a–T009d from the Phase 3 walkthrough, T014a from the Phase 4 walkthrough, T021a from the Phase 4A walkthrough, T021b for the Plans tab icon the person chose after the device pass), **1746 unit tests in 234 suites** and **36 UI tests** green at the close-out, both suites twice back to back (the final counts are in `tasks.md`). Twenty of twenty-three criteria verified with per-criterion records in `spec.md`; **criteria 17, 20 and 22 stay unticked** because their sync halves are untested — the person cannot run a two-device pass yet, and every sync step is gathered in `specs/SYNC-CHECKS.md` for one later pass. The person's Accessibility Inspector and VoiceOver pass is done. **A sell plan becomes a thing you create**, stored on the wanted item, active until the thing is bought and completed after, rather than inferred from whichever candidates are ticked — which is what let a plan survive every item on it selling. Existing plans carry over **once, recorded on each row**, so a plan deleted on one device cannot be resurrected by another. A **fourth tab**, Plans, lists Active and Completed with a sort each, a Buy swipe, a delete swipe and a read-only record for a completed plan, and a Dashboard card counts the active ones. The person's walkthroughs added **Amendment A** mid-spec: Delete as its own rust button on the Sell Plan, two app-wide standards (a destructive action is always rust — a `CLAUDE.md` amendment; a card responds anywhere in its box), completed rows showing the bought item's picture through a new purchase record, Settings from every tab, and Delete All Sell Plans. |
 | `018-system-design-language` | **Shipped** — merged to `main` 2026-10-01 via [PR #32](https://github.com/EHaake/Trove/pull/32); every task through T014's close-out and the pre-merge sweep done (2026-09-30); fourteen tasks (T001–T014) with nine sub-lettered additions, every one from the person's walkthroughs (T004a–T004b at the Phase 1 pause, T006a at Phase 2, T009a–T009f at Phase 3), **1740 unit tests in 231 suites** and **38 UI tests** green at the close-out, both suites twice back to back (the counts are in `tasks.md`). Thirteen of sixteen criteria verified with per-criterion records in `spec.md`; **criteria 8, 11 and 15 wait on the person** — the Dark add button's plus at 2.6:1, the Accessibility Inspector pass, and the one-language attestation *(update this sentence at the merge if the person has answered)*. **The rule `013` wrote is reversed, in the open: system controls, Trove content.** Every menu in the app is now the system's, the header's buttons wear Liquid Glass like the tab bar, and `MenuPolicyTests` guards the new line after `CLAUDE.md`'s example of it was reworded in its own commit. The spec measured T029c's tear before converting anything (gone on iOS 27.0; a self-correcting transient on 26.5 that the person accepted to keep the system's morph). The system segmented control proved unstyleable, so the Owned/Sold and Active/Completed switches became a glass side toggle, brass on the primary side. Six bespoke files and four test suites retired. The system navigation bar and toolbar on the tab roots are the next spec, `020`, before `019`. |
 | `020-purchase-provenance` | **Shipped** — merged to `main` 2026-10-07 via [PR #33](https://github.com/EHaake/Trove/pull/33); every task through T015's close-out and the pre-merge sweep done (2026-10-06); fifteen tasks (T001–T015) and one sub-lettered addition (T015a, the pre-merge sweep's fix round) — the two phase-pause findings became spec Decisions 11 and 12 rather than fix tasks, and the device pass found no failure — **1805 unit tests in 236 suites** and **42 UI tests** green after the pre-merge sweep's fix round (1804 at the close-out), and both suites twice back to back after the device pass (the counts are in `tasks.md`). Twenty-seven of twenty-eight criteria verified with per-criterion records in `spec.md`; **one honest partial named**: criterion 27 (Bought, Looking for and Very Good reaching a second signed-in device) stays unticked until `specs/SYNC-CHECKS.md` steps 3.11 and 3.12 are run, and with it the half of P4 no test here can reach — whether an older copy of the app editing a row keeps Bought and Looking for. **Bought new or used** on every owned item and **Looking for new or used** on every wishlist entry, both optional, never defaulted and never inferred from condition; **Very Good** joins the condition scale between Excellent and Good, and the six grades sit on **one row that scrolls sideways** (the person's call at the Phase 1 pause, on seeing them wrap). A wanted item looking for new reads its market figure from Reverb's new stock and says "new listings"; used or unstated keeps exactly the figure it had. Marking a wanted item bought prefills the sheet from the preference. One appended CSV column on each list, files from before it still importing; the PDF and the item's page carry new/used in the purchase-date row's label. No figure and no grade moved on update — checked by upgrading in place on a device. |
+| `021-import-expansion` | **Shipped** — merged to `main` 2026-12-22 via [PR #34](https://github.com/EHaake/Trove/pull/34); every task through T015's close-out and the pre-merge sweep done; twenty-two tasks (T001–T022) with fourteen sub-lettered additions, **2,066 unit tests in 253 suites** and **44 UI tests** green at the close-out (the counts are in `tasks.md`). Fifty-three of fifty-four criteria verified with per-criterion records in `spec.md`; **one honest partial named**: criterion 40 (the same Trove ID on a second device, and an imported update reaching it) stays unticked until `specs/SYNC-CHECKS.md` steps 3.13 and 3.14 are run. **The importer reads a sheet as a person keeps it**: columns by name in any order, `$` prices with commas, slash dates, `N/A` as empty, a totals row left out. The person's own 90-item file imports as it is. **And a sheet can now edit the collection**: every export ends in a **Trove ID**, and a re-imported row with one updates its item, on both lists. An empty cell changes nothing, nothing is ever deleted, and a sale is made or undone only in the app. After trying the pop-up, the person asked to see what would change, so a **full review screen** now shows every update with its old and new values, every addition and every skipped row before anything is written. Trove IDs survive Google Sheets, from the person's own re-save; Excel and Numbers are untested. |
 
 ## Future specs
 
@@ -756,46 +757,34 @@ actually useful once the app is in daily use.
   showing, a thin hint that the row scrolls; the Mark as bought sheet on
   an SE opens with Condition below the fold; unselected chip outlines are
   faint in light appearance.
-- **`021-import-expansion`** — **the person's requirement**: they keep
-  their collection in **Google Sheets as well as in the app**, so they
-  can update it there on their own, and want **interoperability between
-  the two**. Two halves, both theirs:
-  - **Lenient reading.** Fix the importer to handle what their sheet
-    actually is. Today it accepts only the app's own template exactly,
-    and the sheet fails on every count: 10 of the template's 18 columns
-    (no Condition Notes, Notes, Reverb ID, Year or sale columns), prices
-    written `$3,179.95`, dates `5/1/2025`, a condition (Very Good) the
-    scale lacks until `020`, blank separator rows between groups, and a
-    totals row at the bottom.
-    **Restated by the person, 2026-10-06** (during `020`, on being told
-    the sheet still would not import): "I want to make it so that the
-    file as is would import. That would allow a human readable csv file
-    to be maintained in something like google sheets and could be
-    imported into the app seamlessly." **Read directly that day**
-    (`My-Gear.csv`, 107 rows) against the importer as `020` leaves it:
-    the header is rejected before any row is read — ten columns in the
-    template's names but with `Serial Number` straight after `Condition`
-    (no `Condition Notes`), so it is no prefix of any accepted layout
-    and columns want matching **by name, not position**; prices carry
-    `$` and thousands commas (one cell is a bare `500`); dates are
-    `M/D/YYYY`; about fifteen serial numbers are the text `N/A`, which
-    would import as a serial number; the last row is totals with no
-    name, after three blank rows. Already fine: blank separator rows
-    (dropped silently since `012`), Very Good (eleven rows, from `020`),
-    the category paths, `USD`, desire 1–5. No Bought column, so every
-    row imports not recorded until the sheet gains one.
-  - **A round trip.** Their example: to change many items at once,
-    **export the full collection, edit it in Google Sheets, and
-    re-import it — updating the items that already exist and adding
-    any that are new.** The person expects this to need **architectural
-    changes**, and it does: import today only ever *adds*, so it needs
-    a stable identity per item that survives a spreadsheet edit, a rule
-    for matching a row to an item (and what happens when a match fails
-    or two rows claim one item), and a decision about what an update
-    may overwrite — photos, the Reverb match and sale fields are not in
-    a sheet the same way. Deletion by omission is an open question the
-    person has not been asked. This is also how Bought (`020`) gets set
-    on an existing collection in bulk.
+- **`021-import-expansion`** (**Shipped 2026-12-22** via
+  [PR #34](https://github.com/EHaake/Trove/pull/34) — see
+  `specs/021-import-expansion/` for the full record) — **the person's
+  requirement**: they keep their collection in **Google Sheets as well as in
+  the app** and wanted the two to work together. "I want to make it so that
+  the file as is would import. That would allow a human readable csv file to
+  be maintained in something like google sheets and could be imported into the
+  app seamlessly." **What shipped**, on both lists. *Lenient reading*: columns
+  found by name in any order, a few of them required and starred in every
+  template and export; a leading `$`, `€`, `£` or `¥` and thousands commas;
+  slash dates, with the file itself settling month or day first; `N/A` as an
+  empty cell; a totals row left out; an unknown column ignored and named. *A
+  round trip*: every CSV export ends in a **Trove ID** column. A row whose
+  code is known updates that item, a row without one is added, and a code
+  nothing here has is added and kept. An empty or unreadable cell never
+  changes an existing item, an item missing from the file is left alone, and
+  a sale is corrected from a sheet but never made or undone by one. This is
+  also how Bought (`020`) is set on a whole collection at once. *A review
+  screen*: importing opens a full screen in place of the pop-up, showing each
+  updated item's old and new values, each addition and every skipped row,
+  with Import and Cancel always in reach; if the collection changes while it
+  is open, nothing is written and it shows the new state. **For the specs that
+  follow**: `id` is the Trove ID and is not guaranteed unique, so two items can
+  share one, and anything that lists or acts on items must cope with that
+  (`DECISIONS.md`). A redesign is planned. **Left open**: criterion 40 waits on
+  the two-device pass (`specs/SYNC-CHECKS.md` 3.13 and 3.14); Excel and Numbers
+  are untested; and a field can be emptied only in the app, since an empty cell
+  in a sheet changes nothing, by decision.
 - **`022-grouped-browsing`** — the Items list at 90+ items; the
   person's first-named problem, "how to organize, sort through and
   display lots of gear across categories better." **The person's own
