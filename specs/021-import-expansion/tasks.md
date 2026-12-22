@@ -1477,7 +1477,7 @@ tried this screen.)*
   and 44 UI tests, 0 failures. The two UI tests that failed in Phase 3b's split
   run passed in both, with the machine's load low.
 
-- [ ] **T015 — Close-out.**
+- [x] **T015 — Close-out.**
   Dispatched to the implementer the model policy's close-out row names, on a
   **close-out bundle** the orchestrator assembles with shell: each acceptance
   criterion with the test names or Done notes that satisfied it, the
@@ -1535,6 +1535,11 @@ tried this screen.)*
   against `main` adds text only — every shipped sentence still reads as it
   did; `scripts/verify.sh all` green with both count lines recorded here; the
   sweep signed off or its findings resolved.
+  **Done 2026-12-22**, except marking the PR ready, which waits for the
+  person's yes to the merge. Fifty-three of fifty-four criteria ticked with
+  records; 40 open until two devices are to hand. Pointer counts: 3, 8, 4, 2, 1
+  and 1, additions only. Sweep signed off. **`scripts/verify.sh all` at
+  `bfe4820`: 2066 tests in 253 suites, 44 UI tests, 0 failures.**
 
 - [x] **T015a — "too large to be a Items export", and two comments.**
   *(Added 2026-12-22 from the close-out's reading.)* The article follows the

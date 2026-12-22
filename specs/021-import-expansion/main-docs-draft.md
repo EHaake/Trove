@@ -5,10 +5,8 @@ merged: `specs/ROADMAP.md`, `DECISIONS.md` and `README.md` are prose and may be
 committed straight to `main` (the constitution's documentation exception).
 Nothing here is live until then.
 
-**Blanks to fill**, each in angle brackets: `<MERGE DATE>`, and the counts from
-the close-out's own `scripts/verify.sh all` run, `<UNIT TESTS>`, `<SUITES>` and
-`<UI TESTS>`. This was drafted before that run and before the pre-merge sweep,
-so confirm or reword the two clauses that call them done.
+**One blank to fill**: `<MERGE DATE>`. The counts are from the full run at
+`bfe4820`; the sweep signed off the same day.
 
 Section 3 (two `README.md` lines) wasn't asked of the close-out. It is here
 because both lines need the merge date or the word "Shipped", as `020`'s did.
@@ -19,7 +17,7 @@ because both lines need the merge date or the word "Shipped", as `020`'s did.
 
 ### 1. The status table — a new last row, after `020-purchase-provenance`
 
-| `021-import-expansion` | **Shipped** — merged to `main` <MERGE DATE> via [PR #34](https://github.com/EHaake/Trove/pull/34); every task through T015's close-out and the pre-merge sweep done; twenty-two tasks (T001–T022) with thirteen sub-lettered additions, **<UNIT TESTS> unit tests in <SUITES> suites** and **<UI TESTS> UI tests** green at the close-out (the counts are in `tasks.md`). Fifty-three of fifty-four criteria verified with per-criterion records in `spec.md`; **one honest partial named**: criterion 40 (the same Trove ID on a second device, and an imported update reaching it) stays unticked until `specs/SYNC-CHECKS.md` steps 3.13 and 3.14 are run. **The importer reads a sheet as a person keeps it**: columns by name in any order, `$` prices with commas, slash dates, `N/A` as empty, a totals row left out. The person's own 90-item file imports as it is. **And a sheet can now edit the collection**: every export ends in a **Trove ID**, and a re-imported row with one updates its item, on both lists. An empty cell changes nothing, nothing is ever deleted, and a sale is made or undone only in the app. After trying the pop-up, the person asked to see what would change, so a **full review screen** now shows every update with its old and new values, every addition and every skipped row before anything is written. Trove IDs survive Google Sheets, from the person's own re-save; Excel and Numbers are untested. |
+| `021-import-expansion` | **Shipped** — merged to `main` <MERGE DATE> via [PR #34](https://github.com/EHaake/Trove/pull/34); every task through T015's close-out and the pre-merge sweep done; twenty-two tasks (T001–T022) with fourteen sub-lettered additions, **2,066 unit tests in 253 suites** and **44 UI tests** green at the close-out (the counts are in `tasks.md`). Fifty-three of fifty-four criteria verified with per-criterion records in `spec.md`; **one honest partial named**: criterion 40 (the same Trove ID on a second device, and an imported update reaching it) stays unticked until `specs/SYNC-CHECKS.md` steps 3.13 and 3.14 are run. **The importer reads a sheet as a person keeps it**: columns by name in any order, `$` prices with commas, slash dates, `N/A` as empty, a totals row left out. The person's own 90-item file imports as it is. **And a sheet can now edit the collection**: every export ends in a **Trove ID**, and a re-imported row with one updates its item, on both lists. An empty cell changes nothing, nothing is ever deleted, and a sale is made or undone only in the app. After trying the pop-up, the person asked to see what would change, so a **full review screen** now shows every update with its old and new values, every addition and every skipped row before anything is written. Trove IDs survive Google Sheets, from the person's own re-save; Excel and Numbers are untested. |
 
 ### 2. The `021` backlog entry, rewritten as shipped (replaces the whole entry)
 
