@@ -378,6 +378,23 @@ struct WishlistImportStoreTests {
         #expect(stored[2] == before)
     }
 
+    /// A stray comma mid-row moves the code out from under its column, so that
+    /// row has no readable code to share. Mutation: `wishlistSheet` taking the
+    /// code from any cell → red.
+    @Test func anOverWideRowWhoseCodeHasMovedSharesNothing() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let wish = fullWish(in: context)
+        try context.save()
+
+        var moved = try cells(of: wish, ["Name": "Summicron 35 copy"])
+        moved.insert("stray", at: 1)
+        let summary = try commit(wishSheet([cells(of: wish, ["Notes": "Any version"]), moved]), in: context)
+        #expect(summary.updated == 1)
+        #expect(summary.skipped == [SkippedRow(rowNumber: 3, reason: "more columns than the header")])
+        #expect(try StoredWish.all(in: container).map(\.notes) == ["Any version"])
+    }
+
     /// Criterion 35 over 30.
     @Test func textThatIsNotACodeAddsTheRowWithAFreshCodeAndIsCounted() throws {
         let container = try makeInMemoryContainer()

@@ -953,6 +953,19 @@ is plain language.
   → red on both lists; a line of the README's block changed → red.
   **Done (2026-12-21):** `ImportSheet.overWideCodes` (in `ImportRows.swift`, beyond the file list; defaulted, as Q10) carries each over-wide row's number and code; both stores pass them after the readable rows. Red before the fix on both lists, five expectations each — the bug was real. New: `aCodeAlsoOnARowWiderThanTheHeaderIsNotAppliedToTheItem` / `…ToTheEntry`, `overWideRowsLeaveTheRowsAroundThemAlone` (both lists), `anOverWideRowWhoseCodeHasMovedSharesNothing`, `aRecountWithNothingLeftToWriteOffersNoImport` (items only). The README's printed confirmation is pinned as one block; the reference's three corrections made. Mutations, all red: the codes not passed (both lists); passed ahead of the rows; taken from any cell; a README line changed; Import offered on every recount. **Remaining limit, pinned**: when a stray comma shifts a row's code out of its column, the copy contributes nothing and the other row is applied. Unit 2,005 / 249 green.
 
+- [x] **T012b — Re-review notes: say plainly when a shifted row's code can't be seen, and the wishlist twin.**
+  *(Added 2026-12-21 — Phase 3 re-review, notes 1 and 2.)* The `overWideCodes`
+  doc comment says a copied row counts as sharing only while its code is still in
+  its own column; `docs/csv-reference.md`'s "leaves them all out" gains one
+  clause: if a stray comma has moved the code in one of the rows, Trove can't see
+  that they share it, and the other row is imported. The wishlist twin of
+  `anOverWideRowWhoseCodeHasMovedSharesNothing`.
+  Files: `Trove/Import/ImportRows.swift` (comment only), `docs/csv-reference.md`,
+  `TroveTests/WishlistImportStoreTests.swift`.
+  **Verify:** `scripts/verify.sh` green; mutation: the wishlist reader taking the
+  code from any cell → red.
+  **Done (2026-12-21):** the comment, the reference clause and plan §4 / §7 say when a shifted code can't be seen; `WishlistImportStoreTests.anOverWideRowWhoseCodeHasMovedSharesNothing` added. Mutation: the wishlist reader taking the code from any cell → that test alone red. Unit 2,006 / 249 green.
+
   **Phase 3 closes here — pause for the person** (walkthrough above; the phase
   review first). The report says, as a statement the person can overturn, in
   plain words: the confirmation is still an alert — and asks whether the
@@ -1202,7 +1215,9 @@ the spec runs, with escape-hatch misses recorded here too.
 | T011 (`sdd-implementer`) | `opus` | 195,455 (33 tool uses, 23.6 min) | Done first pass; two mutation runs overlapped, source rebuilt and the runs redone |
 | T012 (`sdd-implementer`) | `opus` | 185,461 (27 tool uses, 9.4 min) | Done first pass |
 | Phase 3 review (`skeptical-reviewer`) | `opus` | 223,704 (5 tool uses, 2.2 min) | **Fix and re-review.** B1 (criterion 29): an over-wide row was skipped before its Trove ID was read, so a second row carrying the same code was applied as an update → T012a. Second look: notes 1, 3, 4, 5, 6 → T012a; 2 (plan behind the code) fixed by the orchestrator; 7 already recorded |
-| T012a (`sdd-implementer`) | `opus` | TOKENS_T012A | Done first pass; footprint one file wider, required |
+| T012a (`sdd-implementer`) | `opus` | 151,867 (27 tool uses, 24.0 min) | Done first pass; footprint one file wider, required |
+| Phase 3 re-review (`skeptical-reviewer`) | `opus` | 57,499 (6 tool uses, 0.8 min) | **Signed off.** B1 fixed on both lists. The moved-code limit is not a breach of 29 but is the common shape of an over-wide row, since Trove ID is the last column: wording and a wishlist twin → T012b; named to the person at the pause |
+| T012b (`sdd-implementer`, resumed) | `opus` | cumulative with T012a; not separated | Done first pass |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

@@ -655,7 +655,9 @@ nonisolated struct ImportSheet<Row: Sendable>: Sendable {
     /// or `wishlistDefaultedColumns`. Schema names, schema order.
     let missingDefaultColumns: [String]
     /// The rows skipped as wider than the header that have a readable code in
-    /// the Trove ID column. The stores count them as sharing it: a copied row
-    /// with a stray comma is still a copy (criterion 29).
+    /// the Trove ID column; the stores count them as sharing it (criterion
+    /// 29). Only while the code is still in its own column: Trove ID is the
+    /// last one in Trove's layout, so a stray comma anywhere before it moves
+    /// the code out, and that row shares nothing.
     var overWideCodes: [(rowNumber: Int, troveID: UUID)] = []
 }

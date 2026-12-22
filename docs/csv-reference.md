@@ -192,7 +192,7 @@ more there are. Row 1 is the column names.
 |---|---|---|
 | no name | A new row needs a name. A row for an item you already have doesn't, and its other cells still update. | Add a name. |
 | more columns than the header | There is something to the right of the last named column. Often a stray comma moved the whole row along, so Trove doesn't guess. | Fix the row, or name the column. |
-| same Trove ID as row 15 | Two or more rows have one Trove ID. This happens when you copy a row to start a new one. Trove can't tell which is the original, so it leaves them all out. | Clear the Trove ID on the row that's a new item. |
+| same Trove ID as row 15 | Two or more rows have one Trove ID. This happens when you copy a row to start a new one. Trove can't tell which is the original, so it leaves them all out. If a stray comma has moved the code in one of the rows, Trove can't see that they share it, and the other row is imported. | Clear the Trove ID on the row that's a new item. |
 | its Trove ID matches more than one item | Trove has two copies of that item. Neither is changed. | See "Two copies of everything" below. |
 | its Trove ID belongs to the other list | The row's code belongs to something on your wishlist, or the other way round. | Import it from the other screen, or clear the Trove ID to add it as new. |
 | already bought | A wishlist row for something you have marked as bought. Trove leaves that record alone. | Nothing, or clear the Trove ID to want it again. |

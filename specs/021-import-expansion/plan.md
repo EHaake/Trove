@@ -483,7 +483,10 @@ by anything (spec Decision 23). Per data row, in this order:
 
 1. More cells than the header has → skipped, "more columns than the header"
    (R7); its row number and readable Trove ID are still carried by the sheet,
-   so a copy of it is seen as sharing a code (T012a, criterion 29). Fewer → padded, as today.
+   so a copy of it is seen as sharing a code (T012a, criterion 29) — **only
+   while that code is still in its own column**. `Trove ID` is the last column of
+   Trove's own layout, so a stray comma anywhere earlier moves it out: such a row
+   shares nothing and the other row is applied. Fewer → padded, as today.
 2. Every recognised cell blank by `isBlank` → dropped silently (so a row of
    `N/A`s, or one filled only under an unknown column, is a blank row).
 3. **Totals row** — the name is blank or, lowercased, one of `total`, `totals`,
@@ -702,8 +705,8 @@ codes; on the wishlist, bought entries' codes). Each row gets one of
 `ambiguousInStore`, `refused(String)`, tested in this order: an `empty` or
 `unreadable` code → `new(keeping: nil)`; a code on two or more rows of the file
 → `sharedInFile` for all of them, whatever the store holds — **rows skipped as
-wider than the header included**, their codes passed after the readable rows'
-(T012a, Phase 3 review B1); a code in `refused`
+wider than the header included**, while the code is still in its own column (§4),
+their codes passed after the readable rows' (T012a, Phase 3 review B1); a code in `refused`
 → `refused` with its reason (Decisions 20, 21) — so a wanted and a bought entry
 sharing one code read "already bought"; a code on more than one stored
 row → `ambiguousInStore` (Decision 18); on exactly one → `update`; on none →
