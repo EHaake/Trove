@@ -373,4 +373,4 @@ escape-hatch misses recorded here too.
 | T006 (`sdd-implementer`) | `opus` | 148,007 (34 tool uses, 47.3 min) | Done first pass |
 | Phase 2 review (`skeptical-reviewer`) | `opus` | 112,849 (9 tool uses, 2.6 min) | **Signed off**, no blocking; stale plan lines fixed; test notes to T006a |
 | T007, first dispatch (`general-purpose`) | `opus` | 81,815 (5 tool uses) | Not run: the simulator grant from earlier no longer held, and only the main conversation can ask for it |
-| T006a (`sdd-implementer`) | `opus` | T6aK | Done; two mutation runs overlapped and overwrote two files, restored from `HEAD` and re-run one at a time |
+| T006a (`sdd-implementer`) | `opus` | 104,424 (24 tool uses, 16.6 min) | Done; two mutation runs overlapped and overwrote two files, restored from `HEAD` and re-run one at a time |
