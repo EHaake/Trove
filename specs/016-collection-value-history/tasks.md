@@ -256,7 +256,7 @@ cut after `git add -A`.
 
 ## Phase 3 — Verification and close-out · walkthrough: none — the upgrade check and the documents; nothing new is built
 
-- [ ] **T007 — The upgrade on a simulator. [a `general-purpose` agent with simulator tools]**
+- [x] **T007 — The upgrade on a simulator. [a `general-purpose` agent with simulator tools]**
   Per plan §4; criteria 7, 8, 9 and 12. One dispatch, given only this task.
   **Terms.** Use the simulator "Trove Look 2 (temporary)",
   `67D95CE8-E2A9-4A2C-89DE-8A3EE8561DB1` (changed 2026-12-22: "Trove Look" needed a new
@@ -283,6 +283,16 @@ cut after `git add -A`.
   a sub-lettered task.
   **Verify:** the pass/fail list in the Done note, with both commits built and the
   rows read; `git worktree list` shows no worktree of this pass.
+  **Done**: 2026-12-22, on "Trove Look 2", `main` `ce6b7af` then branch `48b5cde` over
+  it. All checks pass: one entry per valued item (123456 at its last edit; 56789 on
+  2026-11-18, the sale date, not the 50000 sale price), none for the item with no
+  value; every app column, the plan and sold-toward links and the 4.1 MB photo file
+  unchanged, the photo still shown; nothing more after relaunches; after an edit one
+  entry with the new value; none left for the deleted item. Only Core Data's own
+  counters moved. The camera was made, edited and upgraded on one day, so "last edit"
+  rests on its `setAt` (about 3 minutes before the upgrade), and G9 covers earlier
+  days. Signed out of iCloud throughout. No new crash reports. `git worktree list`
+  still shows one from September that isn't this pass's.
 
 - [ ] **T008 — Close-out.**
   Dispatched to the implementer the close-out row names, on a **close-out bundle**
@@ -374,3 +384,4 @@ escape-hatch misses recorded here too.
 | Phase 2 review (`skeptical-reviewer`) | `opus` | 112,849 (9 tool uses, 2.6 min) | **Signed off**, no blocking; stale plan lines fixed; test notes to T006a |
 | T007, first dispatch (`general-purpose`) | `opus` | 81,815 (5 tool uses) | Not run: the simulator grant from earlier no longer held, and only the main conversation can ask for it |
 | T006a (`sdd-implementer`) | `opus` | 104,424 (24 tool uses, 16.6 min) | Done; two mutation runs overlapped and overwrote two files, restored from `HEAD` and re-run one at a time |
+| T007 (`general-purpose`) | `opus` | T7K | All checks pass |
