@@ -876,7 +876,7 @@ is plain language.
   names the wishlist tests carrying 43 and 47.
   **Done (2026-12-21):** T010's final shape over the entries still wanted; the category helpers moved to a file-private `ImportCategory` both stores use. 27 new tests; one shipped test's key path followed the new `Plan.adds` shape. **Criterion 43**: `WishlistImportStoreTests.keptCodeAddsCountsOnlyTheRowsAddedKeepingACode`, `WishlistViewModelCommitTests.theUnknownCodesWarningCountsTheRowsAddedKeepingACode`. **Criterion 47**: `anEntryArrivingUnderAStagedCodeIsAskedAboutAgainNotUpdated`, `anUntouchedStoreIsWrittenAtTheFirstConfirm`, `aRowSkippedForANewReasonIsAskedAboutAgainThoughNoCountMoved`. 45: `aBoughtEntrysRowIsLeftOutAndTheEntryIsUntouched`, `aBoughtEntrysRowIsListedAsAlreadyBought`; 44: `anItemsCodeInAWishlistFileIsLeftOut`; 42: `aCodeTwoWantedEntriesShareTouchesNeither`; 35: `anUntouchedExportReimportsAsUnchanged`, `theTenFieldsChangedInAFileLandOnTheEntry`, `aRowChangingOnlyTheNameLeavesEveryOtherStoredFieldAsItWas`, `emptyUnreadableAndNACellsLeaveTheStoredValues`, `columnsMissingFromTheFileLeaveTheStoredValues`, `aMatchedRowWithNoNameUpdatesTheRestAndKeepsTheName` and the twins of T010's others. `WishlistItem` has no `updatedAt`, so none is stamped. A wanted and a bought entry sharing one code read "already bought" (`refused` first; plan §7). Mutations: the unconditional `notes` first, then every listed one and nine more, all red; two runs overlapped once and left mutations in the source, so the file was rebuilt, the affected runs redone one at a time, and the production diff read by the orchestrator before the commit. Unit 1,994 / 249 green.
 
-- [ ] **T012 — The CSV reference, the samples, and their tests.**
+- [x] **T012 — The CSV reference, the samples, and their tests.**
   Per plan §10, P13, R2. `docs/csv-reference.md` rewritten as plan §10 lays it
   out, **opening with the hand-kept-sheet loop**, and carrying the rows that
   are left out and why, the missing-column line, and the one-device caveat (a
@@ -924,6 +924,7 @@ is plain language.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the elapsed time
   stated; `cmp` shows the five untouched samples byte-identical to `main`. Then
   `scripts/verify.sh ui` once at the phase end, count recorded.
+  **Done (2026-12-21):** the reference rewritten, opening with the hand-kept-sheet loop; `items-full.csv` and `wishlist.csv` script-written with starred headers and invented codes, every other cell as before; `items-edited.csv` new (16 data rows), its whole confirmation printed in the samples README and pinned. New tests: `itemsFullAddsEveryRowWithItsCodeAndASecondImportChangesNothing`, `itemsEditedAfterItemsFullGivesTheConfirmationTheREADMEPrints`, the wishlist and hand-kept twins, `aFourHundredAndFiftyRowFileOverThreeHundredItems` (150 / 150 / 150; matched, applied and saved in **0.0716 s** on the simulator, not asserted). Existing sample tests unedited. `items-edited.csv` cannot show four lines — the collection changed, "…and N more rows", "No problems found." and the missing Desire to Keep line — so "every line" in plan §10 is "almost every". Mutations, all red: one cell of `items-edited.csv`; a code blanked in `items-full.csv`; the generator's edit dropped. `cmp`: the five untouched samples are byte-identical to `main`. For the close-out: the root `README.md`'s Import bullet still says nothing modifies existing items. Unit 1,999 / 249 green.
 
   **Phase 3 closes here — pause for the person** (walkthrough above; the phase
   review first). The report says, as a statement the person can overturn, in
@@ -1172,6 +1173,7 @@ the spec runs, with escape-hatch misses recorded here too.
 | T010 per-task review (`skeptical-reviewer`) | `opus` | 127,459 (5 tool uses, 1.8 min) | Signed off, no blocking. Notes 1, 2, 4, 5, 9 → T010a; 6 → plan §9; 7 → plan §13; 3 in the Done note; 8 stays with T014(e) |
 | T010a (`sdd-implementer`, resumed) | `opus` | 244,363 as returned (3 tool uses, 6.4 min) | Done first pass |
 | T011 (`sdd-implementer`) | `opus` | 195,455 (33 tool uses, 23.6 min) | Done first pass; two mutation runs overlapped, source rebuilt and the runs redone |
+| T012 (`sdd-implementer`) | `opus` | TOKENS_T012 | Done first pass |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

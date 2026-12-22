@@ -88,11 +88,11 @@ enum StoredMarketRows {
 }
 
 /// 021 T006 (guard G9 and the summary half of G21) and T010 (G14, G22): the
-/// items import through `ItemImportStore` (plan §8, Q11). The store doesn't
-/// save — callers do — so every persisted assertion saves and refetches on a
-/// **second** `ModelContext` (`makeInMemoryContainer`'s doc). Every row is
-/// invented, and every changed cell differs from the field's default **and**
-/// from the item's current value.
+/// items import through `ItemImportStore` (plan §8, Q11). T012 adds the 450-row
+/// file (G19). The store doesn't save — callers do — so every persisted
+/// assertion saves and refetches on a **second** `ModelContext`
+/// (`makeInMemoryContainer`'s doc). Every row is invented, and every changed
+/// cell differs from the field's default **and** from the item's current value.
 @Suite("Item import store")
 struct ItemImportStoreTests {
     private let now = Date(timeIntervalSince1970: 1_780_000_000)
@@ -751,6 +751,54 @@ struct ItemImportStoreTests {
         #expect(summary.updated == 0)
         #expect(summary.unchanged == 0)
         #expect(summary.keptCodeAdds == 0)
+    }
+
+    // MARK: - G19: a real-sized file (criterion 38)
+
+    /// 450 rows over 300 items: 150 edit an item, 150 are identical to one,
+    /// 150 are new, interleaved. The counts are the check; the elapsed time
+    /// is printed as evidence and never asserted. Reading the file is off the
+    /// main actor (`ImportConcurrencyTests`), so it is outside the timing.
+    /// Mutation: the generator's edit dropped → the 150 updated red.
+    @Test func aFourHundredAndFiftyRowFileOverThreeHundredItems() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let items = (0..<300).map { index in
+            fullItem(name: "Item \(index)", category: "Gear/Shelf \(index % 12)", sortOrder: index, in: context)
+        }
+        try context.save()
+        let before = try StoredItem.all(in: container)
+
+        var rows: [[String]] = []
+        for (index, item) in items.enumerated() {
+            if index.isMultiple(of: 2) {
+                rows.append(try cells(of: item, ["Notes": "Edited \(index)"]))
+                rows.append(cells(["Name": "New \(index)", "Category": "Gear/Shelf \(index % 12)"]))
+            } else {
+                rows.append(try cells(of: item))
+            }
+        }
+        try #require(rows.count == 450)
+        let text = CSVWriter.write(CSVTable(headers: ExportSchema.itemHeaderRow, rows: rows))
+        let sheet = try ImportSchema.itemsSheet(
+            from: try CSVParser.parse(text), timeZone: utc(), locale: Locale(identifier: "en_US")
+        )
+
+        var summary = ImportSummary()
+        let elapsed = try ContinuousClock().measure { summary = try commit(sheet, in: context) }
+        print("450 rows over 300 items: matched, applied and saved in \(elapsed)")
+        #expect(summary == ImportSummary(added: 150, updated: 150, unchanged: 150))
+
+        let stored = try StoredItem.all(in: container)
+        #expect(stored.count == 450)
+        for index in 0..<300 {
+            if index.isMultiple(of: 2) {
+                #expect(stored[index].notes == "Edited \(index)")
+            } else {
+                #expect(stored[index] == before[index])
+            }
+        }
+        #expect(stored.suffix(150).map(\.name) == (0..<150).map { "New \($0 * 2)" })
     }
 
     // MARK: - Helpers

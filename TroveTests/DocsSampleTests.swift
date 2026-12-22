@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import Trove
 
@@ -209,7 +210,167 @@ struct DocsSampleTests {
         }
     }
 
+    // MARK: - 021 (T012): what importing each sample does to the collection
+
+    /// The README's two halves of `items-full.csv`: into an empty collection
+    /// every row is added keeping its Trove ID, with the unknown-codes
+    /// warning counting all twelve (G22); the same file again changes
+    /// nothing and carries no warning. Mutation: one Trove ID blanked in the
+    /// sample → the 12 and the second import both red.
+    @Test func itemsFullAddsEveryRowWithItsCodeAndASecondImportChangesNothing() async throws {
+        let rows = try CSVParser.parse(try text("items-full.csv"))
+        #expect(rows.first?.cells == ExportSchema.itemHeaderRow)
+        let codes = rows.dropFirst().map { $0.cells.last ?? "" }
+
+        let container = try makeInMemoryContainer()
+        let first = try await importItems("items-full.csv", into: container)
+        #expect(first == ImportSummary(added: 12, keptCodeAdds: 12))
+        #expect(lines(first).last?.hasPrefix("12 rows have a Trove ID this iPhone doesn't have yet.") == true)
+
+        let stored = try ModelContext(container).fetch(FetchDescriptor<Item>(sortBy: [SortDescriptor(\.sortOrder)]))
+        #expect(stored.map(\.id.uuidString) == codes)
+        // "The layout the app writes": exporting what arrived gives the file
+        // back, byte for byte — starred header, BOM, line endings and all.
+        let exported = CSVWriter.write(ExportSchema.itemsTable(stored.map { ItemExportRecord(item: $0) }))
+        #expect(Data(exported.utf8) == (try Data(contentsOf: sample("items-full.csv"))))
+
+        let second = try await importItems("items-full.csv", into: container)
+        #expect(second == ImportSummary(unchanged: 12))
+        #expect(lines(second) == ["12 rows are unchanged."])
+    }
+
+    /// The wishlist twin of the test above.
+    @Test func theWishlistSampleAddsEveryRowWithItsCodeAndASecondImportChangesNothing() async throws {
+        let rows = try CSVParser.parse(try text("wishlist.csv"))
+        #expect(rows.first?.cells == ExportSchema.wishlistHeaderRow)
+        let codes = rows.dropFirst().map { $0.cells.last ?? "" }
+
+        let container = try makeInMemoryContainer()
+        let first = try await importWishlist("wishlist.csv", into: container)
+        #expect(first == ImportSummary(added: 4, keptCodeAdds: 4))
+        #expect(
+            lines(first, target: .wishlist).last?
+                .hasPrefix("4 rows have a Trove ID this iPhone doesn't have yet.") == true
+        )
+
+        let stored = try ModelContext(container)
+            .fetch(FetchDescriptor<WishlistItem>(sortBy: [SortDescriptor(\.sortOrder)]))
+        #expect(stored.map(\.id.uuidString) == codes)
+        let exported = CSVWriter.write(ExportSchema.wishlistTable(stored.map { WishlistExportRecord(item: $0) }))
+        #expect(Data(exported.utf8) == (try Data(contentsOf: sample("wishlist.csv"))))
+
+        let second = try await importWishlist("wishlist.csv", into: container)
+        #expect(second == ImportSummary(unchanged: 4))
+        #expect(lines(second, target: .wishlist) == ["4 rows are unchanged."])
+    }
+
+    /// `items-edited.csv` after `items-full.csv`: the summary equal to a
+    /// literal, and the confirmation the README prints. Mutation: one cell
+    /// of the sample changed → red.
+    @Test func itemsEditedAfterItemsFullGivesTheConfirmationTheREADMEPrints() async throws {
+        let container = try makeInMemoryContainer()
+        _ = try await importItems("items-full.csv", into: container)
+
+        var expected = ImportSummary(
+            added: 2, updated: 3, unchanged: 8,
+            skipped: [
+                SkippedRow(rowNumber: 9, reason: "same Trove ID as row 10"),
+                SkippedRow(rowNumber: 10, reason: "same Trove ID as row 9"),
+            ],
+            defaultedOnNew: 1,
+            unreadableOnUpdates: 1,
+            unusedColumns: ["Insured"],
+            totalsRows: [17],
+            unusedSaleRows: 1,
+            regionDateOrder: .dayFirst,
+            missingDefaultColumns: ["Condition"],
+            keptCodeAdds: 1
+        )
+        // Planned only: a day-first iPhone changes the date line and no
+        // count, because only the new rows carry slash dates.
+        #expect(try await importItems("items-edited.csv", into: container, region: "en_GB", applying: false) == expected)
+
+        let summary = try await importItems("items-edited.csv", into: container)
+        expected.regionDateOrder = .monthFirst
+        #expect(summary == expected)
+        #expect(lines(summary) == [
+            "3 items will be updated and 2 added.",
+            "8 rows are unchanged.",
+            "Skipping 2 rows:",
+            "Row 9 \u{2014} same Trove ID as row 10",
+            "Row 10 \u{2014} same Trove ID as row 9",
+            "Clear the Trove ID on the row that's a new item.",
+            "1 missing or unreadable cell on new rows will use defaults.",
+            "1 unreadable cell on rows for items you already have will be left as it is.",
+            "No Condition column \u{2014} new items will be Excellent.",
+            "Not used: Insured.",
+            "Row 17 looks like a totals row and was left out.",
+            "1 row has sale details for an item you still own. Mark it sold in the app.",
+            "Dates read as month/day/year, from this iPhone's region.",
+            "1 row has a Trove ID this iPhone doesn't have yet. If iCloud is still bringing "
+                + "your collection down, wait \u{2014} importing now adds it a second time.",
+            "Updates can't be undone.",
+        ])
+
+        // The three edits and the two new items, as the README names them.
+        let stored = try ModelContext(container).fetch(FetchDescriptor<Item>(sortBy: [SortDescriptor(\.sortOrder)]))
+        #expect(stored.count == 14)
+        #expect(stored.suffix(2).map(\.name) == ["Polaroid SX-70", "Boss CE-2W Chorus"])
+        let byName = Dictionary(uniqueKeysWithValues: stored.map { ($0.name, $0) })
+        #expect(byName["Summicron-M 35mm f/2 v4"]?.currentValueCents == 305_000)
+        #expect(byName["Fujifilm X100V"]?.notes == "Silver, with the thumb grip")
+        #expect(byName["UA Apollo Twin X"]?.desireToKeep == 2)
+        #expect(byName["Fender Blues Junior IV"]?.isSold == false)
+        #expect(byName["Strymon Timeline"]?.currentValueCents == 37_500)
+    }
+
+    /// The hand-kept sheet has no Trove IDs, so no warning — and a second
+    /// import adds every row again, as the README says.
+    @Test func theHandKeptSheetAddsEveryRowEachTimeAndCarriesNoWarning() async throws {
+        let container = try makeInMemoryContainer()
+        for _ in 1...2 {
+            let summary = try await importItems("items-hand-kept.csv", into: container)
+            #expect(summary == ImportSummary(added: 24, totalsRows: [32]))
+            #expect(lines(summary) == [
+                "24 items will be added.",
+                "Row 32 looks like a totals row and was left out.",
+            ])
+        }
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<Item>()) == 48)
+    }
+
     // MARK: - Helpers
+
+    /// Read, plan, and — unless told not to — apply and save, on a context of
+    /// its own: what tapping Import does.
+    private func importItems(
+        _ name: String, into container: ModelContainer, region: String = "en_US", applying: Bool = true
+    ) async throws -> ImportSummary {
+        let sheet = try await FileImportService()
+            .parseItems(at: sample(name), timeZone: .current, locale: Locale(identifier: region))
+        let context = ModelContext(container)
+        let plan = try ItemImportStore.plan(for: sheet, in: context, timeZone: .current, now: .now)
+        if applying {
+            try ItemImportStore.apply(plan, in: context, now: .now)
+            try context.save()
+        }
+        return plan.summary
+    }
+
+    private func importWishlist(_ name: String, into container: ModelContainer) async throws -> ImportSummary {
+        let sheet = try await FileImportService()
+            .parseWishlist(at: sample(name), timeZone: .current, locale: Locale(identifier: "en_US"))
+        let context = ModelContext(container)
+        let plan = try WishlistImportStore.plan(for: sheet, in: context, timeZone: .current, now: .now)
+        try WishlistImportStore.apply(plan, in: context, now: .now)
+        try context.save()
+        return plan.summary
+    }
+
+    /// The confirmation's lines, as the alert shows them.
+    private func lines(_ summary: ImportSummary, target: ImportTarget = .items) -> [String] {
+        ImportCopy.confirmationLines(summary: summary, target: target, recounted: false)
+    }
 
     /// The sample's own bytes, decoded the way the importer decodes them —
     /// used where the assertion is about the *file's* shape rather than what
