@@ -2,6 +2,9 @@
 
 **Status**: **Final** (2026-10-09) — signed off by the `skeptical-reviewer` after fixes (three blocking findings, B1–B3, fixed and re-reviewed); the re-review's two further findings (N1, N2) were fixed by the orchestrator directly under `CLAUDE.md`'s review-loop cap and are logged in `tasks.md`'s tier log, not re-reviewed
 
+**Amended 2026-12-21**: Phase 3b (T016–T022, plan §14, spec Decision 25) and the
+matching edits to T014 and T015 are **Draft — pending sign-off**.
+
 Drafted against the approved `spec.md` and the draft `plan.md` in this
 directory, for branch `021-import-expansion` off `main` (`028747f`). **Revised
 2026-10-08** after the sign-off review and the spec's amendment of the same day
@@ -28,7 +31,9 @@ and **T010** — the function that actually overwrites real items, where an
 unconditional or crossed assignment passes every pure test and cannot be undone
 by the person it happens to. Every other task gets the default one review per
 phase. An orchestrator left to guess guesses "all of them"; these three are the
-ones marked.
+ones marked. *(Added 2026-12-21:* **T016** *as well — the old and new values the
+person decides on, which every later Phase 3b task repeats and none re-derives.
+Its verification is re-run by the orchestrator like theirs.)*
 
 Ordering note: the identifier's claims first, since nothing else is worth
 building if one fails; then the trap that two rows with one code would spring,
@@ -1001,6 +1006,212 @@ is plain language.
   they have not answered. Measured on their screenshot: the alert's body text is
   about 3.3:1 against its background.
 
+## Phase 3b — The review screen · walkthrough: yes — on both lists, importing a file opens a full screen in place of the pop-up: what will be updated with old and new values, what will be added, every skipped row, the notes, and Import and Cancel always in reach
+
+*(Added 2026-12-21, spec Decision 25, criteria 48–53, plan §14. **Draft —
+pending sign-off.** Built after T013; T014 and T015 wait until the person has
+tried this screen.)*
+
+- [ ] **T016 — What an import changes, as old and new values. `review: per-task`.**
+  Per plan §14, "What is shown is computed with what is written"; criteria 49,
+  50. New `Trove/Import/ImportReview.swift`: `ImportReview` with `Field` and
+  `Update`, and `reviewFields(replacing:timeZone:locale:)` on `ItemChanges` and
+  `WishlistChanges`, one line per field in column order, formatted by §14's
+  table. New `Int.formattedAsExactCurrency(currencyCode:)`. Both stores' `Plan`
+  holds `review` in place of `summary`, with `summary` read through it; `plan`
+  builds each `Update` from the `changes` it hands to `apply`. Nothing on screen
+  changes.
+  Pattern: `ItemImportRow.changes(against:category:timeZone:)` and its tests.
+  Tests (**G24**, **G25**; new `ImportReviewTests`, locale `en_US` passed): each
+  of the nineteen and the ten fields alone, by literal; all of them at once,
+  labels equal to the schema's headers less `Trove ID`; nil, `""` and blank old
+  values nil; `$500` to `$500.25`; two yen amounts 25 hundredths apart read
+  differently; price and currency changed together, each amount in its own
+  currency; a two-line note whole. In the two store suites: a renamed item
+  listed by its stored name; file order; an unchanged row listed nowhere; **a
+  sold item changed in every field, applied, read on a second context and
+  planned back → the second review's old values are the first's new ones**, and
+  the wishlist twin. In `DocsSampleTests`: `items-edited.csv` after
+  `items-full.csv` gives exactly the Summicron's Current Value `$2,900` to
+  `$3,050`, the X100V's Notes `Silver` to `Silver, with the thumb grip` and the
+  Apollo's Desire to Keep `4 of 5` to `2 of 5`, and adds `Polaroid SX-70` and
+  `Boss CE-2W Chorus` (mutations: one field's line removed → red; old and new
+  swapped → red; two labels crossed → red; the whole-dollar format used → red;
+  the old amount in the new currency → red; the file's name shown for a renamed
+  item → red).
+  Files: `Trove/Import/ImportReview.swift` (new), `Trove/Import/ImportStore.swift`,
+  `Trove/Extensions/Int+Currency.swift`, `TroveTests/ImportReviewTests.swift`
+  (new), `TroveTests/ItemImportStoreTests.swift`,
+  `TroveTests/WishlistImportStoreTests.swift`, `TroveTests/DocsSampleTests.swift`.
+  **Verify:** `scripts/verify.sh` green with every existing test unedited;
+  mutations recorded.
+
+- [ ] **T017 — The review's words.**
+  Per plan §14, "The words"; criteria 50, 51. `ImportNotice` and
+  `ImportReviewContent` with its one initialiser, in `ImportReview.swift`;
+  `ImportCopy.countLines`, `skippedLines`, `noteLines`, the headings, the button
+  words, "Was …" / "Was empty" / "Now …", and `Field.spoken`. `noteLines` is
+  lifted out of `confirmationLines`, which now calls it and is otherwise left
+  alone until T021. Nothing on screen changes.
+  Pattern: `ImportCopy.confirmationLines` and `ImportCopyTests`.
+  Tests (**G26**; `ImportReviewContentTests` in `ImportReviewTests.swift`):
+  every part by literal, singulars included; forty skipped rows all listed in
+  order; the hint only after a shared code; "Updates can't be undone." for
+  updates, absent for adds only and for unchanged only; both notices and none;
+  the unknown-codes warning last in the notes; title and `offersImport` with
+  and without something to write; "No problems found." only when nothing else is
+  said; the wishlist's nouns; `spoken` with a value and with an empty old one
+  (mutations: a cap of five → red; the undo line for adds → red; one line
+  dropped from `noteLines` → red here **and** in `ImportCopyTests`;
+  `offersImport` always true → red).
+  Files: `Trove/Import/ImportReview.swift`, `Trove/Import/ImportService.swift`
+  (`ImportCopy`), `TroveTests/ImportReviewTests.swift`.
+  **Verify:** `scripts/verify.sh` green, `ImportCopyTests` unedited; mutations
+  recorded.
+
+- [ ] **T018 — The screen itself, and its contrast.**
+  Per plan §14, "The screen"; criteria 48, 53. New `ImportReviewView`: the bar,
+  the pinned notice, one flat `LazyVStack`, stacked Was and Now lines with no
+  line limit, header traits, `spoken` as each field's label, the announcement of
+  a new notice, and every colour through `ink(_:in:)`. Existing tokens only. No
+  list presents it yet; a `#Preview` in each palette shows it with a long note.
+  Pattern: `Trove/Views/Items/SaleFormView.swift` for the shell,
+  `DesireDial.numeralColor(for:in:)` for the inks.
+  Tests (**G27**; `ImportReviewContrastTests` in `ImportReviewTests.swift`): a
+  shared `Contrast.ratio` in `TestSupport` that composites alpha over the ground,
+  checked against known pairs including a half-transparent one; every ink on
+  `background` at least 4.5:1 in both palettes. `LightPaletteContrastTests` calls
+  the shared helper, **its assertions unedited** (mutations: the heading ink set
+  to `textLabel` → red in light; the helper ignoring alpha → its known pair red).
+  If an existing assertion goes red once alpha counts, stop and report the
+  figure: that is a finding about the palette, not a threshold to move.
+  Files: `Trove/Views/Shared/ImportReviewView.swift` (new),
+  `TroveTests/ImportReviewTests.swift`, `TroveTests/TestSupport.swift`,
+  `TroveTests/DesireDialTests.swift` (the helper only).
+  **Verify:** `scripts/verify.sh` green; mutations and the measured ratios
+  recorded.
+
+- [ ] **T019 — The switch: the review replaces the pop-up on both lists.**
+  Per plan §14, "The view models" and "The screen"; criteria 48, 51, 52.
+  `.confirmation(sheet:, review:, notice:)`; `importReview` and
+  `importFailureMessage` replace the three alert accessors in both view models;
+  `confirmImport()` leaves the screen up, compares `plan.review` whole, replaces
+  the review in place on a difference, closes after the save, and shows the
+  save-failure notice after a rollback; `cancelImport()` ignored while the import
+  runs. Both list views: the full-screen cover with the reset in its setter, and
+  the alert for failures only. Comments that describe the alert's dismissal are
+  rewritten to what is now true.
+  Pattern: the shipped import section of `ItemListViewModel`; both lists change
+  together.
+  Tests (**G28**, **G29**; both view-model suites, second context for what is
+  stored): **an update staged, then the item's old value changed and saved with
+  no count moving → nothing written, the new old value on the review,
+  `.collectionChanged`; the second confirm writes it**; the same for a changed
+  name, and for one of two changed fields already taken; mid-import
+  `importReview` is still there and `isImportingFile` true, and nil after the
+  save; Cancel mid-import leaves the import to finish; a whole-file failure
+  leaves `importReview` nil and a review leaves `importFailureMessage` nil. The
+  existing tests §14 names are re-pointed, each keeping its assertion;
+  `aDismissalWriteRacingTheConfirmCannotLoseTheCommit` is not edited; the one
+  scan in `ImportWiringTests` is re-pointed and none is added (mutations:
+  **summaries compared instead of reviews → the old-value leg red**; the
+  presentation cleared first → red; `cancelImport()`'s guard dropped → red; the
+  re-shown review built from the staged one → red).
+  Make the old-value change through the view model's own context, saved: whether
+  a second context's save reaches registered objects is SwiftData's business,
+  not this rule's.
+  Files: `Trove/Import/ImportService.swift`, `Trove/ViewModels/ItemListViewModel.swift`,
+  `Trove/ViewModels/WishlistViewModel.swift`, `Trove/Views/Items/ItemListView.swift`,
+  `Trove/Views/Wishlist/WishlistView.swift`, `TroveTests/ItemListViewModelTests.swift`,
+  `TroveTests/WishlistViewModelTests.swift`, `TroveTests/ImportWiringTests.swift`;
+  comments only in `Trove/Import/ImportStore.swift`,
+  `Trove/Import/ImportSchema.swift` and `Trove/ViewModels/SettingsViewModel.swift`
+  (which names `importAlertTitle` as its precedent).
+  **Verify:** `scripts/verify.sh` green; mutations recorded; the Done note lists
+  every existing test edited, old assertion beside new.
+
+- [ ] **T020 — The screen on both lists, in a UI test.**
+  Per plan §14, "Reaching the screen in a UI test"; criterion 48. `-seedImport`
+  with `UITestSeed.shouldSeedImport(mode:arguments:)` and
+  `importFiles(into:now:)`; an environment value, empty by default, that only
+  `TroveApp`'s gated branch fills; the two Import rows use its file if there is
+  one and raise the picker if not. Each file: one row updating the seeded row's
+  value (its estimated cost on the wishlist) and notes, one new row **with a
+  Trove ID of its own**, so a repeat import finds nothing to do, and forty
+  nameless rows with no Trove ID, written through
+  `ExportSchema`'s own rows and `CSVWriter`.
+  Pattern: `-seedSharedID` in `UITestSeed`, `TroveApp` and `UITestSeedTests`; the
+  `storageFallbackReason` environment entry.
+  Tests (**G30**): `UITestSeedTests` — refused by both on-disk modes with every
+  argument set, not triggered by `-uiTesting` or another seed's argument, and
+  triggers none of them; the two files plan to one update, one add and forty
+  skips. `testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport`, on Items
+  then the Wishlist: the updated name with its spoken old and new value; Import
+  and Cancel hittable at once and again after scrolling to the last skipped row;
+  Cancel closes it with no new row on the list; reopened, Import closes it and
+  the new row is there; a third time there is Close and no Import (mutations:
+  the Import closure emptied → red; the buttons moved into the scrolled content
+  → red; the seed ungated → red).
+  Files: `Trove/App/UITestSeed.swift`, `Trove/App/TroveApp.swift`,
+  `Trove/Views/Shared/StorageEnvironment.swift`,
+  `Trove/Views/Items/ItemListView.swift`, `Trove/Views/Wishlist/WishlistView.swift`,
+  `TroveTests/UITestSeedTests.swift`, `TroveUITests/TroveUITests.swift`.
+  **Verify:** `scripts/verify.sh` green with `ExportWiringTests` unedited;
+  `scripts/verify.sh ui` green, count recorded; mutations recorded.
+
+- [ ] **T021 — The docs say what the screen says, and the pop-up's words go.**
+  Per plan §14, "Tests that quote the pop-up"; criterion 39.
+  `docs/samples/README.md`: `items-edited.csv`'s printed confirmation becomes its
+  printed review — counts, then each part under its heading, fields as `spoken` —
+  and the wording around it and in the table follows. `docs/csv-reference.md`:
+  "Check the confirmation" says the screen lists what will change with old and
+  new values; "lists the first five … how many more" becomes every row; the
+  paragraph on items arriving while it is open covers any difference in what is
+  shown, an old value included. `confirmationLines` and `maxListedSkips` deleted.
+  Pattern: `DocsSampleTests.itemsEditedAfterItemsFullGivesTheConfirmationTheREADMEPrints`.
+  Tests (**G31**): one `reviewText(_:)` in `TestSupport` lays a content out as
+  the README prints it, and the README must hold it as one block. `ImportCopyTests`,
+  `DocsSampleTests` and the store suites' `confirmationLines` calls move to
+  `ImportReviewContent`, **every pinned sentence still pinned by literal**; the
+  two cap tests become "every row is listed" (mutation: one line of the README's
+  block changed → red).
+  Files: `docs/samples/README.md`, `docs/csv-reference.md`,
+  `Trove/Import/ImportService.swift`, `TroveTests/TestSupport.swift`,
+  `TroveTests/ImportServiceTests.swift`, `TroveTests/DocsSampleTests.swift`,
+  `TroveTests/ItemImportStoreTests.swift`, `TroveTests/WishlistImportStoreTests.swift`.
+  **Verify:** `scripts/verify.sh` green; `grep -rn "confirmationLines\|maxListedSkips"
+  Trove TroveTests` finds nothing; no `.csv` changed; the Done note lists each
+  sentence that moved test.
+
+- [ ] **T022 — A look at the finished screen. [a `general-purpose` agent with simulator tools]**
+  Per plan §14; criteria 48, 49, 53. One dispatch, iPhone 17 simulator, starting
+  from an empty collection, **through the system file picker** — the one step
+  T020 can't take. In dark, then again in light:
+  Items: `docs/samples/items-full.csv`, Import, then `docs/samples/items-edited.csv`.
+  Wishlist: `docs/samples/wishlist.csv`, Import, then a scratch copy (kept out of
+  the repo) with one cost changed, the Ortofon's empty note filled in and one row
+  added; and `items-full.csv` there, for the wrong-list alert.
+  Report pass or fail, with a screenshot of each review: the screen appears once
+  the picker closes, every time; the three updates and two additions as T016
+  lists them; the Ortofon's note reads "Was empty"; nothing cut short; text
+  readable in both appearances, the bar's buttons included; Import and Cancel in
+  reach at the top and the end; Cancel changes nothing; the wrong-list file shows
+  an alert and no screen. The agent fixes nothing: a failure is a diagnosis
+  bundle and a sub-lettered task. If it can't drive the picker it returns "could
+  not perform", and the person's walkthrough is where this is first seen, said so
+  in the pause report.
+  **Verify:** the pass/fail list and screenshot verdicts in the Done note. Then
+  the orchestrator, once the simulator is free, runs `scripts/verify.sh ui` at
+  the phase's final commit and records the count.
+
+  **Phase 3b closes here — pause for the person**, the phase review first. The
+  report says what to try (`items-full.csv`, then `items-edited.csv`, on Items;
+  the wishlist sample; their own file) and states as overturnable: a failed save
+  is now said on this screen instead of in an alert; the screen follows the app's
+  fixed text sizes; a Reverb match shows as its number. It asks plan §14's one
+  open question, where the "Trove ID this iPhone doesn't have yet" warning should
+  sit, if they have not answered it by then. T014 and T015 follow their answer.
+
 ## Phase 4 — Verification and close-out · walkthrough: none — a recorded file pinned by a test, the device pass and the documents; nothing new is built. The two-device steps wait in `specs/SYNC-CHECKS.md`
 
 - [x] **T013 — The spreadsheet re-save, pinned. [needs the person's file from the Phase 3 pause]**
@@ -1043,7 +1254,9 @@ is plain language.
   `scripts/verify.sh` (implementer's output): 2009 tests in 249 suites passed.
 
 - [ ] **T014 — Device pass. [general-purpose agents with simulator tools, one per section]**
-  Per plan §11, criteria 17, 36, 38. Dispatched as **four separate
+  *(Amended 2026-12-21 for the review screen, plan §14: sections (b), (c) and
+  (e). Runs after the person has tried Phase 3b.)*
+  Per plan §11 and §14, criteria 2, 17, 36, 38, 47, 48, 52. Dispatched as **five separate
   `general-purpose` sections, each given only its own section below** (never
   the whole task line), each returning a short **pass/fail list**. **Any
   failure goes to the `sdd-implementer` as a diagnosis bundle** (the finding,
@@ -1065,29 +1278,43 @@ is plain language.
   not a migration check; it shows that rows the shipped build wrote export a
   code under this one and that the code is read from disk unchanged. It shows
   nothing about a second device (criterion 40).
-  **(b) The confirmation, by eye** — iPhone SE (3rd generation) and the pinned
-  phone, light and dark: import `docs/samples/items-full.csv`, then
-  `docs/samples/items-edited.csv`. Every line readable; nothing truncated; both
-  buttons reachable; and the failure alert for `docs/samples/bad-headers.csv`.
-  Layout and legibility only — what the lines say is `ImportCopyTests`'.
+  **(b) The review screen on the narrowest phone, and the person's own file** —
+  iPhone SE (3rd generation), light and dark: import
+  `docs/samples/items-full.csv`, then `docs/samples/items-edited.csv`. The title
+  and both buttons whole; nothing truncated; Import and Cancel in reach at the
+  top and the end; and the failure alert for `docs/samples/bad-headers.csv`.
+  Layout and legibility only — what it says is `ImportReviewContentTests`', and
+  the pinned phone was T022's.
+  Then **criterion 2's three open readings**, on the pinned phone, into an empty
+  collection: import the person's `My-Gear.csv`, handed to the section by path
+  and **never copied into the repo or quoted in the report**. 90 items added;
+  the 13 items whose serial number is `N/A` in the file show none; the serial
+  `0185654` keeps its leading zero; the Alienware monitor's value is 500. Read
+  them from the item pages, or from an export of the collection.
   **(c) 300 rows** — generate a 300-row items file with a script, import it;
   export the collection, edit one cell in every other row, append 150 rows with
-  no Trove ID, import that: the busy badge draws, the list answers a scroll
-  while the import runs, and the confirmation reads 150 updated, 150 added, 150
-  unchanged (criterion 38).
+  no Trove ID, import that: the busy badge draws and the list answers a scroll
+  while the file is read; the review reads 150 updated, 150 added, 150
+  unchanged, opens without a stall and scrolls smoothly to its last row
+  (plan §14's laziness claim, which no test measures); after Import it closes by
+  itself with the counts applied (criterion 38).
   **(d) Relaunch** — terminate and relaunch: what (b) and (c) wrote is still
   there.
-  **(e) The confirmation coming back (criterion 47, on screen)** *(re-review
-  N2, 2026-10-09)* — in the separate worktree, at this branch's head, with one
-  **uncommitted** line changed so the first confirm takes the re-present path
-  (in `confirmImport()`, the summaries treated as unequal once). Import
-  `docs/samples/items-full.csv`, tap Import: the alert returns with "Your
-  collection changed while this was open. Check the numbers again." first;
-  Import on the returned alert writes the twelve rows; repeat and Cancel writes
-  nothing. Once on Items, once on the Wishlist. The report shows the worktree's
-  `git status` before and after; nothing is committed. If the alert does not
-  return, that is a failure: diagnosis bundle, sub-lettered task. If the
-  section cannot drive the file picker, it returns "could not perform".
+  **(e) The screen changing in place (criteria 47 and 52, on screen)** *(re-review
+  N2, 2026-10-09; amended 2026-12-21)* — in the separate worktree, at this
+  branch's head, with an **uncommitted** edit in `confirmImport()` that, on the
+  first confirm only, adds $100 to one matched item's current value and saves
+  before the second plan. Import `docs/samples/items-full.csv`, then
+  `docs/samples/items-edited.csv`; **scroll to the end** and tap Import, with the
+  Summicron as the changed item. The screen stays up; "Your collection changed
+  while this was open. Check the numbers again." is in view without scrolling;
+  the Summicron's old value now reads `$3,000`; nothing is written. Import again
+  writes the changes and closes. Repeat, and Cancel after the notice writes
+  nothing of the file's. Once on Items, once on the Wishlist with one matched
+  entry's estimated cost. The report shows the worktree's `git status` before and
+  after; nothing is committed. If the screen closes, or keeps the old figures,
+  that is a failure: diagnosis bundle, sub-lettered task. If the section cannot
+  drive the file picker, it returns "could not perform".
   The sections run **one after another** on the simulator, never
   together, and the orchestrator passes (a)–(c)'s returned lists into (d)'s
   bundle. **Then the orchestrator — not a section — runs `scripts/verify.sh
@@ -1111,12 +1338,14 @@ is plain language.
   touches, `020`'s `DECISIONS.md` section as the shape to copy, plan §11's two
   drafted `SYNC-CHECKS.md` steps, and the exact lines to be pointed at (below),
   cut with `sed`. **The dispatch forbids full reads of `spec.md`, `plan.md` and
-  `tasks.md`.** The close-out: ticks criteria 1–39 and 41–47 in
-  `spec.md` with per-criterion citations — **2 from the person's words at the
-  Phase 2 pause; 20 only on T013's Done note, with "Google Sheets only — Excel
+  `tasks.md`.** The close-out: ticks criteria 1–39 and 41–53 in
+  `spec.md` with per-criterion citations — **2 from the person's words of
+  2026-12-21 (90 items) and T014(b)'s three readings, unticked if those were
+  not read; 36 as amended by 50, and 47 as widened by 52; 48–51 and 53 on
+  T016–T022 and the person's words at the Phase 3b pause; 20 only on T013's Done note, with "Google Sheets only — Excel
   and Numbers untested" in its record; 40 an honest partial and unticked** until
-  the two-device pass; **43 on T010's and T011's Done notes; 47 is ticked only if T014(e) passed —
-  otherwise it is an honest partial and unticked, like 40** — and says plainly what is untested (plan §9's list; anything T014 returned as
+  the two-device pass; **43 on T010's and T011's Done notes; 47 and 52 are ticked only if T014(e) passed —
+  otherwise they are honest partials and unticked, like 40** — and says plainly what is untested (plan §9's and §14's lists; anything T014 returned as
   "could not perform"); appends a "Superseded in part by `021`" pointer
   **beside**, never in place of, `specs/011-data-export/plan.md:113`
   (byte-for-byte header), `:132` (no `id` column) and `:150` (boundaries);
@@ -1135,8 +1364,9 @@ is plain language.
   entry and status row and the `DECISIONS.md` section (the Trove ID is `id`,
   and why; two rows with one code — the trap fixed, the limits left, R2; dates
   compared by day; resolve at stage and again at confirm, and re-confirm on a
-  difference, R9 and Decision 24; the boundaries retired; the alert kept or
-  replaced, as the person said; R10 — why the unknown-codes warning reads the
+  difference, R9 and Decision 24; the boundaries retired; the pop-up replaced by
+  the review screen, Decision 25 and plan §14, what is shown being what is
+  compared; R10 — why the unknown-codes warning reads the
   import and not `SyncMonitor`) into a file on the branch, to be
   applied to `main` after the merge; and runs `scripts/verify.sh all`.
   `plan.md` gains **As built** from the same bundle. Only then the pre-merge
@@ -1167,6 +1397,7 @@ is plain language.
 | Phase 1 | no — `walkthrough: none` | nothing observable; tests over the existing identifier, a crash removed from a state no phone is in yet, and pure functions nothing calls yet |
 | Phase 2 | yes | the person's own sheet imports as it is (criterion 2); columns in any order, an extra column named, a missing optional column said once, a missing required column refused; older exports still import; both lists |
 | Phase 3 | yes | the starred header and the Trove ID in every export and template; export → edit in Google Sheets → import updates, adds and leaves unchanged; an empty cell changes nothing; sold status stays in the app; other-list and already-bought rows left out; the warning that 12 rows have a Trove ID this iPhone doesn't have yet on `items-full.csv`'s first import, and none on its second; the everything-at-once confirmation as an alert; the reference doc; **the person records the re-saved file** |
+| Phase 3b | yes | importing `items-full.csv`, then `items-edited.csv`, opens a full screen: three items with old and new values, two additions, two skipped rows, the notes; Import and Cancel always in reach, Cancel changes nothing; the same on the Wishlist; a file that can't be read still gives an alert; where the unknown Trove ID warning should sit |
 | Phase 4 | no — `walkthrough: none` | the recorded file's test, the device pass, the documents; the two-device steps wait in `SYNC-CHECKS.md` |
 
 ## Handoff note
@@ -1183,6 +1414,11 @@ spec adherence — and **T001 and T013 each name a stop of their own**: a failed
 claim about the identifier, and a code that does not survive the spreadsheet.
 No product question is open: criteria 43 and 47 are owned by T006 (the words),
 T010 and T011.
+
+*(Amended 2026-12-21.)* **Phase 3b** (T016–T022, plan §14) runs next, once its
+plan is signed off, with **T016** marked `review: per-task`; pause after it. T014
+and T015 follow the person's words there. One product question is open: where the
+unknown-codes warning sits on the screen.
 
 > Read `CLAUDE.md` and `specs/021-import-expansion/{spec,plan,tasks}.md`.
 > Confirm the branch is `021-import-expansion` and run `scripts/verify.sh`.

@@ -12,6 +12,10 @@ added; criteria 43 and 47). The spec's P-items are already decisions; the
 planning choices below (Q1–Q11) become decisions on plan approval. Line numbers
 are as read at `028747f`; every task re-reads the file it edits.
 
+**Amended 2026-12-21 — §14 (the review screen, spec Decision 25) is Draft,
+pending sign-off.** It replaces the import pop-up; earlier passages it overturns
+carry a "superseded by §14" pointer and are otherwise as signed off.
+
 ## Context
 
 Spec 021 replaces the importer's positional header gate with **name matching**,
@@ -27,7 +31,8 @@ and a starred header row in `ExportSchema`, the import half of the two list
 view models (the commit moves out of them into two small stores), the import
 copy, the Settings templates, one line of `MarketIndex.swift` (a trap, below),
 one UI-test seed, `docs/csv-reference.md` and its samples. No new service, no
-network call, no new screen, no `.pbxproj` edit, no constitution amendment.
+network call, no new screen *(superseded by §14: one)*, no `.pbxproj` edit, no
+constitution amendment.
 
 **A code kept from a file makes a state the app has never had to survive: two
 rows with one `id`.** It takes one device (spec, Sync, amended): a freshly
@@ -80,7 +85,8 @@ pointer beside it at the close-out. Nothing is deleted to get to green.
   confirmation carries one line per missing column and those cells are not in
   the count. The same on the wishlist for `Desire to Own` and `Added`, the two
   optional columns that count a default there.
-- **R6 — The confirmation stays an alert.** The spec allows a sheet "if an alert
+- **R6 — The confirmation stays an alert.** *(Superseded by §14: it is a full
+  screen, spec Decision 25.)* The spec allows a sheet "if an alert
   can't hold it legibly"; legibility is a judgment for eyes, not for a plan. The
   ordinary confirmation is two or three lines. The worst case is put in front
   of the person at the Phase 3 pause with a sample pair built to produce it
@@ -110,7 +116,8 @@ pointer beside it at the close-out. Nothing is deleted to get to green.
   case that matters, since they were never shown "Updates can't be undone" —
   the app writes nothing and re-presents the confirmation with the current
   numbers and one line first: "Your collection changed while this was open.
-  Check the numbers again." Confirming that one applies it. G23.
+  Check the numbers again." Confirming that one applies it. G23. *(Widened by
+  §14: everything the review screen shows is compared, not the summary alone.)*
 - **R10 — The warning is about the import, never about sync state.** *Decided
   by the person, 2026-10-09 — spec Decision 19 as reworded, criterion 43.* As
   first decided it was to show "when iCloud has not finished syncing". The app
@@ -144,6 +151,7 @@ pointer beside it at the close-out. Nothing is deleted to get to green.
 - **P8 — a matching row with no name updates the rest.** Nameless rows that
   carry a readable code survive parsing; the store decides (§4, §8). G12, G14.
 - **P9 — counts, and "Updates can't be undone."** §5. G8, G16. Alert, per R6.
+  *(Overturned by spec Decision 25; superseded by §14.)*
 - **P10 — export keeps plain numbers and `yyyy-MM-dd`.** `ExportSchema.money`
   and `day` are untouched. G11's row literals.
 - **P11 — a changed Reverb product is an ordinary update.** `apply` clears the
@@ -174,7 +182,8 @@ pointer beside it at the close-out. Nothing is deleted to get to green.
   main actor, twice.** `plan(for:in:)` is called when the confirmation is
   staged and again at confirm, the rule the current commit already follows for
   placement (`ItemListViewModel.swift:1194`). **The second plan is applied only
-  if its summary equals the staged one** (R9); otherwise nothing is written.
+  if its summary equals the staged one** (R9; the whole review, per §14);
+  otherwise nothing is written.
   The alternative, handing the service a snapshot of the store, moves model
   data across isolation to save a dictionary lookup per row.
 - **Q4. Items and wishlist stay parallel implementations**, as `ImportSchema`
@@ -198,7 +207,7 @@ pointer beside it at the close-out. Nothing is deleted to get to green.
 - **Q8. The region's date order travels like the time zone**: the service takes
   `locale:` beside `timeZone:`, the view models pass `.current` for both, and
   tests pass `en_US` and `en_GB`.
-- **Q9. The confirmation stays an alert** (R6).
+- **Q9. The confirmation stays an alert** (R6). *(Superseded by §14.)*
 - **Q10. `troveID` on the two export records is `var … = nil`**, `020` Q8's
   reasoning: the many fixtures that build a record compile unchanged, both
   production builders pass it explicitly, and G11 and G14 catch either dropping
@@ -233,7 +242,8 @@ header rows), `Models/Item.swift`, `Models/WishlistItem.swift` (doc comments on
 `docs/samples/items-full.csv`, `docs/samples/wishlist.csv`.
 
 Unchanged and must stay so: `CSVParser.swift`, `CSVWriter.swift`,
-`PDFComposer.swift`, `ExportService.swift`, and both list views — the alert is
+`PDFComposer.swift`, `ExportService.swift`, and both list views *(superseded by
+§14, which changes both and lists its own files)* — the alert is
 fed the same three accessors — **except one line each** (`ItemListView.swift:252`,
 `WishlistView.swift:194`: the delete call passes the row's
 `persistentModelID`, re-review N1, §1; with `ItemListViewModel.swift` and
@@ -577,6 +587,10 @@ nonisolated enum ImportPresentation<Row: Sendable>: Sendable {
 }
 ```
 
+*(Superseded in part by §14: `.confirmation`'s payload, `confirmationLines` and
+its cap of five, and the three alert accessors at the end of this section. The
+sentences themselves stand.)*
+
 `ImportCopy`, every string pinned by literal in `ImportCopyTests`:
 
 - `confirmationTitle(summary:)` — "Import this file?", or "Nothing to import"
@@ -763,7 +777,9 @@ stamps `updatedAt` on updated items only. **An unchanged row writes nothing at
 all** — not even `updatedAt` — so re-importing an untouched export dirties no
 record and sends nothing to iCloud.
 
-`confirmImport()` keeps its shape and its reason (the presentation is captured
+*(This paragraph is superseded in part by §14: the presentation is no longer
+cleared first, the whole review is compared, and a failed save is said on the
+screen.)* `confirmImport()` keeps its shape and its reason (the presentation is captured
 in the button's synchronous window — the `012` T017 device finding): capture
 the sheet and the staged summary, clear the presentation, return unless
 `summary.writesAnything`; then in the task `plan` again. **If the new summary
@@ -798,12 +814,14 @@ applies it.
 
 ## 9. What is deliberately not built, and what is untested
 
-- No mapping screen, no synonyms, no per-item preview, no undo (spec non-goals).
+- No mapping screen, no synonyms, no per-item preview *(superseded by §14)*, no
+  undo (spec non-goals).
 - No repair of two rows sharing a code (R2), and no fix for the limits §1 lists
   while they exist.
 - **No sync-state check behind the unknown-codes warning** (R10): it shows on a
   genuine restore too, by the person's decision.
-- No test-only launch argument that stages an import. The system file picker
+- *(Superseded by §14, "Reaching the screen in a UI test".)* No test-only
+  launch argument that stages an import. The system file picker
   has kept the import flow out of the UI suite since `012`; a seed that *stages
   a write* is a wider branch than the existing ones. (`-seedSharedID`, §11, is
   the ordinary kind: it adds rows to the in-memory store and nothing else.)
@@ -814,7 +832,9 @@ applies it.
   on an in-memory store. What exists is `ImportWiringTests`' scan that the call
   is there — which pins a spelling — and G14's test that `rollback()` after
   `apply` restores the stored values. The failure path itself has never run.
-- **The confirmation coming back (R9) is seen once on a forced trigger
+- *(Superseded in part by §14: the screen stays up and changes in place, so the
+  dismiss-and-re-present risk below is gone. What remains is still seen only on
+  a forced trigger.)* **The confirmation coming back (R9) is seen once on a forced trigger
   (T014(e)), never under a real sync arrival, and by no automated test**
   *(re-review N2, 2026-10-09)*. The view model's behaviour is G23's. Whether
   SwiftUI re-presents an alert whose binding went false and true inside one
@@ -829,7 +849,8 @@ applies it.
   said. So it is instrumented once on the device before the tests are trusted
   to speak for it (`CLAUDE.md`): one uncommitted line forcing the comparison
   unequal exercises the real path with no sync arrival needed.
-- **The re-confirm compares summaries, so a change that alters no count and no
+- *(Superseded by §14 and criterion 52: it now asks.)* **The re-confirm compares
+  summaries, so a change that alters no count and no
   listed row is not asked about** *(T010's review)*: if sync changes another
   field of an item the confirmation already counts as updated, the file's value
   for that field is written. Criterion 47 promises no more than this.
@@ -899,6 +920,9 @@ The import flow itself stays out of the UI suite (§9).
 `scripts/verify.sh ui` runs at each phase end as regression, and twice back to
 back after the device pass — **run by the orchestrator, after the last section
 returns**, never by a section.
+
+*(§14 adds a second UI test and seed, and changes what sections (b), (c) and (e)
+below look at; T014 carries the current text.)*
 
 **Device pass** (T014, `general-purpose` agents, one dispatch per section, each
 given only its own section and returning a pass/fail list; any failure goes to
@@ -985,6 +1009,17 @@ retired boundaries; R10 — why the warning reads the import and not
 | G21 | the missing-column line (criterion 41): a file with no `Desire to Keep` / `Condition` counts zero defaults for them and names both; with the columns present and cells blank it counts them; the line is absent when nothing is added; the wishlist's two | the missing column counted per row · the line shown for a file that only updates · a blank cell in a present column going uncounted |
 | G22 | the unknown-codes warning (criterion 43), store and view model, both lists: a file of five rows — two whose codes match, two whose codes match nothing, one with no code — gives `keptCodeAdds == 2` and the staged message carries the warning with 2; a file whose every code matches gives 0 and no warning; a file with no codes gives 0 and no warning though it adds every row; a nameless row with an unknown code is skipped and not counted; `DocsSampleTests` — `items-full.csv` into an empty store carries the warning with 12, and again carries none | every row with a code counted (matched ones too) → the mixed leg reads 4 · every add counted → the no-code leg red · a skipped kept-code row counted · the count read from `SyncMonitor` or gated on it in any way — there is no such parameter to pass, which is the point |
 | G23 | re-confirm (criterion 47), both view models: with a confirmation staged for a row whose code matches nothing, an item carrying that code is inserted and saved (as a sync arrival would); `confirmImport()` then writes nothing — a second context shows the store exactly as the insert left it — and the presentation is a confirmation again with `recounted` true, the "collection changed" line first, `updated == 1` and `added == 0`; a second `confirmImport()` applies that update; and with the store untouched, the first confirm applies | the summaries not compared at confirm (the first confirm updates an item the person was shown as an add) · the comparison on counts alone when only the listed rows differ · the re-presented confirmation not offering Import · `recounted` left false |
+| G24 | `ImportReviewTests` (§14): each of the nineteen item fields and ten wishlist fields changed alone gives one row with its label, old and new by literal; all changed gives rows labelled exactly `ExportSchema.itemHeaders` / `wishlistHeaders` less `Trove ID`, in that order; nil, `""` and blank old values are nil; cents shown when there are any, two yen amounts apart included; each amount in its own side's currency; notes whole, line breaks kept | a field left out of the list, or a column added to the schema without one · old and new swapped · two labels crossed · whole-currency formatting for every amount (`$500` to `$500`) · the old amount in the new currency · an empty string shown as a blank |
+| G25 | `Plan.review`, both stores: names are the stored ones, items in file order, an unchanged row listed nowhere; **shown equals written** — an item changed in every field, applied and read on a second context, then planned back: the second review's old values are the first's new ones; `DocsSampleTests` — `items-edited.csv` after `items-full.csv` gives criterion 49's three updates and nothing else, and the two added names | the file's name used for a renamed item · the fields read after `apply` · two assignments crossed in `apply` · updates sorted by name |
+| G26 | `ImportReviewContentTests` (§14): each part by literal; forty skipped rows all listed; "Updates can't be undone." iff `updated > 0`; the shared-code hint; the notice for each case and none; `offersImport` iff something would be written | the cap of five kept · the undo line shown for adds only · a note dropped from `noteLines` · `offersImport` always true |
+| G27 | `ImportReviewContrastTests` (criterion 53): every ink the screen draws with, alpha composited over `background`, is at least 4.5:1 in both palettes | headings back on `textLabel` (4.0:1 in light) · **the shared helper ignoring alpha** (its own known-pair leg red) |
+| G28 | both view models: the screen stays up while an import runs and closes when it is saved; Cancel during the write is ignored and the import completes; Cancel before it writes nothing; a failure never fills `importReview` and a review never fills `importFailureMessage` | `importPresentation` cleared at the top of `confirmImport()` · the `isImportingFile` guard dropped from `cancelImport()` · `importFailureMessage` answering for a review too |
+| G29 | criterion 52, both view models: with an update staged, the item's **old value** changes and no count does → nothing is written, the screen shows the new old value with the notice, and a second confirm applies; the same for its name, and for one of two changed fields the store already took | **`plan.review.summary` compared instead of `plan.review`** → all three legs write at the first confirm, red |
+| G30 | `testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport`, both lists (criterion 48); `UITestSeedTests` — the seed refuses a persistent store and needs its own argument | the Import closure emptied · the buttons moved into the scrolled content · the skipped rows capped · the seed ungated |
+| G31 | `DocsSampleTests`: `docs/samples/README.md` holds the review of `items-edited.csv` as one block, composed from the production content | any line of the block changed |
+
+Guards G8, G16, G17 and G23 keep their rules and are re-pointed at the review
+screen's content (§14, "Tests that quote the pop-up").
 
 Every guard is mutation-verified before it lands and the Done note records what
 was broken and what went red; persisted assertions refetch on a second
@@ -993,3 +1028,228 @@ a pure-function, store, view-model or UI test. What the suites cannot reach is
 in §9, plus: the on-disk read and the alert's look (T014), the person's own
 file (the Phase 2 pause), a real spreadsheet's re-save (T013 — Google Sheets
 only), and a second device (`SYNC-CHECKS.md`).
+
+## 14. The review screen (Decision 25)
+
+**Draft, 2026-12-21** — pending sign-off. Criteria 48–53. Built after T001–T013,
+on top of them: matching, `ItemChanges` / `WishlistChanges` and `apply` do not
+change. Line numbers as read at `1ca6353`.
+
+### Files
+
+New (all three targets are synchronized folders in `project.pbxproj`, so no
+`.pbxproj` edit): `Trove/Import/ImportReview.swift`,
+`Trove/Views/Shared/ImportReviewView.swift`, `TroveTests/ImportReviewTests.swift`.
+Changed: `Import/ImportStore.swift`, `Import/ImportService.swift`,
+`Extensions/Int+Currency.swift`, both list view models and both list views
+(import section only), `App/UITestSeed.swift`, `App/TroveApp.swift`,
+`Views/Shared/StorageEnvironment.swift`, `docs/samples/README.md`,
+`docs/csv-reference.md`, and the tests named below.
+
+### What is shown is computed with what is written
+
+```swift
+nonisolated struct ImportReview: Sendable, Equatable {
+    struct Field: Sendable, Equatable { let label: String; let old: String?; let new: String }
+    struct Update: Sendable, Equatable { let name: String; let fields: [Field] }
+    let summary: ImportSummary
+    let updates: [Update]          // file order
+    let addedNames: [String]       // file order
+}
+```
+
+`ItemImportStore.Plan` and `WishlistImportStore.Plan` hold `let review` in place
+of `let summary`, with `var summary: ImportSummary { review.summary }` so their
+readers compile unchanged. `plan(for:…)` builds each `Update` in the branch
+where `current` and `changes` already exist, from **the same `changes` value
+`apply` writes**: `name` is `current.name`, `fields` is
+`changes.reviewFields(replacing: current, timeZone:, locale: = .current)`. There
+is no second comparison that could disagree with the first.
+
+The fields are **finished strings**, not typed values, because criterion 52 is
+about what is shown: two reviews are equal exactly when the screen would read
+the same. `reviewFields` is one line per field, in column order, adding a row
+only where the change is non-nil:
+
+| Field | Shown as |
+|---|---|
+| label | the CSV column's name ("Current Value", "Desire to Keep"): the sheet is what the person edited |
+| text, category, serial number | as stored, whole; line breaks kept; the category in the casing `plan` settled on |
+| money | new `Int.formattedAsExactCurrency(currencyCode:)`: `$2,900`, and `$500.25` when there are cents. The app's whole-dollar format would show a 25-cent change as `$500` to `$500`. Two decimal places are asked for explicitly, since `¥` otherwise drops them |
+| a money row's currency | old in the item's currency, new in the one it will have (`changes.currencyCode ?? current.currencyCode`). A changed currency has its own row too: `USD`, `EUR` |
+| dates | the app's `Mar 9, 2026` style, in the import's time zone, so two dates that differ by day read differently |
+| desire | `4 of 5`, `2 of 3` |
+| condition, Bought, Looking For | `rawValue.capitalized` and `NewOrUsedCopy.chip`, as on the item's page |
+| Reverb product, year | digits, no grouping. The product's **name** isn't shown: the file carries a number and import opens no connection |
+| an old value that is nil or blank | `old == nil`, worded "empty" |
+
+### The words
+
+`ImportReviewContent` (same file) is what the view draws, built by one
+initialiser from `(ImportReview, ImportTarget, ImportNotice?)` for both lists:
+`title`, `notice: String?`, `counts`, `updates`, `added`, `skipped`, `notes`
+(string arrays, `updates` excepted) and `offersImport`. It is `Identifiable` by
+its `ImportTarget`, so its identity never changes while a screen is up.
+
+`ImportNotice` replaces `.confirmation`'s `recounted: Bool`:
+`.collectionChanged` or `.saveFailed`, worded with the two sentences §5 has.
+
+`ImportCopy` changes as follows; every other sentence stays word for word:
+
+- `countLines(summary:target:)` — the counts, "8 rows are unchanged.", **new**
+  "2 rows will be skipped." (one: "1 row will be skipped."), then "Updates can't
+  be undone." With nothing at all to say anywhere, "No problems found."
+- `skippedLines(summary:)` — every row, then the shared-code hint. The heading
+  replaces "Skipping 2 rows:", and `maxListedSkips` and "…and N more" go.
+- `noteLines(summary:)` — the rest, in §5's order, the unknown-codes warning
+  last.
+- **New**: the headings Updated, Added, Skipped and Notes; "Import", "Cancel",
+  "Close"; "Was $2,900", "Was empty", "Now $3,050"; and
+  `ImportReview.Field.spoken`, "Current Value: was $2,900, now $3,050".
+- `confirmationLines` and its cap are deleted once nothing reads them (T021).
+
+**Section order is the spec's**: counts, Updated, Added, Skipped, Notes. That
+puts the unknown-codes warning under a restore's ninety added names; whether it
+should come up beside the counts is a question for the person, and one line to
+change.
+
+### The view models
+
+`ImportPresentation.confirmation` becomes `(sheet:, review: ImportReview,
+notice: ImportNotice?)`. The three alert accessors are replaced by two that
+cannot both be set: `importReview: ImportReviewContent?` (from `.confirmation`)
+and `importFailureMessage: String?` (from `.failure`). No SwiftUI import.
+
+`confirmImport()` keeps its synchronous capture and returned task, and changes:
+
+- It returns nil, changing nothing, unless the review writes something.
+- **The presentation is not cleared first.** The screen stays up while the task
+  runs. Equal reviews → `apply`, `save()`, then the presentation is nilled.
+  Different → the new review replaces the old **in place**, with
+  `.collectionChanged`. This is spec Decision 24 on this screen, and it retires
+  the dismiss-then-re-present seam §9 worried about.
+- The comparison is `plan.review == shown`: counts, skipped rows, notes, names,
+  labels, old values and new.
+- A throw → `rollback()`, then the same review with `.saveFailed`. **Deviation
+  from §5 and §8**: this was an alert. Raising an alert in the same moment the
+  full screen is dismissed is how SwiftUI drops one, and the person would see
+  the screen close and nothing said. Import can be tapped again.
+
+`cancelImport()` does nothing while `isImportingFile` is true, so a Cancel
+landing between the tap and the write cannot look like it stopped it.
+
+**What the check can't see**: it compares with what this context holds. A change
+iCloud has not yet delivered into it is not a difference. Untested on two
+devices, as before.
+
+### The screen
+
+`ImportReviewView(content:isImporting:confirm:cancel:)`, one view for both
+lists, no logic beyond layout. `SaleFormView`'s shell: a `NavigationStack` over
+`theme.colors.background`, inline title, Cancel at `.cancellationAction`, Import
+at `.confirmationAction`. The bar does not scroll, which is what keeps both in
+reach (criterion 48). While `isImporting`, both are disabled and Import's word
+is a `ProgressView`, since the "…" badge that shows it elsewhere is covered.
+With nothing to write there is no Import, and Cancel reads "Close".
+
+- **The notice is pinned above the scroll view**, not at its top: someone who
+  scrolled to the end and tapped Import would otherwise see nothing change.
+- The content is one `ScrollView` with **one flat `LazyVStack`**; a
+  `DetailSection` per part would build every row at once. Rows are keyed by
+  position, as names repeat. **Needs verification** (T014(c)): 300 rows open and
+  scroll without a stall. No test measures it.
+- An update: the item's name, then per field its label, the "Was" line and the
+  "Now" line, stacked, with no line limit. The same shape holds a price and a
+  long note, and the words carry what an arrow or a colour would.
+- Existing tokens only, text straight on the background: no plate, no new token.
+  A redesign follows, so nothing here is built for reuse.
+
+Both list views attach it once:
+
+```swift
+.fullScreenCover(item: Binding(get: { viewModel.importReview },
+                               set: { if $0 == nil { viewModel.cancelImport() } })) { staged in
+    ImportReviewView(content: viewModel.importReview ?? staged, …)
+}
+```
+
+- **Full screen, so it can't be swiped down**, and the reset sits in the
+  binding's setter as well as in Cancel, so no dismissal can skip it.
+- `?? staged`: the live value while it is up, so an in-place change shows; the
+  value SwiftUI kept while it slides away, so it doesn't blank. **Needs
+  verification**: T014(e) sees the change in place.
+- The `.alert` stays for `.failure` alone, driven by `importFailureMessage`.
+  Driven by `importPresentation != nil`, as now, it would fire with the screen.
+- **Needs verification** (T022): the screen appears after the system file picker
+  closes. The alert did; the UI test below bypasses the picker and can't say.
+- The appearance reaches it as it reaches the form sheets, through the
+  environment. Settings can't be opened over it, so `004`'s live-switch fix is
+  not repeated here.
+
+**VoiceOver.** Headings and item names are headers; each field is one element
+reading `Field.spoken`; a new notice is announced. The spoken strings are
+tested. That VoiceOver reads them is the person's check, as for every screen.
+
+**Dynamic Type.** Trove's fonts are fixed-size everywhere (`ThemeTypography`;
+`017-dynamic-type` on the roadmap), so this screen doesn't grow either. Nothing
+in it has a fixed height, so it won't have to be rebuilt when they do.
+
+**Contrast (criterion 53).** The view takes every colour from
+`static func ink(_ role: Ink, in: ThemeColors) -> Color`, the
+`DesireDial.numeralColor(for:in:)` shape, so the test measures what is drawn:
+`textPrimary` for names, new values and the notice, `textBody` for everything
+else, `accentBrass` for Import. **Not `monoLabel`'s default `textLabel`**: at
+60 % it is about 4.0:1 on the light background. The floor is the 4.5:1
+`LightPaletteContrastTests` holds body text to. **That suite's formula ignores
+alpha**, so its `textBody` line measures the ink at full strength and could not
+fail for its opacity. A shared `Contrast.ratio` in `TestSupport` composites
+first; that suite is moved onto it with its assertions unedited, and the dark
+palette gains the same check here. The bar's own glass is left to T022's eye.
+
+### Reaching the screen in a UI test
+
+The system file picker can't be driven reliably, and §9 left the pop-up
+untested on screen for that reason. This screen is ours, it is the last thing
+before writes that can't be undone, and that its buttons work is a question with
+a definite answer. So §9's refusal is reversed, as narrowly as it can be:
+
+- `-seedImport`, its own argument, gated on the store **actually built** being
+  the in-memory one. `UITestSeed.importFiles(into:now:)` adds one owned item and
+  one wanted entry and writes two CSVs to the temporary directory.
+- `TroveApp` puts the two URLs in an environment value that is empty otherwise.
+  Each list's "Import from CSV…" hands its URL to `importCSV(from:)` if there is
+  one and raises the picker if not. Everything after that is the shipping path.
+- It replaces the picker, not the confirmation: nothing is staged or written
+  until the test taps. What it can write lands in that launch's in-memory store.
+
+`CLAUDE.md` allows a test branch that loses data or, on two conditions, adds
+rows. This meets both conditions and adds rows only through the app's own
+import. **If the reviewer reads the rule more strictly, drop T020**: nothing
+depends on it, and this section then says that no automated test covers the
+screen.
+
+Still not covered by any automated test: the picker handing over to the screen
+(T022), the in-place change on screen (T014(e), forced), and the save-failure
+notice, which has never run because a failing save can't be forced (§9).
+
+### Tests that quote the pop-up
+
+Each keeps what it asserts; only where it reads from changes.
+
+- `ItemListViewModelTests`, `WishlistViewModelTests`: about ten
+  `case .confirmation(_, let summary, …)` patterns read `review.summary`;
+  `importAlertTitle`, `importAlertMessage` and `importOffersConfirmation` become
+  `importReview`'s `title`, parts and `offersImport`, whole arrays compared
+  where a whole message was. `aDismissalWriteRacingTheConfirmCannotLoseTheCommit`
+  is not edited.
+- `ImportWiringTests.theImportAlertPresentsOffTheSinglePresentation`: an existing
+  scan, re-pointed at the cover and the failure alert, its ban on
+  `await viewModel.confirmImport` kept. No scan is added.
+- `ImportCopyTests`, `DocsSampleTests` and one or two lines in each store suite
+  read `confirmationLines`; they move to `ImportReviewContent`. The two that pin
+  the cap of five are rewritten to pin that there is none.
+- `docs/samples/README.md`: the printed confirmation becomes the printed review;
+  "The confirmation itemizes…" and the wording around it.
+  `docs/csv-reference.md`: step 2, "lists the first five", and the paragraph on
+  items arriving while the confirmation is open, which now covers an old value.
+  The root `README.md` is T015's.
