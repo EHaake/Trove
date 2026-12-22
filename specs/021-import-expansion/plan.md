@@ -1026,7 +1026,8 @@ screen's content (§14, "Tests that quote the pop-up").
 
 Every guard is mutation-verified before it lands and the Done note records what
 was broken and what went red; persisted assertions refetch on a second
-`ModelContext`; no scan is added by this spec — every rule here is reachable by
+`ModelContext`; no scan is added by this spec *(corrected 2026-12-22: one is,
+the import seed's call site in `TroveApp`, G30)* — every rule here is reachable by
 a pure-function, store, view-model or UI test. What the suites cannot reach is
 in §9, plus: the on-disk read and the alert's look (T014), the person's own
 file (the Phase 2 pause), a real spreadsheet's re-save (T013 — Google Sheets
@@ -1103,7 +1104,8 @@ its `ImportTarget`, so its identity never changes while a screen is up.
   "2 rows will be skipped." (one: "1 row will be skipped."), then "Updates can't
   be undone.", then the unknown-codes warning, last of the block. With nothing
   at all to say anywhere, "No problems found."
-- `skippedLines(summary:)` — every row, then the shared-code hint. The heading
+- `skippedLines(summary:)` — every row, then the shared-code hint *(since T021c
+  the hint is its own `skippedHint(summary:)`)*. The heading
   replaces "Skipping 2 rows:", and `maxListedSkips` and "…and N more" go.
 - `noteLines(summary:)` — the rest, in §5's order.
 - **New**: the headings Updated, Added, Skipped and Notes; "Import", "Cancel",
@@ -1162,8 +1164,8 @@ needs a change during the review and a double tap together; no delay is added.
 
 ### The screen
 
-`ImportReviewView(content:isImporting:confirm:cancel:)`, one view for both
-lists, no logic beyond layout. `SaleFormView`'s shell: a `NavigationStack` over
+`ImportReviewView(content:isImporting:confirm:cancel:)` *(since T021a also
+`liveNotice:`)*, one view for both lists, no logic beyond layout. `SaleFormView`'s shell: a `NavigationStack` over
 `theme.colors.background`, inline title, Cancel at `.cancellationAction`, Import
 at `.confirmationAction`. The bar does not scroll, which is what keeps both in
 reach (criterion 48). While `isImporting`, both are disabled and Import's word

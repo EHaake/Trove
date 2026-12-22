@@ -1654,6 +1654,7 @@ the spec runs, with escape-hatch misses recorded here too.
 | T014 (e) (`general-purpose`) | `opus` | 159,742 (105 tool uses, 4.9 min) | Passed on both lists |
 | T014 (b), iPhone SE (`general-purpose`) | `opus` | 144,640 (99 tool uses, 4.5 min) | Passed, both palettes |
 | T015 close-out documents (`sdd-implementer`) | `opus` | 269,666 (32 tool uses, 5.7 min) | Done but for two comment lines held back while the test runs used the source |
+| Pre-merge sweep (`skeptical-reviewer`) | `opus` | 67,009 (38 tool uses, 2.9 min) | **Signed off**, no blocking, on condition both `all` runs are green. Notes: a year-only change follows the one-hour rule (recorded at P11, put to the person); three plan lines corrected; the alert title's two sources, the UI test's half-checked Cancel and one assertion that can't fail alone left as they are |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

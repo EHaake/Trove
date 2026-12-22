@@ -924,7 +924,11 @@ change one.
   Sheets can format the columns, and the importer reads either.
 - **P11. Changing an item's Reverb product or year from a sheet** is an
   ordinary update: the item is re-matched and its figure is fetched fresh
-  at the next refresh.
+  at the next refresh. *(As built, noted 2026-12-22 by the pre-merge sweep: a
+  changed **product** clears the old figure at once. A changed **year** alone
+  follows the app's one-hour rule, as it does in the edit form, so a figure
+  fetched within the hour stays until a later refresh. Put to the person at the
+  merge report.)*
 - **P12. Your real sheet is not committed.** The repository is public and
   the file holds serial numbers, so the test file copies its shape with
   invented rows, and your own file is tried by you at the walkthrough
