@@ -1051,14 +1051,15 @@ tried this screen.)*
   `ImportReviewContent` with its one initialiser, in `ImportReview.swift`;
   `ImportCopy.countLines`, `skippedLines`, `noteLines`, the headings, the button
   words, "Was …" / "Was empty" / "Now …", and `Field.spoken`. `noteLines` is
-  lifted out of `confirmationLines`, which now calls it and is otherwise left
-  alone until T021. Nothing on screen changes.
+  lifted out of `confirmationLines`, which now calls it (and adds the
+  unknown-codes line after it itself, so the pop-up's text doesn't move) and is
+  otherwise left alone until T021. Nothing on screen changes.
   Pattern: `ImportCopy.confirmationLines` and `ImportCopyTests`.
   Tests (**G26**; `ImportReviewContentTests` in `ImportReviewTests.swift`):
   every part by literal, singulars included; forty skipped rows all listed in
   order; the hint only after a shared code; "Updates can't be undone." for
   updates, absent for adds only and for unchanged only; both notices and none;
-  the unknown-codes warning last in the notes; title and `offersImport` with
+  the unknown-codes warning last in the counts block and absent from the notes; title and `offersImport` with
   and without something to write; "No problems found." only when nothing else is
   said; the wishlist's nouns; `spoken` with a value and with an empty old one
   (mutations: a cap of five → red; the undo line for adds → red; one line
@@ -1208,9 +1209,10 @@ tried this screen.)*
   report says what to try (`items-full.csv`, then `items-edited.csv`, on Items;
   the wishlist sample; their own file) and states as overturnable: a failed save
   is now said on this screen instead of in an alert; the screen follows the app's
-  fixed text sizes; a Reverb match shows as its number. It asks plan §14's one
-  open question, where the "Trove ID this iPhone doesn't have yet" warning should
-  sit, if they have not answered it by then. T014 and T015 follow their answer.
+  fixed text sizes; a Reverb match shows as its number; and the "Trove ID this
+  iPhone doesn't have yet" warning sits at the top beside the counts — Claude's
+  call, not theirs, so it is on the list of things to look at. T014 and T015
+  follow their answer.
 
 ## Phase 4 — Verification and close-out · walkthrough: none — a recorded file pinned by a test, the device pass and the documents; nothing new is built. The two-device steps wait in `specs/SYNC-CHECKS.md`
 
@@ -1417,8 +1419,8 @@ T010 and T011.
 
 *(Amended 2026-12-21.)* **Phase 3b** (T016–T022, plan §14) runs next, once its
 plan is signed off, with **T016** marked `review: per-task`; pause after it. T014
-and T015 follow the person's words there. One product question is open: where the
-unknown-codes warning sits on the screen.
+and T015 follow the person's words there. The unknown-codes
+warning's place at the top of the screen is Claude's call, put to them then.
 
 > Read `CLAUDE.md` and `specs/021-import-expansion/{spec,plan,tasks}.md`.
 > Confirm the branch is `021-import-expansion` and run `scripts/verify.sh`.

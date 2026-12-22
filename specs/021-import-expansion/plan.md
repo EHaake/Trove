@@ -1098,20 +1098,20 @@ its `ImportTarget`, so its identity never changes while a screen is up.
 
 - `countLines(summary:target:)` — the counts, "8 rows are unchanged.", **new**
   "2 rows will be skipped." (one: "1 row will be skipped."), then "Updates can't
-  be undone." With nothing at all to say anywhere, "No problems found."
+  be undone.", then the unknown-codes warning, last of the block. With nothing
+  at all to say anywhere, "No problems found."
 - `skippedLines(summary:)` — every row, then the shared-code hint. The heading
   replaces "Skipping 2 rows:", and `maxListedSkips` and "…and N more" go.
-- `noteLines(summary:)` — the rest, in §5's order, the unknown-codes warning
-  last.
+- `noteLines(summary:)` — the rest, in §5's order.
 - **New**: the headings Updated, Added, Skipped and Notes; "Import", "Cancel",
   "Close"; "Was $2,900", "Was empty", "Now $3,050"; and
   `ImportReview.Field.spoken`, "Current Value: was $2,900, now $3,050".
 - `confirmationLines` and its cap are deleted once nothing reads them (T021).
 
-**Section order is the spec's**: counts, Updated, Added, Skipped, Notes. That
-puts the unknown-codes warning under a restore's ninety added names; whether it
-should come up beside the counts is a question for the person, and one line to
-change.
+**Section order is the spec's**: counts, Updated, Added, Skipped, Notes. The
+unknown-codes warning is in the counts block, so a restore's ninety added names
+can't push it out of sight. That placement is Claude's call, not the person's:
+one line to move, and on the list of things to look at when Phase 3b pauses.
 
 ### The view models
 

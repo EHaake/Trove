@@ -287,7 +287,11 @@ a dense wall of dim text. A full screen now takes its place, on both lists:
   limit and goes.
 - **Notes**: every other line the confirmation carries — unreadable cells,
   missing and unused columns, the totals row, unused sale details, the date
-  order, the unknown Trove IDs.
+  order.
+- **The unknown-Trove-IDs warning sits at the top, with the counts**, not
+  under Notes: below the ninety names of a restore it would be missed.
+  *(Placed there 2026-12-21 by Claude, not decided by the person; easily moved.
+  They are asked to look at it at the Phase 3b pause.)*
 - The counts lead, unchanged rows among them; unchanged rows are counted,
   not listed. **"Updates can't be undone."** is shown whenever anything
   will be updated.
