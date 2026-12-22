@@ -1,6 +1,7 @@
 # 016 — Value History
 
-**Status**: **Approved** (2026-12-22) by the person, with the six **P-items**
+**Status**: **Complete** (2026-12-22, the close-out) — criteria 1–15 met, 16 waits on two
+devices. Approved the same day by the person, with the six **P-items**
 as written; they are now decisions.
 
 **Depends on**: `001-core-inventory` (`Item`, its value), `006-mark-as-sold`,

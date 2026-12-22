@@ -15,6 +15,8 @@ nothing has to be looked up during the pass.
 - **Network Link Conditioner** on device A: Settings → Developer → Network
   Link Conditioner, profile **100% Loss**. "Offline" below means that
   profile is on. (Airplane mode also works on a real device.)
+- **Don't run the unit tests on a simulator that is signed in to iCloud**:
+  `TwoStoreContainerTests` opens a store that would sync its made-up row.
 - **Two builds of Trove:**
   - **the old build**: `8124f12`, which is `main` before `009`, so sell plans
     are not yet stored;
@@ -217,12 +219,15 @@ A is on the new build. **B is still on the old build.**
   criterion 16 (part 1). **Run this straight after 3.2.** Both devices are on
   the new build, each having updated on its own.
   **Do**: once B has settled, quit and reopen Trove on both. Read the history on
-  each.
-  **You should see**: every item with a value has the same entries on both, down
+  each. Also compare the number of items, wishlist entries and photos on each device
+  with what it had before it updated. If the codes differ, wait a minute and read
+  again: each device drops its copy only once the other's arrives.
+  **You should see**: the three counts unchanged on both, and nothing listed twice.
+  Every item with a value has the same entries on both, down
   to the `entry` code, and one starting entry. An item with no value that never
   had one has none. `entries_with_no_item` is 0 on both.
   **Known edge, not a failure**: a second entry with the same value on a later
-  day, for an item edited on the old build in between, such as 3.11's, when that
+  day, for an item edited on either device before B updated, such as 3.11's, when that
   edit was on a later day than A's entry (`016` plan R8). The app leaves it out
   when it reads the history.
   **Write down** if B never gets A's entries. A uploaded them while B's build
@@ -428,8 +433,10 @@ A is on the new build. **B is still on the old build.**
   nothing says so.
   **Do**: first run a build from Xcode, signed in to iCloud, and give an item a
   value, so Development has the type. Then, in the CloudKit Console, open Trove's
-  container, check that `CD_ValueEntry` is among Development's record types, and
-  deploy the schema changes to Production.
+  container, check that `CD_ValueEntry` is among Development's record types, check each type's fields
+  against the model, not only that the type is listed, and deploy the schema changes
+  to Production. A field nothing has filled in yet may be missing: fill it in once, or
+  run Core Data's `initializeCloudKitSchema`.
   **You should see**: in Production, `CD_ValueEntry` listed beside `CD_Item`,
   `CD_WishlistItem` and `CD_Photo`.
   **Record**: tick it here with the date, and add the date to `DECISIONS.md`,

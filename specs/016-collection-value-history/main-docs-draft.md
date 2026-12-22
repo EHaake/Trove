@@ -107,7 +107,8 @@ that spec.
   on the old build in between can have two stored. Both differ from the spec's
   words, and only with more than one device. *R3*: a value changed and changed
   back on one day leaves no entry for that day.
-- **A refused save could stop the app, and now can't on these paths.** Recording a
+- **A refused save could stop the app; the form, the slider, an import and
+  the item deletes now guard against it.** Recording a
   value changes a relationship, and SwiftData's `rollback()` aborts, or loses
   links, when an item's relationships weren't loaded before the change (seen on
   iOS 27.0). An existing import test crashed on it during the build. **The rule for
@@ -132,5 +133,7 @@ that spec.
   and nothing says so.
 - **What is untested, and waiting.** Two devices, and a real older copy changing a
   value (`specs/SYNC-CHECKS.md` 3.15 to 3.17); updating a store that has already
-  been syncing, since the ones tried never had; a real refused save in the form,
+  been syncing, since the ones tried never had. `ValueEntry` sorts before `WishlistItem`, and in 2020 adding a
+  type in that position was reported to duplicate synced rows on update (reported fixed
+  in iOS 14). Try a signed-in simulator before a device with a real collection. Also untested: a real refused save in the form,
   the slider, an import or a copy; and iOS 26.

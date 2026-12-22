@@ -27,9 +27,11 @@ struct ValueHistoryUpgradeTests {
             .appending(path: name)
     }
 
-    /// Opened as the app opens it, from a folder holding a copy of the fixture.
+    /// Opened from a folder holding a copy of the fixture. The same models and
+    /// file as the app's, without the mirror: on a signed-in simulator these
+    /// rows would sync.
     private func open(_ directory: URL) throws -> ModelContainer {
-        try TroveStore.buildContainer(TroveStore.configurations(for: .cloudKit, directory: directory))
+        try TroveStore.buildContainer(TroveStore.configurations(for: .localOnly, directory: directory))
     }
 
     /// Every stored entry, through its item, by item name.

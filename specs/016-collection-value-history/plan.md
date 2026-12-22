@@ -424,6 +424,13 @@ read-only query the step prints:
   and an older copy's change isn't recorded until then (R2).
 - **Uploads.** Whether adding an entry makes CloudKit re-upload its item is not
   known. No field on the item changes either way.
+- **Two changes either side of midnight.** A device in another time zone that sees both on
+  one day, and gets the item before the second entry, keeps only the later value.
+- **Currency.** An import can change an item's currency. Its earlier entries carry none, so
+  a chart would read them in the new one. For the chart specs to settle.
+- **Upgrading a store that already syncs.** Not tried. `ValueEntry` sorts before `WishlistItem`, and in 2020 adding a
+  type in that position was reported to duplicate synced rows on update (reported fixed
+  in iOS 14). Try a signed-in simulator before a device with a real collection.
 
 ## 6. Guards that can fail (each with the mutation that turns it red)
 

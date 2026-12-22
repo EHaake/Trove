@@ -260,7 +260,7 @@ cut after `git add -A`.
   Per plan §4; criteria 7, 8, 9 and 12. One dispatch, given only this task.
   **Terms.** Use the simulator "Trove Look 2 (temporary)",
   `67D95CE8-E2A9-4A2C-89DE-8A3EE8561DB1` (changed 2026-12-22: "Trove Look" needed a new
-  approval while the person was away; this one was still allowed and held no collection), and pass that id on every call. Create no
+  approval; this one was still allowed and held no collection), and pass that id on every call. Create no
   simulator, and never touch the person's iPhone 17. Invented rows only. **Stop and
   report, changing nothing**, if Settings' iCloud row doesn't say iCloud is
   unavailable, or if the app already holds rows that aren't from an earlier pass.
@@ -294,7 +294,7 @@ cut after `git add -A`.
   days. Signed out of iCloud throughout. No new crash reports. `git worktree list`
   still shows one from September that isn't this pass's.
 
-- [ ] **T008 — Close-out.**
+- [x] **T008 — Close-out.**
   Dispatched to the implementer the close-out row names, on a **close-out bundle**
   assembled with shell: each criterion with the tests or Done notes that satisfied
   it, the walkthrough list, the tier log, the spec's summary and decisions,
@@ -322,6 +322,13 @@ cut after `git add -A`.
   **Verify:** `scripts/verify.sh all` green with both count lines recorded;
   `grep -c "CD_ValueEntry" specs/SYNC-CHECKS.md` at least 1; the sweep signed off or
   its findings resolved. **The merge waits for the person.**
+  **Done**: 2026-12-22. Records, As built, sync steps 3.15–3.17 and 6.1, and
+  `main-docs-draft.md` written. `scripts/verify.sh all`: 2139 tests in 267 suites and
+  44 UI tests, 0 failures. Pre-merge sweep signed off, no blocking; its notes applied:
+  the upgrade test opens its store without the mirror (still red for a property with
+  no default), `SyncMonitor`'s doc, `PRIVACY.md` names earlier values, and the
+  documents. Unit suite again after them: 2139 in 267. No crash report since 11:39:48;
+  the eight before it explained (T003). **The merge waits for the person.**
 
 ---
 
@@ -385,3 +392,6 @@ escape-hatch misses recorded here too.
 | T007, first dispatch (`general-purpose`) | `opus` | 81,815 (5 tool uses) | Not run: the simulator grant from earlier no longer held, and only the main conversation can ask for it |
 | T006a (`sdd-implementer`) | `opus` | 104,424 (24 tool uses, 16.6 min) | Done; two mutation runs overlapped and overwrote two files, restored from `HEAD` and re-run one at a time |
 | T007 (`general-purpose`) | `opus` | 208,832 (149 tool uses, 6.7 min) | All checks pass |
+| T008 (`sdd-implementer`) | `opus` | 169,013 (28 tool uses, 32.9 min, most of it the full run) | Done; found criterion 14's planned wording out of date |
+| Pre-merge sweep (`skeptical-reviewer`) | `opus` | 219,647 (45 tool uses, 4.0 min) | **Signed off**, no blocking; top note: upgrading a store that already syncs is untried |
+| Sweep notes in code (`sdd-implementer`) | `opus` | not reported at commit | Done; 2139 tests in 267 suites |
