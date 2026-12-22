@@ -262,6 +262,11 @@ other devices through iCloud. After that, imports update the item again.
 - **Save as UTF-8.** In Excel, choose **CSV UTF-8 (Comma delimited)**. The
   plain CSV choice on Windows breaks accented letters, and Trove refuses the
   file.
+- **Trove IDs survive Google Sheets.** An export imported into Google Sheets
+  and downloaded as CSV again
+  ([recorded here](samples/items-full-resaved-sheets.csv)) kept every one. The
+  recording is Google Sheets only. That a Trove ID survives Excel or Numbers
+  is untested.
 - **Reformatted prices and dates are usually fine**, as long as the year
   still has four digits.
 - **Extra blank rows and blank columns at the end are fine.**

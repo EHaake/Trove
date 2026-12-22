@@ -343,6 +343,51 @@ struct DocsSampleTests {
         #expect(try ModelContext(container).fetchCount(FetchDescriptor<Item>()) == 48)
     }
 
+    // MARK: - 021 (T013): the export as Google Sheets re-saves it
+
+    /// `items-full-resaved-sheets.csv` is a recording: `items-full.csv`
+    /// imported into Google Sheets and downloaded as CSV, never edited (G18).
+    /// Every Trove ID in it still reads, and is its own row's. Google Sheets
+    /// only: Excel and Numbers are untested. Mutation: one character of one
+    /// code altered in a scratch copy → red.
+    @Test func everyTroveIDSurvivesGoogleSheets() throws {
+        let original = try CSVParser.parse(try text("items-full.csv"))
+        let resaved = try CSVParser.parse(try text("items-full-resaved-sheets.csv"))
+        #expect(resaved.first?.cells == ExportSchema.itemHeaderRow)
+        #expect(resaved.count == 13)
+
+        let codes = resaved.dropFirst().map { UUID(uuidString: $0.cells.last ?? "") }
+        #expect(codes.allSatisfy { $0 != nil })
+        #expect(codes == original.dropFirst().map { UUID(uuidString: $0.cells.last ?? "") })
+    }
+
+    /// The README's account of what Sheets changed, and that it is all Sheets
+    /// changed: the same three edits made to `items-full.csv` give the
+    /// recording back, byte for byte.
+    @Test func googleSheetsChangedOnlyWhatTheREADMESays() throws {
+        let byteOrderMark = Data([0xEF, 0xBB, 0xBF])
+        let lineEnding = Data("\r\n".utf8)
+        let original = try Data(contentsOf: sample("items-full.csv"))
+        try #require(original.starts(with: byteOrderMark))
+        try #require(original.suffix(2) == lineEnding)
+
+        let trimmed = original.dropFirst(byteOrderMark.count).dropLast(lineEnding.count)
+        let expected = String(decoding: trimmed, as: UTF8.self).replacingOccurrences(of: ".00,", with: ",")
+        #expect(try Data(contentsOf: sample("items-full-resaved-sheets.csv")) == Data(expected.utf8))
+    }
+
+    /// None of that reaches the collection: over a store built from
+    /// `items-full.csv`, the recording changes nothing. Mutation: one price
+    /// altered in a scratch copy → red.
+    @Test func theGoogleSheetsResaveAfterItemsFullChangesNothing() async throws {
+        let container = try makeInMemoryContainer()
+        _ = try await importItems("items-full.csv", into: container)
+
+        let summary = try await importItems("items-full-resaved-sheets.csv", into: container)
+        #expect(summary == ImportSummary(unchanged: 12))
+        #expect(lines(summary) == ["12 rows are unchanged."])
+    }
+
     // MARK: - Helpers
 
     /// Read, plan, and — unless told not to — apply and save, on a context of

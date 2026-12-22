@@ -988,7 +988,7 @@ is plain language.
 
 ## Phase 4 — Verification and close-out · walkthrough: none — a recorded file pinned by a test, the device pass and the documents; nothing new is built. The two-device steps wait in `specs/SYNC-CHECKS.md`
 
-- [ ] **T013 — The spreadsheet re-save, pinned. [needs the person's file from the Phase 3 pause]**
+- [x] **T013 — The spreadsheet re-save, pinned. [needs the person's file from the Phase 3 pause]**
   Per plan Q1, G18, criterion 20. The orchestrator commits the file the person
   handed back as `docs/samples/items-full-resaved-sheets.csv`, **byte for byte
   as received** — it is a recording, and an edited recording is a guess. The
@@ -1013,6 +1013,19 @@ is plain language.
   `docs/samples/README.md`, `TroveTests/DocsSampleTests.swift`.
   **Verify:** `scripts/verify.sh` green; the Done note lists what Sheets
   changed; `git log` shows the recording committed unmodified before the test.
+  **Done 2026-12-21.** The person's file committed unmodified first (`ba1a014`,
+  sha1 `216df08f…`). Google Sheets, default import options with text conversion
+  on, changed three things: the BOM is gone; the last row has no line ending;
+  whole-number prices lost their `.00` (23 cells: 9 Purchase Price, 12 Current
+  Value, 2 Sale Price). Trove IDs, dates, quoting, the 20 columns, CRLF and the
+  bare LF inside the Stratocaster's note are unchanged. Imported over
+  `items-full.csv`: "12 rows are unchanged." and nothing else. **Google Sheets
+  only; Excel and Numbers untested.** Not shown by the recording either: a
+  serial number starting with a zero, a price with one trailing zero. Three
+  tests in `DocsSampleTests`; mutations on scratch copies: one code character →
+  all three red; one price → the byte and summary tests red. Footprint one file
+  wider: the caveat went into `docs/csv-reference.md`, which had none.
+  `scripts/verify.sh` (implementer's output): 2009 tests in 249 suites passed.
 
 - [ ] **T014 — Device pass. [general-purpose agents with simulator tools, one per section]**
   Per plan §11, criteria 17, 36, 38. Dispatched as **four separate
@@ -1222,6 +1235,7 @@ the spec runs, with escape-hatch misses recorded here too.
 | Phase 3 re-review (`skeptical-reviewer`) | `opus` | 57,499 (6 tool uses, 0.8 min) | **Signed off.** B1 fixed on both lists. The moved-code limit is not a breach of 29 but is the common shape of an over-wide row, since Trove ID is the last column: wording and a wishlist twin → T012b; named to the person at the pause |
 | T012b (`sdd-implementer`, resumed) | `opus` | 157,932 as returned (3 tool uses, 2.6 min) | Done first pass |
 | Phase 3 UI run at `cb13640` (orchestrator) | — | — | 43 tests, 0 failures, split over four temporary simulator clones (an earlier single run at `e05c632`, before T012a: also 43 / 0) |
+| T013 (`sdd-implementer`) | `opus` | 76,911 (10 tool uses, 7.1 min) | Done first pass; one mutation run loaded no tests (simulator bundle error) and was re-run |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):
