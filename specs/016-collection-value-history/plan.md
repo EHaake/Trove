@@ -213,7 +213,9 @@ creates one entry whose day is that date's, or today's, and whose `setAt` is the
 (`ItemDetailViewModel`'s shape), and
 `saveContext: (ModelContext) throws -> Void = { try $0.save() }`. The second is a
 seam for one test: a refused save can't be forced on the test store, and this is
-the one path whose failure handling changes (R6). The `catch` calls `rollback()`.
+the one path whose failure handling changes (R6). The `catch` calls
+`rollback()`. `save()` renumbers the photos it assigns, since a rollback restores stored
+photos' old positions and a retry could tie.
 **To verify in T004**: that a retry after the rollback stores one item, with a
 photo added in the form. If the photo doesn't survive the rollback, the routine
 fix is to rebuild new photos from their values.

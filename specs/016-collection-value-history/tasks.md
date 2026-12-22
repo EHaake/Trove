@@ -169,14 +169,23 @@ cut after `git add -A`.
   `confirmDeleteAll(.items)`.
   Pattern: `ItemDuplicationTests`, `ItemSaleStoreTests`, `ItemDeletionTests` and
   `SettingsViewModelTests.confirmDeletesEveryItemAndOnlyItems` for each path's
-  set-up; 
+  set-up.
   **First**, an uncommitted probe in its own process: delete a fetched item that has one
   entry and no photo, then `rollback()`. If it aborts, try deleting its entries and
-  photos before it. If that works, apply it to the two item deletes and Delete All
-  Items, with a test; if not, record the limit in plan §5. At most two planned crashes.
+  photos before it, on an item that also has a photo, is on a plan, and has both wish
+  links, calling
+  `loadRelationships()` first. If it works, add one method in `Item.swift` that does
+  both, and call it before `modelContext.delete(item)` in `ItemListViewModel.delete`,
+  `ItemDetailViewModel.delete` and `confirmDeleteAll(.items)`. Test: on that same item,
+  the method, the delete, then `rollback()`; every link reads right on the same object.
+  G11 then gains a leg that calls `context.delete(item)` directly, which is what its
+  `.nullify` mutation turns red. If it doesn't work, record the limit in plan §5.
+  At most two planned crashes.
   Tests: new `TroveTests/ValueRecordingTests.swift` — **G6**, **G11**.
   Files: `Trove/Models/WishlistPurchaseStore.swift`,
-  `TroveTests/ValueRecordingTests.swift` (new).
+  `TroveTests/ValueRecordingTests.swift` (new); if the delete fix applies,
+  `Trove/Models/Item.swift`, `Trove/ViewModels/ItemListViewModel.swift`,
+  `ItemDetailViewModel.swift`, `SettingsViewModel.swift`.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T006 — The catch-up at launch, and the upgrade.**
@@ -311,3 +320,5 @@ escape-hatch misses recorded here too.
 | T003 (`sdd-implementer`, resumed) | `opus` | 199,063 as returned (56 tool uses, 60.1 min) | Built; an existing test crashed the process. Cause: SwiftData's `rollback()` after a relationship change. `main` has the read-after-rollback form |
 | T003, crash isolated (`sdd-implementer`, resumed) | `opus` | 233,842 as returned (74 tool uses, 94.5 min) | Cause and preload found; 2110 tests in 260 suites green |
 | Decision review and Phase 1 review (`skeptical-reviewer`) | `opus` | 245,798 (49 tool uses, 5.2 min) | Load before the first change (option a). Phase 1: fix and re-review, 1 blocking (the load had no plan text and no test for the catch-up's call). Listed `main`'s exposed paths for a `fix/` branch |
+| T003, fix round (`sdd-implementer`, resumed) | `opus` | 248,997 as returned (4 tool uses, 4.2 min) | G7 added; 2112 tests in 261 suites; no new crash reports |
+| Phase 1 re-review (`skeptical-reviewer`) | `opus` | 258,262 as returned (1 tool use, 0.5 min) | **Signed off**; T005's delete fix endorsed, with four edits applied |
