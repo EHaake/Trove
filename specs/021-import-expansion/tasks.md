@@ -1012,7 +1012,7 @@ is plain language.
 2026-12-21.** Built after T013; T014 and T015 wait until the person has
 tried this screen.)*
 
-- [ ] **T016 — What an import changes, as old and new values. `review: per-task`.**
+- [x] **T016 — What an import changes, as old and new values. `review: per-task`.**
   Per plan §14, "What is shown is computed with what is written"; criteria 49,
   50. New `Trove/Import/ImportReview.swift`: `ImportReview` with `Field` and
   `Update`, and `reviewFields(replacing:timeZone:locale:)` on `ItemChanges` and
@@ -1045,6 +1045,19 @@ tried this screen.)*
   `TroveTests/WishlistImportStoreTests.swift`, `TroveTests/DocsSampleTests.swift`.
   **Verify:** `scripts/verify.sh` green with every existing test unedited;
   mutations recorded.
+  **Done 2026-12-21.** Labels are literals held equal to the schema's headers by
+  the tests; amounts format in `en_US` like the app's other currency text, and
+  the locale reaches dates only. No existing test body edited (`DocsSampleTests`'
+  helper gained a `planItems` step). Seven mutation batches, all red: a line
+  removed; labels crossed; two decimals not asked for; old and new swapped; old
+  amount in the new currency; a blank old value shown; the file's name for a
+  renamed item; updates and added names sorted; fields computed after `apply`;
+  whole-dollar format; assignments crossed in `apply`; a schema column without a
+  line; an unchanged item listed; dates in the device's zone. A change of
+  currency alone shows one line (`GBP` to `EUR`): the reviewer reads criterion 49
+  that way, since no amount is written. `scripts/verify.sh`, re-run by the
+  orchestrator: 2026 tests in 250 suites passed. Review notes 1 and 2 (two store
+  tests) went into T017's dispatch.
 
 - [ ] **T017 — The review's words.**
   Per plan §14, "The words"; criteria 50, 51. `ImportNotice` and
@@ -1506,6 +1519,7 @@ the spec runs, with escape-hatch misses recorded here too.
 | Phase 3b sign-off (`skeptical-reviewer`) | `opus` | 266,834 (50 tool uses, 3.9 min) | **Fix and re-review.** B1: no check covered a store change made outside the view model's context. Six second-look notes, all applied by the orchestrator |
 | Stale-value probe for B1 (`sdd-implementer`) | `opus` | 95,485 (13 tool uses, 6.4 min) | Temporary test, deleted. A plain fetch sees the other context's value; comparing counts does not catch it |
 | Phase 3b re-review (`skeptical-reviewer`, resumed) | `opus` | 273,669 as returned (1 tool use, 0.2 min) | **Signed off** |
+| T016 (`sdd-implementer`) | `opus` | 174,227 (27 tool uses, 15.1 min) | Done first pass; per-task review (`skeptical-reviewer`): **signed off**, three second-look notes |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

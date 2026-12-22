@@ -829,6 +829,86 @@ struct ItemImportStoreTests {
         #expect(summary.keptCodeAdds == 0)
     }
 
+    // MARK: - G25: what the review shows
+
+    /// Criteria 49 and 50: each updated item once, by the name it has now, in
+    /// the file's order, which is neither the names' nor the stored one; the
+    /// unchanged and the skipped row are nowhere. Mutations: the file's name
+    /// shown for the renamed item → red; the updates sorted by name → red.
+    @Test func theReviewListsUpdatesByStoredNameAndAddsInFileOrder() throws {
+        let context = ModelContext(try makeInMemoryContainer())
+        let leica = fullItem(name: "Leica M6", sortOrder: 0, in: context)
+        let canon = fullItem(name: "Canon P", sortOrder: 1, in: context)
+        let rollei = fullItem(name: "Rolleiflex", sortOrder: 2, in: context)
+        let nikon = fullItem(name: "Nikon F2", sortOrder: 3, in: context)
+        try context.save()
+
+        let review = try ItemImportStore.plan(for: itemsSheet([
+            cells(["Name": "Vox AC15"]),
+            cells(of: rollei, ["Year": "1991"]),
+            cells(of: nikon),
+            cells(of: leica, ["Name": "Leica M7", "Current Value": "3600.50"]),
+            cells(["Name": "Ampeg B-15"]),
+            cells(["Name": ""]),
+            cells(of: canon, ["Notes": "Sold the grip"]),
+        ]), in: context, timeZone: utc(), now: now).review
+
+        #expect(review.updates == [
+            ImportReview.Update(name: "Rolleiflex", fields: [
+                ImportReview.Field(label: "Year", old: "1984", new: "1991"),
+            ]),
+            ImportReview.Update(name: "Leica M6", fields: [
+                ImportReview.Field(label: "Name", old: "Leica M6", new: "Leica M7"),
+                ImportReview.Field(label: "Current Value", old: "£3,450", new: "£3,600.50"),
+            ]),
+            ImportReview.Update(name: "Canon P", fields: [
+                ImportReview.Field(label: "Notes", old: "Bought from the first owner", new: "Sold the grip"),
+            ]),
+        ])
+        #expect(review.addedNames == ["Vox AC15", "Ampeg B-15"])
+        #expect(review.summary == ImportSummary(
+            added: 2, updated: 3, unchanged: 1, skipped: [SkippedRow(rowNumber: 7, reason: "no name")]
+        ))
+    }
+
+    /// **Shown equals written**: a sold item changed in every field, applied,
+    /// then its first row planned back over it on a second context. What the
+    /// second review calls old is what the store holds, and it is what the
+    /// first review called new. The first is read after `apply`, so it must be
+    /// what was staged and not the item as it has become. Mutations: two
+    /// assignments crossed in `apply` → red; the fields computed when read →
+    /// red.
+    @Test func whatTheReviewShowedIsWhatIsStored() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let item = fullItem(sold: true, in: context)
+        try context.save()
+        let original = try cells(of: item)
+
+        let first = try ItemImportStore.plan(for: itemsSheet([cells(of: item, [
+            "Name": "Leica M7", "Category": "Photography/Rangefinders", "Purchase Price": "3100.50",
+            "Currency": "EUR", "Purchase Date": "2021-05-17", "Purchase Location": "MPB",
+            "Current Value": "3600.00", "Desire to Keep": "2", "Condition": "fair",
+            "Condition Notes": "New covering", "Serial Number": "7654321", "Notes": "Sold the grip",
+            "Reverb Product ID": "998877", "Year": "1991", "Sold Date": "2025-09-14",
+            "Sale Price": "2999.25", "Sold At": "eBay", "Sale Note": "Local pickup", "Bought": "new",
+        ])]), in: context, timeZone: utc(), now: now)
+        try ItemImportStore.apply(first, in: context, now: now)
+        try context.save()
+        let shown = try #require(first.review.updates.first)
+        #expect(shown.name == "Leica M6")
+        #expect(shown.fields.map(\.label) == ExportSchema.itemHeaders.filter { $0 != ExportSchema.troveIDHeader })
+
+        let second = try ItemImportStore.plan(
+            for: itemsSheet([original]), in: ModelContext(container), timeZone: utc(), now: now
+        )
+        let back = try #require(second.review.updates.first)
+        #expect(back.name == "Leica M7")
+        #expect(back.fields.map(\.label) == shown.fields.map(\.label))
+        #expect(back.fields.map(\.old) == shown.fields.map(\.new))
+        #expect(back.fields.map(\.new) == shown.fields.map(\.old))
+    }
+
     // MARK: - G19: a real-sized file (criterion 38)
 
     /// 450 rows over 300 items: 150 edit an item, 150 are identical to one,

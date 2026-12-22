@@ -49,6 +49,19 @@ nonisolated extension Int {
         )
     }
 
+    /// The figure to the cent, without cents when there are none — "$2,900",
+    /// "$500.25". For the import review (021, plan §14), where two amounts a
+    /// few cents apart have to read differently. The two places are asked for
+    /// explicitly, since a currency like the yen otherwise drops them.
+    func formattedAsExactCurrency(currencyCode: String) -> String {
+        let amount = Decimal(self) / 100
+        return amount.formatted(
+            .currency(code: currencyCode)
+                .precision(.fractionLength(isMultiple(of: 100) ? 0 : 2))
+                .locale(Locale(identifier: "en_US"))
+        )
+    }
+
     /// Grouped whole units with no currency symbol at all — for the
     /// dashboard's total, where Design draws the symbol separately at a
     /// smaller size and raised, so it can't come baked into the digits.

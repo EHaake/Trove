@@ -328,6 +328,28 @@ struct DocsSampleTests {
         #expect(byName["Strymon Timeline"]?.currentValueCents == 37_500)
     }
 
+    /// Criteria 49 and 50 (G25): the same pair as the review lists it, old
+    /// values and new, and nothing else. Mutation: one line removed from
+    /// `reviewFields` → red.
+    @Test func itemsEditedAfterItemsFullReviewsItsThreeEditsAndTwoNewItems() async throws {
+        let container = try makeInMemoryContainer()
+        _ = try await importItems("items-full.csv", into: container)
+
+        let review = try await planItems("items-edited.csv", in: ModelContext(container)).review
+        #expect(review.updates == [
+            ImportReview.Update(name: "Summicron-M 35mm f/2 v4", fields: [
+                ImportReview.Field(label: "Current Value", old: "$2,900", new: "$3,050"),
+            ]),
+            ImportReview.Update(name: "Fujifilm X100V", fields: [
+                ImportReview.Field(label: "Notes", old: "Silver", new: "Silver, with the thumb grip"),
+            ]),
+            ImportReview.Update(name: "UA Apollo Twin X", fields: [
+                ImportReview.Field(label: "Desire to Keep", old: "4 of 5", new: "2 of 5"),
+            ]),
+        ])
+        #expect(review.addedNames == ["Polaroid SX-70", "Boss CE-2W Chorus"])
+    }
+
     /// The hand-kept sheet has no Trove IDs, so no warning — and a second
     /// import adds every row again, as the README says.
     @Test func theHandKeptSheetAddsEveryRowEachTimeAndCarriesNoWarning() async throws {
@@ -395,15 +417,22 @@ struct DocsSampleTests {
     private func importItems(
         _ name: String, into container: ModelContainer, region: String = "en_US", applying: Bool = true
     ) async throws -> ImportSummary {
-        let sheet = try await FileImportService()
-            .parseItems(at: sample(name), timeZone: .current, locale: Locale(identifier: region))
         let context = ModelContext(container)
-        let plan = try ItemImportStore.plan(for: sheet, in: context, timeZone: .current, now: .now)
+        let plan = try await planItems(name, in: context, region: region)
         if applying {
             try ItemImportStore.apply(plan, in: context, now: .now)
             try context.save()
         }
         return plan.summary
+    }
+
+    /// Read and plan, writing nothing.
+    private func planItems(
+        _ name: String, in context: ModelContext, region: String = "en_US"
+    ) async throws -> ItemImportStore.Plan {
+        let sheet = try await FileImportService()
+            .parseItems(at: sample(name), timeZone: .current, locale: Locale(identifier: region))
+        return try ItemImportStore.plan(for: sheet, in: context, timeZone: .current, now: .now)
     }
 
     private func importWishlist(_ name: String, into container: ModelContainer) async throws -> ImportSummary {

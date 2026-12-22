@@ -1,0 +1,303 @@
+import Foundation
+import Testing
+@testable import Trove
+
+/// 021 T016, guard G24: what an import will change, as old and new values the
+/// person can read (plan §14; spec criterion 49). Pure functions, no
+/// container.
+///
+/// Both records are filled in every field, their dates at 08:00 in Tokyo —
+/// the day before in UTC and in America — so a date shown in any other zone
+/// reads as another day.
+struct ImportReviewTests {
+    // MARK: - Each field alone
+
+    /// Every item field changed alone gives its one line. Mutations: a line
+    /// removed, old and new swapped, two labels crossed, the old amount in
+    /// the new currency → red.
+    @Test func eachItemFieldChangedAloneGivesItsOneLine() {
+        #expect(itemCases.map(\.label) == ExportSchema.itemHeaders.filter { $0 != ExportSchema.troveIDHeader })
+        for (label, set, old, new) in itemCases {
+            var changes = ItemChanges()
+            set(&changes)
+            #expect(fields(changes) == [ImportReview.Field(label: label, old: old, new: new)], "\(label)")
+        }
+    }
+
+    @Test func eachWishFieldChangedAloneGivesItsOneLine() {
+        #expect(wishCases.map(\.label) == ExportSchema.wishlistHeaders.filter { $0 != ExportSchema.troveIDHeader })
+        for (label, set, old, new) in wishCases {
+            var changes = WishlistChanges()
+            set(&changes)
+            #expect(fields(changes) == [ImportReview.Field(label: label, old: old, new: new)], "\(label)")
+        }
+    }
+
+    // MARK: - All of them at once
+
+    /// The labels are the schema's own headers, in its order, so a column
+    /// added there without a line here is red.
+    @Test func everyFieldChangedGivesOneLinePerColumnInColumnOrder() {
+        var item = ItemChanges()
+        for (_, set, _, _) in itemCases { set(&item) }
+        #expect(fields(item).map(\.label) == ExportSchema.itemHeaders.filter { $0 != ExportSchema.troveIDHeader })
+
+        var wish = WishlistChanges()
+        for (_, set, _, _) in wishCases { set(&wish) }
+        #expect(fields(wish).map(\.label) == ExportSchema.wishlistHeaders.filter { $0 != ExportSchema.troveIDHeader })
+    }
+
+    /// What was only counted is not a line.
+    @Test func aChangeThatWritesNothingGivesNoLine() {
+        #expect(fields(ItemChanges(unreadableCount: 3, hasUnusedSaleCells: true)).isEmpty)
+        #expect(fields(WishlistChanges(unreadableCount: 3)).isEmpty)
+    }
+
+    // MARK: - An empty old value
+
+    /// Mutation: an empty string shown as a blank → red.
+    @Test(arguments: [nil, "", " \n "])
+    func anOldTextThatIsMissingOrBlankIsNil(blank: String?) {
+        let item = itemRecord(text: blank)
+        let changes = ItemChanges(
+            categoryPath: "Music/Amps", purchaseLocation: "MPB", conditionNotes: "New covering",
+            serialNumber: "7654321", notes: "Sold the grip", saleLocation: "eBay", saleNote: "Local pickup"
+        )
+        #expect(fields(changes, replacing: item) == [
+            ImportReview.Field(label: "Category", old: nil, new: "Music/Amps"),
+            ImportReview.Field(label: "Purchase Location", old: nil, new: "MPB"),
+            ImportReview.Field(label: "Condition Notes", old: nil, new: "New covering"),
+            ImportReview.Field(label: "Serial Number", old: nil, new: "7654321"),
+            ImportReview.Field(label: "Notes", old: nil, new: "Sold the grip"),
+            ImportReview.Field(label: "Sold At", old: nil, new: "eBay"),
+            ImportReview.Field(label: "Sale Note", old: nil, new: "Local pickup"),
+        ])
+
+        let wish = wishRecord(text: blank)
+        #expect(fields(WishlistChanges(categoryPath: "Music/Amps", notes: "Any version"), replacing: wish) == [
+            ImportReview.Field(label: "Category", old: nil, new: "Music/Amps"),
+            ImportReview.Field(label: "Notes", old: nil, new: "Any version"),
+        ])
+    }
+
+    @Test func anOldValueThatWasNeverRecordedIsNil() {
+        let item = itemRecord(currentValueCents: nil, reverbProductID: nil, year: nil, bought: nil)
+        #expect(
+            fields(
+                ItemChanges(currentValueCents: 360_000, reverbProductID: 998_877, year: 1991, bought: .new),
+                replacing: item
+            ) == [
+                ImportReview.Field(label: "Current Value", old: nil, new: "£3,600"),
+                ImportReview.Field(label: "Reverb Product ID", old: nil, new: "998877"),
+                ImportReview.Field(label: "Year", old: nil, new: "1991"),
+                ImportReview.Field(label: "Bought", old: nil, new: "New"),
+            ]
+        )
+
+        let wish = wishRecord(reverbProductID: nil, year: nil, lookingFor: nil)
+        #expect(
+            fields(WishlistChanges(reverbProductID: 998_877, year: 1991, lookingFor: .new), replacing: wish) == [
+                ImportReview.Field(label: "Reverb Product ID", old: nil, new: "998877"),
+                ImportReview.Field(label: "Year", old: nil, new: "1991"),
+                ImportReview.Field(label: "Looking For", old: nil, new: "New"),
+            ]
+        )
+    }
+
+    // MARK: - Money
+
+    /// Mutation: the whole-dollar format → `$500` to `$500` → red.
+    @Test func aChangeOfCentsIsVisible() {
+        let item = itemRecord(currentValueCents: 50_000, currencyCode: "USD")
+        #expect(fields(ItemChanges(currentValueCents: 50_025), replacing: item) == [
+            ImportReview.Field(label: "Current Value", old: "$500", new: "$500.25"),
+        ])
+    }
+
+    /// The yen has no hundredths of its own, and the store still holds them.
+    /// Mutation: the two places not asked for → red.
+    @Test func twoYenAmountsHundredthsApartReadDifferently() {
+        let item = itemRecord(currentValueCents: 50_025, currencyCode: "JPY")
+        #expect(fields(ItemChanges(currentValueCents: 50_050), replacing: item) == [
+            ImportReview.Field(label: "Current Value", old: "¥500.25", new: "¥500.50"),
+        ])
+    }
+
+    @Test func anExactAmountHasCentsOnlyWhenThereAreAny() {
+        #expect(290_000.formattedAsExactCurrency(currencyCode: "USD") == "$2,900")
+        #expect(50_005.formattedAsExactCurrency(currencyCode: "USD") == "$500.05")
+        #expect(0.formattedAsExactCurrency(currencyCode: "USD") == "$0")
+        #expect(50_000.formattedAsExactCurrency(currencyCode: "JPY") == "¥500")
+    }
+
+    /// Mutation: the old amount in the new currency → red.
+    @Test func eachAmountIsInItsOwnSidesCurrency() {
+        let item = ItemChanges(
+            currencyCode: "USD", purchasePriceCents: 310_050, currentValueCents: 360_000, salePriceCents: 299_900
+        )
+        #expect(fields(item) == [
+            ImportReview.Field(label: "Purchase Price", old: "£2,900", new: "$3,100.50"),
+            ImportReview.Field(label: "Currency", old: "GBP", new: "USD"),
+            ImportReview.Field(label: "Current Value", old: "£3,450", new: "$3,600"),
+            ImportReview.Field(label: "Sale Price", old: "£3,100", new: "$2,999"),
+        ])
+        #expect(fields(WishlistChanges(currencyCode: "USD", estimatedCostCents: 220_000)) == [
+            ImportReview.Field(label: "Estimated Cost", old: "£2,100", new: "$2,200"),
+            ImportReview.Field(label: "Currency", old: "GBP", new: "USD"),
+        ])
+    }
+
+    // MARK: - Text
+
+    /// Whole and as stored: line breaks and padding kept, on both sides.
+    @Test func aNoteOfTwoLinesIsShownWhole() {
+        let old = "  Black chrome.\nCLA'd in 2023, by the shop that sold it. "
+        let new = "Black chrome.\nCLA'd in 2025, meter replaced."
+        #expect(fields(ItemChanges(notes: new), replacing: itemRecord(text: old)) == [
+            ImportReview.Field(label: "Notes", old: old, new: new),
+        ])
+        #expect(fields(WishlistChanges(notes: new), replacing: wishRecord(text: old)) == [
+            ImportReview.Field(label: "Notes", old: old, new: new),
+        ])
+    }
+
+    // MARK: - Dates
+
+    /// The day reads in the region's own order.
+    @Test func aDateIsWordedForTheLocale() {
+        let shown = ItemChanges(purchaseDate: instant(2021, 5, 17))
+            .reviewFields(replacing: itemRecord(), timeZone: tokyo, locale: Locale(identifier: "en_GB"))
+        #expect(shown == [ImportReview.Field(label: "Purchase Date", old: "9 Mar 2019", new: "17 May 2021")])
+    }
+
+    // MARK: - Fixtures
+
+    /// Every item field, in column order: a change of it alone, and the line
+    /// that change gives over `itemRecord()`.
+    private var itemCases: [(label: String, set: (inout ItemChanges) -> Void, old: String, new: String)] {
+        [
+            ("Name", { $0.name = "Leica M7" }, "Leica M6", "Leica M7"),
+            ("Category", { $0.categoryPath = "Music/Amps" }, "Photography/Cameras", "Music/Amps"),
+            ("Purchase Price", { $0.purchasePriceCents = 310_050 }, "£2,900", "£3,100.50"),
+            ("Currency", { $0.currencyCode = "EUR" }, "GBP", "EUR"),
+            ("Purchase Date", { $0.purchaseDate = instant(2021, 5, 17) }, "Mar 9, 2019", "May 17, 2021"),
+            ("Purchase Location", { $0.purchaseLocation = "MPB" }, "KEH", "MPB"),
+            ("Current Value", { $0.currentValueCents = 360_000 }, "£3,450", "£3,600"),
+            ("Desire to Keep", { $0.desireToKeep = 2 }, "4 of 5", "2 of 5"),
+            ("Condition", { $0.condition = .veryGood }, "Good", "Very Good"),
+            ("Condition Notes", { $0.conditionNotes = "New covering" }, "Brassing", "New covering"),
+            ("Serial Number", { $0.serialNumber = "7654321" }, "1234567", "7654321"),
+            ("Notes", { $0.notes = "Sold the grip" }, "From the first owner", "Sold the grip"),
+            ("Reverb Product ID", { $0.reverbProductID = 998_877 }, "160322", "998877"),
+            ("Year", { $0.year = 1991 }, "1984", "1991"),
+            ("Sold Date", { $0.soldDate = instant(2025, 9, 14) }, "Aug 2, 2025", "Sep 14, 2025"),
+            ("Sale Price", { $0.salePriceCents = 299_900 }, "£3,100", "£2,999"),
+            ("Sold At", { $0.saleLocation = "eBay" }, "Reverb", "eBay"),
+            ("Sale Note", { $0.saleNote = "Local pickup" }, "Shipped Tuesday", "Local pickup"),
+            ("Bought", { $0.bought = .new }, "Used", "New"),
+        ]
+    }
+
+    /// `itemCases`' twin over `wishRecord()`.
+    private var wishCases: [(label: String, set: (inout WishlistChanges) -> Void, old: String, new: String)] {
+        [
+            ("Name", { $0.name = "Summilux 35" }, "Summicron 35", "Summilux 35"),
+            ("Category", { $0.categoryPath = "Music/Amps" }, "Photography/Lenses", "Music/Amps"),
+            ("Estimated Cost", { $0.estimatedCostCents = 220_050 }, "£2,100", "£2,200.50"),
+            ("Currency", { $0.currencyCode = "EUR" }, "GBP", "EUR"),
+            ("Desire to Own", { $0.desireToOwn = 1 }, "3 of 3", "1 of 3"),
+            ("Added", { $0.createdAt = instant(2024, 1, 20) }, "Nov 4, 2025", "Jan 20, 2024"),
+            ("Notes", { $0.notes = "Any version" }, "Version IV only", "Any version"),
+            ("Reverb Product ID", { $0.reverbProductID = 998_877 }, "160322", "998877"),
+            ("Year", { $0.year = 1991 }, "1984", "1991"),
+            ("Looking For", { $0.lookingFor = .new }, "Used", "New"),
+        ]
+    }
+
+    private func fields(_ changes: ItemChanges, replacing record: ItemExportRecord? = nil) -> [ImportReview.Field] {
+        changes.reviewFields(
+            replacing: record ?? itemRecord(), timeZone: tokyo, locale: Locale(identifier: "en_US")
+        )
+    }
+
+    private func fields(
+        _ changes: WishlistChanges, replacing record: WishlistExportRecord? = nil
+    ) -> [ImportReview.Field] {
+        changes.reviewFields(
+            replacing: record ?? wishRecord(), timeZone: tokyo, locale: Locale(identifier: "en_US")
+        )
+    }
+
+    private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+
+    /// Tokyo midnight unless an hour is given — what a date cell reads as.
+    private func instant(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = tokyo
+        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
+
+    /// A sold item, filled in every field.
+    private func itemRecord(
+        currentValueCents: Int? = 345_000, currencyCode: String = "GBP",
+        reverbProductID: Int? = 160_322, year: Int? = 1984, bought: NewOrUsed? = .used
+    ) -> ItemExportRecord {
+        itemRecord(
+            category: "Photography/Cameras", location: "KEH", conditionNotes: "Brassing",
+            serialNumber: "1234567", notes: "From the first owner", saleLocation: "Reverb",
+            saleNote: "Shipped Tuesday", currentValueCents: currentValueCents, currencyCode: currencyCode,
+            reverbProductID: reverbProductID, year: year, bought: bought
+        )
+    }
+
+    /// The same item with `text` in every text field that can be empty.
+    private func itemRecord(text: String?) -> ItemExportRecord {
+        itemRecord(
+            category: text ?? "", location: text, conditionNotes: text, serialNumber: text, notes: text,
+            saleLocation: text, saleNote: text, currentValueCents: 345_000, currencyCode: "GBP",
+            reverbProductID: 160_322, year: 1984, bought: .used
+        )
+    }
+
+    private func itemRecord(
+        category: String, location: String?, conditionNotes: String?, serialNumber: String?, notes: String?,
+        saleLocation: String?, saleNote: String?, currentValueCents: Int?, currencyCode: String,
+        reverbProductID: Int?, year: Int?, bought: NewOrUsed?
+    ) -> ItemExportRecord {
+        ItemExportRecord(
+            name: "Leica M6", categoryPath: category, purchasePriceCents: 290_000, currencyCode: currencyCode,
+            purchaseDate: instant(2019, 3, 9, hour: 8), purchaseLocation: location,
+            currentValueCents: currentValueCents, desireToKeep: 4, conditionRawValue: "good",
+            conditionNotes: conditionNotes, serialNumber: serialNumber, notes: notes,
+            reverbProductID: reverbProductID, year: year, soldDate: instant(2025, 8, 2, hour: 8),
+            salePriceCents: 310_000, saleLocation: saleLocation, saleNote: saleNote, bought: bought,
+            firstPhotoID: nil, firstPhotoAttribution: nil
+        )
+    }
+
+    /// A wanted entry, filled in every field.
+    private func wishRecord(
+        reverbProductID: Int? = 160_322, year: Int? = 1984, lookingFor: NewOrUsed? = .used
+    ) -> WishlistExportRecord {
+        wishRecord(
+            category: "Photography/Lenses", notes: "Version IV only",
+            reverbProductID: reverbProductID, year: year, lookingFor: lookingFor
+        )
+    }
+
+    /// The same entry with `text` in both text fields that can be empty.
+    private func wishRecord(text: String?) -> WishlistExportRecord {
+        wishRecord(category: text ?? "", notes: text, reverbProductID: 160_322, year: 1984, lookingFor: .used)
+    }
+
+    private func wishRecord(
+        category: String, notes: String?, reverbProductID: Int?, year: Int?, lookingFor: NewOrUsed?
+    ) -> WishlistExportRecord {
+        WishlistExportRecord(
+            name: "Summicron 35", categoryPath: category, estimatedCostCents: 210_000, currencyCode: "GBP",
+            desireToOwn: 3, createdAt: instant(2025, 11, 4, hour: 8), notes: notes,
+            reverbProductID: reverbProductID, year: year, lookingFor: lookingFor,
+            firstPhotoID: nil, firstPhotoAttribution: nil
+        )
+    }
+}

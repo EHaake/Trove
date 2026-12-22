@@ -755,6 +755,83 @@ struct WishlistImportStoreTests {
         #expect(summary.keptCodeAdds == 0)
     }
 
+    // MARK: - G25: what the review shows
+
+    /// As on the items side, a bought entry's skipped row included.
+    /// Mutations: the file's name shown for the renamed entry → red; the
+    /// updates sorted by name → red.
+    @Test func theReviewListsUpdatesByStoredNameAndAddsInFileOrder() throws {
+        let context = ModelContext(try makeInMemoryContainer())
+        let leica = fullWish(name: "Leica Q2", sortOrder: 0, in: context)
+        let canon = fullWish(name: "Canon P", sortOrder: 1, in: context)
+        let rollei = fullWish(name: "Rolleiflex", sortOrder: 2, in: context)
+        let nikon = fullWish(name: "Nikon F2", sortOrder: 3, in: context)
+        let bought = fullWish(name: "Pentax 17", sortOrder: 4, in: context)
+        try WishlistPurchaseStore.markBought(
+            bought, purchase: Purchase(date: now, priceCents: 250_000, location: nil, condition: .good),
+            at: now, in: context
+        )
+        try context.save()
+
+        let review = try WishlistImportStore.plan(for: wishSheet([
+            cells(["Name": "Vox AC15"]),
+            cells(of: rollei, ["Year": "1991"]),
+            cells(of: nikon),
+            cells(of: leica, ["Name": "Leica Q3", "Estimated Cost": "2200.50"]),
+            cells(["Name": "Ampeg B-15"]),
+            cells(of: bought, ["Year": "1991"]),
+            cells(of: canon, ["Notes": "Any version"]),
+        ]), in: context, timeZone: utc(), now: now).review
+
+        #expect(review.updates == [
+            ImportReview.Update(name: "Rolleiflex", fields: [
+                ImportReview.Field(label: "Year", old: "1984", new: "1991"),
+            ]),
+            ImportReview.Update(name: "Leica Q2", fields: [
+                ImportReview.Field(label: "Name", old: "Leica Q2", new: "Leica Q3"),
+                ImportReview.Field(label: "Estimated Cost", old: "£2,100", new: "£2,200.50"),
+            ]),
+            ImportReview.Update(name: "Canon P", fields: [
+                ImportReview.Field(label: "Notes", old: "Version IV only", new: "Any version"),
+            ]),
+        ])
+        #expect(review.addedNames == ["Vox AC15", "Ampeg B-15"])
+        #expect(review.summary == ImportSummary(
+            added: 2, updated: 3, unchanged: 1, skipped: [SkippedRow(rowNumber: 7, reason: "already bought")]
+        ))
+    }
+
+    /// **Shown equals written**, as on the items side. Mutations: two
+    /// assignments crossed in `apply` → red; the fields computed when read →
+    /// red.
+    @Test func whatTheReviewShowedIsWhatIsStored() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let wish = fullWish(in: context)
+        try context.save()
+        let original = try cells(of: wish)
+
+        let first = try WishlistImportStore.plan(for: wishSheet([cells(of: wish, [
+            "Name": "Summilux 35", "Category": "Photography/Primes", "Estimated Cost": "3200.25",
+            "Currency": "EUR", "Desire to Own": "1", "Added": "2024-01-20", "Notes": "Any version",
+            "Reverb Product ID": "998877", "Year": "1991", "Looking For": "new",
+        ])]), in: context, timeZone: utc(), now: now)
+        try WishlistImportStore.apply(first, in: context, now: now)
+        try context.save()
+        let shown = try #require(first.review.updates.first)
+        #expect(shown.name == "Summicron 35")
+        #expect(shown.fields.map(\.label) == ExportSchema.wishlistHeaders.filter { $0 != ExportSchema.troveIDHeader })
+
+        let second = try WishlistImportStore.plan(
+            for: wishSheet([original]), in: ModelContext(container), timeZone: utc(), now: now
+        )
+        let back = try #require(second.review.updates.first)
+        #expect(back.name == "Summilux 35")
+        #expect(back.fields.map(\.label) == shown.fields.map(\.label))
+        #expect(back.fields.map(\.old) == shown.fields.map(\.new))
+        #expect(back.fields.map(\.new) == shown.fields.map(\.old))
+    }
+
     // MARK: - Helpers
 
     /// Plan, apply, then the caller's save.

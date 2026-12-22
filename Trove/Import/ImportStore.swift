@@ -42,7 +42,9 @@ enum ItemImportStore {
         /// Only the items a row changes something on. An unchanged row is a
         /// number in the summary and nothing here, so `apply` can't touch it.
         let updates: [(item: Item, changes: ItemChanges)]
-        let summary: ImportSummary
+        /// What the person is shown, built from the `changes` in `updates`.
+        let review: ImportReview
+        var summary: ImportSummary { review.summary }
     }
 
     /// Matches every row against the whole table, sold items included, and
@@ -75,6 +77,7 @@ enum ItemImportStore {
 
         var adds: [(row: ValidatedRow<ItemExportRecord>, categoryPath: String)] = []
         var updates: [(item: Item, changes: ItemChanges)] = []
+        var reviewUpdates: [ImportReview.Update] = []
         var summary = ImportSummary()
         var skipped = sheet.skipped
 
@@ -114,6 +117,10 @@ enum ItemImportStore {
                     summary.unchanged += 1
                 } else {
                     updates.append((item: item, changes: changes))
+                    reviewUpdates.append(ImportReview.Update(
+                        name: current.name,
+                        fields: changes.reviewFields(replacing: current, timeZone: timeZone)
+                    ))
                 }
 
             case .sharedInFile(let others): skip(ImportSchema.SkipReason.sameTroveID(asRows: others))
@@ -130,7 +137,9 @@ enum ItemImportStore {
         summary.totalsRows = sheet.totalsRowNumbers
         summary.regionDateOrder = sheet.regionDateOrder
         summary.missingDefaultColumns = sheet.missingDefaultColumns
-        return Plan(adds: adds, updates: updates, summary: summary)
+        return Plan(adds: adds, updates: updates, review: ImportReview(
+            summary: summary, updates: reviewUpdates, addedNames: adds.map(\.row.record.name)
+        ))
     }
 
     /// Inserts the adds at the end of custom order, in file order, then
@@ -274,7 +283,9 @@ enum WishlistImportStore {
         let adds: [(row: ValidatedRow<WishlistExportRecord>, categoryPath: String)]
         /// Only the entries a row changes something on.
         let updates: [(wish: WishlistItem, changes: WishlistChanges)]
-        let summary: ImportSummary
+        /// What the person is shown, built from the `changes` in `updates`.
+        let review: ImportReview
+        var summary: ImportSummary { review.summary }
     }
 
     /// Matches every row against the entries still wanted, and says what
@@ -304,6 +315,7 @@ enum WishlistImportStore {
 
         var adds: [(row: ValidatedRow<WishlistExportRecord>, categoryPath: String)] = []
         var updates: [(wish: WishlistItem, changes: WishlistChanges)] = []
+        var reviewUpdates: [ImportReview.Update] = []
         var summary = ImportSummary()
         var skipped = sheet.skipped
 
@@ -341,6 +353,10 @@ enum WishlistImportStore {
                     summary.unchanged += 1
                 } else {
                     updates.append((wish: wish, changes: changes))
+                    reviewUpdates.append(ImportReview.Update(
+                        name: current.name,
+                        fields: changes.reviewFields(replacing: current, timeZone: timeZone)
+                    ))
                 }
 
             case .sharedInFile(let others): skip(ImportSchema.SkipReason.sameTroveID(asRows: others))
@@ -357,7 +373,9 @@ enum WishlistImportStore {
         summary.totalsRows = sheet.totalsRowNumbers
         summary.regionDateOrder = sheet.regionDateOrder
         summary.missingDefaultColumns = sheet.missingDefaultColumns
-        return Plan(adds: adds, updates: updates, summary: summary)
+        return Plan(adds: adds, updates: updates, review: ImportReview(
+            summary: summary, updates: reviewUpdates, addedNames: adds.map(\.row.record.name)
+        ))
     }
 
     /// Inserts the adds at the end of custom order, in file order, then
