@@ -1092,7 +1092,7 @@ tried this screen.)*
   sale cells not listed. The wishlist store's time zone is unpinned.
   `scripts/verify.sh` (implementer's output): 2044 tests in 251 suites passed.
 
-- [ ] **T018 — The screen itself, and its contrast.**
+- [x] **T018 — The screen itself, and its contrast.**
   Per plan §14, "The screen"; criteria 48, 53. New `ImportReviewView`: the bar,
   the pinned notice, one flat `LazyVStack`, stacked Was and Now lines with no
   line limit, header traits, `spoken` as each field's label, the announcement of
@@ -1118,6 +1118,17 @@ tried this screen.)*
   `TroveTests/DesireDialTests.swift` (the helper only).
   **Verify:** `scripts/verify.sh` green; mutations and the measured ratios
   recorded.
+  **Done 2026-12-21.** Measured on `background` (floor 4.5:1), dark / light:
+  primary 15.24 / 13.16, body and headings 8.96 / 6.33, Import 6.92 / 5.88. No
+  existing assertion went red once alpha counted. Mutations: heading ink on
+  `textLabel` → red in light (4.02:1); the helper ignoring alpha → its known pair
+  red; light `textBody` at 55 % → `LightPaletteContrastTests` red. **Found by
+  looking, not by a test**: in a `LazyVStack`, ids must be unique across every
+  `ForEach` in it, or rows silently vanish; the first version drew no updated
+  item and no added name. The screen now draws one row array, and T020 checks a
+  row of every section on screen. Seen in a scratch copy only (light top, dark
+  end); not seen: the spinner, "Close", narrow phones, the lists presenting it.
+  `scripts/verify.sh` (implementer's output): 2046 tests in 252 suites passed.
 
 - [ ] **T019 — The switch: the review replaces the pop-up on both lists.**
   Per plan §14, "The view models" and "The screen"; criteria 48, 51, 52.
@@ -1180,7 +1191,9 @@ tried this screen.)*
   triggers none of them; one wiring scan that `TroveApp` calls `importFiles(` once,
   inside its own guard (the pattern is `theAppCallsTheSoldSeedOnceUnderItsOwnGuard`); the two files plan to one update, one add and forty
   skips. `testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport`, on Items
-  then the Wishlist: the updated name with its spoken old and new value; Import
+  then the Wishlist: the updated name with its spoken old and new value, **the
+  added name, a skipped row and a note, each on screen, not only their headings**
+  (T018's vanishing rows; mutation: one `ForEach` per section → red); Import
   and Cancel hittable at once and again after scrolling to the last skipped row;
   Cancel closes it with no new row on the list; reopened, Import closes it and
   the new row is there; a third time there is Close and no Import (mutations:
@@ -1529,7 +1542,8 @@ the spec runs, with escape-hatch misses recorded here too.
 | Stale-value probe for B1 (`sdd-implementer`) | `opus` | 95,485 (13 tool uses, 6.4 min) | Temporary test, deleted. A plain fetch sees the other context's value; comparing counts does not catch it |
 | Phase 3b re-review (`skeptical-reviewer`, resumed) | `opus` | 273,669 as returned (1 tool use, 0.2 min) | **Signed off** |
 | T016 (`sdd-implementer`) | `opus` | 174,227 (27 tool uses, 15.1 min) | Done first pass; per-task review (`skeptical-reviewer`): **signed off**, three second-look notes |
-| T017 (`sdd-implementer`) | `opus` | USAGE17 | Done first pass |
+| T017 (`sdd-implementer`) | `opus` | 116,418 (14 tool uses, 9.1 min) | Done first pass |
+| T018 (`sdd-implementer`) | `opus` | USAGE18 | Done first pass; one drawing bug found by its own scratch-copy look |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

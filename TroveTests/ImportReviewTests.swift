@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Trove
 
@@ -541,5 +542,31 @@ struct ImportReviewContentTests {
 
     private func skips(_ rows: ClosedRange<Int>) -> [SkippedRow] {
         rows.map { SkippedRow(rowNumber: $0, reason: ImportSchema.SkipReason.noName) }
+    }
+}
+
+/// 021 T018, guard G27: every colour the review screen sets type in, measured
+/// on the ground it is read on (plan §14; spec criterion 53). It measures the
+/// inks `ImportReviewView.ink(_:in:)` lists, so it speaks for the screen only
+/// while the view takes no text colour from anywhere else.
+struct ImportReviewContrastTests {
+    /// 4.5:1 is AA for body text, the floor `LightPaletteContrastTests` holds
+    /// it to. Mutation: `.body` set to `textLabel` → red in light.
+    @Test(arguments: ["dark", "light"], ImportReviewView.Ink.allCases)
+    func everyInkIsLegibleOnTheBackground(palette: String, role: ImportReviewView.Ink) {
+        let colors = palette == "dark" ? ThemeColors.dark : ThemeColors.light
+        let ratio = Contrast.ratio(ImportReviewView.ink(role, in: colors), on: colors.background)
+        #expect(ratio >= 4.5, "\(role) measures \(ratio):1 on \(palette) background")
+    }
+
+    /// Pairs worked out by hand, so the floor above is measured with a formula
+    /// known to be right. Half-opaque black on white is sRGB 0.5 grey, whose
+    /// luminance is 0.2140. Mutation: the alpha ignored → 21, red.
+    @Test func theContrastFormulaAgreesWithKnownPairs() {
+        let black = Color(hex: "#000000"), white = Color(hex: "#FFFFFF")
+        #expect(abs(Contrast.ratio(black, on: white) - 21) < 0.01)
+        #expect(abs(Contrast.ratio(white, on: black) - 21) < 0.01)
+        #expect(abs(Contrast.ratio(Color(hex: "#000000", opacity: 0.5), on: white) - 3.98) < 0.01)
+        #expect(Contrast.ratio(white, on: white) == 1)
     }
 }

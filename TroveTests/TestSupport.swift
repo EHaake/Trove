@@ -373,10 +373,7 @@ enum Perceptual {
     /// Sampled pixels arrive as sRGB bytes, so they need linearising by hand
     /// before the same matrix applies.
     static func oklab(_ pixel: RGB8) -> (Double, Double, Double) {
-        func linear(_ channel: Int) -> Double {
-            let value = Double(channel) / 255
-            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
+        func linear(_ channel: Int) -> Double { linearised(Double(channel) / 255) }
         return oklab(
             linearRed: linear(pixel.red),
             linearGreen: linear(pixel.green),
@@ -405,6 +402,37 @@ enum Perceptual {
         _ b: (Double, Double, Double)
     ) -> Double {
         sqrt(pow(a.0 - b.0, 2) + pow(a.1 - b.1, 2) + pow(a.2 - b.2, 2))
+    }
+}
+
+/// The sRGB transfer function, encoded channel to linear light.
+private func linearised(_ encoded: Double) -> Double {
+    encoded <= 0.04045 ? encoded / 12.92 : pow((encoded + 0.055) / 1.055, 2.4)
+}
+
+/// WCAG 2.1 contrast, counting the foreground's alpha.
+///
+/// Most text tokens are one ink at an opacity, and a formula that ignores it
+/// measures the ink at full strength. The blend is done **on the encoded
+/// channels**, as the screen does it, and only then linearised: blending in
+/// linear light reads the light palette's `textBody` as about 3.3:1.
+enum Contrast {
+    /// `background` is taken as opaque.
+    static func ratio(_ foreground: Color, on background: Color) -> Double {
+        let ink = foreground.resolve(in: EnvironmentValues())
+        let ground = background.resolve(in: EnvironmentValues())
+        let alpha = Double(ink.opacity)
+
+        func luminance(alpha: Double) -> Double {
+            func channel(_ component: KeyPath<Color.Resolved, Float>) -> Double {
+                linearised(Double(ink[keyPath: component]) * alpha + Double(ground[keyPath: component]) * (1 - alpha))
+            }
+            return 0.2126 * channel(\.red) + 0.7152 * channel(\.green) + 0.0722 * channel(\.blue)
+        }
+
+        let a = luminance(alpha: alpha)
+        let b = luminance(alpha: 0)
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
 }
 
