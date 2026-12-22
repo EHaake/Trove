@@ -105,80 +105,12 @@ nonisolated enum ImportCopy {
         return body + " Nothing was imported."
     }
 
-    /// How many skipped rows the confirmation lists before "and N more" —
-    /// the amended criterion-5 cap, decided 2026-08-31.
-    static let maxListedSkips = 5
-
     // MARK: - 021 (plan §5, R7, R10)
 
     /// "Import this file?", or "Nothing to import" when the file would
     /// neither add nor update anything.
     static func confirmationTitle(summary: ImportSummary) -> String {
         summary.writesAnything ? "Import this file?" : "Nothing to import"
-    }
-
-    /// The confirmation's lines, in plan §5's order, each only when it has
-    /// something to say; "No problems found." when none does. The two
-    /// warnings — unknown codes, then "can't be undone" — sit last, nearest
-    /// the buttons. Nothing here reads sync state (R10).
-    static func confirmationLines(summary: ImportSummary, target: ImportTarget, recounted: Bool) -> [String] {
-        var lines: [String] = []
-        if recounted {
-            lines.append("Your collection changed while this was open. Check the numbers again.")
-        }
-
-        func things(_ count: Int) -> String {
-            "\(count) \(count == 1 ? target.singular : target.plural)"
-        }
-        switch (summary.updated, summary.added) {
-        case (0, 0): break
-        case (0, let added): lines.append("\(things(added)) will be added.")
-        case (let updated, 0): lines.append("\(things(updated)) will be updated.")
-        case let (updated, added): lines.append("\(things(updated)) will be updated and \(added) added.")
-        }
-
-        if summary.unchanged > 0 {
-            let count = summary.unchanged
-            lines.append(count == 1 ? "1 row is unchanged." : "\(count) rows are unchanged.")
-        }
-
-        if !summary.skipped.isEmpty {
-            let count = summary.skipped.count
-            lines.append("Skipping \(count) \(count == 1 ? "row" : "rows"):")
-            for skip in summary.skipped.prefix(maxListedSkips) {
-                lines.append("Row \(skip.rowNumber) \u{2014} \(skip.reason)")
-            }
-            if count > maxListedSkips {
-                let more = count - maxListedSkips
-                lines.append("\u{2026}and \(more) more \(more == 1 ? "row" : "rows").")
-            }
-            if summary.skipped.contains(where: { ImportSchema.SkipReason.isSameTroveID($0.reason) }) {
-                lines.append("Clear the Trove ID on the row that's a new item.")
-            }
-        }
-
-        lines.append(contentsOf: noteLines(summary: summary))
-
-        // R10 / Decision 19: about the import, never about sync state.
-        if summary.keptCodeAdds > 0 {
-            let count = summary.keptCodeAdds
-            lines.append(
-                count == 1
-                    ? "1 row has a Trove ID this iPhone doesn't have yet. If iCloud is still bringing "
-                        + "your collection down, wait \u{2014} importing now adds it a second time."
-                    : "\(count) rows have a Trove ID this iPhone doesn't have yet. If iCloud is still bringing "
-                        + "your collection down, wait \u{2014} importing now adds them a second time."
-            )
-        }
-
-        if summary.updated > 0 {
-            lines.append("Updates can't be undone.")
-        }
-
-        if lines.isEmpty {
-            lines.append("No problems found.")
-        }
-        return lines
     }
 
     // MARK: - The review screen (plan §14)

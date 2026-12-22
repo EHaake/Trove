@@ -30,9 +30,11 @@ struct ImportReviewView: View {
                     ScrollView {
                         // Flat, a row per update or line: a stack per section
                         // would build every row of the file at once. Keyed by
-                        // position, as two items can share a name, and by
-                        // **one** `ForEach`: a lazy stack drops a row whose id
-                        // another `ForEach` in it has already used.
+                        // position, as two items can share a name. Rows went
+                        // missing once, in a scratch copy where several
+                        // `ForEach`es here reused the same positions; it hasn't
+                        // been reproduced since. One array with unique ids
+                        // avoids the question.
                         LazyVStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
                             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                                 view(for: row)

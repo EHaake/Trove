@@ -1236,7 +1236,7 @@ tried this screen.)*
   the UI test alone, 1 test, 0 failures. The full UI suite runs at the phase's
   last code commit.
 
-- [ ] **T021 — The docs say what the screen says, and the pop-up's words go.**
+- [x] **T021 — The docs say what the screen says, and the pop-up's words go.**
   Per plan §14, "Tests that quote the pop-up"; criterion 39.
   `docs/samples/README.md`: `items-edited.csv`'s printed confirmation becomes its
   printed review — counts, then each part under its heading, fields as `spoken` —
@@ -1259,9 +1259,20 @@ tried this screen.)*
   **Verify:** `scripts/verify.sh` green; `grep -rn "confirmationLines\|maxListedSkips"
   Trove TroveTests` finds nothing; no `.csv` changed; the Done note lists each
   sentence that moved test.
+  **Done 2026-12-21.** The README prints `items-edited.csv`'s review as one block,
+  compared whole. Moved: every sentence `confirmationLines` pinned is pinned by
+  literal through `ImportReviewContent`; "Skipping N rows:" became "N rows will be
+  skipped."; "…and N more" is gone and the two cap tests pin the whole list (5, 6
+  and 90 rows); the undo line and the unknown-codes warning now close the counts.
+  Mutations red: one README line changed; the cap put back; the shared-code hint
+  blanked. The `grep` finds nothing; no `.csv` changed. `TestSupport` also gained
+  a summary-only initialiser. `ImportReviewView`'s comment on vanishing rows now
+  says what is known. `scripts/verify.sh` (implementer's output): 2059 tests in
+  252 suites passed.
 
 - [ ] **T022 — A look at the finished screen. [a `general-purpose` agent with simulator tools]**
-  Per plan §14; criteria 48, 49, 53. One dispatch, iPhone 17 simulator, starting
+  Per plan §14; criteria 48, 49, 53. One dispatch, a temporary iPhone 17 simulator of
+  its own (the person is using theirs), starting
   from an empty collection, **through the system file picker** — the one step
   T020 can't take. In dark, then again in light:
   Items: `docs/samples/items-full.csv`, Import, then `docs/samples/items-edited.csv`.
@@ -1575,7 +1586,8 @@ the spec runs, with escape-hatch misses recorded here too.
 | T017 (`sdd-implementer`) | `opus` | 116,418 (14 tool uses, 9.1 min) | Done first pass |
 | T018 (`sdd-implementer`) | `opus` | 128,198 (26 tool uses, 13.7 min) | Done first pass; one drawing bug found by its own scratch-copy look |
 | T019 (`sdd-implementer`) | `opus` | 159,830 (19 tool uses, 11.1 min) | Done first pass |
-| T020 (`sdd-implementer`) | `opus` | USAGE20 | Done first pass; one named mutation cannot go red (recorded) |
+| T020 (`sdd-implementer`) | `opus` | 198,147 (37 tool uses, 29.1 min) | Done first pass; one named mutation cannot go red (recorded) |
+| T021 (`sdd-implementer`) | `opus` | USAGE21 | Done first pass |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

@@ -307,6 +307,30 @@ nonisolated extension ImportSheet {
     }
 }
 
+nonisolated extension ImportReviewContent {
+    /// The review of a summary alone, for tests about the lines it words
+    /// rather than the items it lists.
+    init(summary: ImportSummary, target: ImportTarget, notice: ImportNotice? = nil) {
+        self.init(
+            review: ImportReview(summary: summary, updates: [], addedNames: []), target: target, notice: notice
+        )
+    }
+}
+
+/// A review laid out as `docs/samples/README.md` prints it: the counts, then
+/// each part that has something in it under its heading, a blank line between
+/// parts, and each change on one line as `spoken`.
+nonisolated func reviewText(_ content: ImportReviewContent) -> String {
+    let parts = [
+        (ImportCopy.updatedHeading, content.updates.flatMap { [$0.name] + $0.fields.map(\.spoken) }),
+        (ImportCopy.addedHeading, content.added),
+        (ImportCopy.skippedHeading, content.skipped),
+        (ImportCopy.notesHeading, content.notes),
+    ]
+    let sections = parts.filter { !$0.1.isEmpty }.map { [$0.0] + $0.1 }
+    return ([content.counts] + sections).map { $0.joined(separator: "\n") }.joined(separator: "\n\n")
+}
+
 /// A fresh in-memory store holding the real schema — real persistence
 /// semantics, no disk, no CloudKit. Each call is an isolated store, so tests
 /// can't leak state into one another.

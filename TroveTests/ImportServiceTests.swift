@@ -281,21 +281,18 @@ struct ImportConcurrencyTests {
     }
 }
 
-/// T007's copy guards: the strings the alerts will pin, tested pure —
+/// T007's copy guards: the strings the import shows, tested pure —
 /// the `ItemDeleteCopy`/`ExportCopy` precedent.
 struct ImportCopyTests {
-    /// Rewritten for 021 (plan §5, T007): the cap moved to
-    /// `confirmationLines`, pinned at its boundary — five skips list fully
-    /// with no "more" line; six trigger "…and 1 more row."
-    @Test func theSkipListingCapsAtFive() {
-        let five = lines(summary(skipped: (1...5).map { SkippedRow(rowNumber: $0 + 1, reason: "no name") }))
-        #expect(five.filter { $0.hasPrefix("Row ") }.count == 5)
-        #expect(!five.contains { $0.contains("more") })
-
-        let six = lines(summary(skipped: (1...6).map { SkippedRow(rowNumber: $0 + 1, reason: "no name") }))
-        #expect(six.filter { $0.hasPrefix("Row ") }.count == 5)
-        #expect(six.contains("\u{2026}and 1 more row."))
-        #expect(six.first == "Skipping 6 rows:")
+    /// Rewritten for 021 (plan §14, T021): until then five rows were listed
+    /// and the rest counted. There is no cap: five, six and ninety are all
+    /// listed whole. Mutation: a cap of five in `skippedLines` → red.
+    @Test func everySkippedRowIsListedHoweverMany() {
+        for count in [5, 6, 90] {
+            let shown = lines(summary(skipped: (1...count).map { SkippedRow(rowNumber: $0 + 1, reason: "no name") }))
+            #expect(shown.first == "\(count) rows will be skipped.")
+            #expect(shown.dropFirst() == (1...count).map { "Row \($0 + 1) \u{2014} no name" }[...])
+        }
     }
 
     @Test func failureMessagesAreActionableAndAllEndWithTheGuarantee() {
@@ -360,33 +357,32 @@ struct ImportCopyTests {
         #expect(lines(summary(unchanged: 1)) == ["1 row is unchanged."])
     }
 
-    @Test func theSkippedBlockListsFiveThenCounts() {
+    @Test func theSkippedRowsAreCountedThenEveryRowIsListed() {
         let seven = (1...7).map { SkippedRow(rowNumber: $0 + 1, reason: "no name") }
         #expect(lines(summary(skipped: seven)) == [
-            "Skipping 7 rows:",
+            "7 rows will be skipped.",
             "Row 2 \u{2014} no name", "Row 3 \u{2014} no name", "Row 4 \u{2014} no name",
-            "Row 5 \u{2014} no name", "Row 6 \u{2014} no name",
-            "\u{2026}and 2 more rows.",
+            "Row 5 \u{2014} no name", "Row 6 \u{2014} no name", "Row 7 \u{2014} no name",
+            "Row 8 \u{2014} no name",
         ])
-        let six = (1...6).map { SkippedRow(rowNumber: $0 + 1, reason: "no name") }
-        #expect(lines(summary(skipped: six)).last == "\u{2026}and 1 more row.")
         #expect(
             lines(summary(skipped: [SkippedRow(rowNumber: 7, reason: "no name")]))
-                == ["Skipping 1 row:", "Row 7 \u{2014} no name"]
+                == ["1 row will be skipped.", "Row 7 \u{2014} no name"]
         )
     }
 
-    /// The hint follows a shared-code skip wherever it falls — past the five
-    /// listed rows too — and never follows any other reason.
+    /// The hint follows a shared-code skip wherever it falls in the list, and
+    /// never follows any other reason.
     @Test func theSharedCodeHintOnlyWhenASkipCarriesThatReason() {
         let hint = "Clear the Trove ID on the row that's a new item."
         let shared = SkippedRow(rowNumber: 15, reason: ImportSchema.SkipReason.sameTroveID(asRows: [14]))
-        #expect(lines(summary(skipped: [shared])) == ["Skipping 1 row:", "Row 15 \u{2014} same Trove ID as row 14", hint])
+        #expect(lines(summary(skipped: [shared])) == [
+            "1 row will be skipped.", "Row 15 \u{2014} same Trove ID as row 14", hint,
+        ])
 
         let others = (2...7).map { SkippedRow(rowNumber: $0, reason: ImportSchema.SkipReason.noName) }
-        let pastTheFifth = lines(summary(skipped: others + [shared]))
-        #expect(!pastTheFifth.contains("Row 15 \u{2014} same Trove ID as row 14"))
-        #expect(pastTheFifth.last == hint)
+        let sharedLast = lines(summary(skipped: others + [shared]))
+        #expect(sharedLast.suffix(2) == ["Row 15 \u{2014} same Trove ID as row 14", hint])
 
         let reasons = [
             ImportSchema.SkipReason.noName, ImportSchema.SkipReason.extraHeaderColumns,
@@ -482,11 +478,11 @@ struct ImportCopyTests {
         #expect(!lines(summary(unchanged: 5)).contains(undo))
     }
 
-    @Test func theRecountedLineOnlyWhenRecountedAndFirst() {
-        let recount = "Your collection changed while this was open. Check the numbers again."
-        #expect(lines(summary(added: 2), recounted: true) == [recount, "2 items will be added."])
-        #expect(lines(ImportSummary(), recounted: true) == [recount])
-        #expect(!lines(summary(added: 2)).contains(recount))
+    @Test func theCollectionChangedLineOnlyWithItsNoticeAndFirst() {
+        let changed = "Your collection changed while this was open. Check the numbers again."
+        #expect(lines(summary(added: 2), notice: .collectionChanged) == [changed, "2 items will be added."])
+        #expect(lines(ImportSummary(), notice: .collectionChanged) == [changed, "No problems found."])
+        #expect(!lines(summary(added: 2)).contains(changed))
     }
 
     @Test func noProblemsOnlyWhenNothingElseIsSaid() {
@@ -495,8 +491,8 @@ struct ImportCopyTests {
         #expect(!lines(summary(unusedColumns: ["Mount"])).contains("No problems found."))
     }
 
-    /// Plan §5's order for a summary with everything set: the recount first,
-    /// the two warnings last.
+    /// Plan §14's order for a summary with everything set: the notice, the
+    /// counts with the two warnings closing them, the skipped rows, the notes.
     @Test func everyLineInOrder() {
         var full = ImportSummary()
         full.added = 3
@@ -515,11 +511,14 @@ struct ImportCopyTests {
         full.missingDefaultColumns = ["Desire to Keep", "Condition"]
         full.keptCodeAdds = 2
 
-        #expect(lines(full, recounted: true) == [
+        #expect(lines(full, notice: .collectionChanged) == [
             "Your collection changed while this was open. Check the numbers again.",
             "12 items will be updated and 3 added.",
             "75 rows are unchanged.",
-            "Skipping 2 rows:",
+            "2 rows will be skipped.",
+            "Updates can't be undone.",
+            "2 rows have a Trove ID this iPhone doesn't have yet. If iCloud is still bringing your "
+                + "collection down, wait \u{2014} importing now adds them a second time.",
             "Row 7 \u{2014} no name",
             "Row 15 \u{2014} same Trove ID as row 14",
             "Clear the Trove ID on the row that's a new item.",
@@ -531,9 +530,6 @@ struct ImportCopyTests {
             "Row 108 looks like a totals row and was left out.",
             "3 rows have sale details for items you still own. Mark them sold in the app.",
             "Dates read as month/day/year, from this iPhone's region.",
-            "2 rows have a Trove ID this iPhone doesn't have yet. If iCloud is still bringing your "
-                + "collection down, wait \u{2014} importing now adds them a second time.",
-            "Updates can't be undone.",
         ])
     }
 
@@ -577,10 +573,13 @@ struct ImportCopyTests {
         #expect(ImportSchema.SkipReason.alreadyBought == "already bought")
     }
 
+    /// Every line the review words from a summary, in the screen's order,
+    /// without its headings.
     private func lines(
-        _ summary: ImportSummary, target: ImportTarget = .items, recounted: Bool = false
+        _ summary: ImportSummary, target: ImportTarget = .items, notice: ImportNotice? = nil
     ) -> [String] {
-        ImportCopy.confirmationLines(summary: summary, target: target, recounted: recounted)
+        let content = ImportReviewContent(summary: summary, target: target, notice: notice)
+        return [content.notice].compactMap(\.self) + content.counts + content.skipped + content.notes
     }
 
     private func summary(

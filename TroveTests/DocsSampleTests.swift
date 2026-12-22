@@ -265,9 +265,9 @@ struct DocsSampleTests {
     }
 
     /// `items-edited.csv` after `items-full.csv`: the summary equal to a
-    /// literal, and the confirmation the README prints. Mutation: one cell
+    /// literal, and the review the README prints. Mutation: one cell
     /// of the sample changed → red.
-    @Test func itemsEditedAfterItemsFullGivesTheConfirmationTheREADMEPrints() async throws {
+    @Test func itemsEditedAfterItemsFullGivesTheReviewTheREADMEPrints() async throws {
         let container = try makeInMemoryContainer()
         _ = try await importItems("items-full.csv", into: container)
 
@@ -290,16 +290,34 @@ struct DocsSampleTests {
         // count, because only the new rows carry slash dates.
         #expect(try await importItems("items-edited.csv", into: container, region: "en_GB", applying: false) == expected)
 
-        let summary = try await importItems("items-edited.csv", into: container)
-        expected.regionDateOrder = .monthFirst
-        #expect(summary == expected)
-        #expect(lines(summary) == [
+        let review = try await planItems("items-edited.csv", in: ModelContext(container)).review
+        let printed = reviewText(ImportReviewContent(review: review, target: .items, notice: nil))
+        #expect(printed.components(separatedBy: "\n") == [
             "3 items will be updated and 2 added.",
             "8 rows are unchanged.",
-            "Skipping 2 rows:",
+            "2 rows will be skipped.",
+            "Updates can't be undone.",
+            "1 row has a Trove ID this iPhone doesn't have yet. If iCloud is still bringing "
+                + "your collection down, wait \u{2014} importing now adds it a second time.",
+            "",
+            "Updated",
+            "Summicron-M 35mm f/2 v4",
+            "Current Value: was $2,900, now $3,050",
+            "Fujifilm X100V",
+            "Notes: was Silver, now Silver, with the thumb grip",
+            "UA Apollo Twin X",
+            "Desire to Keep: was 4 of 5, now 2 of 5",
+            "",
+            "Added",
+            "Polaroid SX-70",
+            "Boss CE-2W Chorus",
+            "",
+            "Skipped",
             "Row 9 \u{2014} same Trove ID as row 10",
             "Row 10 \u{2014} same Trove ID as row 9",
             "Clear the Trove ID on the row that's a new item.",
+            "",
+            "Notes",
             "1 missing or unreadable cell on new rows will use defaults.",
             "1 unreadable cell on rows for items you already have will be left as it is.",
             "No Condition column \u{2014} new items will be Excellent.",
@@ -307,14 +325,15 @@ struct DocsSampleTests {
             "Row 17 looks like a totals row and was left out.",
             "1 row has sale details for an item you still own. Mark it sold in the app.",
             "Dates read as month/day/year, from this iPhone's region.",
-            "1 row has a Trove ID this iPhone doesn't have yet. If iCloud is still bringing "
-                + "your collection down, wait \u{2014} importing now adds it a second time.",
-            "Updates can't be undone.",
         ])
         // And the README's block is those lines, whole. Mutation: any line of
         // the block changed → red.
         let readme = try text("README.md")
-        #expect(readme.contains("```\n" + lines(summary).joined(separator: "\n") + "\n```"))
+        #expect(readme.contains("```\n" + printed + "\n```"))
+
+        let summary = try await importItems("items-edited.csv", into: container)
+        expected.regionDateOrder = .monthFirst
+        #expect(summary == expected)
 
         // The three edits and the two new items, as the README names them.
         let stored = try ModelContext(container).fetch(FetchDescriptor<Item>(sortBy: [SortDescriptor(\.sortOrder)]))
@@ -445,9 +464,11 @@ struct DocsSampleTests {
         return plan.summary
     }
 
-    /// The confirmation's lines, as the alert shows them.
+    /// Every line the review words from a summary, in the screen's order,
+    /// without its headings.
     private func lines(_ summary: ImportSummary, target: ImportTarget = .items) -> [String] {
-        ImportCopy.confirmationLines(summary: summary, target: target, recounted: false)
+        let content = ImportReviewContent(summary: summary, target: target)
+        return content.counts + content.skipped + content.notes
     }
 
     /// The sample's own bytes, decoded the way the importer decodes them —

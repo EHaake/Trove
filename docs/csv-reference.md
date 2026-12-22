@@ -6,9 +6,10 @@
    CSV…** and pick the file. It needs a `Name`, a `Purchase Price` and a
    `Purchase Date` column. Any other column Trove knows is used if it is
    there, in any order.
-2. **Check the confirmation.** It says how many items will be added and
-   anything Trove left out or couldn't read. Nothing is written until you
-   tap Import.
+2. **Check the review.** Before it writes anything, Trove opens a screen
+   that lists what will change: every item to be added, every item to be
+   updated with the old and new value of each field, and anything Trove left
+   out or couldn't read. Nothing is written until you tap **Import**.
 3. **From then on, work from Trove's export, not your old sheet.** Tap
    **⋯ → Export as CSV → Owned and sold**, edit that file, and import it
    again. Trove updates the items you changed and leaves the rest alone.
@@ -64,7 +65,7 @@ don't matter. The column names must be the first row that isn't blank.
 - **Every other column is optional.** If one is missing, new items get the
   same result as a blank cell and existing items keep what they have.
 - **If the file adds items and has no `Desire to Keep` or `Condition`
-  column** (`Desire to Own` or `Added` on the wishlist), the confirmation
+  column** (`Desire to Own` or `Added` on the wishlist), the review
   says so in one line, such as "No Condition column — new items will be
   Excellent." It doesn't count every row.
 - **Columns Trove doesn't know are ignored** and listed: "Not used: Mount,
@@ -74,7 +75,7 @@ don't matter. The column names must be the first row that isn't blank.
 A cell is **blank** if it is empty or says `N/A` or `#N/A`. Other words,
 such as `none` or `-`, are read as text.
 
-In the tables, † means the confirmation counts the cell. On a new row the
+In the tables, † means the review counts the cell. On a new row the
 count is "missing or unreadable cells on new rows will use defaults". On a
 row for an item you already have, a blank cell is never counted. An
 unreadable one is counted and left as it is, except in the sale columns of
@@ -160,7 +161,7 @@ in an export.
 reissue of a 1961 guitar is `2023`.
 
 **Blank rows and totals rows.** Blank rows are ignored. A totals row is
-left out with its own line in the confirmation. Trove takes a row to be a
+left out with its own line in the review. Trove takes a row to be a
 totals row when its name is blank or is `Total`, `Totals`, `Subtotal` or
 `Sum`, it has no Trove ID, and it has prices in the price columns and nothing
 in the other columns Trove knows.
@@ -171,7 +172,7 @@ in the other columns Trove knows.
 read. `Sale Price` can be `0`. If all four sale columns are blank, it arrives
 as an item you still own. If some are filled in but the date or the price is
 missing or can't be read, it also arrives as an item you still own. All four
-are then dropped, and the confirmation counts that once.
+are then dropped, and the review counts that once.
 
 **A row for an item you already sold** can correct any of the four sale
 columns.
@@ -185,10 +186,10 @@ sale isn't linked to a sell plan.
 
 ## Rows that are left out
 
-The confirmation lists the first five with their row numbers, then how many
-more there are. Row 1 is the column names.
+The review lists every one of them, with its row number and the reason. Row 1
+is the column names.
 
-| The confirmation says | Why | What to do |
+| The review says | Why | What to do |
 |---|---|---|
 | no name | A new row needs a name. A row for an item you already have doesn't, and its other cells still update. | Add a name. |
 | more columns than the header | There is something to the right of the last named column. Often a stray comma moved the whole row along, so Trove doesn't guess. | Fix the row, or name the column. |
@@ -210,7 +211,7 @@ Nothing is imported from these, and the alert says why:
 
 ## "A Trove ID this iPhone doesn't have yet"
 
-When a file would add rows that already have a Trove ID, the confirmation
+When a file would add rows that already have a Trove ID, the review
 says:
 
 > 90 rows have a Trove ID this iPhone doesn't have yet. If iCloud is still
@@ -231,9 +232,11 @@ has finished**. Settings can say "This device has your collection" after the
 first batch, with more still to come. If you use Trove on another device, compare the
 number of items on each before you import.
 
-If items arrive while the confirmation is open and its numbers are no longer
-right, tapping Import writes nothing. Trove shows the confirmation again with
-the new numbers.
+If your collection changes on this iPhone while the review is open, and
+anything the review shows is no longer right, tapping Import writes nothing.
+That covers the old values as well as the counts: a price that changed since
+the review opened is enough. The review stays open with the new values, and
+says "Your collection changed while this was open. Check the numbers again."
 
 ### Two copies of everything
 
