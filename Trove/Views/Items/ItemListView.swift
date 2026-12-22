@@ -289,25 +289,34 @@ struct ItemListView: View {
                 Task { await viewModel.importCSV(from: url) }
             }
         }
-        // 012's one import presentation — the pre-commit gate or a failure,
-        // both off a single optional (plan §View-model surface: independent
-        // booleans that can go true together are how SwiftUI drops an
-        // alert). The zero-importable confirmation renders dismiss-only.
+        // 021's review, the pre-commit gate. A full screen, so it can't be
+        // swiped away, with the reset in the setter as well as in Cancel so no
+        // dismissal can skip it. The live content while it is up, so a review
+        // replaced in place shows; the presented one as it slides away, so the
+        // screen doesn't blank.
+        .fullScreenCover(item: Binding(
+            get: { viewModel.importReview },
+            set: { if $0 == nil { viewModel.cancelImport() } }
+        )) { staged in
+            ImportReviewView(
+                content: viewModel.importReview ?? staged,
+                isImporting: viewModel.isImportingFile,
+                confirm: { viewModel.confirmImport() },
+                cancel: { viewModel.cancelImport() }
+            )
+        }
+        // A file that couldn't be read at all. Off its own accessor, not
+        // `importPresentation != nil`, which would raise it over the review.
         .alert(
-            viewModel.importAlertTitle,
+            ImportCopy.failureTitle,
             isPresented: Binding(
-                get: { viewModel.importPresentation != nil },
-                set: { if !$0 { viewModel.importPresentation = nil } }
+                get: { viewModel.importFailureMessage != nil },
+                set: { if !$0 { viewModel.cancelImport() } }
             )
         ) {
-            if viewModel.importOffersConfirmation {
-                Button("Import") { viewModel.confirmImport() }
-                Button("Cancel", role: .cancel) { viewModel.cancelImport() }
-            } else {
-                Button("OK", role: .cancel) { viewModel.cancelImport() }
-            }
+            Button("OK", role: .cancel) {}
         } message: {
-            Text(viewModel.importAlertMessage)
+            Text(viewModel.importFailureMessage ?? "")
         }
     }
 

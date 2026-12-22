@@ -8,7 +8,7 @@ import SwiftData
 ///
 /// Owns everything the screen shows — including the iCloud row's copy and
 /// the alerts' words — so nothing on the view is more than layout, and the
-/// copy paths stay testable without UI (012's `importAlertTitle`
+/// copy paths stay testable without UI (`ItemListViewModel.importReview`'s
 /// precedent). `SyncMonitor`, the storage mode, and the fallback reason are
 /// constructor-injected by the presenting list view, exactly as
 /// `ContentView` threads them into every other screen: one delivery

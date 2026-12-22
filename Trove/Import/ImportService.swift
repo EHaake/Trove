@@ -50,16 +50,16 @@ nonisolated enum ImportTarget {
 }
 
 /// What a list screen's import flow is presenting, or nothing. One optional
-/// drives the one import alert per screen — the list views already carry
-/// three presentations, and independent booleans that can go true together
-/// are how SwiftUI silently drops one (plan §View-model surface). Dumb
-/// data: the view models compose its strings through `ImportCopy`.
+/// drives both the review screen and the failure alert, so the two can never
+/// be up together — independent booleans that can go true together are how
+/// SwiftUI silently drops one (plan §View-model surface). Dumb data: the view
+/// models compose its strings through `ImportCopy`.
 nonisolated enum ImportPresentation<Row: Sendable>: Sendable {
-    /// The pre-commit gate (021, plan §5): the sheet the commit plans again,
-    /// and the summary the alert words. A summary that writes nothing still
-    /// presents — informationally, with no import action. `recounted`: shown
-    /// again because the store changed under it (R9).
-    case confirmation(sheet: ImportSheet<Row>, summary: ImportSummary, recounted: Bool)
+    /// The pre-commit gate (021, plan §14): the sheet the commit plans again,
+    /// and the review the screen shows. A review that writes nothing still
+    /// presents — informationally, with no import action. `notice`: why the
+    /// review is still up after a tap on Import, nil before one.
+    case confirmation(sheet: ImportSheet<Row>, review: ImportReview, notice: ImportNotice?)
     case failure(title: String, message: String)
 }
 

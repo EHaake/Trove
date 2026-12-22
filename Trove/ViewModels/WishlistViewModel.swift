@@ -482,32 +482,14 @@ final class WishlistViewModel {
 
     var isBusy: Bool { isExporting || isImportingFile }
 
-    var importAlertTitle: String {
-        switch importPresentation {
-        case .confirmation(_, let summary, _):
-            ImportCopy.confirmationTitle(summary: summary)
-        case .failure(let title, _):
-            title
-        case nil:
-            ""
-        }
+    var importReview: ImportReviewContent? {
+        guard case .confirmation(_, let review, let notice) = importPresentation else { return nil }
+        return ImportReviewContent(review: review, target: .wishlist, notice: notice)
     }
 
-    var importAlertMessage: String {
-        switch importPresentation {
-        case .confirmation(_, let summary, let recounted):
-            ImportCopy.confirmationLines(summary: summary, target: .wishlist, recounted: recounted)
-                .joined(separator: "\n")
-        case .failure(_, let message):
-            message
-        case nil:
-            ""
-        }
-    }
-
-    var importOffersConfirmation: Bool {
-        guard case .confirmation(_, let summary, _) = importPresentation else { return false }
-        return summary.writesAnything
+    var importFailureMessage: String? {
+        guard case .failure(_, let message) = importPresentation else { return nil }
+        return message
     }
 
     func importCSV(from url: URL) async {
@@ -518,7 +500,7 @@ final class WishlistViewModel {
         do {
             let sheet = try await importService.parseWishlist(at: url, timeZone: .current, locale: .current)
             let plan = try WishlistImportStore.plan(for: sheet, in: modelContext, timeZone: .current, now: now())
-            importPresentation = .confirmation(sheet: sheet, summary: plan.summary, recounted: false)
+            importPresentation = .confirmation(sheet: sheet, review: plan.review, notice: nil)
         } catch let error as ImportError {
             importPresentation = .failure(
                 title: ImportCopy.failureTitle,
@@ -533,6 +515,7 @@ final class WishlistViewModel {
     }
 
     func cancelImport() {
+        guard !isImportingFile else { return }
         importPresentation = nil
     }
 
@@ -540,25 +523,13 @@ final class WishlistViewModel {
     // alongside the items one.
 
     /// See `ItemListViewModel.confirmImport` — one commit path, both lists,
-    /// through `WishlistImportStore`: planned again here, and applied only if
-    /// that plan's summary is the one the person was shown (021, R9; spec
-    /// Decision 24). Otherwise nothing is written and the confirmation is
-    /// staged again over the new summary, `recounted`.
-    ///
-    /// **Synchronous capture, async commit** — reshaped by a T017 device
-    /// finding: an alert button's dismissal writes nil through the
-    /// presentation binding, and the original `Task`-wrapped async intent
-    /// read `importPresentation` only after that write — the guard failed
-    /// and Import silently did nothing. The unit tests couldn't see it
-    /// (they call with the presentation still staged); only the manual
-    /// pass could. The sheet and its summary are now captured in the button
-    /// action's synchronous window, so dismissal ordering can't matter; the
-    /// returned task is the commit itself, for tests to await.
+    /// through `WishlistImportStore`: planned again here, applied only if that
+    /// plan's review is, whole, the one the person was shown (021, plan §14),
+    /// and otherwise shown again in place with nothing written.
     @discardableResult
     func confirmImport() -> Task<Void, Never>? {
-        guard !isBusy, case .confirmation(let sheet, let summary, _) = importPresentation else { return nil }
-        importPresentation = nil
-        guard summary.writesAnything else { return nil }
+        guard !isBusy, case .confirmation(let sheet, let shown, _) = importPresentation,
+              shown.summary.writesAnything else { return nil }
         isImportingFile = true
         return Task {
             defer { isImportingFile = false }
@@ -566,18 +537,16 @@ final class WishlistViewModel {
 
             do {
                 let plan = try WishlistImportStore.plan(for: sheet, in: modelContext, timeZone: .current, now: now())
-                if plan.summary == summary {
+                if plan.review == shown {
                     try WishlistImportStore.apply(plan, in: modelContext, now: now())
                     try modelContext.save()
+                    importPresentation = nil
                 } else {
-                    importPresentation = .confirmation(sheet: sheet, summary: plan.summary, recounted: true)
+                    importPresentation = .confirmation(sheet: sheet, review: plan.review, notice: .collectionChanged)
                 }
             } catch {
                 modelContext.rollback()
-                importPresentation = .failure(
-                    title: ImportCopy.failureTitle,
-                    message: ImportCopy.saveFailureMessage
-                )
+                importPresentation = .confirmation(sheet: sheet, review: shown, notice: .saveFailed)
             }
             load()
         }

@@ -149,7 +149,7 @@ enum ItemImportStore {
     /// on a throw; the only throw is a market clear's.
     static func apply(_ plan: Plan, in context: ModelContext, now: Date) throws {
         // Placement is computed HERE, never at parse time: a CloudKit
-        // arrival — or a hand-add — between the alert and the confirm must
+        // arrival — or a hand-add — between the review and the confirm must
         // not stale the base.
         let existing = (try? context.fetch(FetchDescriptor<Item>())) ?? []
         let base = ManualOrderHelper.nextPosition(after: existing)

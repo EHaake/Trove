@@ -351,7 +351,7 @@ nonisolated enum ImportSchema {
 
     // MARK: - Row validation (plan §Row pipeline; the spec's field-policy tables)
 
-    /// The two row-fatal reasons, as the strings the confirmation alert
+    /// The two row-fatal reasons, as the strings the import review
     /// composes with ("Row 7 — no name"). Pinned here so the validator and
     /// `ImportCopy` can't drift.
     nonisolated enum SkipReason {

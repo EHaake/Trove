@@ -88,25 +88,33 @@ struct ImportWiringTests {
         )
     }
 
-    /// The one import alert, wired to the one presentation optional, with
-    /// the confirm/cancel intents and the dismiss-only informational case.
+    /// The import's two presentations, each off its own accessor of the one
+    /// optional: the review as a full screen, with the confirm and cancel
+    /// intents, and the alert for a file that couldn't be read. (021 T019: until
+    /// then one alert did both.)
     @Test(arguments: lists)
-    func theImportAlertPresentsOffTheSinglePresentation(path: String) throws {
+    func theReviewAndTheFailureAlertPresentOffTheSinglePresentation(path: String) throws {
         let code = try SourceScan.production(path)
-        #expect(code.contains("viewModel.importAlertTitle"), "\(path) alert title not composed by the VM")
-        #expect(code.contains("viewModel.importAlertMessage"), "\(path) alert message not composed by the VM")
-        #expect(code.contains("viewModel.importPresentation != nil"), "\(path) alert not driven by the presentation")
-        #expect(code.contains("viewModel.importOffersConfirmation"), "\(path) informational case not handled")
+        #expect(code.contains("get: { viewModel.importReview }"), "\(path) screen not driven by the review")
+        #expect(code.contains(".fullScreenCover(item:"), "\(path) review isn't a full screen")
+        #expect(
+            code.contains("content: viewModel.importReview ?? staged"),
+            "\(path) screen not worded by the VM, or won't show a review replaced in place"
+        )
+        #expect(
+            code.contains("viewModel.importFailureMessage != nil"), "\(path) alert not driven by the failure alone"
+        )
+        #expect(code.contains("Text(viewModel.importFailureMessage"), "\(path) alert message not composed by the VM")
         #expect(code.contains("viewModel.confirmImport()"), "\(path) Import button doesn't commit")
         #expect(code.contains("viewModel.cancelImport()"), "\(path) Cancel doesn't clear the staging")
         // The T017 device finding, pinned: the Import button must call the
-        // intent SYNCHRONOUSLY. A `Task { await ... }` wrapper defers the
-        // preview capture past the alert's own dismissal write (the
-        // isPresented binding sets the presentation nil on any button),
-        // and the guard then reads nil — Import silently does nothing.
+        // intent SYNCHRONOUSLY. A `Task { await ... }` wrapper leaves a gap
+        // between the tap and `isImportingFile` going up, in which a Cancel
+        // or a dismissal clears the presentation, the guard reads nil, and
+        // Import silently does nothing.
         #expect(
             !code.contains("await viewModel.confirmImport"),
-            "\(path) wraps confirmImport in a Task — the dismissal write will race the capture"
+            "\(path) wraps confirmImport in a Task — a dismissal will race the capture"
         )
     }
 }

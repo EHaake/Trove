@@ -1130,7 +1130,7 @@ tried this screen.)*
   end); not seen: the spinner, "Close", narrow phones, the lists presenting it.
   `scripts/verify.sh` (implementer's output): 2046 tests in 252 suites passed.
 
-- [ ] **T019 — The switch: the review replaces the pop-up on both lists.**
+- [x] **T019 — The switch: the review replaces the pop-up on both lists.**
   Per plan §14, "The view models" and "The screen"; criteria 48, 51, 52.
   `.confirmation(sheet:, review:, notice:)`; `importReview` and
   `importFailureMessage` replace the three alert accessors in both view models;
@@ -1173,6 +1173,22 @@ tried this screen.)*
   (which names `importAlertTitle` as its precedent).
   **Verify:** `scripts/verify.sh` green; mutations recorded; the Done note lists
   every existing test edited, old assertion beside new.
+  **Done 2026-12-21.** Both lists open the review screen; the alert is for
+  failures only. **The second-context old-value leg is green on both lists**: a
+  value saved elsewhere (2,900 to 2,995) while the review is open is shown again,
+  nothing written, the counts unchanged; the second Import writes 3,050. With
+  summaries compared, the rule shipped in T010/T011, it was overwritten at the
+  first Import. Eleven mutations, all red. **Existing tests edited**, each
+  re-pointed from the alert's accessors to the review's parts with its assertion
+  kept (whole arrays where a whole message was compared); one rewritten to §14's
+  new rule: `aZeroImportableConfirmationClearsWithoutWrites` (confirm clears the
+  presentation, store empty) → `aZeroImportableReviewStaysUntilClosedAndWritesNothing`
+  (confirm returns nil and the review stays; cancel clears it; store empty). The
+  one scan in `ImportWiringTests` is re-pointed, none added, and
+  `aDismissalWriteRacingTheConfirmCannotLoseTheCommit` is unedited. Unread by any
+  test: that each list passes `ImportCopy.failureTitle`; the save-failure notice,
+  which has never run. `scripts/verify.sh` (implementer's output): 2056 tests in
+  252 suites passed.
 
 - [ ] **T020 — The screen on both lists, in a UI test.**
   Per plan §14, "Reaching the screen in a UI test"; criterion 48. `-seedImport`
@@ -1543,7 +1559,8 @@ the spec runs, with escape-hatch misses recorded here too.
 | Phase 3b re-review (`skeptical-reviewer`, resumed) | `opus` | 273,669 as returned (1 tool use, 0.2 min) | **Signed off** |
 | T016 (`sdd-implementer`) | `opus` | 174,227 (27 tool uses, 15.1 min) | Done first pass; per-task review (`skeptical-reviewer`): **signed off**, three second-look notes |
 | T017 (`sdd-implementer`) | `opus` | 116,418 (14 tool uses, 9.1 min) | Done first pass |
-| T018 (`sdd-implementer`) | `opus` | USAGE18 | Done first pass; one drawing bug found by its own scratch-copy look |
+| T018 (`sdd-implementer`) | `opus` | 128,198 (26 tool uses, 13.7 min) | Done first pass; one drawing bug found by its own scratch-copy look |
+| T019 (`sdd-implementer`) | `opus` | USAGE19 | Done first pass |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

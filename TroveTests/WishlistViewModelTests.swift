@@ -1035,6 +1035,8 @@ struct WishlistViewModelImportTests {
                 == ImportCopy.failureMessage(for: .wrongList, target: .wishlist)
         )
         #expect(message.contains("Items export"))
+        #expect(viewModel.importFailureMessage == message)
+        #expect(viewModel.importReview == nil)
     }
 
     @Test func cancelClearsThePresentationWithoutStoreWrites() async throws {
@@ -1050,9 +1052,10 @@ struct WishlistViewModelImportTests {
         #expect(try context.fetch(FetchDescriptor<WishlistItem>()).isEmpty)
     }
 
-    /// Rewritten for 021 (plan §5, T007): the title asks about the file;
-    /// the wishlist's nouns are in the counts line.
-    @Test func alertAccessorsUseTheWishlistNouns() async throws {
+    /// Rewritten for 021 (plan §14, T019): the title asks about the file; the
+    /// wishlist's nouns are in the counts line; and a review never fills the
+    /// failure alert.
+    @Test func theReviewUsesTheWishlistNouns() async throws {
         let context = try makeInMemoryContext()
         let viewModel = WishlistViewModel(
             modelContext: context,
@@ -1060,9 +1063,53 @@ struct WishlistViewModelImportTests {
         )
         await viewModel.importCSV(from: dummyURL)
 
-        #expect(viewModel.importAlertTitle == "Import this file?")
-        #expect(viewModel.importAlertMessage == "1 wishlist item will be added.")
-        #expect(viewModel.importOffersConfirmation)
+        let review = try #require(viewModel.importReview)
+        #expect(review.title == "Import this file?")
+        #expect(review.counts == ["1 wishlist item will be added."])
+        #expect((review.skipped + review.notes).isEmpty)
+        #expect(review.offersImport)
+        #expect(viewModel.importFailureMessage == nil)
+    }
+
+    /// G28 (criterion 48): the review stays up, busy, from the tap on Import
+    /// until the save, and is gone after it. Mutation: `importPresentation`
+    /// cleared at the top of `confirmImport()` → red.
+    @Test func theReviewStaysUpWhileItsImportRunsAndClosesOnceItIsSaved() async throws {
+        let container = try makeInMemoryContainer()
+        let viewModel = WishlistViewModel(
+            modelContext: ModelContext(container),
+            importService: ImportServiceSpy(wishlist: .success(stagedWishlistSheet(names: ["One"])))
+        )
+        await viewModel.importCSV(from: dummyURL)
+
+        let importing = try #require(viewModel.confirmImport())
+        #expect(viewModel.importReview?.added == ["One"])
+        #expect(viewModel.isImportingFile)
+
+        await importing.value
+        #expect(viewModel.importReview == nil)
+        #expect(viewModel.isImportingFile == false)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<WishlistItem>()).map(\.name) == ["One"])
+    }
+
+    /// G28: a Cancel that lands between the tap on Import and the write
+    /// neither closes the review nor stops the import. Mutation:
+    /// `cancelImport()`'s guard dropped → red.
+    @Test func aCancelWhileTheImportRunsIsIgnoredAndTheImportFinishes() async throws {
+        let container = try makeInMemoryContainer()
+        let viewModel = WishlistViewModel(
+            modelContext: ModelContext(container),
+            importService: ImportServiceSpy(wishlist: .success(stagedWishlistSheet(names: ["One"])))
+        )
+        await viewModel.importCSV(from: dummyURL)
+
+        let importing = try #require(viewModel.confirmImport())
+        viewModel.cancelImport()
+        #expect(viewModel.importReview != nil)
+
+        await importing.value
+        #expect(viewModel.importReview == nil)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<WishlistItem>()).map(\.name) == ["One"])
     }
 
     /// G16 (criterion 36), the items twin's: staged before any write, and
@@ -1078,11 +1125,11 @@ struct WishlistViewModelImportTests {
         )
 
         await viewModel.importCSV(from: dummyURL)
-        guard case .confirmation(_, let summary, false) = viewModel.importPresentation else {
+        guard case .confirmation(_, let review, nil) = viewModel.importPresentation else {
             Issue.record("expected a staged confirmation")
             return
         }
-        #expect(summary.added == 2)
+        #expect(review.summary.added == 2)
         #expect(try ModelContext(container).fetch(FetchDescriptor<WishlistItem>()).map(\.name) == ["Existing"])
 
         viewModel.cancelImport()
@@ -1092,7 +1139,7 @@ struct WishlistViewModelImportTests {
 
     /// G16, the items twin's: a sheet whose only row is nameless writes
     /// nothing — no Import offered, `confirmImport()` nil. Mutation:
-    /// `importOffersConfirmation` on `!sheet.rows.isEmpty` → red.
+    /// `offersImport` always true → red.
     @Test func aSummaryThatWritesNothingOffersNoImportAndConfirmReturnsNil() async throws {
         let container = try makeInMemoryContainer()
         let sheet = try ImportSchema.wishlistSheet(from: [
@@ -1109,8 +1156,9 @@ struct WishlistViewModelImportTests {
             Issue.record("expected a staged confirmation")
             return
         }
-        #expect(viewModel.importOffersConfirmation == false)
-        #expect(viewModel.importAlertTitle == "Nothing to import")
+        let review = try #require(viewModel.importReview)
+        #expect(review.offersImport == false)
+        #expect(review.title == "Nothing to import")
         #expect(viewModel.confirmImport() == nil)
         #expect(try ModelContext(container).fetch(FetchDescriptor<WishlistItem>()).isEmpty)
     }
@@ -1126,12 +1174,14 @@ struct WishlistViewModelImportTests {
         )
 
         await viewModel.importCSV(from: dummyURL)
-        #expect(viewModel.importAlertMessage == [
-            "1 wishlist item will be added.",
+        let review = try #require(viewModel.importReview)
+        #expect(review.counts == ["1 wishlist item will be added."])
+        #expect(review.skipped.isEmpty)
+        #expect(review.notes == [
             "No Desire to Own column \u{2014} new items will be 2 of 3.",
             "No Added column \u{2014} new items will be dated today.",
-        ].joined(separator: "\n"))
-        #expect(!viewModel.importAlertMessage.contains("use defaults"))
+        ])
+        #expect(!review.notes.contains { $0.contains("use defaults") })
     }
 }
 
@@ -1361,8 +1411,10 @@ struct WishlistViewModelCommitTests {
         #expect(summary.unchanged == wishes.count)
         #expect(summary.skipped.isEmpty)
         #expect(summary.unreadableOnUpdates == 0)
-        #expect(viewModel.importAlertTitle == "Nothing to import")
-        #expect(viewModel.importAlertMessage == "\(wishes.count) rows are unchanged.")
+        let review = try #require(viewModel.importReview)
+        #expect(review.title == "Nothing to import")
+        #expect(review.counts == ["\(wishes.count) rows are unchanged."])
+        #expect((review.skipped + review.notes).isEmpty)
         #expect(viewModel.confirmImport() == nil)
         #expect(try StoredWish.all(in: container) == before)
     }
@@ -1395,7 +1447,9 @@ struct WishlistViewModelCommitTests {
         ]]), in: context)
         await viewModel.importCSV(from: dummyURL)
         #expect(stagedSummary(of: viewModel)?.updated == 1)
-        #expect(viewModel.importAlertMessage == "1 wishlist item will be updated.\nUpdates can't be undone.")
+        let review = try #require(viewModel.importReview)
+        #expect(review.counts == ["1 wishlist item will be updated.", "Updates can't be undone."])
+        #expect((review.skipped + review.notes).isEmpty)
         await viewModel.confirmImport()?.value
 
         #expect(viewModel.importPresentation == nil)
@@ -1413,8 +1467,11 @@ struct WishlistViewModelCommitTests {
 
         let viewModel = importing(try exported([wish], changing: [0: ["Estimated Cost": "1950.00"]]), in: context)
         await viewModel.importCSV(from: dummyURL)
-        #expect(viewModel.importAlertMessage == "Skipping 1 row:\nRow 2 \u{2014} already bought")
-        #expect(!viewModel.importOffersConfirmation)
+        let review = try #require(viewModel.importReview)
+        #expect(review.counts == ["1 row will be skipped."])
+        #expect(review.skipped == ["Row 2 \u{2014} already bought"])
+        #expect(review.notes.isEmpty)
+        #expect(!review.offersImport)
         #expect(viewModel.confirmImport() == nil)
         #expect(try StoredWish.all(in: container) == before)
     }
@@ -1429,10 +1486,11 @@ struct WishlistViewModelCommitTests {
         context.insert(wanted)
         context.insert(bought)
         try boughtThroughTheStore(bought, in: context)
-        func staged(_ rows: [[String: String]]) async throws -> (summary: ImportSummary, message: String) {
+        func staged(_ rows: [[String: String]]) async throws -> (summary: ImportSummary, lines: [String]) {
             let viewModel = importing(try importSheet(rows), in: context)
             await viewModel.importCSV(from: dummyURL)
-            return (try #require(stagedSummary(of: viewModel)), viewModel.importAlertMessage)
+            let review = try #require(viewModel.importReview)
+            return (try #require(stagedSummary(of: viewModel)), review.counts + review.skipped + review.notes)
         }
 
         let mixed = try await staged([
@@ -1442,7 +1500,7 @@ struct WishlistViewModelCommitTests {
         ])
         #expect(mixed.summary.added == 2)
         #expect(mixed.summary.keptCodeAdds == 1)
-        #expect(mixed.message.split(separator: "\n").contains(
+        #expect(mixed.lines.contains(
             "1 row has a Trove ID this iPhone doesn't have yet. If iCloud is still bringing your collection "
                 + "down, wait \u{2014} importing now adds it a second time."
         ))
@@ -1450,12 +1508,12 @@ struct WishlistViewModelCommitTests {
         let matching = try await staged([["Name": "A", "Trove ID": wanted.id.uuidString]])
         #expect(matching.summary.updated == 1)
         #expect(matching.summary.keptCodeAdds == 0)
-        #expect(!matching.message.contains("this iPhone doesn't have yet"))
+        #expect(!matching.lines.contains { $0.contains("this iPhone doesn't have yet") })
 
         let alreadyBought = try await staged([["Name": "B", "Trove ID": bought.id.uuidString], ["Name": "D"]])
         #expect(alreadyBought.summary.added == 1)
         #expect(alreadyBought.summary.keptCodeAdds == 0)
-        #expect(!alreadyBought.message.contains("this iPhone doesn't have yet"))
+        #expect(!alreadyBought.lines.contains { $0.contains("this iPhone doesn't have yet") })
     }
 
     // MARK: - 021 T011: the wishlist changed under the confirmation (G23, criterion 47)
@@ -1463,8 +1521,8 @@ struct WishlistViewModelCommitTests {
     /// An entry carrying the staged row's code arrives, as iCloud would
     /// deliver it: the confirm writes nothing and asks again over the new
     /// numbers, and confirming that one updates the entry. Mutations: the
-    /// summaries not compared → the first confirm writes → red; `recounted`
-    /// left false → red.
+    /// reviews not compared → the first confirm writes → red; the notice left
+    /// nil → red.
     @Test func anEntryArrivingUnderAStagedCodeIsAskedAboutAgainNotUpdated() async throws {
         let container = try makeInMemoryContainer()
         let code = UUID()
@@ -1484,17 +1542,17 @@ struct WishlistViewModelCommitTests {
 
         await viewModel.confirmImport()?.value
         #expect(try StoredWish.all(in: container) == before)
-        guard case .confirmation(_, let summary, let recounted) = viewModel.importPresentation else {
+        guard case .confirmation(_, let review, let notice) = viewModel.importPresentation else {
             Issue.record("expected the confirmation again")
             return
         }
-        #expect(recounted)
-        #expect(summary.updated == 1)
-        #expect(summary.added == 0)
-        #expect(viewModel.importAlertMessage.split(separator: "\n").first
-            == "Your collection changed while this was open. Check the numbers again.")
-        #expect(viewModel.importAlertMessage.contains("Updates can't be undone."))
-        #expect(viewModel.importOffersConfirmation)
+        #expect(notice == .collectionChanged)
+        #expect(review.summary.updated == 1)
+        #expect(review.summary.added == 0)
+        let shown = try #require(viewModel.importReview)
+        #expect(shown.notice == "Your collection changed while this was open. Check the numbers again.")
+        #expect(shown.counts.contains("Updates can't be undone."))
+        #expect(shown.offersImport)
 
         await viewModel.confirmImport()?.value
         #expect(viewModel.importPresentation == nil)
@@ -1556,13 +1614,134 @@ struct WishlistViewModelCommitTests {
 
         await viewModel.confirmImport()?.value
         #expect(try StoredWish.all(in: container).map(\.name) == ["Twin 1", "Twin 2"])
-        guard case .confirmation(_, let summary, true) = viewModel.importPresentation else {
-            Issue.record("expected the confirmation again, recounted")
+        guard case .confirmation(_, let review, .collectionChanged) = viewModel.importPresentation else {
+            Issue.record("expected the confirmation again, with the notice")
             return
         }
-        #expect(summary.added == 1)
-        #expect(summary.skipped == [SkippedRow(rowNumber: 3, reason: "its Trove ID matches more than one item")])
+        #expect(review.summary.added == 1)
+        #expect(review.summary.skipped == [SkippedRow(rowNumber: 3, reason: "its Trove ID matches more than one item")])
     }
+
+    // MARK: - 021 T019: what the review shows changed under it (G29, criterion 52)
+
+    /// The entry's own value moves on while the review is open, and no count
+    /// does: nothing is written over it, the review shows the value it has now,
+    /// and Import on that one applies. Mutations: `plan.review.summary` compared
+    /// in place of `plan.review` → the first confirm writes → red; the review
+    /// shown again built from the staged one → the old value → red.
+    @Test(arguments: ChangeSource.allCases)
+    func anOldValueChangedUnderTheReviewIsShownAgainNotOverwritten(source: ChangeSource) async throws {
+        let (container, viewModel, staged) = try await reviewing(["Estimated Cost": "3050.00"])
+        #expect(staged.updates == [ImportReview.Update(name: "Canon EOS R5", fields: [
+            ImportReview.Field(label: "Estimated Cost", old: dollars(290_000), new: dollars(305_000)),
+        ])])
+
+        try change(from: source, under: viewModel, in: container) { $0.estimatedCostCents = 299_500 }
+        let before = try StoredWish.all(in: container)
+        try #require(before.map(\.estimatedCostCents) == [299_500])
+
+        await viewModel.confirmImport()?.value
+        #expect(try StoredWish.all(in: container) == before)
+        let review = try #require(viewModel.importReview)
+        #expect(review.updates == [ImportReview.Update(name: "Canon EOS R5", fields: [
+            ImportReview.Field(label: "Estimated Cost", old: dollars(299_500), new: dollars(305_000)),
+        ])])
+        #expect(review.notice == "Your collection changed while this was open. Check the numbers again.")
+        #expect(review.counts == staged.counts)
+
+        await viewModel.confirmImport()?.value
+        #expect(viewModel.importPresentation == nil)
+        #expect(try StoredWish.all(in: container).map(\.estimatedCostCents) == [305_000])
+    }
+
+    /// The same for the name the change is listed under, by a row that leaves
+    /// the name alone. Mutation: `plan.review.summary` compared → red.
+    @Test(arguments: ChangeSource.allCases)
+    func aNameChangedUnderTheReviewIsShownAgainBeforeAnythingIsWritten(source: ChangeSource) async throws {
+        let (container, viewModel, staged) = try await reviewing(["Name": "", "Estimated Cost": "3050.00"])
+        #expect(staged.updates.map(\.name) == ["Canon EOS R5"])
+
+        try change(from: source, under: viewModel, in: container) { $0.name = "Canon R5 (boxed)" }
+        let before = try StoredWish.all(in: container)
+        try #require(before.map(\.name) == ["Canon R5 (boxed)"])
+
+        await viewModel.confirmImport()?.value
+        #expect(try StoredWish.all(in: container) == before)
+        let review = try #require(viewModel.importReview)
+        #expect(review.updates == [
+            ImportReview.Update(name: "Canon R5 (boxed)", fields: staged.updates[0].fields),
+        ])
+        #expect(review.notice == "Your collection changed while this was open. Check the numbers again.")
+        #expect(review.counts == staged.counts)
+
+        await viewModel.confirmImport()?.value
+        #expect(viewModel.importPresentation == nil)
+        let stored = try StoredWish.all(in: container)
+        #expect(stored.map(\.name) == ["Canon R5 (boxed)"])
+        #expect(stored.map(\.estimatedCostCents) == [305_000])
+    }
+
+    /// The same for one of two changed fields the store has already taken: the
+    /// entry is still one update, with one field fewer. Mutation:
+    /// `plan.review.summary` compared → red.
+    @Test(arguments: ChangeSource.allCases)
+    func aFieldTheStoreAlreadyTookLeavesTheReviewBeforeAnythingIsWritten(source: ChangeSource) async throws {
+        let (container, viewModel, staged) = try await reviewing(["Estimated Cost": "3050.00", "Notes": "Boxed"])
+        #expect(staged.updates.map { $0.fields.map(\.label) } == [["Estimated Cost", "Notes"]])
+
+        try change(from: source, under: viewModel, in: container) { $0.notes = "Boxed" }
+        let before = try StoredWish.all(in: container)
+        try #require(before.map(\.notes) == ["Boxed"])
+
+        await viewModel.confirmImport()?.value
+        #expect(try StoredWish.all(in: container) == before)
+        let review = try #require(viewModel.importReview)
+        #expect(review.updates.map { $0.fields.map(\.label) } == [["Estimated Cost"]])
+        #expect(review.notice == "Your collection changed while this was open. Check the numbers again.")
+        #expect(review.counts == staged.counts)
+
+        await viewModel.confirmImport()?.value
+        #expect(viewModel.importPresentation == nil)
+        let stored = try StoredWish.all(in: container)
+        #expect(stored.map(\.estimatedCostCents) == [305_000])
+        #expect(stored.map(\.notes) == ["Boxed"])
+    }
+
+    /// One stored entry, on the loaded list, with its own exported row changed
+    /// by `cells` and up for review.
+    private func reviewing(_ cells: [String: String]) async throws -> (
+        container: ModelContainer, viewModel: WishlistViewModel, staged: ImportReviewContent
+    ) {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let wish = WishlistItem(name: "Canon EOS R5", categoryPath: "Photography/Cameras", estimatedCostCents: 290_000, notes: "Loose")
+        context.insert(wish)
+        try context.save()
+        let viewModel = importing(try exported([wish], changing: [0: cells]), in: context)
+        viewModel.load()
+        await viewModel.importCSV(from: dummyURL)
+        return (container, viewModel, try #require(viewModel.importReview))
+    }
+
+    /// Changes and saves the entry the view model is holding, from its own
+    /// context or from another one.
+    private func change(
+        from source: ChangeSource, under viewModel: WishlistViewModel, in container: ModelContainer,
+        _ edit: (WishlistItem) -> Void
+    ) throws {
+        let held = try #require(viewModel.items.first)
+        switch source {
+        case .theListsOwnContext:
+            edit(held)
+            try held.modelContext?.save()
+        case .anotherContext:
+            let other = ModelContext(container)
+            edit(try #require(try other.fetch(FetchDescriptor<WishlistItem>()).first))
+            try other.save()
+        }
+    }
+
+    private func dollars(_ cents: Int) -> String { cents.formattedAsExactCurrency(currencyCode: "USD") }
 
     // MARK: - 021 T011: helpers
 
@@ -1571,8 +1750,8 @@ struct WishlistViewModelCommitTests {
     }
 
     private func stagedSummary(of viewModel: WishlistViewModel) -> ImportSummary? {
-        guard case .confirmation(_, let summary, false) = viewModel.importPresentation else { return nil }
-        return summary
+        guard case .confirmation(_, let review, nil) = viewModel.importPresentation else { return nil }
+        return review.summary
     }
 
     /// Marked as bought the way the app does it, and saved.

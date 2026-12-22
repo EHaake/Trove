@@ -1090,11 +1090,11 @@ final class ItemListViewModel {
 
     // MARK: - Import (012)
 
-    /// What the import flow is showing, or nil — one optional drives the one
-    /// import alert (plan §View-model surface: this view already carries
-    /// three presentations, and independent booleans that can go true
-    /// together are how SwiftUI silently drops one). View-settable so
-    /// dismissal writes nil back, the `stagedExport` convention.
+    /// What the import flow is showing, or nil — one optional behind both the
+    /// review screen and the failure alert (plan §View-model surface:
+    /// independent booleans that can go true together are how SwiftUI silently
+    /// drops one). The views read it through the two accessors below, and
+    /// dismiss through `cancelImport()`.
     var importPresentation: ImportPresentation<ItemImportRow>?
 
     /// True while a picked file parses or a confirmed batch commits. Not
@@ -1108,41 +1108,23 @@ final class ItemListViewModel {
     /// intent guards on it, which serializes the operations.
     var isBusy: Bool { isExporting || isImportingFile }
 
-    /// The import alert's title — composed here, not in the view, so the
-    /// copy path stays testable without UI (the `ImportCopy` pattern).
-    var importAlertTitle: String {
-        switch importPresentation {
-        case .confirmation(_, let summary, _):
-            ImportCopy.confirmationTitle(summary: summary)
-        case .failure(let title, _):
-            title
-        case nil:
-            ""
-        }
+    /// The review screen's content, worded here and not in the view so the
+    /// copy path stays testable without UI. Nil for a failure, as
+    /// `importFailureMessage` is nil for a review: the screen and the alert are
+    /// never both asked for.
+    var importReview: ImportReviewContent? {
+        guard case .confirmation(_, let review, let notice) = importPresentation else { return nil }
+        return ImportReviewContent(review: review, target: .items, notice: notice)
     }
 
-    var importAlertMessage: String {
-        switch importPresentation {
-        case .confirmation(_, let summary, let recounted):
-            ImportCopy.confirmationLines(summary: summary, target: .items, recounted: recounted)
-                .joined(separator: "\n")
-        case .failure(_, let message):
-            message
-        case nil:
-            ""
-        }
-    }
-
-    /// Whether the alert offers an Import action: a confirmation that would
-    /// add or update something. Anything else is informational only (021,
-    /// criterion 36).
-    var importOffersConfirmation: Bool {
-        guard case .confirmation(_, let summary, _) = importPresentation else { return false }
-        return summary.writesAnything
+    /// Why the file couldn't be read at all, for the alert.
+    var importFailureMessage: String? {
+        guard case .failure(_, let message) = importPresentation else { return nil }
+        return message
     }
 
     /// Reads the picked file into a sheet off the main actor, then plans it
-    /// against the store for the summary — nothing is written until
+    /// against the store for the review — nothing is written until
     /// `confirmImport()` (criterion 36's confirm-first gate).
     func importCSV(from url: URL) async {
         guard !isBusy else { return }
@@ -1152,7 +1134,7 @@ final class ItemListViewModel {
         do {
             let sheet = try await importService.parseItems(at: url, timeZone: .current, locale: .current)
             let plan = try ItemImportStore.plan(for: sheet, in: modelContext, timeZone: .current, now: now())
-            importPresentation = .confirmation(sheet: sheet, summary: plan.summary, recounted: false)
+            importPresentation = .confirmation(sheet: sheet, review: plan.review, notice: nil)
         } catch let error as ImportError {
             importPresentation = .failure(
                 title: ImportCopy.failureTitle,
@@ -1166,9 +1148,12 @@ final class ItemListViewModel {
         }
     }
 
-    /// Cancel at the confirmation: nothing was written, so there is nothing
-    /// to undo — the store-untouched half of criterion 5.
+    /// Every way out of the review screen and the failure alert: nothing was
+    /// written, so there is nothing to undo — the store-untouched half of
+    /// criterion 5. Ignored once an import is running, so a Cancel landing
+    /// between the tap on Import and the write can't look as if it stopped it.
     func cancelImport() {
+        guard !isImportingFile else { return }
         importPresentation = nil
     }
 
@@ -1183,41 +1168,44 @@ final class ItemListViewModel {
     /// again here, never trusted from staging — placement is computed at
     /// commit time (021, Q3).
     ///
-    /// **Applied only if that second plan's summary is the one the person was
-    /// shown** (021, R9; spec Decision 24) — compared whole, since a row can
-    /// come to be skipped for a different reason with every count holding.
-    /// Otherwise nothing is written and the confirmation is staged again over
-    /// the new summary, `recounted`; confirming that one runs this same method.
+    /// **Applied only if that second plan's review is the one the person was
+    /// shown** (021, plan §14; spec Decision 24) — compared whole, not by its
+    /// counts: an old value that has moved on since would otherwise be
+    /// overwritten under a "1 item will be updated" that is still true.
+    /// Otherwise nothing is written and the new review replaces the old in
+    /// place, with a notice; confirming that one runs this same method.
     ///
-    /// **Synchronous capture, async commit** — reshaped by a T017 device
-    /// finding: an alert button's dismissal writes nil through the
-    /// presentation binding, and the original `Task`-wrapped async intent
-    /// read `importPresentation` only after that write — the guard failed
-    /// and Import silently did nothing. The unit tests couldn't see it
-    /// (they call with the presentation still staged); only the manual
-    /// pass could. The sheet and its summary are now captured in the button
-    /// action's synchronous window, so dismissal ordering can't matter; the
-    /// returned task is the commit itself, for tests to await.
+    /// **The review stays up while this runs**, and closes only once the save
+    /// is through. A failed save is said on it, not in an alert: an alert
+    /// raised as a full screen closes is one SwiftUI can drop.
+    ///
+    /// **Synchronous capture, async commit** (a 012 T017 device finding: the
+    /// alert this used to be cleared the presentation as it closed, before an
+    /// async intent had read it, and Import silently did nothing). The sheet,
+    /// the review and `isImportingFile` are all settled before the button's
+    /// action returns, so nothing that closes the screen behind the tap can
+    /// lose the commit; the returned task is the commit itself, for tests to
+    /// await. Nil, with nothing changed, when there is nothing to write.
     @discardableResult
     func confirmImport() -> Task<Void, Never>? {
-        guard !isBusy, case .confirmation(let sheet, let summary, _) = importPresentation else { return nil }
-        importPresentation = nil
-        guard summary.writesAnything else { return nil }
+        guard !isBusy, case .confirmation(let sheet, let shown, _) = importPresentation,
+              shown.summary.writesAnything else { return nil }
         isImportingFile = true
         return Task {
             defer { isImportingFile = false }
-            // A real suspension before the work, so the badge's spinner renders
+            // A real suspension before the work, so the screen's spinner renders
             // a frame — setting the flag alone never draws (criterion 15; the
             // T056 lesson in reverse).
             await Task.yield()
 
             do {
                 let plan = try ItemImportStore.plan(for: sheet, in: modelContext, timeZone: .current, now: now())
-                if plan.summary == summary {
+                if plan.review == shown {
                     try ItemImportStore.apply(plan, in: modelContext, now: now())
                     try modelContext.save()
+                    importPresentation = nil
                 } else {
-                    importPresentation = .confirmation(sheet: sheet, summary: plan.summary, recounted: true)
+                    importPresentation = .confirmation(sheet: sheet, review: plan.review, notice: .collectionChanged)
                 }
             } catch {
                 // Without the rollback, `load()` on this same context would
@@ -1225,10 +1213,7 @@ final class ItemListViewModel {
                 // updates, the context happily returns — which would vanish
                 // on relaunch (criterion 37's "never a partial batch").
                 modelContext.rollback()
-                importPresentation = .failure(
-                    title: ImportCopy.failureTitle,
-                    message: ImportCopy.saveFailureMessage
-                )
+                importPresentation = .confirmation(sheet: sheet, review: shown, notice: .saveFailed)
             }
             load()
         }

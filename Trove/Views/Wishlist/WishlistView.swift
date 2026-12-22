@@ -232,9 +232,8 @@ struct WishlistView: View {
         } message: {
             Text(viewModel.purchaseFailureMessage ?? PurchaseCopy.failureMessage)
         }
-        // 012's file picker and import alert — ItemListView's twins; see
-        // the notes there (cancel-safe by construction, one presentation
-        // optional, dismiss-only when nothing is importable).
+        // 012's file picker, 021's review and the import failure alert —
+        // ItemListView's twins; see the notes there.
         .fileImporter(
             isPresented: $isPickingImportFile,
             allowedContentTypes: [.commaSeparatedText, .plainText]
@@ -243,21 +242,27 @@ struct WishlistView: View {
                 Task { await viewModel.importCSV(from: url) }
             }
         }
+        .fullScreenCover(item: Binding(
+            get: { viewModel.importReview },
+            set: { if $0 == nil { viewModel.cancelImport() } }
+        )) { staged in
+            ImportReviewView(
+                content: viewModel.importReview ?? staged,
+                isImporting: viewModel.isImportingFile,
+                confirm: { viewModel.confirmImport() },
+                cancel: { viewModel.cancelImport() }
+            )
+        }
         .alert(
-            viewModel.importAlertTitle,
+            ImportCopy.failureTitle,
             isPresented: Binding(
-                get: { viewModel.importPresentation != nil },
-                set: { if !$0 { viewModel.importPresentation = nil } }
+                get: { viewModel.importFailureMessage != nil },
+                set: { if !$0 { viewModel.cancelImport() } }
             )
         ) {
-            if viewModel.importOffersConfirmation {
-                Button("Import") { viewModel.confirmImport() }
-                Button("Cancel", role: .cancel) { viewModel.cancelImport() }
-            } else {
-                Button("OK", role: .cancel) { viewModel.cancelImport() }
-            }
+            Button("OK", role: .cancel) {}
         } message: {
-            Text(viewModel.importAlertMessage)
+            Text(viewModel.importFailureMessage ?? "")
         }
     }
 
