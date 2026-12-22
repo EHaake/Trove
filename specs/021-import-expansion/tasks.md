@@ -985,6 +985,21 @@ is plain language.
   **Phase 3 built and reviewed 2026-12-21; paused here for the person.** T013
   waits for their re-saved file. No record in this file of what they said at the
   Phase 2 pause, criterion 2 (their own `My-Gear.csv`) included: asked again here.
+  **The person's walkthrough, 2026-12-21, iPhone 17 simulator (their words,
+  with three screenshots of the confirmation):** "Importing My-Gear with nothing
+  imported 90 items"; "Importing items-full.csv added 12 items, 10 owned, 2
+  sold"; "Importing items-edited from scratch (deleting all items in between)
+  imported 10 owned items, 3 sold" (13, as the confirmation said and as the file
+  holds); and after `items-full.csv` the everything-at-once confirmation read
+  line for line as `docs/samples/README.md` gives it. **Not stated**, so still
+  open for criterion 2: the 13 empty serial numbers, `0185654`'s leading zero and
+  the Alienware monitor's 500 — to be read in T014.
+  **Raised by them**: "I can't tell from the UI what was added/modified, etc.
+  Maybe something to think about (adding some icon to indicate items updated)".
+  A per-item preview of changes is an explicit non-goal of this spec, so this
+  went back to them as a product question, together with alert or sheet, which
+  they have not answered. Measured on their screenshot: the alert's body text is
+  about 3.3:1 against its background.
 
 ## Phase 4 — Verification and close-out · walkthrough: none — a recorded file pinned by a test, the device pass and the documents; nothing new is built. The two-device steps wait in `specs/SYNC-CHECKS.md`
 
