@@ -5,15 +5,10 @@ import Testing
 /// here is built from `ExportSchema`'s own arrays — the known names are read,
 /// never copied — so a schema change reshapes these tests by construction.
 struct ImportColumnsTests {
-    // Plan §6's temporary seam: the known names are each array plus
-    // `troveIDHeader` until T008 appends it to the arrays.
-    private let itemsKnown = ExportSchema.itemHeaders + [ExportSchema.troveIDHeader]
-    private let wishlistKnown = ExportSchema.wishlistHeaders + [ExportSchema.troveIDHeader]
-
     private func items(_ header: [String]) throws(ImportColumns.HeaderError) -> ImportColumns {
         try ImportColumns.match(
             header: header,
-            known: itemsKnown,
+            known: ExportSchema.itemHeaders,
             required: ExportSchema.itemRequiredHeaders,
             otherRequired: ExportSchema.wishlistRequiredHeaders
         )
@@ -22,7 +17,7 @@ struct ImportColumnsTests {
     private func wishlist(_ header: [String]) throws(ImportColumns.HeaderError) -> ImportColumns {
         try ImportColumns.match(
             header: header,
-            known: wishlistKnown,
+            known: ExportSchema.wishlistHeaders,
             required: ExportSchema.wishlistRequiredHeaders,
             otherRequired: ExportSchema.itemRequiredHeaders
         )
@@ -64,7 +59,8 @@ struct ImportColumnsTests {
     /// its schema position — a matcher that read positions from the schema
     /// order would get every one of them wrong.
     @Test func aShuffledHeaderGivesEachNameItsNewPosition() throws {
-        let names = ExportSchema.itemHeaders
+        // Without `Trove ID`, so the last expectation has a name to miss.
+        let names = ExportSchema.itemHeaders.filter { $0 != ExportSchema.troveIDHeader }
         var shuffled = Array(names.reversed())
         shuffled.swapAt(0, names.count / 2)
         #expect(Set(shuffled) == Set(names))
@@ -132,8 +128,8 @@ struct ImportColumnsTests {
     @Test func theOtherListsHeaderIsWrongListAtEveryShippedLayout() {
         // The shipped layouts by literal width — the boundary arrays they were
         // read from went with the width gate (021 T007, Q6).
-        let wishlistWidths = [7, 9, 10]
-        let itemWidths = [12, 14, 18, 19]
+        let wishlistWidths = [7, 9, 10, 11]
+        let itemWidths = [12, 14, 18, 19, 20]
 
         for width in wishlistWidths {
             #expect(throws: ImportColumns.HeaderError.wrongList, "wishlist \(width)") {
@@ -158,7 +154,7 @@ struct ImportColumnsTests {
         }
 
         let wishlistAtItemsWidth = ExportSchema.wishlistHeaders.filter { $0 != "Estimated Cost" }
-            + ["Mount", "Insured", "Strings"]
+            + ["Mount", "Insured"]
         #expect(wishlistAtItemsWidth.count == 12)
         #expect(throws: ImportColumns.HeaderError.missing(["Estimated Cost"])) {
             try wishlist(wishlistAtItemsWidth)

@@ -316,12 +316,12 @@ final class SettingsViewModel {
 
     /// The blank templates, moved here from the lists' "…" menu (spec
     /// Decision 2). Gated on `isBusy` only — never the counts: an empty
-    /// collection is the template's whole audience. Same bytes and names
-    /// as 012 shipped; only the row that hands them out moved.
+    /// collection is the template's whole audience. Same names as 012
+    /// shipped; the bytes are the header row every export starts with (021).
     func exportItemsTemplate() async {
         await stageTemplate(
             .itemsTemplate,
-            headers: ExportSchema.itemHeaders,
+            headers: ExportSchema.itemHeaderRow,
             filename: ExportFilename.itemsTemplate
         )
     }
@@ -329,7 +329,7 @@ final class SettingsViewModel {
     func exportWishlistTemplate() async {
         await stageTemplate(
             .wishlistTemplate,
-            headers: ExportSchema.wishlistHeaders,
+            headers: ExportSchema.wishlistHeaderRow,
             filename: ExportFilename.wishlistTemplate
         )
     }

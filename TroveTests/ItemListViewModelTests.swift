@@ -1002,7 +1002,7 @@ struct ItemListViewModelExportTests {
         await viewModel.exportCSV(scope: .both)
 
         let table = try #require(spy.tables.first)
-        #expect(table.headers == ExportSchema.itemHeaders)
+        #expect(table.headers == ExportSchema.itemHeaderRow)
         #expect(table.rows.map { $0[0] } == ["Summicron 35", "Leica M6"])
     }
 
@@ -2393,7 +2393,7 @@ struct ItemListViewModelSoldExportTests {
         await viewModel.exportCSV(scope: .both)
 
         let filtered = try #require(spy.tables.first)
-        #expect(filtered.headers == ExportSchema.itemHeaders)
+        #expect(filtered.headers == ExportSchema.itemHeaderRow)
         #expect(filtered.rows.map { $0[0] } == ["Leica M6", "Summicron 35"])
         #expect(viewModel.exportCoverageLabel == "Category: Photography")
 
@@ -2548,7 +2548,7 @@ struct ItemListViewModelSoldExportTests {
         await viewModel.exportCSV(scope: .both)
 
         let table = try #require(spy.tables.first)
-        #expect(table.headers == ExportSchema.itemHeaders)
+        #expect(table.headers == ExportSchema.itemHeaderRow)
         #expect(table.rows.map { $0[0] } == ["Summilux", "Leica M6", "Noctilux", "Summicron 35"])
         #expect(viewModel.exportCoverageLabel == "Category: Photography")
     }
@@ -2803,8 +2803,17 @@ struct ItemListViewModelSoldExportTests {
         let owned = ["Summilux", "Leica M6"]
         let sold = ["Noctilux", "Summicron 35"]
         #expect(spy.tables.map { $0.rows.map { $0[0] } } == [owned, sold, owned + sold])
-        for table in spy.tables {
-            #expect(table.headers == ExportSchema.itemHeaders)
+        // 021/G11 (criterion 18): every scope's file is headed by the starred
+        // row, and each row ends in its own item's code. Mutations:
+        // `init(item:)` dropping `troveID` → every scope's codes red;
+        // `itemsTable` on `itemHeaders` → every scope's header red.
+        let ids = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Item>()).map {
+            ($0.name, $0.id.uuidString)
+        })
+        #expect(Set(ids.values).count == 6)
+        for (scope, table) in zip(["owned", "sold", "both"], spy.tables) {
+            #expect(table.headers == ExportSchema.itemHeaderRow, "\(scope)")
+            #expect(table.rows.map(\.last) == table.rows.map { ids[$0[0]] }, "\(scope)")
         }
         #expect(viewModel.exportCoverageLabel == "Category: Photography")
     }

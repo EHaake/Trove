@@ -9,7 +9,7 @@ struct ExportSchemaTests {
     // MARK: - Headers
 
     /// Deliberate double-entry bookkeeping, not a copy-paste tautology: these
-    /// arrays are a wire format `012` matches byte-for-byte, so changing them
+    /// arrays are a wire format import matches by name, so changing them
     /// must be a conscious two-place edit that also updates plan.md's schema
     /// section — this test is what makes an accidental reorder or rename fail
     /// loudly instead of silently changing the contract.
@@ -19,12 +19,34 @@ struct ExportSchemaTests {
             "Purchase Location", "Current Value", "Desire to Keep", "Condition",
             "Condition Notes", "Serial Number", "Notes", "Reverb Product ID",
             "Year", "Sold Date", "Sale Price", "Sold At", "Sale Note", "Bought",
+            "Trove ID",
         ])
+        #expect(ExportSchema.itemHeaders.count == 20)
         // `Looking For` with a capital F, on purpose: a header is a column
         // name, and the form's "Looking for" label is copy (020).
         #expect(ExportSchema.wishlistHeaders == [
             "Name", "Category", "Estimated Cost", "Currency", "Desire to Own",
             "Added", "Notes", "Reverb Product ID", "Year", "Looking For",
+            "Trove ID",
+        ])
+        #expect(ExportSchema.wishlistHeaders.count == 11)
+    }
+
+    /// 021/G11 (criterion 18; P2): the header a file is written with, by
+    /// literal — a star on exactly the required names, `Trove ID` last.
+    /// Mutation: a name dropped from either required list → red.
+    @Test func headerRowsStarTheRequiredNamesAndEndInTheTroveID() {
+        #expect(ExportSchema.itemHeaderRow == [
+            "Name *", "Category", "Purchase Price *", "Currency", "Purchase Date *",
+            "Purchase Location", "Current Value", "Desire to Keep", "Condition",
+            "Condition Notes", "Serial Number", "Notes", "Reverb Product ID",
+            "Year", "Sold Date", "Sale Price", "Sold At", "Sale Note", "Bought",
+            "Trove ID",
+        ])
+        #expect(ExportSchema.wishlistHeaderRow == [
+            "Name *", "Category", "Estimated Cost *", "Currency", "Desire to Own",
+            "Added", "Notes", "Reverb Product ID", "Year", "Looking For",
+            "Trove ID",
         ])
     }
 
@@ -168,7 +190,7 @@ struct ExportSchemaTests {
         #expect(row == [
             "Leica M6", "Photography/Cameras", "2900.00", "USD", "2026-03-09",
             "KEH", "3450.50", "5", "excellent", "New seals", "2244668", "Body only",
-            "160322", "1984", "", "", "", "", "",
+            "160322", "1984", "", "", "", "", "", "",
         ])
         #expect(row.count == ExportSchema.itemHeaders.count)
     }
@@ -282,10 +304,11 @@ struct ExportSchemaTests {
         )
     }
 
-    /// 020/G17 (criterion 13): `Bought` is the row's last cell — `new`,
-    /// `used`, or blank for not recorded — and everything before it is the
-    /// unrecorded row's own bytes, unmoved.
-    @Test func theBoughtCellIsTheLastAndCarriesNewUsedOrNothing() throws {
+    /// 020/G17 (criterion 13): the `Bought` cell is `new`, `used`, or blank
+    /// for not recorded, and everything else is the unrecorded row's own
+    /// bytes, unmoved. Rewritten for 021 (T008): `Trove ID` is last now, so
+    /// `Bought` is the cell before it.
+    @Test func theBoughtCellIsBeforeTheTroveIDAndCarriesNewUsedOrNothing() throws {
         let headers = ExportSchema.itemHeaders
         var used = saleFixture()
         used.bought = .used
@@ -298,9 +321,10 @@ struct ExportSchemaTests {
         #expect(try cell(usedRow, "Bought", of: headers) == "used")
         #expect(try cell(newRow, "Bought", of: headers) == "new")
         #expect(try cell(blankRow, "Bought", of: headers) == "")
-        #expect(usedRow.last == "used")
+        #expect(usedRow.dropLast().last == "used")
         #expect(usedRow.count == headers.count)
-        #expect(Array(usedRow.dropLast()) == Array(blankRow.dropLast()))
+        #expect(Array(usedRow.dropLast(2)) == Array(blankRow.dropLast(2)))
+        #expect(usedRow.last == blankRow.last)
     }
 
     /// 020/P5 (criterion 13): Very Good is written the way every grade is —
@@ -316,9 +340,9 @@ struct ExportSchemaTests {
         #expect(try cell(row, "Condition", of: ExportSchema.itemHeaders) == "very good")
     }
 
-    /// 020/G17 (criterion 25): the wishlist twin — `Looking For` last,
-    /// `new`, `used` or blank.
-    @Test func theLookingForCellIsTheLastAndCarriesNewUsedOrNothing() throws {
+    /// 020/G17 (criterion 25): the wishlist twin — `Looking For` is `new`,
+    /// `used` or blank. Rewritten for 021 (T008) as the items twin above.
+    @Test func theLookingForCellIsBeforeTheTroveIDAndCarriesNewUsedOrNothing() throws {
         let headers = ExportSchema.wishlistHeaders
         func record(_ lookingFor: NewOrUsed?) -> WishlistExportRecord {
             WishlistExportRecord(
@@ -336,9 +360,49 @@ struct ExportSchemaTests {
         #expect(try cell(usedRow, "Looking For", of: headers) == "used")
         #expect(try cell(newRow, "Looking For", of: headers) == "new")
         #expect(try cell(blankRow, "Looking For", of: headers) == "")
-        #expect(newRow.last == "new")
+        #expect(newRow.dropLast().last == "new")
         #expect(newRow.count == headers.count)
-        #expect(Array(newRow.dropLast()) == Array(blankRow.dropLast()))
+        #expect(Array(newRow.dropLast(2)) == Array(blankRow.dropLast(2)))
+        #expect(newRow.last == blankRow.last)
+    }
+
+    /// 021/G11 (criterion 18, Q1): a row ends in its record's code as
+    /// `uuidString`, and in an empty cell when the record has none —
+    /// everything before it unmoved. Mutation: either row function without
+    /// its last cell → red.
+    @Test func aRowEndsInItsTroveIDOrInAnEmptyCell() throws {
+        let literal = "3F2B8C1D-7A4E-4F60-9B2D-5E8A1C7D0F93"
+        let code = try #require(UUID(uuidString: literal))
+
+        var item = saleFixture()
+        let itemWithout = ExportSchema.row(from: item)
+        item.troveID = code
+        let itemWith = ExportSchema.row(from: item)
+        #expect(itemWith.last == literal)
+        #expect(itemWithout.last == "")
+        #expect(itemWith.count == ExportSchema.itemHeaders.count)
+        #expect(itemWithout.count == ExportSchema.itemHeaders.count)
+        #expect(itemWith.dropLast() == itemWithout.dropLast())
+
+        var wish = wishFixture()
+        let wishWithout = ExportSchema.row(from: wish)
+        wish.troveID = code
+        let wishWith = ExportSchema.row(from: wish)
+        #expect(wishWith.last == literal)
+        #expect(wishWithout.last == "")
+        #expect(wishWith.count == ExportSchema.wishlistHeaders.count)
+        #expect(wishWithout.count == ExportSchema.wishlistHeaders.count)
+        #expect(wishWith.dropLast() == wishWithout.dropLast())
+    }
+
+    private func wishFixture() -> WishlistExportRecord {
+        WishlistExportRecord(
+            name: "Vox AC15", categoryPath: "Music/Amps", estimatedCostCents: 105_000,
+            currencyCode: "USD", desireToOwn: 3,
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000), notes: "Custom",
+            reverbProductID: 232, year: 2019, lookingFor: .used,
+            firstPhotoID: nil, firstPhotoAttribution: nil
+        )
     }
 
     @Test func wishlistRowCarriesEveryColumnInHeaderOrder() throws {
@@ -361,18 +425,20 @@ struct ExportSchemaTests {
         let row = ExportSchema.row(from: record, timeZone: zone("America/New_York"))
         #expect(row == [
             "Vox AC15", "Music/Amps", "1050.00", "USD", "3", "2026-08-30", "",
-            "232", "2019", "",
+            "232", "2019", "", "",
         ])
         #expect(row.count == ExportSchema.wishlistHeaders.count)
     }
 
-    @Test func tablesPairThePinnedHeadersWithSerializedRows() {
+    /// Rewritten for 021 (T008): a table is headed by the starred row, not
+    /// the bare names.
+    @Test func tablesPairThePinnedHeaderRowsWithSerializedRows() {
         let table = ExportSchema.itemsTable([])
-        #expect(table.headers == ExportSchema.itemHeaders)
+        #expect(table.headers == ExportSchema.itemHeaderRow)
         #expect(table.rows.isEmpty)
 
         let wishlist = ExportSchema.wishlistTable([])
-        #expect(wishlist.headers == ExportSchema.wishlistHeaders)
+        #expect(wishlist.headers == ExportSchema.wishlistHeaderRow)
         #expect(wishlist.rows.isEmpty)
     }
 
@@ -590,6 +656,30 @@ struct ExportSchemaTests {
         #expect(unrecorded == ["Estimated cost", "Currency", "Desire to own", "Added"])
     }
 
+    /// 021/G11 (criterion 21): the PDF is unchanged — an entry built from a
+    /// record with a code shows it nowhere. Mutation: a `Trove ID` field
+    /// added to either entry → red.
+    @Test func noPDFFieldCarriesTheTroveID() {
+        let code = UUID()
+        var item = saleFixture(
+            soldDate: Date(timeIntervalSince1970: 1_760_000_000), salePriceCents: 320_000,
+            saleLocation: "Reverb", saleNote: "Shipped"
+        )
+        item.troveID = code
+        var wish = wishFixture()
+        wish.troveID = code
+
+        for (list, entry) in [("item", PDFEntry(record: item)), ("wishlist", PDFEntry(record: wish))] {
+            #expect(!entry.fields.isEmpty)
+            for field in entry.fields {
+                for text in [field.label, field.value] {
+                    #expect(!text.contains(code.uuidString), "\(list): \(field.label)")
+                    #expect(!text.contains(ExportSchema.troveIDHeader), "\(list): \(field.label)")
+                }
+            }
+        }
+    }
+
     // MARK: - Model → record mapping (T002)
 
     @Test func itemRecordCarriesEveryFieldFromTheModel() throws {
@@ -625,6 +715,7 @@ struct ExportSchemaTests {
         #expect(record.conditionNotes == "New seals")
         #expect(record.serialNumber == "2244668")
         #expect(record.notes == "Body only")
+        #expect(record.troveID == item.id)
         #expect(record.firstPhotoID == nil)
     }
 
@@ -728,6 +819,7 @@ struct ExportSchemaTests {
         #expect(record.desireToOwn == 3)
         #expect(record.createdAt == wanted.createdAt)
         #expect(record.notes == "Custom, not C2")
+        #expect(record.troveID == wanted.id)
         #expect(record.firstPhotoID == first.persistentModelID)
     }
 }

@@ -84,7 +84,7 @@ struct ImportSchemaTests {
         // happen to agree on. The empty trailing Notes cell strips here —
         // the field policy pads it back (strip-then-pad identity).
         #expect(cleanRows.count == 3)
-        #expect(cleanRows[0].cells == ExportSchema.itemHeaders)
+        #expect(cleanRows[0].cells == ExportSchema.itemHeaderRow)
         #expect(cleanRows[1].cells[0] == "Leica M6")
         #expect(cleanRows[1].cells.last == "body, cap")
         // Row 2's trailing empty run is three cells — Condition Notes,
@@ -564,17 +564,17 @@ struct ImportSchemaTests {
         ])
     }
 
-    /// The new boundaries keep criterion 4: each list's 020-era and
-    /// pre-020 layouts offered to the other list are "wrong list".
+    /// Criterion 4 at the later layouts: each list's pre-020, 020-era and
+    /// current layouts offered to the other list are "wrong list".
     @Test func theNewBoundariesAreWrongListOnTheOtherList() {
-        for width in [9, ExportSchema.wishlistHeaders.count] {
+        for width in [9, 10, ExportSchema.wishlistHeaders.count] {
             #expect(throws: ImportColumns.HeaderError.wrongList) {
                 try ImportSchema.itemsSheet(
                     from: [CSVRow(number: 1, cells: Array(ExportSchema.wishlistHeaders.prefix(width)))]
                 )
             }
         }
-        for width in [18, ExportSchema.itemHeaders.count] {
+        for width in [18, 19, ExportSchema.itemHeaders.count] {
             #expect(throws: ImportColumns.HeaderError.wrongList) {
                 try ImportSchema.wishlistSheet(
                     from: [CSVRow(number: 1, cells: Array(ExportSchema.itemHeaders.prefix(width)))]
@@ -798,6 +798,7 @@ struct ImportSchemaTests {
     /// `firstPhotoID` can't round-trip through CSV (plan §Records).
     @Test func aTroveExportRoundTripsLosslessly() throws {
         let zone = utc()
+        let code = UUID()
         let originals = [
             record(name: "Leica M6", notes: "body, cap — \"user grade\"\nno box"),
             record(name: "Blues Junior", notes: ""),
@@ -808,6 +809,7 @@ struct ImportSchemaTests {
                 conditionRawValue: "new", conditionNotes: "still sealed",
                 serialNumber: "SN=1+2", notes: nil, reverbProductID: 160_322, year: 1984,
                 soldDate: nil, salePriceCents: nil, saleLocation: nil, saleNote: nil,
+                troveID: code,
                 firstPhotoID: nil,
                 firstPhotoAttribution: nil
             ),
@@ -822,6 +824,8 @@ struct ImportSchemaTests {
         // serialization: the match and the year come back (criterion 19).
         #expect(preview.validated[2].record.reverbProductID == 160_322)
         #expect(preview.validated[2].record.year == 1984)
+        // 021: so does the row's own code, and a row without one gains none.
+        #expect(preview.validated.map(\.record.troveID) == [nil, nil, code])
         #expect(preview.validated[0].record.reverbProductID == nil)
         #expect(preview.validated[0].record.year == nil)
         for (validated, original) in zip(preview.validated, originals) {
@@ -837,7 +841,7 @@ struct ImportSchemaTests {
     /// the production pipeline, yields exactly that row — writer and
     /// parser tied together with neither as the other's oracle.
     @Test func theBlankTemplatePlusOneHandRowImportsCleanly() throws {
-        let template = CSVWriter.write(CSVTable(headers: ExportSchema.itemHeaders, rows: []))
+        let template = CSVWriter.write(CSVTable(headers: ExportSchema.itemHeaderRow, rows: []))
         // Fourteen cells, hand-typed — the 002 layout, match and year filled.
         let file = template + "Strat,Music/Guitars,1200.00,USD,2025-06-01,,,4,good,,,,160322,2023\r\n"
         let preview = try ImportSchema.itemsSheet(from: try CSVParser.parse(file), timeZone: utc()).asAllNew()
@@ -855,28 +859,39 @@ struct ImportSchemaTests {
         #expect(row.record.year == 2023)
     }
 
-    /// 020/G17 (criteria 16 and 25): the downloadable templates — header-
-    /// only bytes built from the pinned arrays, as Settings stages them —
-    /// end in the new columns, by literal.
-    @Test func theTemplatesEndInBoughtAndLookingFor() throws {
-        let items = CSVWriter.write(CSVTable(headers: ExportSchema.itemHeaders, rows: []))
-        let itemsHeader = try #require(try CSVParser.parse(items).first)
-        #expect(itemsHeader.cells.last == "Bought")
+    /// The downloadable templates — header-only bytes built from the header
+    /// rows, as Settings stages them — end in `Trove ID`, by literal, and
+    /// offered back to import are a file with no rows and nothing wrong.
+    /// Rewritten for 021 (G11, T008; was "end in Bought and Looking For").
+    @Test func theTemplatesEndInTheTroveIDAndImportAsNoRows() throws {
+        let items = CSVWriter.write(CSVTable(headers: ExportSchema.itemHeaderRow, rows: []))
+        let itemsRows = try CSVParser.parse(items)
+        #expect(itemsRows.first?.cells.last == "Trove ID")
+        let itemsSheet = try ImportSchema.itemsSheet(from: itemsRows, timeZone: utc())
+        #expect(itemsSheet.rows.isEmpty)
+        #expect(itemsSheet.skipped.isEmpty)
+        #expect(itemsSheet.unusedColumns.isEmpty)
+        #expect(itemsSheet.missingDefaultColumns.isEmpty)
 
-        let wishlist = CSVWriter.write(CSVTable(headers: ExportSchema.wishlistHeaders, rows: []))
-        let wishlistHeader = try #require(try CSVParser.parse(wishlist).first)
-        #expect(wishlistHeader.cells.last == "Looking For")
+        let wishlist = CSVWriter.write(CSVTable(headers: ExportSchema.wishlistHeaderRow, rows: []))
+        let wishlistRows = try CSVParser.parse(wishlist)
+        #expect(wishlistRows.first?.cells.last == "Trove ID")
+        let wishlistSheet = try ImportSchema.wishlistSheet(from: wishlistRows, timeZone: utc())
+        #expect(wishlistSheet.rows.isEmpty)
+        #expect(wishlistSheet.skipped.isEmpty)
+        #expect(wishlistSheet.unusedColumns.isEmpty)
+        #expect(wishlistSheet.missingDefaultColumns.isEmpty)
     }
 
     // MARK: - The sale columns and the pair rule (006/T006)
 
     /// G26, rewritten for 021 (T007): columns are found by name, so every
-    /// items width from the twelve `011`/`012` shipped to today's nineteen —
-    /// the four shipped layouts (12, 14, 18, 19) and the widths between
+    /// items width from the twelve `011`/`012` shipped to today's twenty —
+    /// the five shipped layouts (12, 14, 18, 19, 20) and the widths between
     /// them — imports with nothing skipped and nothing defaulted. A
     /// truncated file is no longer refused; the columns it lost arrive
     /// blank, and the sheet would name a lost default column.
-    @Test func everyItemsWidthFromTwelveToNineteenImports() throws {
+    @Test func everyItemsWidthFromTwelveToTwentyImports() throws {
         for width in 12...ExportSchema.itemHeaders.count {
             let new = try ImportSchema.itemsSheet(from: [
                 CSVRow(number: 1, cells: Array(ExportSchema.itemHeaders.prefix(width))),
@@ -1116,12 +1131,14 @@ struct ImportSchemaTests {
     /// defaults, `Added` preserved across the loop.
     @Test func aWishlistExportRoundTripsLosslessly() throws {
         let zone = utc()
+        let code = UUID()
         let originals = [
             WishlistExportRecord(
                 name: "OM-1", categoryPath: "Photography/Cameras",
                 estimatedCostCents: 45_000, currencyCode: "USD", desireToOwn: 3,
                 createdAt: Date(timeIntervalSince1970: 1_500_000_000),
                 notes: "wants: \"clean glass\", meter\nworking", reverbProductID: 232, year: 1966,
+                troveID: code,
                 firstPhotoID: nil,
                 firstPhotoAttribution: nil
             ),
@@ -1141,6 +1158,7 @@ struct ImportSchemaTests {
         #expect(preview.validated.count == originals.count)
         #expect(preview.validated[0].record.reverbProductID == 232)
         #expect(preview.validated[0].record.year == 1966)
+        #expect(preview.validated.map(\.record.troveID) == [code, nil])
         #expect(preview.validated[1].record.reverbProductID == nil)
         #expect(preview.validated[1].record.year == nil)
         for (validated, original) in zip(preview.validated, originals) {
@@ -1152,7 +1170,7 @@ struct ImportSchemaTests {
     }
 
     @Test func theBlankWishlistTemplatePlusOneHandRowImportsCleanly() throws {
-        let template = CSVWriter.write(CSVTable(headers: ExportSchema.wishlistHeaders, rows: []))
+        let template = CSVWriter.write(CSVTable(headers: ExportSchema.wishlistHeaderRow, rows: []))
         // Nine cells — the 002 wishlist layout.
         let file = template
             + "Jazzmaster,Music/Guitars,1800.00,USD,2,2026-01-15,someday fund,232,1966\r\n"
@@ -1204,6 +1222,8 @@ struct ImportSchemaTests {
             "Year": "1975",
             // 020: not recorded unless a test says otherwise.
             "Looking For": "",
+            // 021: no code unless a test says otherwise.
+            "Trove ID": "",
         ]
         for (header, value) in changes { byHeader[header] = value }
         return ExportSchema.wishlistHeaders.map { byHeader[$0]! }
@@ -1243,6 +1263,8 @@ struct ImportSchemaTests {
             "Sale Note": "",
             // 020: not recorded unless a test says otherwise.
             "Bought": "",
+            // 021: no code unless a test says otherwise.
+            "Trove ID": "",
         ]
         for (header, value) in changes { byHeader[header] = value }
         return ExportSchema.itemHeaders.map { byHeader[$0]! }

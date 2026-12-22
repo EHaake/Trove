@@ -411,13 +411,10 @@ nonisolated enum ImportSchema {
         locale: Locale = .current
     ) throws(ImportColumns.HeaderError) -> ImportSheet<ItemImportRow> {
         let shaped = shaped(rows)
-        // Plan §6's temporary seam: the known names are the array plus
-        // `troveIDHeader` until T008 appends it to `itemHeaders`.
-        let known = ExportSchema.itemHeaders + [ExportSchema.troveIDHeader]
         // An empty file is a header of no cells — missing every required name.
         let columns = try ImportColumns.match(
             header: shaped.first?.cells ?? [],
-            known: known,
+            known: ExportSchema.itemHeaders,
             required: ExportSchema.itemRequiredHeaders,
             otherRequired: ExportSchema.wishlistRequiredHeaders
         )
@@ -434,7 +431,7 @@ nonisolated enum ImportSchema {
         }
         let (order, regionDecided) = slashDateOrder(in: dateCells, region: locale)
 
-        let recognised = known.compactMap { columns.position(of: $0) }
+        let recognised = ExportSchema.itemHeaders.compactMap { columns.position(of: $0) }
         let namePosition = columns.position(of: "Name")
         let troveIDPosition = columns.position(of: ExportSchema.troveIDHeader)
         let moneyPositions = Set(
@@ -528,11 +525,9 @@ nonisolated enum ImportSchema {
         locale: Locale = .current
     ) throws(ImportColumns.HeaderError) -> ImportSheet<WishlistImportRow> {
         let shaped = shaped(rows)
-        // Plan §6's temporary seam, as in `itemsSheet`.
-        let known = ExportSchema.wishlistHeaders + [ExportSchema.troveIDHeader]
         let columns = try ImportColumns.match(
             header: shaped.first?.cells ?? [],
-            known: known,
+            known: ExportSchema.wishlistHeaders,
             required: ExportSchema.wishlistRequiredHeaders,
             otherRequired: ExportSchema.itemRequiredHeaders
         )
@@ -547,7 +542,7 @@ nonisolated enum ImportSchema {
         }
         let (order, regionDecided) = slashDateOrder(in: dateCells, region: locale)
 
-        let recognised = known.compactMap { columns.position(of: $0) }
+        let recognised = ExportSchema.wishlistHeaders.compactMap { columns.position(of: $0) }
         let namePosition = columns.position(of: "Name")
         let troveIDPosition = columns.position(of: ExportSchema.troveIDHeader)
         let moneyPositions = Set(["Estimated Cost"].compactMap { columns.position(of: $0) })

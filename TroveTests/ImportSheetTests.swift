@@ -345,13 +345,16 @@ struct ImportSheetTests {
     }
 
     @Test func anUnreadableTroveIDCountsOnce() throws {
-        let sheet = try sheet(header: ExportSchema.itemHeaders + [ExportSchema.troveIDHeader], [
-            fullCells() + [""],
-            fullCells() + ["not-a-code"],
+        let code = UUID()
+        let sheet = try fullSheet([
+            fullCells(),
+            fullCells(["Trove ID": "not-a-code"]),
+            fullCells(["Trove ID": code.uuidString]),
         ])
-        #expect(sheet.rows.map(\.troveID) == [.empty, .unreadable])
+        #expect(sheet.rows.map(\.troveID) == [.empty, .unreadable, .value(code)])
         let new = sheet.rows.compactMap { $0.asNew(now: instant(), missingColumns: []) }
-        #expect(new.map(\.defaultedFieldCount) == [0, 1])
+        #expect(new.map(\.defaultedFieldCount) == [0, 1, 0])
+        #expect(new.map(\.record.troveID) == [nil, nil, code])
     }
 
     // MARK: - Criterion 16: the wishlist by the same rules (T005, G7, G21)
@@ -547,6 +550,7 @@ struct ImportSheetTests {
             "Sold At": "",
             "Sale Note": "",
             "Bought": "new",
+            "Trove ID": "",
         ]
         byHeader.merge(changes) { _, new in new }
         return ExportSchema.itemHeaders.map { byHeader[$0]! }
@@ -579,6 +583,7 @@ struct ImportSheetTests {
             "Reverb Product ID": "160322",
             "Year": "2019",
             "Looking For": "new",
+            "Trove ID": "",
         ]
         byHeader.merge(changes) { _, new in new }
         return ExportSchema.wishlistHeaders.map { byHeader[$0]! }

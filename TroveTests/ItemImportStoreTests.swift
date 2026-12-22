@@ -171,6 +171,7 @@ struct ItemImportStoreTests {
             "Sold At": "",
             "Sale Note": "",
             "Bought": "",
+            "Trove ID": "",
         ]
         byHeader.merge(changes) { _, new in new }
         return ExportSchema.itemHeaders.map { byHeader[$0]! }

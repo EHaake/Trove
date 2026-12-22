@@ -285,7 +285,19 @@ struct SettingsViewModelExportTests {
         #expect(spy.fileSets.first?.count == 2)
         let names = spy.tables.map { $0.rows.map { $0[0] } }
         #expect(names == [["Charlie", "Bravo", "alpha", "Zulu"], ["alpha", "Bravo", "Charlie", "Zed"]])
-        #expect(spy.tables.map(\.headers) == [ExportSchema.itemHeaders, ExportSchema.wishlistHeaders])
+        #expect(spy.tables.map(\.headers) == [ExportSchema.itemHeaderRow, ExportSchema.wishlistHeaderRow])
+        // 021/G11 (criterion 18): in both files each row ends in its own
+        // row's code. Mutation: either `init(item:)` dropping `troveID` →
+        // that file red.
+        let itemIDs = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Item>()).map {
+            ($0.name, $0.id.uuidString)
+        })
+        let wantedIDs = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<WishlistItem>()).map {
+            ($0.name, $0.id.uuidString)
+        })
+        #expect(Set(itemIDs.values).union(wantedIDs.values).count == 8)
+        #expect(spy.tables[0].rows.map(\.last) == spy.tables[0].rows.map { itemIDs[$0[0]] }, "items file")
+        #expect(spy.tables[1].rows.map(\.last) == spy.tables[1].rows.map { wantedIDs[$0[0]] }, "wishlist file")
         #expect(spy.filenames == [
             ExportFilename.items(fileExtension: "csv"),
             ExportFilename.wishlist(fileExtension: "csv"),
@@ -602,10 +614,10 @@ struct SettingsViewModelExportTests {
 
         #expect(spy.fileSets.map(\.count) == [2, 2])
         let wishlistTable = try #require(spy.tables.last)
-        #expect(wishlistTable.headers == ExportSchema.wishlistHeaders)
+        #expect(wishlistTable.headers == ExportSchema.wishlistHeaderRow)
         #expect(wishlistTable.rows.isEmpty)
         #expect(CSVWriter.write(wishlistTable)
-            == "\u{FEFF}" + ExportSchema.wishlistHeaders.joined(separator: ",") + "\r\n")
+            == "\u{FEFF}" + ExportSchema.wishlistHeaderRow.joined(separator: ",") + "\r\n")
         let wishlistDocument = try #require(spy.documents.last)
         #expect(wishlistDocument.entries.isEmpty)
         #expect(wishlistDocument.cover.itemCount == 0)
@@ -675,13 +687,13 @@ struct SettingsViewModelTemplateTests {
         await viewModel.exportItemsTemplate()
 
         let table = try #require(spy.tables.first)
-        #expect(table.headers == ExportSchema.itemHeaders)
+        #expect(table.headers == ExportSchema.itemHeaderRow)
         #expect(table.rows.isEmpty)
         // The exact bytes: BOM + the header row + one CRLF — the canonical
         // blank template (verified against CSVWriter, the real serializer).
         #expect(
             CSVWriter.write(table)
-                == "\u{FEFF}" + ExportSchema.itemHeaders.joined(separator: ",") + "\r\n"
+                == "\u{FEFF}" + ExportSchema.itemHeaderRow.joined(separator: ",") + "\r\n"
         )
         #expect(spy.filenames == ["Trove-Items-Template.csv"])
         #expect(spy.fileSets.count == 1)
@@ -698,11 +710,11 @@ struct SettingsViewModelTemplateTests {
         await viewModel.exportWishlistTemplate()
 
         let table = try #require(spy.tables.first)
-        #expect(table.headers == ExportSchema.wishlistHeaders)
+        #expect(table.headers == ExportSchema.wishlistHeaderRow)
         #expect(table.rows.isEmpty)
         #expect(
             CSVWriter.write(table)
-                == "\u{FEFF}" + ExportSchema.wishlistHeaders.joined(separator: ",") + "\r\n"
+                == "\u{FEFF}" + ExportSchema.wishlistHeaderRow.joined(separator: ",") + "\r\n"
         )
         #expect(spy.filenames == ["Trove-Wishlist-Template.csv"])
         #expect(viewModel.stagedExport?.filenames == [ExportFilename.wishlistTemplate])
@@ -1326,7 +1338,7 @@ struct SettingsBoughtExclusionTests {
         // column would move both sides together and leave this green — the
         // no-new-column half of criterion 13 is held by `ExportSchemaTests`'
         // `wishlistHeaders` literal, not here.
-        #expect(spy.tables.map(\.headers) == [ExportSchema.itemHeaders, ExportSchema.wishlistHeaders],
+        #expect(spy.tables.map(\.headers) == [ExportSchema.itemHeaderRow, ExportSchema.wishlistHeaderRow],
                 "the two files are in the wrong order, or one of them is missing")
     }
 

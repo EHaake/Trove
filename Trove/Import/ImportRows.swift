@@ -149,7 +149,17 @@ nonisolated struct ItemImportRow: Sendable, Equatable {
         guard case .value(let name) = name else { return nil }
 
         var defaulted = 0
-        if troveID == .unreadable { defaulted += 1 }
+
+        // Blank is an ordinary new row; a cell that isn't a code makes one
+        // too, and counts (P7).
+        let code: UUID?
+        switch troveID {
+        case .empty: code = nil
+        case .value(let parsed): code = parsed
+        case .unreadable:
+            code = nil
+            defaulted += 1
+        }
 
         let price: Int
         if case .value(let parsed) = purchasePrice {
@@ -269,6 +279,7 @@ nonisolated struct ItemImportRow: Sendable, Equatable {
             saleLocation: sold == nil ? nil : saleLocation.text,
             saleNote: sold == nil ? nil : saleNote.text,
             bought: newOrUsed,
+            troveID: code,
             firstPhotoID: nil,
             firstPhotoAttribution: nil
         )
@@ -305,7 +316,17 @@ nonisolated struct WishlistImportRow: Sendable, Equatable {
         guard case .value(let name) = name else { return nil }
 
         var defaulted = 0
-        if troveID == .unreadable { defaulted += 1 }
+
+        // Blank is an ordinary new row; a cell that isn't a code makes one
+        // too, and counts (P7).
+        let code: UUID?
+        switch troveID {
+        case .empty: code = nil
+        case .value(let parsed): code = parsed
+        case .unreadable:
+            code = nil
+            defaulted += 1
+        }
 
         let cost: Int
         if case .value(let parsed) = estimatedCost {
@@ -384,6 +405,7 @@ nonisolated struct WishlistImportRow: Sendable, Equatable {
             reverbProductID: productID,
             year: wantedYear,
             lookingFor: newOrUsed,
+            troveID: code,
             firstPhotoID: nil,
             firstPhotoAttribution: nil
         )

@@ -154,6 +154,7 @@ struct WishlistImportStoreTests {
             "Reverb Product ID": "",
             "Year": "",
             "Looking For": "",
+            "Trove ID": "",
         ]
         byHeader.merge(changes) { _, new in new }
         return ExportSchema.wishlistHeaders.map { byHeader[$0]! }

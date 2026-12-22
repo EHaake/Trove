@@ -840,8 +840,15 @@ struct WishlistViewModelExportTests {
         await viewModel.exportCSV()
 
         let table = try #require(spy.tables.first)
-        #expect(table.headers == ExportSchema.wishlistHeaders)
+        #expect(table.headers == ExportSchema.wishlistHeaderRow)
         #expect(table.rows.map { $0[0] } == ["Hasselblad 80mm", "Summicron 35"])
+        // 021/G11 (criterion 18): each row ends in its own entry's code.
+        // Mutation: `init(item:)` dropping `troveID` → red.
+        let ids = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<WishlistItem>()).map {
+            ($0.name, $0.id.uuidString)
+        })
+        #expect(Set(ids.values).count == 3)
+        #expect(table.rows.map(\.last) == table.rows.map { ids[$0[0]] })
     }
 
     @Test func exportStagesTheWishlistFilename() async throws {
