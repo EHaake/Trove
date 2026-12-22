@@ -1603,7 +1603,8 @@ the spec runs, with escape-hatch misses recorded here too.
 | T021 (`sdd-implementer`) | `opus` | 136,758 (20 tool uses, 7.3 min) | Done first pass |
 | Phase 3b review (`skeptical-reviewer`) | `opus` | 173,458 (10 tool uses, 1.9 min) | **Signed off**, no blocking. Notes 1, 4, 5 → T021a; 2 (double tap on a re-shown review) recorded in plan §14; 3 (two sources of the alert title) for the sweep |
 | T022, first try (two `general-purpose`) | `opus` | 71,759 + 72,436 | Could not perform: the simulator tool had no access to the temporary simulators, and the permission card went unanswered |
-| T021a (`sdd-implementer`) | `opus` | USAGE21A | Done first pass |
+| T021a (`sdd-implementer`) | `opus` | 81,010 (11 tool uses, 6.6 min) | Done first pass |
+| Phase 3b UI run at `8dbc631` (orchestrator) | — | — | 44 tests over four temporary simulator clones: 42 passed, 2 failed (`testTappingAnEmptyPartOfTheUnvaluedCalloutFollowsIt`, `testTheSortMenuOffersMarketRows`), each because an add form was still up 5 s after Save, with the machine's load average in the hundreds. Both then passed 3 of 3 on one simulator. Read as load, not proven; neither touches import. T014's two back-to-back `verify.sh all` runs are the unsplit check |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):
