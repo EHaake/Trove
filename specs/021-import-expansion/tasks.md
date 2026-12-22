@@ -631,7 +631,7 @@ is plain language.
   named.
   **Done (2026-12-21):** as written; T004's seam was in `ImportSchema.swift`, not `ImportRows.swift`, and is gone. Four test files outside the list needed mechanical edits: `ImportSheetTests`, `ItemImportStoreTests`, `WishlistImportStoreTests` (row builders need a `Trove ID` cell) and `ImportColumnsTests` (its own copy of the seam). New: `headerRowsStarTheRequiredNamesAndEndInTheTroveID`, `aRowEndsInItsTroveIDOrInAnEmptyCell`, `noPDFFieldCarriesTheTroveID`. Criterion 18's five paths: `theThreeScopesPartitionTheRecordFromANarrowedSoldSide`, the wishlist's `exportedRowsAreTheVisibleItemsInVisibleOrder`, `theCSVPairIsBothListsWholeInCustomOrderInOneCall`. Rewritten and renamed pins: `theTemplatesEndInTheTroveIDAndImportAsNoRows`, `everyItemsWidthFromTwelveToTwentyImports`, `theBoughtCellIsBeforeTheTroveIDAndCarriesNewUsedOrNothing`, `theLookingForCellIsBeforeTheTroveIDAndCarriesNewUsedOrNothing`, `tablesPairThePinnedHeaderRowsWithSerializedRows`; header and width literals updated in the export, import, columns, sheet and Settings tests. The PDF composer suites are unedited. Mutations, all red: `init(item:)` dropping the code (all five paths), tables on bare names, templates on bare names, a `Trove ID` PDF field, `asNew` dropping the code, a required name dropped, the row functions without the last cell. Unit 1,912 / 248 green.
 
-- [ ] **T009 — The update rule and the matching rule, as pure functions. `review: per-task`.**
+- [x] **T009 — The update rule and the matching rule, as pure functions. `review: per-task`.**
   Per plan §7, P8, R2 and spec Decisions 10, 12, 14, 15, 18, 20, 21. In
   `ImportRows.swift`: `ItemChanges` and `WishlistChanges` (a field is non-nil
   only when it is to be written — the type cannot express a clear);
@@ -681,6 +681,20 @@ is plain language.
   (new).
   **Verify:** `scripts/verify.sh` green (orchestrator re-runs); every mutation
   recorded verbatim; the new suite in the count.
+  **Done (2026-12-21):** as written. `ItemChanges` / `WishlistChanges`, `changes(against:category:timeZone:)` on both rows, the shared private `CellComparison`, and `ImportMatching.outcomes(ids:storedCounts:refused:)` over `(rowNumber, Cell<UUID>)`, `sharedInFile(with:)` carrying the other rows' numbers. `ImportUpdateTests`: 24 tests, no container, fixtures in Asia/Tokyo. Mutations, all red: `changes` built from `asNew` (first, alone: 90 issues); dates by instant; line endings raw; sale cells onto an owned item; an empty cell clearing (nil is ruled out by the type; an empty text cell writing `""` is red at the test); first sharing row as `update`; unmatched code dropped; `refused` after the store match; and six extra (time zone ignored, text untrimmed, unreadable uncounted, store before file-sharing, one reason for all refusals, two stored rows as `update`). Unit 1,936 / 249 green, re-run by the orchestrator. Per-task review signed off; its notes → T009a and the T010 dispatch.
+
+- [ ] **T009a — T009 review notes: the text rule on every text field, the wishlist category argument, a sharing test that needs no unique row numbers.**
+  *(Added 2026-12-21 — T009's per-task review, notes 1, 2 and 4.)* (1) The
+  trimmed-text and line-ending tests cover every text field of both lists, on a
+  sold record with multi-line stored values — condition notes and sale note
+  above all. (2) The wishlist twin of
+  `theCategoryComparedAndWrittenIsTheOneTheStoreHandsOver`. (3) `outcomes`
+  decides sharing by how many rows carry the code, not by whether another row
+  number is left after filtering.
+  Files: `Trove/Import/ImportRows.swift`, `TroveTests/ImportUpdateTests.swift`.
+  **Verify:** `scripts/verify.sh` green; mutations: `comparison.text` replaced by
+  raw equality on each newly covered field → red; the wishlist reading its own
+  category cell → red; two entries with one row number and one code → shared.
 
 - [ ] **T010 — Items: matching and updates through the store and the view model. `review: per-task`.**
   *(Marked per-task 2026-10-08 — sign-off B2.)* **Owns criteria 43 and 47 for
@@ -1131,6 +1145,8 @@ the spec runs, with escape-hatch misses recorded here too.
 | Phase 2 UI run at `16c7b77` (orchestrator) | — | — | 43 tests, 0 failures — the review's condition met |
 | T007a (`sdd-implementer`) | `opus` | 84,059 (23 tool uses, 17.7 min) | Done first pass |
 | T008 (`sdd-implementer`) | `opus` | 182,791 (28 tool uses, 14.3 min) | Done first pass; four test files beyond the list, mechanical. First run after the Xcode 27.3 update: the baseline failed once while first-launch components were installing, green on retry (1,909 / 248) |
+| T009 (`sdd-implementer`) | `opus` | 128,751 (15 tool uses, 10.7 min) | Done first pass |
+| T009 per-task review (`skeptical-reviewer`) | `opus` | 77,769 (2 tool uses, 0.9 min) | Signed off, no blocking. Notes 1, 2, 4 → T009a; note 3 (a store already holding two casings of one category would break criterion 22) → plan §8 and T010; notes 5, 6 recorded for T010 |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

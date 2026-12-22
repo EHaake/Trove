@@ -735,7 +735,11 @@ runs `ImportMatching`, then per row: `new` → `asNew` with the sheet's
 more in `keptCodeAdds` when the outcome keeps a code); `update` → canonicalise the
 category, snapshot the item without its photo (Q5), `changes`; an empty change
 set counts as unchanged; every other outcome → a skip with its reason. It
-writes nothing.
+writes nothing. *(Clarified 2026-12-21, T009's review:)* a Category cell that
+already equals the item's own category, trimmed, is **no change**, and is
+settled before canonicalising — in a store that already holds two casings of
+one category, canonicalising first would report an untouched export as updated
+and break criterion 22.
 
 `apply` inserts the adds at the end of custom order in file order — today's
 commit, moved: placement computed here, category casing resolved in file order,
