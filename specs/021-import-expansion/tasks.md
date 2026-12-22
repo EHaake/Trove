@@ -1295,7 +1295,7 @@ tried this screen.)*
   **Verify:** G32's mutations red; `scripts/verify.sh` green.
   **Done 2026-12-22.** `ImportReviewView.rows(for:)` is static and pure, `Row` is `Equatable` with `.itemRule` and `.sectionRule`; 13 pt (`rowPadding`) either side of an item rule, 24 pt (`sectionGap`) either side of a section rule, `updateRow`'s and the heading's own padding gone so both sit evenly. New `ImportReviewRowsTests`, 4 tests. Mutations, each red: item rule after every entry → 3 tests; section rule dropped → 2; a rule before the first row → 1. `theCountsAloneHaveNoRules` was reddened by none of them. Rendered once in each palette by the implementer: even, and both visible. The closing hint under Skipped counts as an entry, so it has a rule above it; no test pins colour, thickness or VoiceOver hiding. `scripts/verify.sh` (implementer's output): 2065 tests in 253 suites passed.
 
-- [ ] **T021c — No item rule above the shared-code hint.**
+- [x] **T021c — No item rule above the shared-code hint.**
   *(Added 2026-12-22: both T021b's implementer and T022's look saw it.)* The
   hint closing Skipped ("Clear the Trove ID on the row that's a new item.") is
   advice about the rows above it, not a row; with a rule over it, it reads as a
@@ -1307,6 +1307,7 @@ tried this screen.)*
   `TroveTests/ImportReviewTests.swift`, and any test reading `skipped`.
   **Verify:** a sequence test with the hint, red when a rule precedes it;
   `scripts/verify.sh` green.
+  **Done 2026-12-22.** `ImportCopy.skippedHint(summary:)` and `ImportReviewContent.skippedHint` hold the hint, same words and condition; `rows(for:)` appends it after the last skipped row with no rule. New sequence test `theSharedCodeHintClosesSkippedWithNoRuleAboveIt`; the hint test in `ImportReviewContentTests` rewritten to the split and renamed; a test-only `skippedLines` in `TestSupport` keeps the other suites reading rows and hint together; `docs/samples/README.md` untouched and still matching. Mutations: a rule before the hint → red; the hint dropped → red; rules among the count lines → `theCountsAloneHaveNoRules` red, the one T021b left unproven. `scripts/verify.sh` (implementer's output): 2066 tests in 253 suites passed.
 
 - [x] **T022 — A look at the finished screen. [a `general-purpose` agent with simulator tools]**
   Per plan §14; criteria 48, 49, 53. One dispatch, a temporary iPhone 17 simulator of
@@ -1643,6 +1644,8 @@ the spec runs, with escape-hatch misses recorded here too.
 | T014 (a) (`general-purpose`) | `opus` | 120,428 (84 tool uses, 5.1 min) | Passed |
 | T014 (b), the person's file (`general-purpose`) | `opus` | 101,428 (38 tool uses, 2.3 min) | Passed |
 | T014 (c) and (d) (`general-purpose`) | `opus` | 142,791 (72 tool uses, 4.2 min) | Passed; scrolling during the read could not be performed |
+| T021c (`sdd-implementer`) | `opus` | TOKENS21C | Done first pass |
+| T014 (e) (`general-purpose`) | `opus` | 159,742 (105 tool uses, 4.9 min) | Passed on both lists |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

@@ -339,8 +339,8 @@ struct WishlistImportStoreTests {
             SkippedRow(rowNumber: 2, reason: "same Trove ID as row 3"),
             SkippedRow(rowNumber: 3, reason: "more columns than the header"),
         ])
-        #expect(ImportReviewContent(summary: summary, target: .wishlist).skipped
-            .contains("Clear the Trove ID on the row that's a new item."))
+        #expect(ImportReviewContent(summary: summary, target: .wishlist).skippedHint
+            == "Clear the Trove ID on the row that's a new item.")
         #expect(try StoredWish.all(in: container) == [before])
     }
 

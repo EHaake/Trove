@@ -579,7 +579,7 @@ struct ImportCopyTests {
         _ summary: ImportSummary, target: ImportTarget = .items, notice: ImportNotice? = nil
     ) -> [String] {
         let content = ImportReviewContent(summary: summary, target: target, notice: notice)
-        return [content.notice].compactMap(\.self) + content.counts + content.skipped + content.notes
+        return [content.notice].compactMap(\.self) + content.counts + content.skippedLines + content.notes
     }
 
     private func summary(

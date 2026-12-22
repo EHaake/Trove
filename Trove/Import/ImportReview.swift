@@ -54,7 +54,10 @@ nonisolated struct ImportReviewContent: Identifiable {
     let updates: [ImportReview.Update]
     /// Names, in file order.
     let added: [String]
+    /// A line per skipped row.
     let skipped: [String]
+    /// Advice about the rows in `skipped`, not one of them.
+    let skippedHint: String?
     let notes: [String]
     /// False when there is nothing to add or update.
     let offersImport: Bool
@@ -67,6 +70,7 @@ nonisolated struct ImportReviewContent: Identifiable {
         updates = review.updates
         added = review.addedNames
         skipped = ImportCopy.skippedLines(summary: review.summary)
+        skippedHint = ImportCopy.skippedHint(summary: review.summary)
         notes = ImportCopy.noteLines(summary: review.summary)
         offersImport = review.summary.writesAnything
     }

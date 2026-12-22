@@ -122,6 +122,8 @@ struct ImportReviewView: View {
         addSection(ImportCopy.updatedHeading, content.updates.map { .update($0) })
         addSection(ImportCopy.addedHeading, content.added.map { .line($0, .primary) })
         addSection(ImportCopy.skippedHeading, content.skipped.map { .line($0, .body) })
+        // No rule above it: with one it would read as another skipped row.
+        if let hint = content.skippedHint { rows.append(.line(hint, .body)) }
         addSection(ImportCopy.notesHeading, content.notes.map { .line($0, .body) })
         return rows
     }

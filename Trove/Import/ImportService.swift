@@ -181,13 +181,17 @@ nonisolated enum ImportCopy {
         return lines
     }
 
-    /// Every skipped row, however many, then what to do about a shared code.
+    /// Every skipped row, however many.
     static func skippedLines(summary: ImportSummary) -> [String] {
-        var lines = summary.skipped.map { "Row \($0.rowNumber) \u{2014} \($0.reason)" }
-        if summary.skipped.contains(where: { ImportSchema.SkipReason.isSameTroveID($0.reason) }) {
-            lines.append("Clear the Trove ID on the row that's a new item.")
+        summary.skipped.map { "Row \($0.rowNumber) \u{2014} \($0.reason)" }
+    }
+
+    /// What to do about the skipped rows that share a code; nil when none do.
+    static func skippedHint(summary: ImportSummary) -> String? {
+        guard summary.skipped.contains(where: { ImportSchema.SkipReason.isSameTroveID($0.reason) }) else {
+            return nil
         }
-        return lines
+        return "Clear the Trove ID on the row that's a new item."
     }
 
     /// What the file held that wasn't read as written: cells, columns, totals

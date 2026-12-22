@@ -395,7 +395,7 @@ struct ImportReviewContentTests {
     @Test func noProblemsFoundOnlyWhenNothingElseIsSaid() {
         let empty = content(ImportSummary())
         #expect(empty.counts == ["No problems found."])
-        #expect(empty.updates.isEmpty && empty.added.isEmpty && empty.skipped.isEmpty && empty.notes.isEmpty)
+        #expect(empty.updates.isEmpty && empty.added.isEmpty && empty.skippedLines.isEmpty && empty.notes.isEmpty)
 
         let onlyANote = content(ImportSummary(unusedColumns: ["Mount"]))
         #expect(onlyANote.counts.isEmpty)
@@ -433,18 +433,20 @@ struct ImportReviewContentTests {
         #expect(shown.counts == ["40 rows will be skipped."])
     }
 
-    @Test func theHintFollowsTheRowsOnlyWhenOneSharesACode() {
+    @Test func theHintIsApartFromTheRowsAndOnlyThereWhenOneSharesACode() {
         let shared = SkippedRow(rowNumber: 3, reason: ImportSchema.SkipReason.sameTroveID(asRows: [2]))
-        #expect(content(ImportSummary(skipped: [shared] + skips(7...7))).skipped == [
-            "Row 3 \u{2014} same Trove ID as row 2", "Row 7 \u{2014} no name", sharedCodeHint,
-        ])
+        let withShared = content(ImportSummary(skipped: [shared] + skips(7...7)))
+        #expect(withShared.skipped == ["Row 3 \u{2014} same Trove ID as row 2", "Row 7 \u{2014} no name"])
+        #expect(withShared.skippedHint == sharedCodeHint)
 
         let others = [
             ImportSchema.SkipReason.noName, ImportSchema.SkipReason.extraHeaderColumns,
             ImportSchema.SkipReason.ambiguousTroveID, ImportSchema.SkipReason.otherListTroveID,
             ImportSchema.SkipReason.alreadyBought,
         ].enumerated().map { SkippedRow(rowNumber: $0.offset + 2, reason: $0.element) }
-        #expect(content(ImportSummary(skipped: others)).skipped == [
+        let withoutShared = content(ImportSummary(skipped: others))
+        #expect(withoutShared.skippedHint == nil)
+        #expect(withoutShared.skipped == [
             "Row 2 \u{2014} no name",
             "Row 3 \u{2014} more columns than the header",
             "Row 4 \u{2014} its Trove ID matches more than one item",
@@ -599,6 +601,29 @@ struct ImportReviewRowsTests {
         ])
     }
 
+    /// The hint is advice about the rows above it, not another row. Mutations:
+    /// an item rule before the hint, the hint dropped → red.
+    @Test func theSharedCodeHintClosesSkippedWithNoRuleAboveIt() {
+        #expect(rows(ImportSummary(
+            skipped: [
+                SkippedRow(rowNumber: 9, reason: ImportSchema.SkipReason.sameTroveID(asRows: [10])),
+                SkippedRow(rowNumber: 10, reason: ImportSchema.SkipReason.sameTroveID(asRows: [9])),
+            ],
+            unusedColumns: ["Shelf"]
+        )) == [
+            .line("2 rows will be skipped.", .body),
+            .sectionRule,
+            .heading("Skipped"),
+            .line("Row 9 \u{2014} same Trove ID as row 10", .body),
+            .itemRule,
+            .line("Row 10 \u{2014} same Trove ID as row 9", .body),
+            .line("Clear the Trove ID on the row that's a new item.", .body),
+            .sectionRule,
+            .heading("Notes"),
+            .line("Not used: Shelf.", .body),
+        ])
+    }
+
     /// Mutation: a section rule whatever is above the heading → red.
     @Test func oneSectionWithNothingOverItHasNoRuleAboveItsHeading() {
         #expect(rows(ImportSummary(unusedColumns: ["Shelf"], totalsRows: [40])) == [
@@ -618,6 +643,7 @@ struct ImportReviewRowsTests {
         ])
     }
 
+    /// Mutation: an item rule between the count lines → red.
     @Test func theCountsAloneHaveNoRules() {
         #expect(rows(ImportSummary(updated: 2, unchanged: 8)) == [
             .line("2 items will be updated.", .body),

@@ -315,6 +315,9 @@ nonisolated extension ImportReviewContent {
             review: ImportReview(summary: summary, updates: [], addedNames: []), target: target, notice: notice
         )
     }
+
+    /// Everything under the Skipped heading, in the screen's order.
+    var skippedLines: [String] { skipped + [skippedHint].compactMap(\.self) }
 }
 
 /// A review laid out as `docs/samples/README.md` prints it: the counts, then
@@ -324,7 +327,7 @@ nonisolated func reviewText(_ content: ImportReviewContent) -> String {
     let parts = [
         (ImportCopy.updatedHeading, content.updates.flatMap { [$0.name] + $0.fields.map(\.spoken) }),
         (ImportCopy.addedHeading, content.added),
-        (ImportCopy.skippedHeading, content.skipped),
+        (ImportCopy.skippedHeading, content.skippedLines),
         (ImportCopy.notesHeading, content.notes),
     ]
     let sections = parts.filter { !$0.1.isEmpty }.map { [$0.0] + $0.1 }

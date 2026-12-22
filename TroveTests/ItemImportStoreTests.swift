@@ -357,8 +357,8 @@ struct ItemImportStoreTests {
             SkippedRow(rowNumber: 2, reason: "same Trove ID as row 4"),
             SkippedRow(rowNumber: 4, reason: "same Trove ID as row 2"),
         ])
-        #expect(ImportReviewContent(summary: summary, target: .items).skipped
-            .contains("Clear the Trove ID on the row that's a new item."))
+        #expect(ImportReviewContent(summary: summary, target: .items).skippedHint
+            == "Clear the Trove ID on the row that's a new item.")
 
         let stored = try StoredItem.all(in: container)
         #expect(stored.map(\.name) == ["Leica M6", "Vox AC15"])
@@ -386,8 +386,8 @@ struct ItemImportStoreTests {
             SkippedRow(rowNumber: 2, reason: "same Trove ID as row 3"),
             SkippedRow(rowNumber: 3, reason: "more columns than the header"),
         ])
-        #expect(ImportReviewContent(summary: summary, target: .items).skipped
-            .contains("Clear the Trove ID on the row that's a new item."))
+        #expect(ImportReviewContent(summary: summary, target: .items).skippedHint
+            == "Clear the Trove ID on the row that's a new item.")
         #expect(try StoredItem.all(in: container) == [before])
     }
 

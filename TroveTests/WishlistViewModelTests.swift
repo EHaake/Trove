@@ -1066,7 +1066,7 @@ struct WishlistViewModelImportTests {
         let review = try #require(viewModel.importReview)
         #expect(review.title == "Import this file?")
         #expect(review.counts == ["1 wishlist item will be added."])
-        #expect((review.skipped + review.notes).isEmpty)
+        #expect((review.skippedLines + review.notes).isEmpty)
         #expect(review.offersImport)
         #expect(viewModel.importFailureMessage == nil)
     }
@@ -1414,7 +1414,7 @@ struct WishlistViewModelCommitTests {
         let review = try #require(viewModel.importReview)
         #expect(review.title == "Nothing to import")
         #expect(review.counts == ["\(wishes.count) rows are unchanged."])
-        #expect((review.skipped + review.notes).isEmpty)
+        #expect((review.skippedLines + review.notes).isEmpty)
         #expect(viewModel.confirmImport() == nil)
         #expect(try StoredWish.all(in: container) == before)
     }
@@ -1449,7 +1449,7 @@ struct WishlistViewModelCommitTests {
         #expect(stagedSummary(of: viewModel)?.updated == 1)
         let review = try #require(viewModel.importReview)
         #expect(review.counts == ["1 wishlist item will be updated.", "Updates can't be undone."])
-        #expect((review.skipped + review.notes).isEmpty)
+        #expect((review.skippedLines + review.notes).isEmpty)
         await viewModel.confirmImport()?.value
 
         #expect(viewModel.importPresentation == nil)
@@ -1490,7 +1490,7 @@ struct WishlistViewModelCommitTests {
             let viewModel = importing(try importSheet(rows), in: context)
             await viewModel.importCSV(from: dummyURL)
             let review = try #require(viewModel.importReview)
-            return (try #require(stagedSummary(of: viewModel)), review.counts + review.skipped + review.notes)
+            return (try #require(stagedSummary(of: viewModel)), review.counts + review.skippedLines + review.notes)
         }
 
         let mixed = try await staged([

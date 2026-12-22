@@ -1877,7 +1877,7 @@ struct ItemListViewModelCommitTests {
         let review = try #require(viewModel.importReview)
         #expect(review.title == "Nothing to import")
         #expect(review.counts == ["\(items.count) rows are unchanged."])
-        #expect((review.skipped + review.notes).isEmpty)
+        #expect((review.skippedLines + review.notes).isEmpty)
         #expect(viewModel.confirmImport() == nil)
         #expect(try StoredItem.all(in: container) == before)
     }
@@ -1923,7 +1923,7 @@ struct ItemListViewModelCommitTests {
         #expect(stagedSummary(of: viewModel)?.updated == 1)
         let review = try #require(viewModel.importReview)
         #expect(review.counts == ["1 item will be updated.", "Updates can't be undone."])
-        #expect((review.skipped + review.notes).isEmpty)
+        #expect((review.skippedLines + review.notes).isEmpty)
         await viewModel.confirmImport()?.value
 
         #expect(viewModel.importPresentation == nil)
@@ -1984,7 +1984,7 @@ struct ItemListViewModelCommitTests {
             let viewModel = importing(try importSheet(rows), in: context)
             await viewModel.importCSV(from: dummyURL)
             let review = try #require(viewModel.importReview)
-            return (try #require(stagedSummary(of: viewModel)), review.counts + review.skipped + review.notes)
+            return (try #require(stagedSummary(of: viewModel)), review.counts + review.skippedLines + review.notes)
         }
 
         let mixed = try await staged([

@@ -468,7 +468,7 @@ struct DocsSampleTests {
     /// without its headings.
     private func lines(_ summary: ImportSummary, target: ImportTarget = .items) -> [String] {
         let content = ImportReviewContent(summary: summary, target: target)
-        return content.counts + content.skipped + content.notes
+        return content.counts + content.skippedLines + content.notes
     }
 
     /// The sample's own bytes, decoded the way the importer decodes them —
