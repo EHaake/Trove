@@ -41,7 +41,10 @@ final class Item {
     /// `nil` means "not yet estimated", which is distinct from zero: the
     /// dashboard excludes these from its total and counts them separately, and
     /// the Sell Plan leaves them out of the candidate pool entirely.
-    var currentValueCents: Int?
+    ///
+    /// 016: written only by ``setCurrentValue(_:at:timeZone:)``, so a change
+    /// that skips the history does not compile.
+    private(set) var currentValueCents: Int?
 
     /// 1 (ready to sell) to 5 (absolutely keeping it). The valid range is
     /// enforced in the view model, not the schema.
@@ -125,6 +128,15 @@ final class Item {
     @Relationship(deleteRule: .cascade, inverse: \Photo.item)
     var photos: [Photo]? = []
 
+    /// 016: every value this item has been given, as stored: in no order, and
+    /// with any repeats. Read ``valueEntries`` instead. Optional for the same
+    /// CloudKit reason as `photos`.
+    ///
+    /// `.cascade`: the history is deleted with its item. An entry belongs to
+    /// this object, never to an `id`, which two items can share.
+    @Relationship(deleteRule: .cascade, inverse: \ValueEntry.item)
+    private(set) var valueHistory: [ValueEntry]? = []
+
     var createdAt: Date = Date.now
 
     /// Bumped on every edit by the view models that own mutation.
@@ -176,11 +188,139 @@ final class Item {
         return currentValueCents - purchasePriceCents
     }
 
+    /// The value history to read: oldest day first, without entries a better one
+    /// replaces (`ValueHistory.superseded`) or that repeat the value before them.
+    /// An opening "no value" is a repeat too, since an item with no history has
+    /// no value either.
+    ///
+    /// Repeats are left out here and never deleted: with 400, 500, 400 recorded
+    /// and the 500 not synced yet, the second 400 counts again once it lands.
+    /// Never used to decide a write: the recorder works on what is stored.
+    var valueEntries: [ValueEntry] {
+        let all = valueHistory ?? []
+        let superseded = Set(ValueHistory.superseded(in: all).map { ObjectIdentifier($0) })
+        // One entry per day is left, so the day alone orders them.
+        let stored = all
+            .filter { !superseded.contains(ObjectIdentifier($0)) }
+            .sorted { $0.day < $1.day }
+        var kept: [ValueEntry] = []
+        for entry in stored where entry.valueCents != kept.last?.valueCents {
+            kept.append(entry)
+        }
+        return kept
+    }
+
+    /// 016: the only way the value changes, and it takes the history with it.
+    /// Does nothing when the value isn't different.
+    ///
+    /// Call it **before** stamping `updatedAt`, which the catch-up reads as the
+    /// previous edit's date, and stamp that with the same `now`. **Callers
+    /// save**, so the value and its entry commit together or not at all.
+    ///
+    /// If the edit changes anything else on the item first, call
+    /// ``loadRelationships()`` before that change, or a refused save can stop
+    /// the app.
+    func setCurrentValue(_ cents: Int?, at now: Date, timeZone: TimeZone = .current) {
+        guard cents != currentValueCents else { return }
+        // The old value first, at its own date, if nothing has recorded it yet.
+        catchUpValueHistory(timeZone: timeZone)
+        currentValueCents = cents
+        record(cents, on: ExportSchema.day(from: now, timeZone: timeZone), setAt: now)
+    }
+
+    /// 016: deletes superseded entries, then adds the current value if the
+    /// history doesn't end with it and isn't newer than the item. Writes the
+    /// history and nothing else, and a second run adds nothing. **Callers save.**
+    func catchUpValueHistory(timeZone: TimeZone = .current) {
+        loadRelationships()
+        for entry in ValueHistory.superseded(in: valueHistory ?? []) { remove(entry) }
+
+        let recordedAt: Date
+        if let last = storedValueEntries.last {
+            // An entry newer than the item's last edit is left alone: the
+            // item's own change may not have arrived yet, or may have lost to
+            // another device's (plan R2).
+            guard last.valueCents != currentValueCents, last.setAt <= updatedAt else { return }
+            recordedAt = updatedAt
+        } else {
+            guard currentValueCents != nil else { return }
+            // A sale moves `updatedAt`, and the item had its value by then.
+            recordedAt = min(updatedAt, soldDate ?? updatedAt)
+        }
+        record(
+            currentValueCents,
+            on: ExportSchema.day(from: recordedAt, timeZone: timeZone),
+            setAt: recordedAt
+        )
+    }
+
+    /// 016: loads every relationship, so a `rollback()` after a refused save is
+    /// safe. **Call it before the first change to the item, scalars included**,
+    /// in any edit that can change its value. A save in between undoes it.
+    ///
+    /// Without it, SwiftData (seen on iOS 27.0) aborts the process or misreads.
+    /// A list first loaded once the item has unsaved changes, and then changed,
+    /// aborts inside `rollback()`. After a rollback that undid a change to one
+    /// relationship, a list never loaded aborts when it is read, and a single
+    /// link never loaded reads as nil.
+    func loadRelationships() {
+        _ = valueHistory?.count
+        _ = photos?.count
+        _ = plannedForWishlistItems?.count
+        _ = soldTowardWishlistItem
+        _ = boughtFromWishlistItem
+    }
+
+    /// 016: loads the history entries and photos a delete takes with it. **Call it
+    /// just before deleting the item.**
+    ///
+    /// Without it, a `rollback()` after the delete and before any save stops the
+    /// app, on an item with an entry or a photo (seen on iOS 27.0). Reading the
+    /// lists isn't enough: one property of each entry and photo has to be read.
+    /// `sortOrder` rather than the image, so the image stays on disk.
+    func loadForDeletion() {
+        for entry in valueHistory ?? [] { _ = entry.setAt }
+        for photo in photos ?? [] { _ = photo.sortOrder }
+    }
+
+    /// Makes `cents` the value from `day` on, replacing what that day held.
+    private func record(_ cents: Int?, on day: String, setAt: Date) {
+        let stored = storedValueEntries
+        // Never before the last entry, or the history would end on a value the
+        // item no longer has (plan R1).
+        let day = max(day, stored.last?.day ?? day)
+        // No earlier entry and "no value" are the same here.
+        let valueBefore = stored.last { $0.day < day }?.valueCents
+        let replaced = stored.filter { $0.day == day }
+        for entry in replaced { remove(entry) }
+
+        // Back at the value before: the day leaves no mark (plan R3).
+        guard cents != valueBefore else { return }
+        // At least a second after what it replaces, so it outranks that entry on
+        // a device that sees both.
+        let earliest = replaced.map { $0.setAt.addingTimeInterval(1) }.max() ?? setAt
+        let entry = ValueEntry(valueCents: cents, day: day, setAt: max(setAt, earliest))
+        valueHistory = (valueHistory ?? []) + [entry]
+    }
+
+    /// Every stored entry, repeats included, oldest first.
+    private var storedValueEntries: [ValueEntry] {
+        (valueHistory ?? []).sorted { ($0.day, $0.setAt, $0.id) < ($1.day, $1.setAt, $1.id) }
+    }
+
+    /// Deleted, not just unlinked: an entry with no item would stay in the store.
+    private func remove(_ entry: ValueEntry) {
+        valueHistory?.removeAll { $0 === entry }
+        entry.modelContext?.delete(entry)
+    }
+
     /// The category path split for display, e.g. `["Photography", "Cameras"]`.
     var categorySegments: [String] {
         categoryPath.split(separator: "/").map(String.init)
     }
 
+    /// 016: an item created with a value starts its history here, whoever creates
+    /// it. `valueCountsFrom` is the day that value counts from, today when nil.
     init(
         name: String = "",
         categoryPath: String = "",
@@ -198,7 +338,8 @@ final class Item {
         photos: [Photo]? = [],
         reverbProductID: Int? = nil,
         year: Int? = nil,
-        bought: NewOrUsed? = nil
+        bought: NewOrUsed? = nil,
+        valueCountsFrom: Date? = nil
     ) {
         let now = Date.now
         self.name = name
@@ -220,5 +361,12 @@ final class Item {
         self.boughtRawValue = bought?.rawValue
         self.createdAt = now
         self.updatedAt = now
+        if let currentValueCents {
+            self.valueHistory = [ValueEntry(
+                valueCents: currentValueCents,
+                day: ExportSchema.day(from: valueCountsFrom ?? now),
+                setAt: now
+            )]
+        }
     }
 }

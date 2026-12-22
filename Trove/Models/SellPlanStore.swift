@@ -9,8 +9,8 @@ import SwiftData
 /// one type's contract rather than several screens' agreement.
 ///
 /// **Callers save**, the `ItemSaleStore`/`WishlistPurchaseStore` shape — except `runCarryOver`,
-/// which is its own intent with no other caller (the closure
-/// `SyncMonitor.onSettled` runs) and so saves for itself.
+/// which is its own intent with no other caller (`SettledWork`) and so saves
+/// for itself.
 ///
 /// MainActor by the project default, like `ItemSaleStore`: it writes through
 /// the caller's `ModelContext`.
@@ -69,8 +69,8 @@ enum SellPlanStore {
         return made
     }
 
-    /// `carryOver`, then one save **only if `context.hasChanges`** — the
-    /// closure `SyncMonitor.onSettled` runs, on every settle. On any failure
+    /// `carryOver`, then one save **only if `context.hasChanges`** — run by
+    /// `SettledWork` on every settle. On any failure
     /// — a failed fetch inside `carryOver` or a refused save — it rolls back,
     /// which discards *every* pending change on the main context, not only
     /// its own (the house caveat; the app saves each intent immediately, so

@@ -120,7 +120,7 @@ struct WishlistDuplicationTests {
         let context = ModelContext(container)
         let original = makeOriginal(in: context)
         let gear = Item(name: "Blues Junior", categoryPath: "Music/Amps")
-        gear.currentValueCents = 54_000
+        gear.setCurrentValue(54_000, at: gear.updatedAt)
         context.insert(gear)
         original.plannedSaleItems = [gear]
         try context.save()

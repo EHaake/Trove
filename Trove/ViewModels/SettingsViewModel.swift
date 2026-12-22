@@ -482,6 +482,7 @@ final class SettingsViewModel {
                 case .items:
                     for item in try modelContext.fetch(FetchDescriptor<Item>()) {
                         try MarketLocalStore.clear(subjectID: item.id, in: modelContext)
+                        item.loadForDeletion()
                         modelContext.delete(item)
                     }
                 // 015/R1: the same predicate `wishlistCount` uses, so the

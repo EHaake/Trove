@@ -580,6 +580,7 @@ final class ItemListViewModel {
         guard let item = items.first(where: matches) ?? soldItems.first(where: matches)
         else { return }
 
+        item.loadForDeletion()
         modelContext.delete(item)
         do {
             // 002: the device's market rows for this item go with it.

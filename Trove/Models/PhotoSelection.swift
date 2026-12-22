@@ -40,8 +40,11 @@ enum PhotoSelection {
     /// Restates `sortOrder` as position. Called after every mutation rather
     /// than trusting whatever the previous numbering was — removing the middle
     /// photo of three would otherwise leave a gap at 1.
+    ///
+    /// Written only where it differs: writing the same number still marks the
+    /// photo as changed, so any edit of an item would save and sync its photos.
     static func renumbered(_ photos: [Photo]) -> [Photo] {
-        for (index, photo) in photos.enumerated() {
+        for (index, photo) in photos.enumerated() where photo.sortOrder != index {
             photo.sortOrder = index
         }
         return photos

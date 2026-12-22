@@ -1,6 +1,6 @@
 # Trove — Privacy Policy
 
-Last updated: 2026-09-13
+Last updated: 2026-12-22
 
 Trove is a personal gear inventory app. It has no accounts and no sign-up:
 there is nothing to log into, and nothing about you is collected, profiled or
@@ -23,7 +23,7 @@ yours it is stored and synced exactly like a photo you took yourself.
 | Your owned items and wishlist items — names, categories, prices, dates, conditions, notes, ratings, and, once you mark something sold, what it sold for, when, where and any note | on your device | yes, to your private iCloud database |
 | Your photos of your items | on your device | yes, to your private iCloud database |
 | A stock photo you picked from Wikimedia Commons, with its credit — the photographer, the licence and the link back | on your device | yes, to your private iCloud database |
-| Your own value for an item, adopted or typed | on your device | yes, to your private iCloud database |
+| Your own value for an item, adopted or typed, and its earlier values with their dates | on your device | yes, to your private iCloud database |
 | The match — the Reverb product identifier you picked for an item | on your device | yes, to your private iCloud database |
 | The item's year, when you give one | on your device | yes, to your private iCloud database |
 | The last figure for a matched item — median, low, high, count, when it was fetched, the year it narrowed to, whether it fell back to all years, whether Reverb's page of listings was capped, the trimmed range the value slider runs between, the trend Trove worked out from its own history, and the catalog's lowest used asking price for the withheld case | on your device | no |

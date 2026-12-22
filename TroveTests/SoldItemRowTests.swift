@@ -72,7 +72,7 @@ struct SoldItemRowTests {
     /// which is the figure an Owned row would show and the wrong one here.
     @Test func theRowShowsTheSalePriceAndNotTheValueOrTheCost() throws {
         let item = sold(paid: 85_000, price: 120_000)
-        item.currentValueCents = 99_900
+        item.setCurrentValue(99_900, at: item.updatedAt)
 
         #expect(SoldItemRow(item: item).priceText == "$1,200")
     }

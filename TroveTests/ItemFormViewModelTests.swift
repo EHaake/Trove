@@ -579,6 +579,334 @@ struct ItemFormViewModelEditTests {
     }
 }
 
+/// 11:00 UTC, this many days after 2026-03-10. The form records the day where
+/// the device is, and at this hour that is the same day from UTC-11 to UTC+12.
+nonisolated private func at(day: Int) -> Date {
+    Date(timeIntervalSince1970: 1_773_140_400 + Double(day * 86_400))
+}
+
+/// A history entry as the tests compare it.
+nonisolated private struct Recorded: Equatable {
+    let cents: Int?
+    let day: String
+
+    init(_ cents: Int?, _ day: String) { (self.cents, self.day) = (cents, day) }
+}
+
+/// Every entry in the store, read on a context of its own, oldest first. Counts
+/// entries that belong to no item too, so one left behind is seen.
+private func storedEntries(in container: ModelContainer) throws -> [ValueEntry] {
+    try ModelContext(container).fetch(FetchDescriptor<ValueEntry>())
+        .sorted { ($0.day, $0.setAt) < ($1.day, $1.setAt) }
+}
+
+private func storedHistory(in container: ModelContainer) throws -> [Recorded] {
+    try storedEntries(in: container).map { Recorded($0.valueCents, $0.day) }
+}
+
+/// Stores an item worth 400 cents, last edited two days before 2026-03-10, and
+/// returns it fetched on a context of its own, so nothing on it is loaded: the
+/// state an edit in the app starts from.
+private func fetchedItem(
+    in container: ModelContainer, withHistory: Bool = true, photos: [Photo] = [],
+    alsoStoring more: (ModelContext, Item) -> Void = { _, _ in }
+) throws -> (context: ModelContext, item: Item) {
+    let setup = ModelContext(container)
+    let made = Item(name: "Telecaster", categoryPath: "Music/Guitars", currentValueCents: 400)
+    setup.insert(made)
+    made.updatedAt = at(day: -2)
+    made.photos = photos
+    try setValueHistory(
+        withHistory ? [ValueEntry(valueCents: 400, day: "2026-03-08", setAt: at(day: -2))] : [],
+        of: made)
+    more(setup, made)
+    try setup.save()
+
+    let context = ModelContext(container)
+    return (context, try #require(try context.fetch(FetchDescriptor<Item>()).first))
+}
+
+/// 016 criteria 1, 4, 5 and 6, through the form.
+@Suite("ItemFormViewModel — value history")
+struct ItemFormViewModelValueHistoryTests {
+    /// Opens the form on `item`, changes the value and saves.
+    private func setValue(_ value: Decimal?, of item: Item, in context: ModelContext, at now: Date) {
+        let form = ItemFormViewModel(modelContext: context, editing: item, now: { now })
+        form.currentValue = value
+        #expect(form.save())
+    }
+
+    @Test func aNewValueAddsOneEntryAndLeavesTheEarlierOne() throws {
+        let container = try makeInMemoryContainer()
+        let (context, item) = try fetchedItem(in: container)
+        let earlier = try #require(try storedEntries(in: container).first)
+
+        setValue(5, of: item, in: context, at: at(day: 0))
+
+        #expect(try storedHistory(in: container)
+            == [Recorded(400, "2026-03-08"), Recorded(500, "2026-03-10")])
+        let kept = try #require(try storedEntries(in: container).first)
+        #expect(kept.id == earlier.id)
+        #expect(kept.setAt == at(day: -2))
+    }
+
+    @Test func savingWithTheValueUnchangedAddsNothing() throws {
+        let container = try makeInMemoryContainer()
+        let (context, item) = try fetchedItem(in: container)
+
+        let form = ItemFormViewModel(modelContext: context, editing: item, now: { at(day: 0) })
+        form.name = "Renamed"
+        #expect(form.save())
+
+        let stored = try #require(try ModelContext(container).fetch(FetchDescriptor<Item>()).first)
+        #expect(stored.name == "Renamed")
+        #expect(stored.updatedAt == at(day: 0))
+        #expect(try storedHistory(in: container) == [Recorded(400, "2026-03-08")])
+    }
+
+    @Test func twoChangesInOneDayLeaveTheLaterValue() throws {
+        let container = try makeInMemoryContainer()
+        let (context, item) = try fetchedItem(in: container)
+
+        setValue(5, of: item, in: context, at: at(day: 0))
+        setValue(6, of: item, in: context, at: at(day: 0).addingTimeInterval(60))
+
+        #expect(try storedHistory(in: container)
+            == [Recorded(400, "2026-03-08"), Recorded(600, "2026-03-10")])
+    }
+
+    @Test func clearingTheValueIsRecordedAndALaterValueIsANewEntry() throws {
+        let container = try makeInMemoryContainer()
+        let (context, item) = try fetchedItem(in: container)
+
+        setValue(nil, of: item, in: context, at: at(day: 0))
+        #expect(try storedHistory(in: container)
+            == [Recorded(400, "2026-03-08"), Recorded(nil, "2026-03-10")])
+
+        setValue(7, of: item, in: context, at: at(day: 3))
+        #expect(try storedHistory(in: container)
+            == [Recorded(400, "2026-03-08"), Recorded(nil, "2026-03-10"), Recorded(700, "2026-03-13")])
+    }
+
+    /// 016 G6: the entry and `updatedAt` come from one reading of the clock,
+    /// which moves on 5 s each time it is read. The starting instant has a
+    /// fraction, so the rounding is seen too.
+    @Test(arguments: [true, false])
+    func theEntryIsSetAtTheInstantTheItemIsStamped(editing: Bool) throws {
+        let container = try makeInMemoryContainer()
+        let existing = editing ? try fetchedItem(in: container) : nil
+        var reading = at(day: 0).addingTimeInterval(0.75)
+        let form = ItemFormViewModel(
+            modelContext: existing?.context ?? ModelContext(container), editing: existing?.item,
+            now: { defer { reading += 5 }; return reading })
+        form.name = "Telecaster"
+        form.categoryPath = "Music/Guitars"
+        form.purchasePrice = 1
+        form.currentValue = 5
+        #expect(form.save())
+
+        let stored = try #require(try ModelContext(container).fetch(FetchDescriptor<Item>()).first)
+        let entry = try #require(try storedEntries(in: container).last)
+        #expect(entry.valueCents == 500)
+        #expect(entry.day == "2026-03-10")
+        #expect(stored.updatedAt == at(day: 0).addingTimeInterval(0.75))
+        #expect(entry.setAt == at(day: 0))
+    }
+
+    /// 016 G6: an item from before the history existed. Its old value is
+    /// recorded at its last edit, which `updatedAt` must still hold by then.
+    @Test func anItemWithNoHistoryRecordsItsOldValueAtItsLastEdit() throws {
+        let container = try makeInMemoryContainer()
+        let (context, item) = try fetchedItem(in: container, withHistory: false)
+
+        setValue(5, of: item, in: context, at: at(day: 0))
+
+        #expect(try storedHistory(in: container)
+            == [Recorded(400, "2026-03-08"), Recorded(500, "2026-03-10")])
+        #expect(try storedEntries(in: container).map(\.setAt) == [at(day: -2), at(day: 0)])
+    }
+}
+
+/// 016 G8 (criterion 14): a save the store refuses, and the retry.
+@Suite("ItemFormViewModel — a refused save")
+struct ItemFormViewModelRefusedSaveTests {
+    private struct Refused: LocalizedError {
+        var errorDescription: String? { "The store refused" }
+    }
+
+    /// Refuses the first save and makes the rest.
+    private func refusingOnce() -> (ModelContext) throws -> Void {
+        var refused = false
+        return { context in
+            guard refused else {
+                refused = true
+                throw Refused()
+            }
+            try context.save()
+        }
+    }
+
+    private func photo(_ byte: UInt8, position: Int = 0, id: UUID = UUID()) -> Photo {
+        let photo = Photo(imageData: Data([byte]), source: .device, sortOrder: position)
+        photo.id = id
+        return photo
+    }
+
+    /// What an item's photos show, in order.
+    private func shown(_ photos: [Photo]?) -> [Data] {
+        PhotoSelection.inDisplayOrder(photos ?? []).map(\.imageData)
+    }
+
+    /// A single link comes first and is required: one never loaded reads as nil
+    /// after a rollback, where a list never loaded stops the process.
+    private func expectEveryLink(on item: Item, photos: [UInt8], history: [Recorded]) throws {
+        try #require(item.soldTowardWishlistItem?.name == "Sold toward")
+        try #require(item.boughtFromWishlistItem?.name == "Bought from")
+        #expect(shown(item.photos) == photos.map { Data([$0]) })
+        #expect(item.plannedForWishlistItems?.map(\.name) == ["Planned for"])
+        #expect((item.valueHistory ?? []).map { Recorded($0.valueCents, $0.day) }
+            .sorted { $0.day < $1.day } == history)
+    }
+
+    @Test func aNewItemLeavesNothingAndARetryStoresItOnce() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let form = ItemFormViewModel(
+            modelContext: context, now: { at(day: 0) }, saveContext: refusingOnce())
+        form.name = "Telecaster"
+        form.categoryPath = "Music/Guitars"
+        form.purchasePrice = 1
+        form.currentValue = 5
+        form.photos = PhotoSelection.appending([Data([1]), Data([2])], to: form.photos)
+
+        #expect(form.save() == false)
+        #expect(form.saveFailureMessage == "The store refused")
+        #expect(!context.hasChanges)
+        #expect(form.name == "Telecaster")
+        #expect(shown(form.photos) == [Data([1]), Data([2])])
+        // Saved, so anything the rollback missed would reach the store.
+        try context.save()
+        let between = ModelContext(container)
+        #expect(try between.fetchCount(FetchDescriptor<Item>()) == 0)
+        #expect(try between.fetchCount(FetchDescriptor<ValueEntry>()) == 0)
+        #expect(try between.fetchCount(FetchDescriptor<Photo>()) == 0)
+
+        #expect(form.save())
+        #expect(form.saveFailureMessage == nil)
+        let after = ModelContext(container)
+        let items = try after.fetch(FetchDescriptor<Item>())
+        #expect(items.map(\.name) == ["Telecaster"])
+        #expect(items.first?.currentValueCents == 500)
+        #expect(items.first?.valueHistory?.count == 1)
+        #expect(shown(items.first?.photos) == [Data([1]), Data([2])])
+        #expect(try storedHistory(in: container) == [Recorded(500, "2026-03-10")])
+        #expect(try after.fetchCount(FetchDescriptor<Photo>()) == 2)
+    }
+
+    /// The name changes before the value does, on an item just fetched: without
+    /// the form's own `loadRelationships()`, the two single links read as nil
+    /// after the rollback. (Where the change replaces an entry of the same day,
+    /// `rollback()` stops the process instead.)
+    @Test func anEditedItemIsAsStoredAndCanBeSavedAgain() throws {
+        let container = try makeInMemoryContainer()
+        let (context, item) = try fetchedItem(
+            in: container, photos: [photo(1, position: 0), photo(2, position: 1)]
+        ) { setup, made in
+            let planned = WishlistItem(name: "Planned for")
+            let toward = WishlistItem(name: "Sold toward")
+            let from = WishlistItem(name: "Bought from")
+            for wish in [planned, toward, from] { setup.insert(wish) }
+            planned.plannedSaleItems = [made]
+            made.soldTowardWishlistItem = toward
+            from.boughtItem = made
+        }
+        let form = ItemFormViewModel(
+            modelContext: context, editing: item, now: { at(day: 0) }, saveContext: refusingOnce())
+        form.name = "Renamed"
+        form.currentValue = 5
+        form.photos = PhotoSelection.removing(try #require(form.photos.first), from: form.photos)
+
+        #expect(form.save() == false)
+        #expect(form.saveFailureMessage == "The store refused")
+        #expect(!context.hasChanges)
+        try expectEveryLink(on: item, photos: [1, 2], history: [Recorded(400, "2026-03-08")])
+        #expect(item.name == "Telecaster")
+        #expect(item.currentValueCents == 400)
+        #expect(item.updatedAt == at(day: -2))
+        #expect(form.name == "Renamed")
+        #expect(form.currentValue == 5)
+        #expect(shown(form.photos) == [Data([2])])
+
+        #expect(form.save())
+        let after = ModelContext(container)
+        let items = try after.fetch(FetchDescriptor<Item>())
+        #expect(items.map(\.name) == ["Renamed"])
+        let history = [Recorded(400, "2026-03-08"), Recorded(500, "2026-03-10")]
+        try expectEveryLink(on: try #require(items.first), photos: [2], history: history)
+        #expect(items.first?.currentValueCents == 500)
+        #expect(try storedHistory(in: container) == history)
+        #expect(try after.fetchCount(FetchDescriptor<Photo>()) == 1)
+    }
+
+    /// The rollback puts the kept photo back to its stored position, 1, which is
+    /// the added photo's too. The ids make that tie sort the wrong way round.
+    @Test func photosKeepTheirOrderThroughARetry() throws {
+        let container = try makeInMemoryContainer()
+        let last = UUID(uuidString: "FFFFFFFF-0000-4000-8000-000000000000")!
+        let first = UUID(uuidString: "00000000-0000-4000-8000-000000000000")!
+        let (context, item) = try fetchedItem(
+            in: container, photos: [photo(1, position: 0), photo(2, position: 1, id: last)])
+        let form = ItemFormViewModel(
+            modelContext: context, editing: item, now: { at(day: 0) }, saveContext: refusingOnce())
+        form.photos = PhotoSelection.removing(try #require(form.photos.first), from: form.photos)
+        form.photos = PhotoSelection.appending([Data([3])], to: form.photos)
+        form.photos.last?.id = first
+        try #require(shown(form.photos) == [Data([2]), Data([3])])
+
+        #expect(form.save() == false)
+        #expect(form.save())
+
+        let after = ModelContext(container)
+        let stored = try #require(try after.fetch(FetchDescriptor<Item>()).first)
+        #expect(shown(stored.photos) == [Data([2]), Data([3])])
+        #expect(stored.photos?.map(\.sortOrder).sorted() == [0, 1])
+        #expect(try after.fetchCount(FetchDescriptor<Photo>()) == 2)
+    }
+
+    /// The store returns photos in no particular order, and `save()` numbers
+    /// them in the order the form holds.
+    @Test func anEditOfAnotherFieldLeavesThePhotosInOrder() throws {
+        let container = try makeInMemoryContainer()
+        let (context, item) = try fetchedItem(
+            in: container, photos: (0..<8).reversed().map { photo(UInt8($0), position: $0) })
+
+        let form = ItemFormViewModel(modelContext: context, editing: item)
+        form.name = "Renamed"
+        #expect(form.save())
+
+        let stored = try #require(try ModelContext(container).fetch(FetchDescriptor<Item>()).first)
+        #expect(stored.name == "Renamed")
+        #expect(shown(stored.photos) == (0..<8).map { Data([UInt8($0)]) })
+    }
+
+    /// A photo saved again is sent to the person's other devices again.
+    @Test func anEditOfAnotherFieldDoesNotSaveThePhotosAgain() throws {
+        let container = try makeInMemoryContainer()
+        let (context, item) = try fetchedItem(
+            in: container, photos: [photo(1, position: 0), photo(2, position: 1)])
+        var changed: [any PersistentModel] = []
+        let form = ItemFormViewModel(modelContext: context, editing: item, saveContext: { context in
+            changed = context.changedModelsArray
+            try context.save()
+        })
+        form.name = "Renamed"
+        #expect(form.save())
+
+        #expect(changed.contains { $0 is Item }, "the list can't see a change")
+        #expect(!changed.contains { $0 is Photo })
+    }
+}
+
 @Suite("ItemFormViewModel — money conversion")
 struct ItemFormViewModelMoneyTests {
     @Test(arguments: [

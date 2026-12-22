@@ -75,7 +75,8 @@ final class SyncMonitor {
 
     /// Called on the main actor whenever this device's copy is known current
     /// or known to be the only copy (`009`, plan Q3) — the sell plan's
-    /// carry-over runs here. A `let`, so observation ignores it.
+    /// carry-over and, since `016`, the value history's catch-up
+    /// (`SettledWork`) run here. A `let`, so observation ignores it.
     private let onSettled: (() -> Void)?
 
     /// - Parameters:
