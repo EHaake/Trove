@@ -17,7 +17,7 @@ struct ItemDeletionTests {
         valueCents: Int? = 54_000
     ) -> Item {
         let item = Item(name: name, categoryPath: "Music/Amps", purchasePriceCents: 69_000)
-        item.currentValueCents = valueCents
+        item.setCurrentValue(valueCents, at: item.updatedAt)
         context.insert(item)
         return item
     }

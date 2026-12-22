@@ -203,7 +203,7 @@ enum ItemImportStore {
         }
 
         for (item, changes) in plan.updates {
-            try write(changes, to: item, in: context)
+            try write(changes, to: item, in: context, now: now)
             item.updatedAt = now
         }
     }
@@ -211,14 +211,16 @@ enum ItemImportStore {
     /// **Every assignment sits inside its own `if let`.** A nil change means
     /// "leave the field as it is"; assigned straight across it would erase
     /// what the person recorded, and there is no undo (spec Decision 10).
-    private static func write(_ changes: ItemChanges, to item: Item, in context: ModelContext) throws {
+    private static func write(_ changes: ItemChanges, to item: Item, in context: ModelContext, now: Date) throws {
+        // Before the first change, so the caller's `rollback()` is safe.
+        item.loadRelationships()
         if let name = changes.name { item.name = name }
         if let categoryPath = changes.categoryPath { item.categoryPath = categoryPath }
         if let purchasePriceCents = changes.purchasePriceCents { item.purchasePriceCents = purchasePriceCents }
         if let currencyCode = changes.currencyCode { item.currencyCode = currencyCode }
         if let purchaseDate = changes.purchaseDate { item.purchaseDate = purchaseDate }
         if let purchaseLocation = changes.purchaseLocation { item.purchaseLocation = purchaseLocation }
-        if let currentValueCents = changes.currentValueCents { item.currentValueCents = currentValueCents }
+        if let currentValueCents = changes.currentValueCents { item.setCurrentValue(currentValueCents, at: now) }
         if let desireToKeep = changes.desireToKeep { item.desireToKeep = desireToKeep }
         // Through `condition`, so Very Good keeps 020's stored pair.
         if let condition = changes.condition { item.condition = condition }

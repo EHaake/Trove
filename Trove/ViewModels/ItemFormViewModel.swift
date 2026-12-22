@@ -81,6 +81,8 @@ final class ItemFormViewModel {
     private let editingItem: Item?
     private let photoService: any StockPhotoService
     private let noticeStore: any PhotoNoticeStore
+    private let now: () -> Date
+    private let saveContext: (ModelContext) throws -> Void
 
     var isEditing: Bool { editingItem != nil }
 
@@ -89,16 +91,22 @@ final class ItemFormViewModel {
     /// so a form left open across midnight on 31 December isn't stale.
     var maximumYear: Int { Calendar.current.component(.year, from: .now) + 1 }
 
+    /// `saveContext` is there for the tests: the test store never refuses a
+    /// save, and what a refused one leaves behind has to be checked.
     init(
         modelContext: ModelContext,
         editing item: Item? = nil,
         photoService: (any StockPhotoService)? = nil,
-        noticeStore: (any PhotoNoticeStore)? = nil
+        noticeStore: (any PhotoNoticeStore)? = nil,
+        now: @escaping () -> Date = Date.init,
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
     ) {
         self.modelContext = modelContext
         self.editingItem = item
         self.photoService = photoService ?? WikimediaPhotoService()
         self.noticeStore = noticeStore ?? UserDefaultsPhotoNoticeStore()
+        self.now = now
+        self.saveContext = saveContext
         if let item {
             populate(from: item)
         }
@@ -118,6 +126,10 @@ final class ItemFormViewModel {
         guard validationErrors.isEmpty else { return false }
 
         let item = editingItem ?? Item()
+        // Before the first change, so a `rollback()` is safe.
+        item.loadRelationships()
+        // One instant for the value's history entry and `updatedAt`.
+        let now = self.now()
         item.name = FieldNormalization.trimmed(name)
         item.categoryPath = canonicalCategoryPath()
         item.purchasePriceCents = Money.cents(from: purchasePrice ?? 0)
@@ -125,7 +137,7 @@ final class ItemFormViewModel {
         item.serialNumber = FieldNormalization.nilIfBlank(serialNumber)
         item.year = parsedYear
         item.purchaseLocation = FieldNormalization.nilIfBlank(purchaseLocation)
-        item.currentValueCents = currentValue.map(Money.cents(from:))
+        item.setCurrentValue(currentValue.map(Money.cents(from:)), at: now)
         item.desireToKeep = desireToKeep
         item.condition = condition
         item.conditionNotes = FieldNormalization.nilIfBlank(conditionNotes)
@@ -137,8 +149,10 @@ final class ItemFormViewModel {
         for orphan in PhotoSelection.orphaned(previous: item.photos ?? [], current: photos) {
             modelContext.delete(orphan)
         }
-        item.photos = photos
-        item.updatedAt = .now
+        // Numbered again: a refused save's `rollback()` puts stored photos back
+        // to their old positions, which can tie with a newly added one's.
+        item.photos = PhotoSelection.renumbered(photos)
+        item.updatedAt = now
 
         if editingItem == nil {
             // New items go to the end of the manual order, same as the
@@ -152,9 +166,13 @@ final class ItemFormViewModel {
         }
 
         do {
-            try modelContext.save()
+            try saveContext(modelContext)
             return true
         } catch {
+            // Nothing of the edit stays pending, or a later save would keep it
+            // and a retry would store a new item twice. The form's own fields
+            // keep what was typed.
+            modelContext.rollback()
             saveFailureMessage = error.localizedDescription
             return false
         }
@@ -268,6 +286,8 @@ final class ItemFormViewModel {
         conditionNotes = item.conditionNotes ?? ""
         bought = item.bought
         notes = item.notes ?? ""
-        photos = item.photos ?? []
+        // The relationship comes back unordered, and `save()` numbers the photos
+        // in the order held here.
+        photos = PhotoSelection.inDisplayOrder(item.photos ?? [])
     }
 }

@@ -17,7 +17,7 @@ struct ItemReorderTests {
         into context: ModelContext
     ) {
         let item = Item(name: name, categoryPath: category, sortOrder: order)
-        item.currentValueCents = valueCents
+        item.setCurrentValue(valueCents, at: item.updatedAt)
         context.insert(item)
     }
 

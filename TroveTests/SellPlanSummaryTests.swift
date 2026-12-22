@@ -130,7 +130,7 @@ struct SellPlanSummaryTests {
         let context = try makeInMemoryContext()
         let plan = try wanted(estimateCents: 240_000, soldPrices: [200_000], into: context)
         let sold = try #require(plan.itemsSoldToward?.first)
-        sold.currentValueCents = 300_000
+        sold.setCurrentValue(300_000, at: sold.updatedAt)
         try context.save()
 
         #expect(SellPlanSummary(plan).isCovered == false)

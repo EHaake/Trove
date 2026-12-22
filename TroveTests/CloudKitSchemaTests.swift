@@ -45,6 +45,16 @@ import Testing
 /// optional `String` with no default and no unique constraint, additive to the
 /// same store — and T001 proved it the same way, declaring
 /// `@Attribute(.unique) var boughtRawValue: String?` turns this test red.
+///
+/// The sixth is `016`'s `ValueEntry` and the pair `Item.valueHistory` ↔
+/// `ValueEntry.item`: every attribute optional or defaulted, both ends of the
+/// relationship optional, an inverse declared — so a new record type is
+/// additive to the same store. T002 proved it the same way: declaring
+/// `@Attribute(.unique)` on `ValueEntry.id`, taking the default off
+/// `ValueEntry.day`, or leaving `Item.valueHistory` with no inverse at all each
+/// turns this test red. Removing only the `inverse:` argument does **not**,
+/// unlike the fourth: this is the one relationship between the two models, so
+/// SwiftData pairs the ends itself.
 @Suite("CloudKit schema compatibility")
 struct CloudKitSchemaTests {
     @Test func schemaMeetsCloudKitRequirements() throws {

@@ -108,12 +108,13 @@ struct TroveApp: App {
             // what keeps every empty state from having to know that.
             //
             // 009: the monitor also decides when this device's copy is safe
-            // to run the sell plan's carry-over against — at once for the
+            // to run `SettledWork` against (the sell plan's carry-over, and
+            // since 016 the value history's catch-up) — at once for the
             // in-memory store, on a successful import or a signed-out setup
             // for the synced one, never on a local-only launch (plan Q3).
             let context = store.container.mainContext
             syncMonitor = SyncMonitor(mode: store.mode) {
-                SellPlanStore.runCarryOver(in: context, now: .now)
+                SettledWork.run(in: context, now: .now)
             }
             // The appearance choice lives in `UserDefaults`, read synchronously
             // so the first frame draws in the right palette. Under the in-memory

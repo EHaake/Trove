@@ -488,7 +488,7 @@ struct UnvaluedDestinationTests {
         viewModel.load()
         #expect(viewModel.unvaluedDestination == .item(unvalued.id))
 
-        unvalued.currentValueCents = 15_000
+        unvalued.setCurrentValue(15_000, at: unvalued.updatedAt)
         try context.save()
         viewModel.load()
 
