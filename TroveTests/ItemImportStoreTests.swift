@@ -909,6 +909,49 @@ struct ItemImportStoreTests {
         #expect(back.fields.map(\.new) == shown.fields.map(\.old))
     }
 
+    /// The review's dates are read in the zone `plan` was given. Both days
+    /// start at midnight in Kiritimati, the zone furthest ahead, so they are
+    /// the day before everywhere else. Mutation: `plan` passing `.current` to
+    /// the review → red.
+    @Test func theReviewsDatesAreInTheImportsTimeZone() throws {
+        let context = ModelContext(try makeInMemoryContainer())
+        let kiritimati = try #require(TimeZone(identifier: "Pacific/Kiritimati"))
+        let oldDay = instant(2019, 3, 8, hour: 10)
+        let newDay = instant(2021, 5, 16, hour: 10)
+        let item = fullItem(in: context)
+        item.purchaseDate = oldDay
+        try context.save()
+
+        let sheet = try ImportSchema.itemsSheet(
+            from: file(ExportSchema.itemHeaders, [cells(of: item, ["Purchase Date": "2021-05-17"])]),
+            timeZone: kiritimati, locale: Locale(identifier: "en_US")
+        )
+        let review = try ItemImportStore.plan(for: sheet, in: context, timeZone: kiritimati, now: now).review
+
+        let style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .current, timeZone: kiritimati)
+        #expect(review.updates.map(\.fields) == [[
+            ImportReview.Field(label: "Purchase Date", old: oldDay.formatted(style), new: newDay.formatted(style)),
+        ]])
+    }
+
+    /// Criterion 34 on the review: an owned item's filled sale cells are not
+    /// among what will change. Mutation: the sale cells compared on an owned
+    /// item too → red.
+    @Test func anOwnedItemsUnusedSaleCellsAreNotListedAsChanges() throws {
+        let context = ModelContext(try makeInMemoryContainer())
+        let item = fullItem(in: context)
+        try context.save()
+
+        let review = try ItemImportStore.plan(for: itemsSheet([cells(of: item, [
+            "Notes": "Sold the grip", "Sold Date": "2025-09-14", "Sale Price": "2999.00", "Sold At": "eBay",
+            "Sale Note": "Local pickup",
+        ])]), in: context, timeZone: utc(), now: now).review
+        #expect(review.updates.map(\.fields) == [[
+            ImportReview.Field(label: "Notes", old: "Bought from the first owner", new: "Sold the grip"),
+        ]])
+        #expect(review.summary.unusedSaleRows == 1)
+    }
+
     // MARK: - G19: a real-sized file (criterion 38)
 
     /// 450 rows over 300 items: 150 edit an item, 150 are identical to one,

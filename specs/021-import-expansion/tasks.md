@@ -1059,7 +1059,7 @@ tried this screen.)*
   orchestrator: 2026 tests in 250 suites passed. Review notes 1 and 2 (two store
   tests) went into T017's dispatch.
 
-- [ ] **T017 — The review's words.**
+- [x] **T017 — The review's words.**
   Per plan §14, "The words"; criteria 50, 51. `ImportNotice` and
   `ImportReviewContent` with its one initialiser, in `ImportReview.swift`;
   `ImportCopy.countLines`, `skippedLines`, `noteLines`, the headings, the button
@@ -1082,6 +1082,15 @@ tried this screen.)*
   (`ImportCopy`), `TroveTests/ImportReviewTests.swift`.
   **Verify:** `scripts/verify.sh` green, `ImportCopyTests` unedited; mutations
   recorded.
+  **Done 2026-12-21.** `ImportCopyTests` unedited: the pop-up's text is what it
+  was, and its sentences are repeated in the new functions until T021 deletes
+  `confirmationLines`. `ImportReviewContent.id` is its `ImportTarget`; the view
+  picks Cancel or Close from `offersImport`. Eleven mutations on the words, all
+  red, the task's four among them (the dropped note line red here and in
+  `ImportCopyTests`). Two items-store tests left from T016's review added and
+  proved red: the review's dates in the import's time zone, and an owned item's
+  sale cells not listed. The wishlist store's time zone is unpinned.
+  `scripts/verify.sh` (implementer's output): 2044 tests in 251 suites passed.
 
 - [ ] **T018 — The screen itself, and its contrast.**
   Per plan §14, "The screen"; criteria 48, 53. New `ImportReviewView`: the bar,
@@ -1520,6 +1529,7 @@ the spec runs, with escape-hatch misses recorded here too.
 | Stale-value probe for B1 (`sdd-implementer`) | `opus` | 95,485 (13 tool uses, 6.4 min) | Temporary test, deleted. A plain fetch sees the other context's value; comparing counts does not catch it |
 | Phase 3b re-review (`skeptical-reviewer`, resumed) | `opus` | 273,669 as returned (1 tool use, 0.2 min) | **Signed off** |
 | T016 (`sdd-implementer`) | `opus` | 174,227 (27 tool uses, 15.1 min) | Done first pass; per-task review (`skeptical-reviewer`): **signed off**, three second-look notes |
+| T017 (`sdd-implementer`) | `opus` | USAGE17 | Done first pass |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

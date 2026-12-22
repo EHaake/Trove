@@ -15,6 +15,9 @@ nonisolated struct ImportReview: Sendable, Equatable {
         let label: String
         let old: String?
         let new: String
+
+        /// The whole change as one sentence, for VoiceOver.
+        var spoken: String { "\(label): was \(old ?? "empty"), now \(new)" }
     }
 
     nonisolated struct Update: Sendable, Equatable {
@@ -28,6 +31,45 @@ nonisolated struct ImportReview: Sendable, Equatable {
     let updates: [Update]
     /// In file order.
     let addedNames: [String]
+}
+
+/// Why the review is on screen again after Import was tapped.
+nonisolated enum ImportNotice {
+    /// The store changed while the review was open, so nothing was written
+    /// and the review now shows the new values (R9).
+    case collectionChanged
+    /// The save failed and was rolled back.
+    case saveFailed
+}
+
+/// The review in the words the screen draws, a part per section, for either
+/// list. An empty part has nothing to say.
+nonisolated struct ImportReviewContent: Identifiable {
+    /// The list, not the review: a review replaced while its screen is up
+    /// must not present a second screen.
+    let id: ImportTarget
+    let title: String
+    let notice: String?
+    let counts: [String]
+    let updates: [ImportReview.Update]
+    /// Names, in file order.
+    let added: [String]
+    let skipped: [String]
+    let notes: [String]
+    /// False when there is nothing to add or update.
+    let offersImport: Bool
+
+    init(review: ImportReview, target: ImportTarget, notice: ImportNotice?) {
+        id = target
+        title = ImportCopy.confirmationTitle(summary: review.summary)
+        self.notice = notice.map(ImportCopy.noticeMessage(for:))
+        counts = ImportCopy.countLines(summary: review.summary, target: target)
+        updates = review.updates
+        added = review.addedNames
+        skipped = ImportCopy.skippedLines(summary: review.summary)
+        notes = ImportCopy.noteLines(summary: review.summary)
+        offersImport = review.summary.writesAnything
+    }
 }
 
 extension ItemChanges {

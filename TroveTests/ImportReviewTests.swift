@@ -301,3 +301,245 @@ struct ImportReviewTests {
         )
     }
 }
+
+/// 021 T017, guard G26: the review screen's words, part by part and by
+/// literal (plan §14; spec criteria 50 and 51). Pure functions, no container.
+struct ImportReviewContentTests {
+    private let undo = "Updates can't be undone."
+    private let sharedCodeHint = "Clear the Trove ID on the row that's a new item."
+
+    // MARK: - Title and Import
+
+    /// Mutation: `offersImport` always true → red.
+    @Test func importIsOfferedOnlyWhenSomethingWouldBeWritten() {
+        for summary in [ImportSummary(added: 1), ImportSummary(updated: 1), ImportSummary(added: 2, updated: 3)] {
+            #expect(content(summary).title == "Import this file?")
+            #expect(content(summary).offersImport)
+        }
+        for summary in [
+            ImportSummary(), ImportSummary(unchanged: 75),
+            ImportSummary(skipped: [SkippedRow(rowNumber: 7, reason: "no name")]),
+        ] {
+            #expect(content(summary).title == "Nothing to import")
+            #expect(!content(summary).offersImport)
+        }
+    }
+
+    // MARK: - The notice
+
+    @Test func eachNoticeHasItsSentenceAndNoNoticeHasNone() {
+        let summary = ImportSummary(added: 2)
+        #expect(
+            content(summary, notice: .collectionChanged).notice
+                == "Your collection changed while this was open. Check the numbers again."
+        )
+        #expect(content(summary, notice: .saveFailed).notice == "Saving failed. Nothing was imported.")
+        #expect(content(summary).notice == nil)
+    }
+
+    // MARK: - The counts
+
+    /// Mutation: the undo line shown when rows are only added → red.
+    @Test func whatWillBeWrittenAndTheUndoLineOnlyWithUpdates() {
+        #expect(content(ImportSummary(added: 90)).counts == ["90 items will be added."])
+        #expect(content(ImportSummary(added: 1)).counts == ["1 item will be added."])
+        #expect(content(ImportSummary(updated: 12)).counts == ["12 items will be updated.", undo])
+        #expect(content(ImportSummary(updated: 1)).counts == ["1 item will be updated.", undo])
+        #expect(
+            content(ImportSummary(added: 3, updated: 12)).counts == ["12 items will be updated and 3 added.", undo]
+        )
+        #expect(content(ImportSummary(added: 1, updated: 1)).counts == ["1 item will be updated and 1 added.", undo])
+    }
+
+    @Test func theWishlistHasItsOwnNouns() {
+        #expect(content(ImportSummary(added: 2), target: .wishlist).counts == ["2 wishlist items will be added."])
+        #expect(content(ImportSummary(added: 1), target: .wishlist).counts == ["1 wishlist item will be added."])
+        #expect(
+            content(ImportSummary(added: 3, updated: 12), target: .wishlist).counts
+                == ["12 wishlist items will be updated and 3 added.", undo]
+        )
+    }
+
+    @Test func unchangedAndSkippedRowsAreCounted() {
+        #expect(content(ImportSummary(unchanged: 8)).counts == ["8 rows are unchanged."])
+        #expect(content(ImportSummary(unchanged: 1)).counts == ["1 row is unchanged."])
+        #expect(content(ImportSummary(skipped: skips(2...3))).counts == ["2 rows will be skipped."])
+        #expect(content(ImportSummary(skipped: skips(2...2))).counts == ["1 row will be skipped."])
+    }
+
+    /// Decision 19's warning closes the counts block and is not repeated
+    /// among the notes. Mutation: the warning before the undo line → red.
+    @Test func theUnknownCodesWarningIsLastOfTheCountsAndNotANote() {
+        let several = content(ImportSummary(
+            added: 90, updated: 2, unchanged: 8, skipped: skips(2...3), keptCodeAdds: 90
+        ))
+        #expect(several.counts == [
+            "2 items will be updated and 90 added.",
+            "8 rows are unchanged.",
+            "2 rows will be skipped.",
+            undo,
+            "90 rows have a Trove ID this iPhone doesn't have yet. If iCloud is still bringing your "
+                + "collection down, wait \u{2014} importing now adds them a second time.",
+        ])
+        #expect(several.notes.isEmpty)
+
+        #expect(content(ImportSummary(added: 1, keptCodeAdds: 1)).counts == [
+            "1 item will be added.",
+            "1 row has a Trove ID this iPhone doesn't have yet. If iCloud is still bringing your "
+                + "collection down, wait \u{2014} importing now adds it a second time.",
+        ])
+    }
+
+    /// Mutation: said whenever the counts block is empty → red.
+    @Test func noProblemsFoundOnlyWhenNothingElseIsSaid() {
+        let empty = content(ImportSummary())
+        #expect(empty.counts == ["No problems found."])
+        #expect(empty.updates.isEmpty && empty.added.isEmpty && empty.skipped.isEmpty && empty.notes.isEmpty)
+
+        let onlyANote = content(ImportSummary(unusedColumns: ["Mount"]))
+        #expect(onlyANote.counts.isEmpty)
+        #expect(onlyANote.notes == ["Not used: Mount."])
+    }
+
+    // MARK: - Updated and Added
+
+    @Test func updatesAndAddedNamesKeepTheReviewsOrder() {
+        let updates = [
+            ImportReview.Update(name: "Rolleiflex", fields: [
+                ImportReview.Field(label: "Year", old: "1984", new: "1991"),
+            ]),
+            ImportReview.Update(name: "Canon P", fields: [
+                ImportReview.Field(label: "Notes", old: nil, new: "Sold the grip"),
+            ]),
+        ]
+        let names = (1...40).map { "Pedal \($0)" } + ["Ampeg B-15"]
+        let shown = ImportReviewContent(
+            review: ImportReview(
+                summary: ImportSummary(added: 41, updated: 2), updates: updates, addedNames: names
+            ),
+            target: .items, notice: nil
+        )
+        #expect(shown.updates == updates)
+        #expect(shown.added == names)
+    }
+
+    // MARK: - Skipped
+
+    /// Mutation: a cap of five → red.
+    @Test func everySkippedRowIsListedInOrder() {
+        let shown = content(ImportSummary(skipped: skips(2...41)))
+        #expect(shown.skipped == (2...41).map { "Row \($0) \u{2014} no name" })
+        #expect(shown.counts == ["40 rows will be skipped."])
+    }
+
+    @Test func theHintFollowsTheRowsOnlyWhenOneSharesACode() {
+        let shared = SkippedRow(rowNumber: 3, reason: ImportSchema.SkipReason.sameTroveID(asRows: [2]))
+        #expect(content(ImportSummary(skipped: [shared] + skips(7...7))).skipped == [
+            "Row 3 \u{2014} same Trove ID as row 2", "Row 7 \u{2014} no name", sharedCodeHint,
+        ])
+
+        let others = [
+            ImportSchema.SkipReason.noName, ImportSchema.SkipReason.extraHeaderColumns,
+            ImportSchema.SkipReason.ambiguousTroveID, ImportSchema.SkipReason.otherListTroveID,
+            ImportSchema.SkipReason.alreadyBought,
+        ].enumerated().map { SkippedRow(rowNumber: $0.offset + 2, reason: $0.element) }
+        #expect(content(ImportSummary(skipped: others)).skipped == [
+            "Row 2 \u{2014} no name",
+            "Row 3 \u{2014} more columns than the header",
+            "Row 4 \u{2014} its Trove ID matches more than one item",
+            "Row 5 \u{2014} its Trove ID belongs to the other list",
+            "Row 6 \u{2014} already bought",
+        ])
+    }
+
+    // MARK: - Notes
+
+    /// Mutation: one line dropped from `noteLines` → red here and in
+    /// `ImportCopyTests`.
+    @Test func everyNoteInOrder() {
+        #expect(content(ImportSummary(
+            added: 3, defaultedOnNew: 4, unreadableOnUpdates: 2, unusedColumns: ["Mount", "Insured"],
+            totalsRows: [40, 41, 42], unusedSaleRows: 3, regionDateOrder: .monthFirst,
+            missingDefaultColumns: ["Desire to Keep", "Condition"]
+        )).notes == [
+            "4 missing or unreadable cells on new rows will use defaults.",
+            "2 unreadable cells on rows for items you already have will be left as they are.",
+            "No Desire to Keep column \u{2014} new items will be 3 of 5.",
+            "No Condition column \u{2014} new items will be Excellent.",
+            "Not used: Mount, Insured.",
+            "3 rows look like totals rows and were left out.",
+            "3 rows have sale details for items you still own. Mark them sold in the app.",
+            "Dates read as month/day/year, from this iPhone's region.",
+        ])
+    }
+
+    @Test func theNotesSingularsAndTheWishlistsColumns() {
+        #expect(content(ImportSummary(
+            added: 1, defaultedOnNew: 1, unreadableOnUpdates: 1, totalsRows: [108], unusedSaleRows: 1,
+            regionDateOrder: .dayFirst, missingDefaultColumns: ["Desire to Own", "Added"]
+        ), target: .wishlist).notes == [
+            "1 missing or unreadable cell on new rows will use defaults.",
+            "1 unreadable cell on rows for items you already have will be left as it is.",
+            "No Desire to Own column \u{2014} new items will be 2 of 3.",
+            "No Added column \u{2014} new items will be dated today.",
+            "Row 108 looks like a totals row and was left out.",
+            "1 row has sale details for an item you still own. Mark it sold in the app.",
+            "Dates read as day/month/year, from this iPhone's region.",
+        ])
+    }
+
+    @Test func aMissingColumnIsNotedOnlyWhenSomethingIsAdded() {
+        #expect(content(ImportSummary(updated: 2, missingDefaultColumns: ["Condition"])).notes.isEmpty)
+    }
+
+    // MARK: - The fixed words, and a change's
+
+    @Test func theHeadingsAndButtons() {
+        #expect(ImportCopy.updatedHeading == "Updated")
+        #expect(ImportCopy.addedHeading == "Added")
+        #expect(ImportCopy.skippedHeading == "Skipped")
+        #expect(ImportCopy.notesHeading == "Notes")
+        #expect(ImportCopy.importButton == "Import")
+        #expect(ImportCopy.cancelButton == "Cancel")
+        #expect(ImportCopy.closeButton == "Close")
+    }
+
+    @Test func aChangeIsWordedWithAndWithoutAnOldValue() {
+        #expect(ImportCopy.was("$2,900") == "Was $2,900")
+        #expect(ImportCopy.was(nil) == "Was empty")
+        #expect(ImportCopy.now("$3,050") == "Now $3,050")
+        #expect(
+            ImportReview.Field(label: "Current Value", old: "$2,900", new: "$3,050").spoken
+                == "Current Value: was $2,900, now $3,050"
+        )
+        #expect(
+            ImportReview.Field(label: "Current Value", old: nil, new: "$3,050").spoken
+                == "Current Value: was empty, now $3,050"
+        )
+    }
+
+    // MARK: - Identity
+
+    /// The same screen, whatever it is showing: a review replaced in place
+    /// must not present again.
+    @Test func theIdentityIsTheListAndNothingElse() {
+        let before = content(ImportSummary(updated: 1))
+        let after = content(ImportSummary(added: 4), notice: .collectionChanged)
+        #expect(before.id == after.id)
+        #expect(content(ImportSummary(updated: 1), target: .wishlist).id != before.id)
+    }
+
+    // MARK: - Fixtures
+
+    private func content(
+        _ summary: ImportSummary, target: ImportTarget = .items, notice: ImportNotice? = nil
+    ) -> ImportReviewContent {
+        ImportReviewContent(
+            review: ImportReview(summary: summary, updates: [], addedNames: []), target: target, notice: notice
+        )
+    }
+
+    private func skips(_ rows: ClosedRange<Int>) -> [SkippedRow] {
+        rows.map { SkippedRow(rowNumber: $0, reason: ImportSchema.SkipReason.noName) }
+    }
+}

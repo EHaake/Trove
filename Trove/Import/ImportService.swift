@@ -157,6 +157,112 @@ nonisolated enum ImportCopy {
             }
         }
 
+        lines.append(contentsOf: noteLines(summary: summary))
+
+        // R10 / Decision 19: about the import, never about sync state.
+        if summary.keptCodeAdds > 0 {
+            let count = summary.keptCodeAdds
+            lines.append(
+                count == 1
+                    ? "1 row has a Trove ID this iPhone doesn't have yet. If iCloud is still bringing "
+                        + "your collection down, wait \u{2014} importing now adds it a second time."
+                    : "\(count) rows have a Trove ID this iPhone doesn't have yet. If iCloud is still bringing "
+                        + "your collection down, wait \u{2014} importing now adds them a second time."
+            )
+        }
+
+        if summary.updated > 0 {
+            lines.append("Updates can't be undone.")
+        }
+
+        if lines.isEmpty {
+            lines.append("No problems found.")
+        }
+        return lines
+    }
+
+    // MARK: - The review screen (plan §14)
+
+    static let updatedHeading = "Updated"
+    static let addedHeading = "Added"
+    static let skippedHeading = "Skipped"
+    static let notesHeading = "Notes"
+
+    static let importButton = "Import"
+    static let cancelButton = "Cancel"
+    /// Cancel's word when there is nothing to import.
+    static let closeButton = "Close"
+
+    static func noticeMessage(for notice: ImportNotice) -> String {
+        switch notice {
+        case .collectionChanged: "Your collection changed while this was open. Check the numbers again."
+        case .saveFailed: saveFailureMessage
+        }
+    }
+
+    /// The top of the screen: how many of each, "Updates can't be undone.",
+    /// then the unknown-codes warning, last of the block but above the names,
+    /// so a long list of adds can't push it out of sight. "No problems
+    /// found." only when the file gives nothing to say here or below.
+    static func countLines(summary: ImportSummary, target: ImportTarget) -> [String] {
+        var lines: [String] = []
+
+        func things(_ count: Int) -> String {
+            "\(count) \(count == 1 ? target.singular : target.plural)"
+        }
+        switch (summary.updated, summary.added) {
+        case (0, 0): break
+        case (0, let added): lines.append("\(things(added)) will be added.")
+        case (let updated, 0): lines.append("\(things(updated)) will be updated.")
+        case let (updated, added): lines.append("\(things(updated)) will be updated and \(added) added.")
+        }
+
+        if summary.unchanged > 0 {
+            let count = summary.unchanged
+            lines.append(count == 1 ? "1 row is unchanged." : "\(count) rows are unchanged.")
+        }
+
+        if !summary.skipped.isEmpty {
+            let count = summary.skipped.count
+            lines.append("\(count) \(count == 1 ? "row" : "rows") will be skipped.")
+        }
+
+        if summary.updated > 0 {
+            lines.append("Updates can't be undone.")
+        }
+
+        // R10 / Decision 19: about the import, never about sync state.
+        if summary.keptCodeAdds > 0 {
+            let count = summary.keptCodeAdds
+            lines.append(
+                count == 1
+                    ? "1 row has a Trove ID this iPhone doesn't have yet. If iCloud is still bringing "
+                        + "your collection down, wait \u{2014} importing now adds it a second time."
+                    : "\(count) rows have a Trove ID this iPhone doesn't have yet. If iCloud is still bringing "
+                        + "your collection down, wait \u{2014} importing now adds them a second time."
+            )
+        }
+
+        if lines.isEmpty, noteLines(summary: summary).isEmpty {
+            lines.append("No problems found.")
+        }
+        return lines
+    }
+
+    /// Every skipped row, however many, then what to do about a shared code.
+    static func skippedLines(summary: ImportSummary) -> [String] {
+        var lines = summary.skipped.map { "Row \($0.rowNumber) \u{2014} \($0.reason)" }
+        if summary.skipped.contains(where: { ImportSchema.SkipReason.isSameTroveID($0.reason) }) {
+            lines.append("Clear the Trove ID on the row that's a new item.")
+        }
+        return lines
+    }
+
+    /// What the file held that wasn't read as written: cells, columns, totals
+    /// rows, sale details and the date order, in plan §5's order.
+    static func noteLines(summary: ImportSummary) -> [String] {
+        var lines: [String] = []
+
         if summary.defaultedOnNew > 0 {
             let count = summary.defaultedOnNew
             lines.append(
@@ -206,27 +312,12 @@ nonisolated enum ImportCopy {
         case .dayFirst?: lines.append("Dates read as day/month/year, from this iPhone's region.")
         }
 
-        // R10 / Decision 19: about the import, never about sync state.
-        if summary.keptCodeAdds > 0 {
-            let count = summary.keptCodeAdds
-            lines.append(
-                count == 1
-                    ? "1 row has a Trove ID this iPhone doesn't have yet. If iCloud is still bringing "
-                        + "your collection down, wait \u{2014} importing now adds it a second time."
-                    : "\(count) rows have a Trove ID this iPhone doesn't have yet. If iCloud is still bringing "
-                        + "your collection down, wait \u{2014} importing now adds them a second time."
-            )
-        }
-
-        if summary.updated > 0 {
-            lines.append("Updates can't be undone.")
-        }
-
-        if lines.isEmpty {
-            lines.append("No problems found.")
-        }
         return lines
     }
+
+    static func was(_ old: String?) -> String { "Was \(old ?? "empty")" }
+
+    static func now(_ new: String) -> String { "Now \(new)" }
 
     /// R7: the spec words Condition's; the other three are worded after it.
     /// Exhaustive over `ExportSchema.DefaultedColumn`: a column added there
