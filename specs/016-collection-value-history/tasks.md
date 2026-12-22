@@ -27,6 +27,13 @@ a broken path produces; instants and time zones in tests are fixed, never `.now`
 New files land in synchronized folders — **no `.pbxproj` edit**; if the build
 can't see one, stop and flag.
 
+**Standing crash check** (added 2026-12-22, at the person's instruction): after every
+test run, simulator pass and phase end, list the `Trove*.ips` files under
+`~/Library/Logs/DiagnosticReports` newer than the last check, and explain each one
+before moving on. A run that leaves an unexplained crash report hasn't passed, even if
+the tests are green. Runs that crash on purpose are kept to the few needed, since each
+can put a pop-up on the person's screen. The ready-to-merge report says what was found.
+
 Cadence (per `CLAUDE.md`'s model policy): each dispatch gets a bundle assembled
 with shell — task line, plan section, criteria, files, pattern file — and the
 implementer does not read `spec.md`, `plan.md` or `tasks.md` in full. The
