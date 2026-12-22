@@ -430,7 +430,8 @@ read-only query the step prints:
   a chart would read them in the new one. For the chart specs to settle.
 - **Upgrading a store that already syncs.** Not tried. `ValueEntry` sorts before `WishlistItem`, and in 2020 adding a
   type in that position was reported to duplicate synced rows on update (reported fixed
-  in iOS 14). Try a signed-in simulator before a device with a real collection.
+  in iOS 14). It waits for the one
+  iCloud pass at the end (`specs/SYNC-CHECKS.md` 3.16).
 
 ## 6. Guards that can fail (each with the mutation that turns it red)
 

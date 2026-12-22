@@ -135,5 +135,12 @@ that spec.
   value (`specs/SYNC-CHECKS.md` 3.15 to 3.17); updating a store that has already
   been syncing, since the ones tried never had. `ValueEntry` sorts before `WishlistItem`, and in 2020 adding a
   type in that position was reported to duplicate synced rows on update (reported fixed
-  in iOS 14). Try a signed-in simulator before a device with a real collection. Also untested: a real refused save in the form,
+  in iOS 14). It waits
+  for the one iCloud pass (3.16). Also untested: a real refused save in the form,
   the slider, an import or a copy; and iOS 26.
+- **iCloud is tested once, at the end** (the person, 2026-12-22): "I think we should
+  test iCloud compatibility once all features that use it are in place, instead of
+  stopping at the end of each section with a manual test." So no stage of the redesign
+  stops for a manual iCloud or two-device pass. Each adds its steps to
+  `specs/SYNC-CHECKS.md`, leaves its sync criteria unticked, and keeps the automated
+  CloudKit schema tests.
