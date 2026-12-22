@@ -1,0 +1,171 @@
+# 025 — New Look
+
+**Status**: **Draft** (2026-12-22) — awaiting the person's approval. The
+**P-items** are Claude's proposals and become decisions on approval.
+
+**Depends on**: `004-themes` (light, dark and the appearance choice),
+`018-system-design-language` (system controls, Trove content),
+`016-collection-value-history` (merged first). Absorbs `017-dynamic-type`.
+Adds no outside service and no new data.
+
+This is stage 2 of the approved
+[redesign integration plan](https://claude.ai/artifact/5h7PWziuufQchj15AByx3h).
+The look is the one in the approved
+[final prototype](https://claude.ai/artifact/FZXUkDKGZuxYERwMVGwA3w), whose
+stylesheet holds the exact values.
+
+## Summary
+
+Today's screens take on the redesign's colors, type and shared pieces, in light
+and dark, and follow the iPhone's text-size setting. The tabs, the screens and
+what each one does stay the same. The new layouts begin in stage 3.
+
+## What and why
+
+The person's goal for the redesign is an app that looks professional,
+intentional and clean. Changing the look first means every later stage is built
+once, from finished pieces. The app will look half old and half new until stage
+6: new colors and type on the old arrangement of screens.
+
+Text size comes along because every font is being replaced anyway. Today Trove
+ignores the iPhone's text-size setting completely.
+
+## Core behavior
+
+### Colors
+
+- **Light is Brass**: warm ivory, near-black ink and a deep brass accent. It has
+  no dark blocks, including in charts, buttons and chips.
+- **Dark is Dusk**: warm charcoal rather than black, with a brighter brass.
+- Green means a gain and red means a loss. Both come with a sign or a word, so
+  color is never the only signal.
+- Text and its background always have a contrast of at least 4.5 to 1. The small
+  label color in light mode falls just short on the soft fill (4.46 to 1), so it
+  isn't used there.
+
+### Type
+
+- **Source Serif 4** for titles, money and large figures. **Inter** for
+  everything else. Small supporting lines are in Source Serif italic.
+- Archivo and IBM Plex leave the app.
+
+### Shared pieces
+
+- **No cards.** Content sits on the page, separated by space and thin rules. The
+  rule under a list row stops short of the right edge, and the last row in a
+  section has none. Sheets and floating messages keep a raised surface.
+- **Lists** have a small italic number in the left margin that counts the rows as
+  sorted. It never pushes the content sideways (P1).
+- **Buttons** are rounded: solid brass for the main action, a thin outline for
+  others, and a red outline for destructive ones.
+- **Chips and switches** show the chosen option in a pale brass tint, never a
+  dark fill.
+- **Empty states, fields, search, photo frames and progress bars** take the same
+  treatment.
+
+### Ratings
+
+- **Keep** is a row of numerals, 1 to 5, with the chosen one underlined in brass
+  and its meaning in words beside it: Ready to sell, Leaning sell, On the fence,
+  Keeping, Never selling. The dial goes. Saved ratings don't change.
+- **Condition** uses the same control with the six grades the person kept, from 1
+  for Broken to 6 for New, with the grade's name beside it. The sideways row of
+  chips goes.
+- **The wishlist** says Someday, Soon or Next in words. The three-bar gauge goes.
+- In a list row or a sell plan, the keep rating is a short line of text, such as
+  "Keep 4" (P2).
+
+### What stays the system's
+
+Menus, alerts, the tab bar, the navigation bar and the + button stay the
+iPhone's own, colored to match (P3). The prototype's tab bar and + button arrive
+with the new navigation in stage 3.
+
+### Text size
+
+- All text in the app follows the iPhone's text-size setting, up to the largest
+  accessibility size.
+- When text no longer fits side by side, it moves onto more lines. Nothing is cut
+  off, overlaps or becomes unreachable. Names and money are never shortened to
+  "…" at the accessibility sizes.
+- The largest figures, such as the collection's total, grow less than body text
+  because they start large (P4).
+
+### Appearance setting
+
+- System, Light and Dark stay, and "System" is renamed **Automatic**.
+- Someone who chose an appearance keeps it. Someone who never chose now gets
+  Automatic, where today they get Dark (P5).
+
+### Exports
+
+- The PDF keeps its white page, its layout and its fixed text sizes, and changes
+  to the new typefaces (P6).
+- Spreadsheet exports don't change.
+
+## Acceptance criteria
+
+- [ ] 1. Every screen, sheet and empty state uses the new colors and typefaces in
+  both light and dark. No old color, typeface, card, dial or gauge remains.
+- [ ] 2. In light mode, no button, chip, chart or block has a dark fill.
+- [ ] 3. Every pairing of text and background the app uses has a contrast of at
+  least 4.5 to 1, in both modes. Disabled controls are the one exception.
+- [ ] 4. Gains and losses carry a sign or a word as well as color.
+- [ ] 5. List rows show their number in the margin, and rules stop short of the
+  right edge. Content lines up with the title above it.
+- [ ] 6. Keep and condition can be set by tapping a numeral, and the meaning in
+  words updates at once. Every saved rating, grade and wishlist level reads the
+  same after the update as before.
+- [ ] 7. VoiceOver reads a rating as its number, its scale and its meaning, and
+  can change it.
+- [ ] 8. At the default text size, every screen fits a small iPhone (375 points
+  wide) with nothing cut off.
+- [ ] 9. At the largest accessibility size, every screen can be read and used in
+  full, with nothing overlapping or cut off.
+- [ ] 10. Changing the text size while Trove is open updates the screen without a
+  restart.
+- [ ] 11. A saved appearance choice survives the update. With none saved, Trove
+  follows the iPhone.
+- [ ] 12. Everything that can be done today can still be done, in the same place.
+- [ ] 13. The PDF has the same content and layout in the new typefaces, at the
+  same size whatever the text-size setting. CSV files are identical to before.
+- [ ] 14. Buttons and chips respond anywhere inside their shape, in an area at
+  least 44 points tall.
+- [ ] 15. The person has seen the main screens in light and dark and says the look
+  matches the prototype.
+
+## Non-goals
+
+- **New tabs, the new Collection home, category pages and the search button.**
+  Stage 3, which also brings each category's own tint.
+- **Changes to what a screen does**, including the market figures. Reverb leaves
+  in stage 5 and wears the new look until then.
+- **Charts.** The existing bars are recolored; the new charts come in stages 3, 5
+  and 7.
+- **A new app icon.** The redesign hasn't designed one.
+- **iPad, landscape or foldable layouts.**
+
+## Project rules this changes
+
+Each is its own commit before the code that depends on it:
+
+- `CLAUDE.md` requires destructive actions in rust. They become the redesign's
+  red, and keep asking in words before anything is deleted.
+- `design/brief.md` and `design/tokens.md` get the new colors, type, spacing and
+  shared pieces. Tests that guard the old dial, gauge, cards and fonts are
+  replaced by tests for what takes their place.
+
+## Decisions
+
+1. **The look is Index: cardless, with short rules and margin numbers, in Source
+   Serif 4 and Inter** (the person, 2026-12-04 and 2026-12-05).
+2. **Light is Brass with no dark blocks, and dark is Dusk** (the person,
+   2026-12-04).
+3. **Ratings are underlined numerals, and condition keeps its six grades** (the
+   person, 2026-12-21, approving the integration plan).
+4. **Destructive actions confirm in words and don't rely on color alone** (the
+   person, 2026-11-30).
+
+## Open questions
+
+None. The six P-items above are the choices to check.
