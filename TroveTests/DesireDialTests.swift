@@ -382,18 +382,8 @@ struct LightDesireDialColorTests {
 struct LightPaletteContrastTests {
     private let colors = ThemeColors.light
 
-    private func relativeLuminance(_ color: Color) -> Double {
-        let resolved = color.resolve(in: EnvironmentValues())
-        return 0.2126 * Double(resolved.linearRed)
-            + 0.7152 * Double(resolved.linearGreen)
-            + 0.0722 * Double(resolved.linearBlue)
-    }
-
     private func contrastRatio(_ foreground: Color, on background: Color) -> Double {
-        let a = relativeLuminance(foreground)
-        let b = relativeLuminance(background)
-        let (lighter, darker) = a > b ? (a, b) : (b, a)
-        return (lighter + 0.05) / (darker + 0.05)
+        Contrast.ratio(foreground, on: background)
     }
 
     /// Every numeral stop clears 3:1 (WCAG AA large text) on the light card —

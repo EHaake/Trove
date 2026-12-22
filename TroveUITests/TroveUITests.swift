@@ -3259,4 +3259,240 @@ final class TroveUITests: XCTestCase {
     private func bringTheConditionRowOnScreen(in app: XCUIApplication) {
         scrollUntilHittable(app.textFields["Condition notes"], in: app)
     }
+
+    // MARK: - 021 Two rows sharing one Trove ID
+
+    /// `021` criterion 42 on the seeded twins (`-seedSharedID`, plan §11):
+    /// with two owned items sharing one id, two planned wanted entries
+    /// sharing another, and two pairs of sold twins, every screen that lists
+    /// them loads and draws each twin under its own name — Items on both
+    /// sides, the Wishlist, the Plans tab, and the Sell Plan's candidates and
+    /// Sold section — and deleting the twin listed second removes exactly
+    /// that one.
+    ///
+    /// SwiftUI's behaviour with repeated `ForEach` ids is unspecified, which
+    /// is why this is a UI test and not a view-model one: the view models
+    /// return both twins (`021` T001a), and only the screen can show whether
+    /// both are drawn, or one drawn twice. Every name is distinct, so a row
+    /// drawn twice reads as the other name missing.
+    ///
+    /// **The only test in this target that launches with `-seedSharedID`.**
+    ///
+    /// Its mutations: one twin dropped from the seed turns the both-names legs
+    /// red; and each of the three lists `021` T001c re-keyed — the Plans
+    /// rows, the Items Sold rows, the Sell Plan's Sold rows — keyed on `\.id`
+    /// again turns that list's both-names leg red.
+    @MainActor
+    func testTwoRowsSharingOneIDListAndOneDeletes() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedSharedID"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+
+        // Items: both owned twins, each under its own name.
+        app.buttons["Items"].tap()
+        let original = app.staticTexts["Rickenbacker 330"]
+        let copy = app.staticTexts["Rick 330 Jetglo"]
+        XCTAssertTrue(original.waitForExistence(timeout: 5), "the Items tab must draw the first owned twin")
+        XCTAssertTrue(copy.exists, "the Items tab must draw the second owned twin under its own name")
+
+        // Items, Sold side: both pairs of sold twins, each under its own name.
+        let itemsSwitch = element(in: app, identifiedBy: "items.sideSwitch")
+        showSide("Sold", on: itemsSwitch)
+        XCTAssertTrue(soldRow(in: app, named: "Leica M6").waitForExistence(timeout: 5), "the Items Sold list must draw the first sold twin")
+        XCTAssertTrue(soldRow(in: app, named: "M6 Classic").exists, "the Items Sold list must draw its twin under its own name")
+        XCTAssertTrue(soldRow(in: app, named: "Gibson ES-335").exists, "the Items Sold list must draw the other pair's first twin")
+        XCTAssertTrue(soldRow(in: app, named: "ES-335 Dot").exists, "the Items Sold list must draw the other pair's second twin under its own name")
+        showSide("Owned", on: itemsSwitch)
+
+        // The Dashboard opens over the twins and draws its plans card.
+        app.buttons["Overview"].tap()
+        let plansCard = app.buttons["dashboard.plansCard"]
+        XCTAssertTrue(plansCard.waitForExistence(timeout: 5), "the Dashboard must load over the twins")
+        XCTAssertTrue(plansCard.label.contains("2 active sell plans"), "the Plans card reads \"\(plansCard.label)\"")
+
+        // Wishlist: both wanted twins.
+        app.buttons["Wishlist"].tap()
+        XCTAssertTrue(app.staticTexts["Mamiya 7 II"].waitForExistence(timeout: 5), "the Wishlist must draw the first wanted twin")
+        XCTAssertTrue(app.staticTexts["Mamiya Seven"].exists, "the Wishlist must draw the second wanted twin under its own name")
+
+        // Plans: both wanted twins' plans, each under its own name.
+        app.buttons["Plans"].tap()
+        XCTAssertTrue(planRow(in: app, named: "Mamiya 7 II").waitForExistence(timeout: 5), "the Plans tab must list the first wanted twin's plan")
+        XCTAssertTrue(planRow(in: app, named: "Mamiya Seven").exists, "the Plans tab must list the second wanted twin's plan under its own name")
+
+        // The Sell Plan lists both owned twins. Opened by `id`, the page shows
+        // whichever wanted twin the fetch returns (plan §1), so the row is
+        // matched by `firstMatch` and either plan is the right one.
+        planRow(in: app, named: "Mamiya 7 II").tap()
+        XCTAssertTrue(app.navigationBars["Sell plan"].waitForExistence(timeout: 5), "the plan row must open the Sell Plan")
+        let candidate = { (name: String) in
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        }
+        XCTAssertTrue(candidate("Rickenbacker 330").waitForExistence(timeout: 5), "the Sell Plan must list the first owned twin")
+        XCTAssertTrue(candidate("Rick 330 Jetglo").exists, "the Sell Plan must list the second owned twin under its own name")
+
+        // And its Sold section draws both of that plan's sold twins — one
+        // pair per plan in the seed, so whichever plan opened has a pair.
+        let soldPairs = [("Leica M6", "M6 Classic"), ("Gibson ES-335", "ES-335 Dot")]
+        let drawn = soldPairs.filter { first, second in
+            soldRow(in: app, named: first, precededBy: "Sold").exists
+                && soldRow(in: app, named: second, precededBy: "Sold").exists
+        }
+        XCTAssertEqual(drawn.count, 1, "the plan's Sold section must draw both of its sold twins, each under its own name")
+        app.buttons["Back"].tap()
+
+        // Back on Items: delete the twin listed second, and only it goes.
+        app.buttons["Items"].tap()
+        XCTAssertTrue(original.waitForExistence(timeout: 5))
+        XCTAssertTrue(copy.exists)
+        let (first, second) = original.frame.minY < copy.frame.minY ? (original, copy) : (copy, original)
+        let secondName = second.label
+        openTrailingSwipe(on: second, in: app)
+        let delete = app.buttons["Delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "the trailing swipe must offer Delete")
+        delete.tap()
+        let alert = app.alerts["Delete \(secondName)?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Delete must ask first, naming the twin swiped")
+        alert.buttons["Delete"].tap()
+
+        XCTAssertTrue(second.waitForNonExistence(timeout: 5), "the twin listed second must leave the list")
+        XCTAssertTrue(first.exists, "the twin listed first must stay — deleting one copy removes exactly that one")
+
+        // Wishlist: the same, for the wanted twins — the swipe's alert must
+        // pass the row swiped, not the shared `id`.
+        app.buttons["Wishlist"].tap()
+        let wantedOriginal = app.staticTexts["Mamiya 7 II"]
+        let wantedCopy = app.staticTexts["Mamiya Seven"]
+        XCTAssertTrue(wantedOriginal.waitForExistence(timeout: 5))
+        XCTAssertTrue(wantedCopy.exists)
+        let (wantedFirst, wantedSecond) = wantedOriginal.frame.minY < wantedCopy.frame.minY
+            ? (wantedOriginal, wantedCopy) : (wantedCopy, wantedOriginal)
+        let wantedSecondName = wantedSecond.label
+        openTrailingSwipe(on: wantedSecond, in: app)
+        let wantedDelete = app.buttons["Delete"]
+        XCTAssertTrue(wantedDelete.waitForExistence(timeout: 5), "the Wishlist's trailing swipe must offer Delete")
+        wantedDelete.tap()
+        let wantedAlert = app.alerts["Delete \(wantedSecondName)?"]
+        XCTAssertTrue(wantedAlert.waitForExistence(timeout: 5), "Delete must ask first, naming the wanted twin swiped")
+        wantedAlert.buttons["Delete"].tap()
+
+        XCTAssertTrue(wantedSecond.waitForNonExistence(timeout: 5), "the wanted twin listed second must leave the Wishlist")
+        XCTAssertTrue(wantedFirst.exists, "the wanted twin listed first must stay — deleting one copy removes exactly that one")
+    }
+
+    // MARK: - 021 Import review
+
+    /// `021` criterion 48 on both lists: a readable file opens the review on a
+    /// screen of its own, the change, the new name, a skipped row and a note
+    /// are each drawn, Import and Cancel are in reach at the top and at the
+    /// bottom of a long file, Cancel writes nothing, and Import does.
+    ///
+    /// **The only test in this target that launches with `-seedImport`**,
+    /// which hands each list's Import row a file in place of the system file
+    /// picker (plan §14). The picker handing over to this screen is therefore
+    /// not covered here.
+    ///
+    /// The rows are read one by one, not by their headings: a screen that lost
+    /// a section's rows would keep its heading. The list behind stays in the
+    /// tree under the same names, so what the review shows is checked by
+    /// `isHittable`, not `exists`.
+    ///
+    /// Its mutations: either list's `confirm` closure emptied → that list's
+    /// Import leg red; the buttons moved into the scrolled content → red at the
+    /// last skipped row; a section's rows dropped under its heading → that row
+    /// red; the skipped rows capped at five → Row 43 red.
+    @MainActor
+    func testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedImport"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+
+        assertTheImportReviewWritesOnlyOnImport(
+            in: app, tab: "Items", menu: "moreActions.items",
+            updated: "Rolleiflex 2.8F",
+            changes: ["Current Value: was $1,200, now $1,450", "Notes: was empty, now Serviced in May"],
+            added: "Minolta CLE"
+        )
+        assertTheImportReviewWritesOnlyOnImport(
+            in: app, tab: "Wishlist", menu: "moreActions.wishlist",
+            updated: "Vox AC15",
+            changes: ["Estimated Cost: was $1,050, now $980", "Notes: was empty, now Hand-wired model only"],
+            added: "Roland JC-120"
+        )
+    }
+
+    @MainActor
+    private func assertTheImportReviewWritesOnlyOnImport(
+        in app: XCUIApplication,
+        tab: String,
+        menu: String,
+        updated: String,
+        changes: [String],
+        added: String
+    ) {
+        app.buttons[tab].tap()
+        let updatedName = app.staticTexts[updated].firstMatch
+        let addedName = app.staticTexts[added].firstMatch
+        XCTAssertTrue(updatedName.waitForExistence(timeout: 5), "the seed's \(updated) must be on the \(tab) list")
+        XCTAssertFalse(addedName.exists, "\(added) must not be on the \(tab) list before the import")
+
+        let importButton = app.buttons["Import"]
+        let cancel = app.buttons["Cancel"]
+        openImport(in: app, menu: menu)
+        XCTAssertTrue(app.navigationBars["Import this file?"].waitForExistence(timeout: 5), "\(tab): the file must open the review")
+        XCTAssertTrue(importButton.isHittable, "\(tab): Import must be in reach as the review opens")
+        XCTAssertTrue(cancel.isHittable, "\(tab): Cancel must be in reach as the review opens")
+
+        XCTAssertTrue(updatedName.isHittable, "\(tab): the review must name \(updated)")
+        for change in changes {
+            XCTAssertTrue(reviewText(change, in: app).isHittable, "\(tab): the review must show \"\(change)\"")
+        }
+        // On screen, or below what opens: each section's own row is what
+        // counts, so the scroll goes no further than it has to.
+        for row in [added, "Row 4 \u{2014} no name", "Row 43 \u{2014} no name"] {
+            scrollUntilHittable(reviewText(row, in: app), in: app)
+            XCTAssertTrue(reviewText(row, in: app).exists, "\(tab): the review must show \"\(row)\"")
+        }
+        XCTAssertTrue(importButton.isHittable, "\(tab): Import must still be in reach at the last skipped row")
+        XCTAssertTrue(cancel.isHittable, "\(tab): Cancel must still be in reach at the last skipped row")
+        scrollUntilHittable(reviewText("Not used: Shelf.", in: app), in: app)
+
+        cancel.tap()
+        XCTAssertTrue(importButton.waitForNonExistence(timeout: 5), "\(tab): Cancel must close the review")
+        XCTAssertTrue(updatedName.waitForExistence(timeout: 5))
+        XCTAssertFalse(addedName.exists, "\(tab): a cancelled import must add nothing")
+
+        openImport(in: app, menu: menu)
+        XCTAssertTrue(importButton.waitForExistence(timeout: 5), "\(tab): the review must open again after Cancel")
+        importButton.tap()
+        XCTAssertTrue(importButton.waitForNonExistence(timeout: 5), "\(tab): Import must close the review")
+        XCTAssertTrue(addedName.waitForExistence(timeout: 5), "\(tab): Import must add \(added)")
+
+        // Both rows are in the collection now, so the file has nothing left
+        // to do and the one button only closes.
+        openImport(in: app, menu: menu)
+        let close = app.buttons["Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "\(tab): a file with nothing to import must offer Close")
+        XCTAssertTrue(reviewText("2 rows are unchanged.", in: app).exists, "\(tab): Import must have written the update and the new row")
+        XCTAssertFalse(importButton.exists, "\(tab): a file with nothing to import must not offer Import")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "\(tab): Close must close the review")
+    }
+
+    @MainActor
+    private func openImport(in app: XCUIApplication, menu identifier: String) {
+        app.buttons[identifier].tap()
+        let row = app.buttons["Import from CSV…"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the \(identifier) menu should open")
+        row.tap()
+    }
+
+    /// One line of the import review by the whole label VoiceOver reads,
+    /// whatever kind of element it is drawn as.
+    @MainActor
+    private func reviewText(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
 }

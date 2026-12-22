@@ -49,9 +49,13 @@ nonisolated struct ItemExportRecord: Sendable {
     /// 020: bought new or used — the appended `Bought` column (plan §8).
     /// `var … = nil`, not `let`, so the record fixtures that predate the
     /// column compile unchanged (Q8); both production builders — `init(item:)`
-    /// and `ImportSchema.itemsPreview` — pass it explicitly, and the round
-    /// trip through the commit catches either one dropping it.
+    /// and `ItemImportRow.asNew` — pass it explicitly, and the round trip
+    /// through the commit catches either one dropping it.
     var bought: NewOrUsed? = nil
+    /// 021: the row's identity — `Item.id`, the appended `Trove ID` column.
+    /// `var … = nil` for the reason `bought` gives (Q10). Nil only on a row
+    /// read from a file that carried no code. Not presented by the PDF.
+    var troveID: UUID? = nil
 
     /// The display-order first photo, chosen at snapshot time on the main
     /// actor (plan.md: `PhotoSelection.inDisplayOrder` is the one definition
@@ -89,6 +93,8 @@ nonisolated struct WishlistExportRecord: Sendable {
     /// 020: which the person is looking for — the appended `Looking For`
     /// column. `var … = nil` for the reason `ItemExportRecord.bought` gives.
     var lookingFor: NewOrUsed? = nil
+    /// As on `ItemExportRecord` (021): `WishlistItem.id`.
+    var troveID: UUID? = nil
     let firstPhotoID: PersistentIdentifier?
     /// As on `ItemExportRecord` (005).
     let firstPhotoAttribution: StockPhotoAttribution?
@@ -167,11 +173,15 @@ extension ItemExportRecord {
     /// runs at snapshot time on the main actor (plan.md's Architecture
     /// section), which is also where the first photo must be chosen, via the
     /// one definition of photo display order.
+    ///
+    /// `includingPhoto: false` is the import's comparison snapshot (021, Q5):
+    /// both photo fields are nil and `item.photos` is **not read**, so
+    /// matching a whole file faults no photo relationship.
     @MainActor
-    init(item: Item) {
+    init(item: Item, includingPhoto: Bool = true) {
         // One read of the display order, so the identifier and the credit
         // can never describe two different photos.
-        let leadingPhoto = PhotoSelection.inDisplayOrder(item.photos ?? []).first
+        let leadingPhoto = includingPhoto ? PhotoSelection.inDisplayOrder(item.photos ?? []).first : nil
         // One read of the pair, for the same reason: the four cells must
         // describe one sale or none.
         let sale = item.sale
@@ -195,6 +205,7 @@ extension ItemExportRecord {
             saleLocation: sale?.location,
             saleNote: sale?.note,
             bought: item.bought,
+            troveID: item.id,
             firstPhotoID: leadingPhoto?.persistentModelID,
             firstPhotoAttribution: leadingPhoto?.attribution
         )
@@ -202,11 +213,11 @@ extension ItemExportRecord {
 }
 
 extension WishlistExportRecord {
-    /// See `ItemExportRecord.init(item:)` — same snapshot rules, wishlist
-    /// fields.
+    /// See `ItemExportRecord.init(item:includingPhoto:)` — same snapshot
+    /// rules, wishlist fields.
     @MainActor
-    init(item: WishlistItem) {
-        let leadingPhoto = PhotoSelection.inDisplayOrder(item.photos ?? []).first
+    init(item: WishlistItem, includingPhoto: Bool = true) {
+        let leadingPhoto = includingPhoto ? PhotoSelection.inDisplayOrder(item.photos ?? []).first : nil
         self.init(
             name: item.name,
             categoryPath: item.categoryPath,
@@ -218,6 +229,7 @@ extension WishlistExportRecord {
             reverbProductID: item.reverbProductID,
             year: item.year,
             lookingFor: item.lookingFor,
+            troveID: item.id,
             firstPhotoID: leadingPhoto?.persistentModelID,
             firstPhotoAttribution: leadingPhoto?.attribution
         )
@@ -226,10 +238,11 @@ extension WishlistExportRecord {
 
 extension PDFEntry {
     /// The item entry's field grid. Same field *set* as the CSV (plan.md's
-    /// rule) — less the Reverb product identifier and the year, keys the CSV
-    /// carries so a re-import restores the match and the narrowing, not
-    /// fields the person reads (002, plan §7; the fetched market figures are
-    /// in neither document) — presented in the detail screen's own
+    /// rule) — less the Reverb product identifier, the year and the Trove ID,
+    /// keys the CSV carries so a re-import restores the match, the narrowing
+    /// and the row's identity, not fields the person reads (002, plan §7;
+    /// 021, criterion 21; the fetched market figures are in neither
+    /// document) — presented in the detail screen's own
     /// vocabulary and formats — "Worth now", "Bought from", whole-dollar
     /// money, "Not yet valued" for the unvalued case — because the PDF is
     /// presentation where the CSV is data. Empty optionals are skipped,
@@ -316,7 +329,8 @@ extension PDFEntry {
     }
 
     /// See `init(record: ItemExportRecord, ...)` — wishlist vocabulary, and
-    /// the same carve-out: no Reverb identifier, no year, no market figure.
+    /// the same carve-out: no Reverb identifier, no year, no Trove ID, no
+    /// market figure.
     nonisolated init(record: WishlistExportRecord, timeZone: TimeZone = .current) {
         var fields: [PDFField] = [
             PDFField(
@@ -358,45 +372,78 @@ extension PDFEntry {
 }
 
 nonisolated enum ExportSchema {
-    /// The items CSV's column order — the contract `012` matches
-    /// byte-for-byte. Reordering or renaming is a schema change, made here
-    /// and in plan.md together or not at all.
+    /// The items CSV's column names, in order — what import matches a file's
+    /// header against, by name (021). Reordering or renaming is a schema
+    /// change, made here and in plan.md together or not at all. The header a
+    /// file is *written* with is `itemHeaderRow`, which stars the required
+    /// names.
     ///
     /// **Append-only** (002, Q16): a column may be added at the end and
-    /// never renamed, reordered or removed, which is what lets the import
-    /// gate accept a file written by an older Trove. `Reverb Product ID`
+    /// never renamed, reordered or removed. A rename or a removal would stop
+    /// a file written by an older Trove from importing whole; the order no
+    /// longer matters to the reader (021, Q6), and is still kept because
+    /// these files are read by eye, beside older ones. `Reverb Product ID`
     /// and `Year` are 002's two appended columns; `Sold Date`, `Sale Price`,
-    /// `Sold At` and `Sale Note` are 006's four, appended the same way, and
-    /// `Bought` is 020's one.
+    /// `Sold At` and `Sale Note` are 006's four, appended the same way,
+    /// `Bought` is 020's one, and `Trove ID` is 021's.
     static let itemHeaders = [
         "Name", "Category", "Purchase Price", "Currency", "Purchase Date",
         "Purchase Location", "Current Value", "Desire to Keep", "Condition",
         "Condition Notes", "Serial Number", "Notes", "Reverb Product ID",
         "Year", "Sold Date", "Sale Price", "Sold At", "Sale Note", "Bought",
+        troveIDHeader,
     ]
 
     /// `Looking For` — capital F, unlike the form's "Looking for" label — is
-    /// 020's appended column; a header is a column name, not copy.
+    /// 020's appended column; a header is a column name, not copy. `Trove ID`
+    /// is 021's.
     static let wishlistHeaders = [
         "Name", "Category", "Estimated Cost", "Currency", "Desire to Own",
         "Added", "Notes", "Reverb Product ID", "Year", "Looking For",
+        troveIDHeader,
     ]
 
-    /// Every column count at which a shipped layout ended, oldest first —
-    /// the widths `ImportSchema`'s gate accepts as a prefix of the current
-    /// headers (002, plan §7). 12 is the layout `011`/`012` shipped, before
-    /// `Reverb Product ID` and `Year` were appended. A width is added here
-    /// only when a *released* layout ends, never speculatively: an entry
-    /// that never shipped would accept a file Trove never wrote. 14 is the
-    /// layout 002 through 005 shipped, before 006 appended the four sale
-    /// columns. 18 is the layout 006 through 018 shipped, before 020
-    /// appended `Bought`.
-    static let itemSchemaBoundaries = [12, 14, 18]
+    /// 021: the columns an import cannot do without (plan §3, §6) — declared
+    /// once, here, because the reader's "missing" check and the starred
+    /// header row are both read from these lists.
+    static let itemRequiredHeaders = ["Name", "Purchase Price", "Purchase Date"]
 
-    /// See `itemSchemaBoundaries` — 7 is the wishlist layout 011/012
-    /// shipped, before 002 appended `Reverb Product ID` and `Year`; 9 is the
-    /// layout 002 through 018 shipped, before 020 appended `Looking For`.
-    static let wishlistSchemaBoundaries = [7, 9]
+    /// See `itemRequiredHeaders` — the wishlist's two.
+    static let wishlistRequiredHeaders = ["Name", "Estimated Cost"]
+
+    /// The header as a file is written with it (021, plan §6; P2): the names,
+    /// with `" *"` after each required one. The reader drops the star.
+    static func headerRow(_ headers: [String], required: [String]) -> [String] {
+        headers.map { required.contains($0) ? "\($0) *" : $0 }
+    }
+
+    /// What every items CSV and the items template start with.
+    static let itemHeaderRow = headerRow(itemHeaders, required: itemRequiredHeaders)
+
+    /// See `itemHeaderRow` — the wishlist's.
+    static let wishlistHeaderRow = headerRow(wishlistHeaders, required: wishlistRequiredHeaders)
+
+    /// 021 (spec Decision 17, plan R7): the optional columns whose absence
+    /// the import review names in a line of its own, rather than counting
+    /// the default each new row takes. Declared once, here, beside the
+    /// required lists, because the sheet readers' missing check, a new
+    /// row's count and the import review's line are all read from it — and
+    /// an enum, so the line's `switch` is exhaustive over it.
+    nonisolated enum DefaultedColumn: String, Sendable {
+        case desireToKeep = "Desire to Keep"
+        case condition = "Condition"
+        case desireToOwn = "Desire to Own"
+        case added = "Added"
+    }
+
+    /// The items file's two, in schema order.
+    static let itemDefaultedColumns: [DefaultedColumn] = [.desireToKeep, .condition]
+
+    /// See `itemDefaultedColumns` — the wishlist's two.
+    static let wishlistDefaultedColumns: [DefaultedColumn] = [.desireToOwn, .added]
+
+    /// 021: the column that carries a row's identity, last on both lists.
+    static let troveIDHeader = "Trove ID"
 
     /// Money as the schema writes it: plain decimal, always two places, dot
     /// separator, no symbol, no grouping. Pure integer arithmetic — no locale
@@ -458,6 +505,8 @@ nonisolated enum ExportSchema {
             record.saleNote ?? "",
             // 020: `new`, `used`, or blank for not recorded — never a guess.
             record.bought?.rawValue ?? "",
+            // 021: the code that lets an import find this item again.
+            record.troveID?.uuidString ?? "",
         ]
     }
 
@@ -475,6 +524,8 @@ nonisolated enum ExportSchema {
             record.year.map(String.init) ?? "",
             // 020: as `Bought` on the items row.
             record.lookingFor?.rawValue ?? "",
+            // 021: as `Trove ID` on the items row.
+            record.troveID?.uuidString ?? "",
         ]
     }
 
@@ -482,13 +533,13 @@ nonisolated enum ExportSchema {
         _ records: [ItemExportRecord],
         timeZone: TimeZone = .current
     ) -> CSVTable {
-        CSVTable(headers: itemHeaders, rows: records.map { row(from: $0, timeZone: timeZone) })
+        CSVTable(headers: itemHeaderRow, rows: records.map { row(from: $0, timeZone: timeZone) })
     }
 
     static func wishlistTable(
         _ records: [WishlistExportRecord],
         timeZone: TimeZone = .current
     ) -> CSVTable {
-        CSVTable(headers: wishlistHeaders, rows: records.map { row(from: $0, timeZone: timeZone) })
+        CSVTable(headers: wishlistHeaderRow, rows: records.map { row(from: $0, timeZone: timeZone) })
     }
 }

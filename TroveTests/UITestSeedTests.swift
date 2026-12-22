@@ -395,6 +395,191 @@ struct UITestSeedTests {
         #expect(wanted.first { $0.name == "Fuji X100V" }?.sellPlanCreatedAt == now, "the carried plan is dated at the carry-over")
     }
 
+    // MARK: - 021, the shared-ID seed (G20)
+
+    /// The twins seed's own gate, mirrored from the others: with every flag
+    /// set, a store on disk refuses it; `-uiTesting` alone seeds nothing; and
+    /// no other seed's argument fires it, nor it theirs. Mutation: gate on
+    /// the arguments alone, and the two persistent modes go red.
+    @Test func theSharedIDSeedTakesTheInMemoryStoreAndItsOwnArgument() {
+        let every = ["-uiTesting", UITestSeed.argument, UITestSeed.soldArgument, UITestSeed.plansArgument, UITestSeed.sharedIDArgument]
+        let own = ["-uiTesting", UITestSeed.sharedIDArgument]
+
+        #expect(UITestSeed.shouldSeedSharedID(mode: .ephemeral, arguments: own))
+
+        #expect(
+            !UITestSeed.shouldSeedSharedID(mode: .cloudKit, arguments: every),
+            "a synced store would be seeded with test data"
+        )
+        #expect(
+            !UITestSeed.shouldSeedSharedID(mode: .localOnly, arguments: every),
+            "an on-disk store would be seeded with test data"
+        )
+        #expect(
+            !UITestSeed.shouldSeedSharedID(mode: .ephemeral, arguments: ["-uiTesting"]),
+            "-uiTesting alone must keep starting from an empty collection"
+        )
+        #expect(
+            !UITestSeed.shouldSeedSharedID(mode: .ephemeral, arguments: ["-uiTesting", UITestSeed.argument, UITestSeed.soldArgument, UITestSeed.plansArgument]),
+            "the other seeds' arguments must not also seed the twins"
+        )
+        #expect(!UITestSeed.shouldSeed(mode: .ephemeral, arguments: own), "the twins' argument must not also seed the Sell Plan collection")
+        #expect(!UITestSeed.shouldSeedSold(mode: .ephemeral, arguments: own), "the twins' argument must not also seed the sold collection")
+        #expect(!UITestSeed.shouldSeedPlans(mode: .ephemeral, arguments: own), "the twins' argument must not also seed the Plans collection")
+    }
+
+    /// What the twins seed leaves in the store, read back on a second
+    /// context: two owned items with different names and one `id`, one
+    /// figure row under it; two wanted entries with different names sharing
+    /// another `id`, both planned — the first's plan holding both owned
+    /// twins, the second's a candidate of its own; and two pairs of sold
+    /// twins, each pair under an `id` of its own and sold toward one wanted
+    /// twin. Mutation: drop either twin, or let one keep its own fresh `id`,
+    /// and this goes red.
+    @Test func theSharedIDSeedWritesTwoPairsOfTwins() throws {
+        let store = try TroveStore.make(isUITesting: true)
+        try #require(store.mode == .ephemeral)
+        try UITestSeed.sharedID(into: ModelContext(store.container), now: now)
+        let context = ModelContext(store.container)
+
+        let items = try context.fetch(FetchDescriptor<Item>())
+        let owned = items.filter { !$0.isSold && $0.name != "Hasselblad 500C/M" }
+        #expect(Set(owned.map(\.name)) == ["Rickenbacker 330", "Rick 330 Jetglo"])
+        try #require(owned.count == 2)
+        #expect(owned[0].id == owned[1].id, "the owned twins must share one id")
+        #expect(owned.allSatisfy { DesireLevel(clamping: $0.desireToKeep).isSellCandidate }, "both twins sit in the Sell Plan's pool")
+
+        let figures = try context.fetch(FetchDescriptor<MarketFigureRecord>())
+        #expect(figures.count == 1, "one figure row, filed under the shared id")
+        #expect(try MarketLocalStore.figure(for: owned[0].id, in: context) != nil)
+
+        let wanted = try context.fetch(FetchDescriptor<WishlistItem>())
+        #expect(Set(wanted.map(\.name)) == ["Mamiya 7 II", "Mamiya Seven"])
+        try #require(wanted.count == 2)
+        #expect(wanted[0].id == wanted[1].id, "the wanted twins must share one id")
+        #expect(wanted[0].id != owned[0].id, "the two pairs share different ids")
+        #expect(wanted.allSatisfy { $0.hasSellPlan }, "both wanted twins are planned")
+
+        let holding = try #require(wanted.first { $0.name == "Mamiya 7 II" })
+        #expect(Set((holding.plannedSaleItems ?? []).map(\.name)) == ["Rickenbacker 330", "Rick 330 Jetglo"], "the first plan holds both owned twins")
+        let second = try #require(wanted.first { $0.name == "Mamiya Seven" })
+        #expect((second.plannedSaleItems ?? []).map(\.name) == ["Hasselblad 500C/M"], "the second plan holds a candidate of its own")
+
+        let sold = items.filter(\.isSold)
+        #expect(Set(sold.map(\.name)) == ["Leica M6", "M6 Classic", "Gibson ES-335", "ES-335 Dot"])
+        for (plan, pair) in [(holding, ["Leica M6", "M6 Classic"]), (second, ["Gibson ES-335", "ES-335 Dot"])] {
+            let towardIt = sold.filter { $0.soldTowardWishlistItem?.persistentModelID == plan.persistentModelID }
+            #expect(Set(towardIt.map(\.name)) == Set(pair), "\(plan.name)'s Sold section holds \(pair)")
+            try #require(towardIt.count == 2)
+            #expect(towardIt[0].id == towardIt[1].id, "the sold pair toward \(plan.name) must share one id")
+            #expect(towardIt[0].id != owned[0].id && towardIt[0].id != wanted[0].id, "each pair has an id of its own")
+        }
+        #expect(Set(sold.map(\.id)).count == 2, "the two sold pairs share different ids")
+    }
+
+    // MARK: - 021, the import seed (G30)
+
+    /// The import seed's own gate, mirrored from the others: with every flag
+    /// set, a store on disk refuses it; `-uiTesting` alone seeds nothing; and
+    /// no other seed's argument fires it, nor it theirs. Mutation: gate on
+    /// the arguments alone, and the two persistent modes go red.
+    @Test func theImportSeedTakesTheInMemoryStoreAndItsOwnArgument() {
+        let others = [UITestSeed.argument, UITestSeed.soldArgument, UITestSeed.plansArgument, UITestSeed.sharedIDArgument]
+        let every = ["-uiTesting", UITestSeed.importArgument] + others
+        let own = ["-uiTesting", UITestSeed.importArgument]
+
+        #expect(UITestSeed.shouldSeedImport(mode: .ephemeral, arguments: own))
+
+        #expect(
+            !UITestSeed.shouldSeedImport(mode: .cloudKit, arguments: every),
+            "a synced store would be seeded with test data"
+        )
+        #expect(
+            !UITestSeed.shouldSeedImport(mode: .localOnly, arguments: every),
+            "an on-disk store would be seeded with test data"
+        )
+        #expect(
+            !UITestSeed.shouldSeedImport(mode: .ephemeral, arguments: ["-uiTesting"]),
+            "-uiTesting alone must keep starting from an empty collection"
+        )
+        #expect(
+            !UITestSeed.shouldSeedImport(mode: .ephemeral, arguments: ["-uiTesting"] + others),
+            "the other seeds' arguments must not also seed the import"
+        )
+        #expect(!UITestSeed.shouldSeed(mode: .ephemeral, arguments: own), "the import argument must not also seed the Sell Plan collection")
+        #expect(!UITestSeed.shouldSeedSold(mode: .ephemeral, arguments: own), "the import argument must not also seed the sold collection")
+        #expect(!UITestSeed.shouldSeedPlans(mode: .ephemeral, arguments: own), "the import argument must not also seed the Plans collection")
+        #expect(!UITestSeed.shouldSeedSharedID(mode: .ephemeral, arguments: own), "the import argument must not also seed the twins")
+    }
+
+    /// The app calls the import seed once, under its *own* guard, and never
+    /// names its argument. On any other launch the call would add rows and
+    /// put a file in the picker's place. Mutations: the call moved outside
+    /// the block; the guard dropped.
+    @Test func theAppCallsTheImportSeedOnceUnderItsOwnGuard() throws {
+        let code = try SourceScan.production("Trove/App/TroveApp.swift")
+
+        #expect(code.ranges(of: "UITestSeed.importFiles(").count == 1, "the import seed is called more than once, or not at all")
+
+        let guarded = SourceScan.closureBodies(after: "if UITestSeed.shouldSeedImport(mode: store.mode", in: code)
+        try #require(guarded.count == 1, "TroveApp should gate the import seed on shouldSeedImport(mode: store.mode …) exactly once")
+        #expect(guarded[0].contains("UITestSeed.importFiles("), "the import seed's call sits outside its guard")
+
+        #expect(
+            !SourceScan.stringLiterals(in: code).contains(UITestSeed.importArgument),
+            "the import seed's argument is spelled in TroveApp — it lives in UITestSeed.importArgument alone"
+        )
+    }
+
+    /// The two files, read by the importer the app uses and planned against
+    /// the rows the seed saved: on each list one update, one add and forty
+    /// skips — and nothing at all the second time, once the first is applied.
+    /// Mutations: the new row's Trove ID dropped → the second import adds it
+    /// again; the edited row's → no update.
+    @Test func theImportSeedsFilesPlanToOneUpdateOneAddAndFortySkips() async throws {
+        let store = try TroveStore.make(isUITesting: true)
+        try #require(store.mode == .ephemeral)
+        let files = try UITestSeed.importFiles(into: ModelContext(store.container), now: now)
+        let service = FileImportService()
+        let skipped = (4...43).map { SkippedRow(rowNumber: $0, reason: ImportSchema.SkipReason.noName) }
+
+        // Items. On a second context, so only what the seed saved is matched.
+        let context = ModelContext(store.container)
+        let items = try await service.parseItems(at: #require(files[.items]), timeZone: .current, locale: .current)
+        let itemsPlan = try ItemImportStore.plan(for: items, in: context, timeZone: .current, now: now)
+        #expect(itemsPlan.review.updates == [ImportReview.Update(name: "Rolleiflex 2.8F", fields: [
+            ImportReview.Field(label: "Current Value", old: "$1,200", new: "$1,450"),
+            ImportReview.Field(label: "Notes", old: nil, new: "Serviced in May"),
+        ])])
+        #expect(itemsPlan.review.addedNames == ["Minolta CLE"])
+        #expect(itemsPlan.summary.skipped == skipped)
+        #expect(itemsPlan.summary.unusedColumns == ["Shelf"])
+
+        // The wishlist.
+        let wishes = try await service.parseWishlist(at: #require(files[.wishlist]), timeZone: .current, locale: .current)
+        let wishesPlan = try WishlistImportStore.plan(for: wishes, in: context, timeZone: .current, now: now)
+        #expect(wishesPlan.review.updates == [ImportReview.Update(name: "Vox AC15", fields: [
+            ImportReview.Field(label: "Estimated Cost", old: "$1,050", new: "$980"),
+            ImportReview.Field(label: "Notes", old: nil, new: "Hand-wired model only"),
+        ])])
+        #expect(wishesPlan.review.addedNames == ["Roland JC-120"])
+        #expect(wishesPlan.summary.skipped == skipped)
+        #expect(wishesPlan.summary.unusedColumns == ["Shelf"])
+
+        // Applied, then read again: both rows of each file are now there and
+        // the same, so the review offers no Import.
+        try ItemImportStore.apply(itemsPlan, in: context, now: now)
+        try WishlistImportStore.apply(wishesPlan, in: context, now: now)
+        try context.save()
+        let after = ModelContext(store.container)
+        let itemsAgain = try ItemImportStore.plan(for: items, in: after, timeZone: .current, now: now).summary
+        let wishesAgain = try WishlistImportStore.plan(for: wishes, in: after, timeZone: .current, now: now).summary
+        #expect(!itemsAgain.writesAnything)
+        #expect(itemsAgain.unchanged == 2)
+        #expect(!wishesAgain.writesAnything)
+        #expect(wishesAgain.unchanged == 2)
+    }
+
     // MARK: - Private
 
     /// The Plans seed through the container the app builds for a UI test

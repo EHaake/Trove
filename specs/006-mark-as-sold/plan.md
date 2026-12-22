@@ -659,6 +659,12 @@ static let itemHeaders = [ …14 existing…, "Sold Date", "Sale Price", "Sold A
 static let itemSchemaBoundaries = [12, 14]   // 14 = the layout 002…005 shipped
 ```
 
+*(Superseded in part by `021` (`021-import-expansion`, criteria 9 and 34),
+2026-12-22: `itemSchemaBoundaries` is gone, and "the gate accepts widths 18, 14
+and 12" below with it. Columns are found by name, so files at all three widths
+still import. The pair rule stands for a new row. A row that updates an item by
+its Trove ID can correct a sale but never make or undo one.)*
+
 `row(from:)` appends `day(soldDate)`, `money(salePriceCents)`, location,
 note — each blank when nil. The wishlist headers are unchanged (criterion
 12). `PDFEntry.init(record:)` is unchanged — the PDF never sees a sold record

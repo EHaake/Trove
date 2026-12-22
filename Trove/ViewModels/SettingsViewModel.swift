@@ -8,7 +8,7 @@ import SwiftData
 ///
 /// Owns everything the screen shows — including the iCloud row's copy and
 /// the alerts' words — so nothing on the view is more than layout, and the
-/// copy paths stay testable without UI (012's `importAlertTitle`
+/// copy paths stay testable without UI (`ItemListViewModel.importReview`'s
 /// precedent). `SyncMonitor`, the storage mode, and the fallback reason are
 /// constructor-injected by the presenting list view, exactly as
 /// `ContentView` threads them into every other screen: one delivery
@@ -316,12 +316,12 @@ final class SettingsViewModel {
 
     /// The blank templates, moved here from the lists' "…" menu (spec
     /// Decision 2). Gated on `isBusy` only — never the counts: an empty
-    /// collection is the template's whole audience. Same bytes and names
-    /// as 012 shipped; only the row that hands them out moved.
+    /// collection is the template's whole audience. Same names as 012
+    /// shipped; the bytes are the header row every export starts with (021).
     func exportItemsTemplate() async {
         await stageTemplate(
             .itemsTemplate,
-            headers: ExportSchema.itemHeaders,
+            headers: ExportSchema.itemHeaderRow,
             filename: ExportFilename.itemsTemplate
         )
     }
@@ -329,7 +329,7 @@ final class SettingsViewModel {
     func exportWishlistTemplate() async {
         await stageTemplate(
             .wishlistTemplate,
-            headers: ExportSchema.wishlistHeaders,
+            headers: ExportSchema.wishlistHeaderRow,
             filename: ExportFilename.wishlistTemplate
         )
     }

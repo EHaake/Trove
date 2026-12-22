@@ -11,4 +11,10 @@ import SwiftUI
 /// reads this key; the two keys share a concern, not a consumer.
 extension EnvironmentValues {
     @Entry var storageFallbackReason: String? = nil
+
+    /// 021: the CSV each list's "Import from CSV…" reads instead of raising
+    /// the file picker, which a UI test can't drive (plan §14). Empty except
+    /// on a launch `UITestSeed.importFiles` seeded, which is the only thing
+    /// that fills it.
+    @Entry var seededImportFiles: [ImportTarget: URL] = [:]
 }

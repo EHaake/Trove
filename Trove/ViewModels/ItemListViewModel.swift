@@ -564,11 +564,20 @@ final class ItemListViewModel {
     /// Photos cascade with it; any sell plan that selected it drops it, the
     /// wishlist entries themselves untouched — the same consequences
     /// `ItemDeleteCopy.message` promises before this runs.
-    func delete(id: UUID) {
+    ///
+    /// `row`, when given, names the stored row the person acted on: two rows
+    /// can share one `id` (021 criterion 42 — nothing in a CloudKit schema
+    /// enforces a unique one), and the copy deleted must be the copy swiped,
+    /// not whichever comes first. The market rows under the shared `id` are
+    /// still cleared. Every UI path must pass `row`; `id` alone resolves to
+    /// the first match, which may be the other copy.
+    func delete(id: UUID, row: PersistentIdentifier? = nil) {
         // Both arrays: the Sold side has the same trailing swipe the Owned
         // side does (P16), and it deletes through this one path.
-        guard let item = items.first(where: { $0.id == id })
-            ?? soldItems.first(where: { $0.id == id })
+        let matches: (Item) -> Bool = { item in
+            if let row { item.persistentModelID == row } else { item.id == id }
+        }
+        guard let item = items.first(where: matches) ?? soldItems.first(where: matches)
         else { return }
 
         modelContext.delete(item)
@@ -1081,12 +1090,12 @@ final class ItemListViewModel {
 
     // MARK: - Import (012)
 
-    /// What the import flow is showing, or nil — one optional drives the one
-    /// import alert (plan §View-model surface: this view already carries
-    /// three presentations, and independent booleans that can go true
-    /// together are how SwiftUI silently drops one). View-settable so
-    /// dismissal writes nil back, the `stagedExport` convention.
-    var importPresentation: ImportPresentation<ItemExportRecord>?
+    /// What the import flow is showing, or nil — one optional behind both the
+    /// review screen and the failure alert (plan §View-model surface:
+    /// independent booleans that can go true together are how SwiftUI silently
+    /// drops one). The views read it through the two accessors below, and
+    /// dismiss through `cancelImport()`.
+    var importPresentation: ImportPresentation<ItemImportRow>?
 
     /// True while a picked file parses or a confirmed batch commits. Not
     /// `isImporting`, deliberately: "import" already means *CloudKit sync*
@@ -1099,48 +1108,33 @@ final class ItemListViewModel {
     /// intent guards on it, which serializes the operations.
     var isBusy: Bool { isExporting || isImportingFile }
 
-    /// The import alert's title — composed here, not in the view, so the
-    /// copy path stays testable without UI (the `ImportCopy` pattern).
-    var importAlertTitle: String {
-        switch importPresentation {
-        case .confirmation(let preview):
-            ImportCopy.confirmationTitle(importCount: preview.validated.count, target: .items)
-        case .failure(let title, _):
-            title
-        case nil:
-            ""
-        }
+    /// The review screen's content, worded here and not in the view so the
+    /// copy path stays testable without UI. Nil for a failure, as
+    /// `importFailureMessage` is nil for a review: the screen and the alert are
+    /// never both asked for.
+    var importReview: ImportReviewContent? {
+        guard case .confirmation(_, let review, let notice) = importPresentation else { return nil }
+        return ImportReviewContent(review: review, target: .items, notice: notice)
     }
 
-    var importAlertMessage: String {
-        switch importPresentation {
-        case .confirmation(let preview):
-            ImportCopy.confirmationMessage(preview: preview)
-        case .failure(_, let message):
-            message
-        case nil:
-            ""
-        }
+    /// Why the file couldn't be read at all, for the alert.
+    var importFailureMessage: String? {
+        guard case .failure(_, let message) = importPresentation else { return nil }
+        return message
     }
 
-    /// Whether the alert offers an Import action: a confirmation with
-    /// something to import. Zero importable rows is informational only
-    /// (criterion 5).
-    var importOffersConfirmation: Bool {
-        guard case .confirmation(let preview) = importPresentation else { return false }
-        return !preview.validated.isEmpty
-    }
-
-    /// Parses the picked file into a staged preview — nothing is written
-    /// until `confirmImport()` (criterion 5's parse-first gate).
+    /// Reads the picked file into a sheet off the main actor, then plans it
+    /// against the store for the review — nothing is written until
+    /// `confirmImport()` (criterion 36's confirm-first gate).
     func importCSV(from url: URL) async {
         guard !isBusy else { return }
         isImportingFile = true
         defer { isImportingFile = false }
 
         do {
-            let preview = try await importService.parseItems(at: url, timeZone: .current)
-            importPresentation = .confirmation(preview)
+            let sheet = try await importService.parseItems(at: url, timeZone: .current, locale: .current)
+            let plan = try ItemImportStore.plan(for: sheet, in: modelContext, timeZone: .current, now: now())
+            importPresentation = .confirmation(sheet: sheet, review: plan.review, notice: nil)
         } catch let error as ImportError {
             importPresentation = .failure(
                 title: ImportCopy.failureTitle,
@@ -1154,9 +1148,12 @@ final class ItemListViewModel {
         }
     }
 
-    /// Cancel at the confirmation: nothing was written, so there is nothing
-    /// to undo — the store-untouched half of criterion 5.
+    /// Every way out of the review screen and the failure alert: nothing was
+    /// written, so there is nothing to undo — the store-untouched half of
+    /// criterion 5. Ignored once an import is running, so a Cancel landing
+    /// between the tap on Import and the write can't look as if it stopped it.
     func cancelImport() {
+        guard !isImportingFile else { return }
         importPresentation = nil
     }
 
@@ -1164,105 +1161,59 @@ final class ItemListViewModel {
     // into Settings (`SettingsViewModel.exportItemsTemplate`); its tests
     // moved with it.
 
-    /// Commits the staged preview: real items built from the validated
-    /// records, appended to the end of custom order. On the main actor, on
-    /// this context, deliberately (plan §The commit path): parsing was the
-    /// expensive part and ran off-main; a bulk insert `load()` can see for
-    /// free beats background-context refetch plumbing.
-    /// **Synchronous capture, async commit** — reshaped by a T017 device
-    /// finding: an alert button's dismissal writes nil through the
-    /// presentation binding, and the original `Task`-wrapped async intent
-    /// read `importPresentation` only after that write — the guard failed
-    /// and Import silently did nothing. The unit tests couldn't see it
-    /// (they call with the presentation still staged); only the manual
-    /// pass could. The preview is now captured in the button action's
-    /// synchronous window, so dismissal ordering can't matter; the
-    /// returned task is the commit itself, for tests to await.
+    /// Commits the staged sheet through `ItemImportStore`, on the main actor,
+    /// on this context, deliberately (plan §The commit path): parsing was the
+    /// expensive part and ran off-main; a bulk write `load()` can see for
+    /// free beats background-context refetch plumbing. The store is planned
+    /// again here, never trusted from staging — placement is computed at
+    /// commit time (021, Q3).
+    ///
+    /// **Applied only if that second plan's review is the one the person was
+    /// shown** (021, plan §14; spec Decision 24) — compared whole, not by its
+    /// counts: an old value that has moved on since would otherwise be
+    /// overwritten under a "1 item will be updated" that is still true.
+    /// Otherwise nothing is written and the new review replaces the old in
+    /// place, with a notice; confirming that one runs this same method.
+    ///
+    /// **The review stays up while this runs**, and closes only once the save
+    /// is through. A failed save is said on it, not in an alert: an alert
+    /// raised as a full screen closes is one SwiftUI can drop.
+    ///
+    /// **Synchronous capture, async commit** (a 012 T017 device finding: the
+    /// alert this used to be cleared the presentation as it closed, before an
+    /// async intent had read it, and Import silently did nothing). The sheet,
+    /// the review and `isImportingFile` are all settled before the button's
+    /// action returns, so nothing that closes the screen behind the tap can
+    /// lose the commit; the returned task is the commit itself, for tests to
+    /// await. Nil, with nothing changed, when there is nothing to write.
     @discardableResult
     func confirmImport() -> Task<Void, Never>? {
-        guard !isBusy, case .confirmation(let preview) = importPresentation else { return nil }
-        importPresentation = nil
-        guard !preview.validated.isEmpty else { return nil }
+        guard !isBusy, case .confirmation(let sheet, let shown, _) = importPresentation,
+              shown.summary.writesAnything else { return nil }
         isImportingFile = true
         return Task {
             defer { isImportingFile = false }
-            // A real suspension before the work, so the badge's spinner renders
+            // A real suspension before the work, so the screen's spinner renders
             // a frame — setting the flag alone never draws (criterion 15; the
             // T056 lesson in reverse).
             await Task.yield()
 
-            // Placement is computed HERE, never at parse time: a CloudKit
-            // arrival — or a hand-add — between the alert and the confirm must
-            // not stale the base.
-            let existing = (try? modelContext.fetch(FetchDescriptor<Item>())) ?? []
-            let base = ManualOrderHelper.nextPosition(after: existing)
-
-            // The canonical path set is fetched once; the per-row instance
-            // method is a full two-entity fetch per call (T009's reason for
-            // the static). Batch-internal casing resolves by file row order,
-            // first occurrence wins, each resolved path joining the set.
-            // Load-bearing beyond tidiness: chip casing follows the earliest
-            // `createdAt` across both entities, so an import restoring old
-            // dates could otherwise steal an existing path's casing.
-            var knownPaths = (try? CategoryPathHelper(modelContext: modelContext).allCategoryPaths()) ?? []
-
-            for (offset, validated) in preview.validated.enumerated() {
-                let record = validated.record
-                let path = CategoryPathHelper.canonicalize(record.categoryPath, against: knownPaths)
-                if !path.isEmpty,
-                   !knownPaths.contains(where: { $0.caseInsensitiveCompare(path) == .orderedSame }) {
-                    knownPaths.append(path)
-                }
-                let item = Item(
-                    name: record.name,
-                    categoryPath: path,
-                    purchasePriceCents: record.purchasePriceCents,
-                    purchaseDate: record.purchaseDate,
-                    currencyCode: record.currencyCode,
-                    serialNumber: record.serialNumber,
-                    purchaseLocation: record.purchaseLocation,
-                    currentValueCents: record.currentValueCents,
-                    desireToKeep: record.desireToKeep,
-                    condition: Condition(rawValue: record.conditionRawValue) ?? .excellent,
-                    conditionNotes: record.conditionNotes,
-                    notes: record.notes,
-                    sortOrder: base + offset,
-                    // 002/T016a: the CSV's two appended columns restore the
-                    // Reverb match and the year, so a re-imported item asks
-                    // the same question of the market as before it left.
-                    reverbProductID: record.reverbProductID,
-                    year: record.year,
-                    // 020: the `Bought` column comes back with the row.
-                    bought: record.bought
-                )
-                modelContext.insert(item)
-                // 006 (plan §7, Q6): a row carrying both halves of the pair
-                // arrives sold. It points at no plan — an imported sale has
-                // no wishlist item on this device it could have funded
-                // (P11) — and `Item.sale` writes the four fields, so the
-                // date-without-price shape never reaches the store.
-                if let soldDate = record.soldDate, let salePriceCents = record.salePriceCents {
-                    item.sale = Sale(
-                        date: soldDate,
-                        priceCents: salePriceCents,
-                        location: record.saleLocation,
-                        note: record.saleNote
-                    )
-                }
-            }
-
             do {
-                try modelContext.save()
+                let plan = try ItemImportStore.plan(for: sheet, in: modelContext, timeZone: .current, now: now())
+                if plan.review == shown {
+                    try ItemImportStore.apply(plan, in: modelContext, now: now())
+                    try modelContext.save()
+                    importPresentation = nil
+                } else {
+                    importPresentation = .confirmation(sheet: sheet, review: plan.review, notice: .collectionChanged)
+                }
             } catch {
                 // Without the rollback, `load()` on this same context would
-                // show the phantom batch — unsaved objects the context happily
-                // returns — which would vanish on relaunch (criterion 14's
-                // "never a partial batch").
+                // show the phantom batch — unsaved objects, and half-applied
+                // updates, the context happily returns — which would vanish
+                // on relaunch (criterion 37's "never a partial batch").
                 modelContext.rollback()
-                importPresentation = .failure(
-                    title: ImportCopy.failureTitle,
-                    message: ImportCopy.saveFailureMessage
-                )
+                importPresentation = .confirmation(sheet: sheet, review: shown, notice: .saveFailed)
             }
             load()
         }

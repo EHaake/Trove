@@ -192,6 +192,9 @@ treatment of a guard whose meaning changed.
 - **Q7. The shipped CSV widths grow**: `itemSchemaBoundaries` gains `18` (the
   layout `006`–`019` wrote), `wishlistSchemaBoundaries` gains `9` (`002`–`019`).
   Both are released layouts, which is the file's own rule for adding a width.
+  *(Superseded in part by `021` (`021-import-expansion`, criterion 9),
+  2026-12-22: both boundary arrays are gone. Columns are found by name, and
+  `020`'s own layouts, 19 and 10 columns, import the same way.)*
 - **Q8. `PurchaseFormViewModel`'s `lookingFor:` is a required parameter**, not a
   defaulted one, so no host can seed the sheet without deciding what it passes
   (G11's cross-host test is the behavioural net; the signature is the cheap one).

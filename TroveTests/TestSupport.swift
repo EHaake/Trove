@@ -166,7 +166,7 @@ nonisolated final class GatedExportServiceSpy: ExportService {
 }
 
 /// Records the URLs the view models hand to `ImportService` and answers
-/// with a configured preview — or throws a configured `ImportError` — so
+/// with a configured sheet — or throws a configured `ImportError` — so
 /// intent tests assert staging and failure mapping without file I/O.
 nonisolated final class ImportServiceSpy: ImportService {
     private struct Captured {
@@ -175,14 +175,12 @@ nonisolated final class ImportServiceSpy: ImportService {
     }
 
     private let captured = Mutex(Captured())
-    private let itemsResult: Result<ItemsImportPreview, ImportError>
-    private let wishlistResult: Result<WishlistImportPreview, ImportError>
+    private let itemsResult: Result<ItemsImportSheet, ImportError>
+    private let wishlistResult: Result<WishlistImportSheet, ImportError>
 
     init(
-        items: Result<ItemsImportPreview, ImportError> =
-            .success(ImportPreview(validated: [], skipped: [], defaultedFieldCount: 0)),
-        wishlist: Result<WishlistImportPreview, ImportError> =
-            .success(ImportPreview(validated: [], skipped: [], defaultedFieldCount: 0))
+        items: Result<ItemsImportSheet, ImportError> = .success(.empty),
+        wishlist: Result<WishlistImportSheet, ImportError> = .success(.empty)
     ) {
         itemsResult = items
         wishlistResult = wishlist
@@ -191,12 +189,14 @@ nonisolated final class ImportServiceSpy: ImportService {
     var itemURLs: [URL] { captured.withLock { $0.itemURLs } }
     var wishlistURLs: [URL] { captured.withLock { $0.wishlistURLs } }
 
-    @concurrent func parseItems(at url: URL, timeZone: TimeZone) async throws -> ItemsImportPreview {
+    @concurrent func parseItems(at url: URL, timeZone: TimeZone, locale: Locale) async throws -> ItemsImportSheet {
         captured.withLock { $0.itemURLs.append(url) }
         return try itemsResult.get()
     }
 
-    @concurrent func parseWishlist(at url: URL, timeZone: TimeZone) async throws -> WishlistImportPreview {
+    @concurrent func parseWishlist(
+        at url: URL, timeZone: TimeZone, locale: Locale
+    ) async throws -> WishlistImportSheet {
         captured.withLock { $0.wishlistURLs.append(url) }
         return try wishlistResult.get()
     }
@@ -229,22 +229,24 @@ nonisolated final class GatedImportServiceSpy: ImportService {
         waiter?.resume()
     }
 
-    @concurrent func parseItems(at url: URL, timeZone: TimeZone) async throws -> ItemsImportPreview {
+    @concurrent func parseItems(at url: URL, timeZone: TimeZone, locale: Locale) async throws -> ItemsImportSheet {
         let isFirstCall = state.withLock { state -> Bool in
             state.itemCalls += 1
             return state.itemCalls == 1
         }
         if isFirstCall { await gate() }
-        return ImportPreview(validated: [], skipped: [], defaultedFieldCount: 0)
+        return .empty
     }
 
-    @concurrent func parseWishlist(at url: URL, timeZone: TimeZone) async throws -> WishlistImportPreview {
+    @concurrent func parseWishlist(
+        at url: URL, timeZone: TimeZone, locale: Locale
+    ) async throws -> WishlistImportSheet {
         let isFirstCall = state.withLock { state -> Bool in
             state.wishlistCalls += 1
             return state.wishlistCalls == 1
         }
         if isFirstCall { await gate() }
-        return ImportPreview(validated: [], skipped: [], defaultedFieldCount: 0)
+        return .empty
     }
 
     private func gate() async {
@@ -257,6 +259,79 @@ nonisolated final class GatedImportServiceSpy: ImportService {
             if resumeNow { continuation.resume() }
         }
     }
+}
+
+/// The production `asNew` over every row of a sheet, as `012`'s import read
+/// a file: `validated` the rows as new records, `skipped` the sheet's skips
+/// plus every row `asNew` refuses ("no name"), in row order, and
+/// `defaultedFieldCount` the sum across `validated`. The one bridge the
+/// re-pointed field-policy tests read through (021 T007) — their assertions
+/// stand unedited, which is the evidence a row is read as it was.
+nonisolated extension ImportSheet where Row == ItemImportRow {
+    func asAllNew(now: Date = .now) -> (
+        validated: [ValidatedRow<ItemExportRecord>], skipped: [SkippedRow], defaultedFieldCount: Int
+    ) {
+        allNew(rows.map { ($0.rowNumber, $0.asNew(now: now, missingColumns: missingDefaultColumns)) })
+    }
+}
+
+/// See the items twin.
+nonisolated extension ImportSheet where Row == WishlistImportRow {
+    func asAllNew(now: Date = .now) -> (
+        validated: [ValidatedRow<WishlistExportRecord>], skipped: [SkippedRow], defaultedFieldCount: Int
+    ) {
+        allNew(rows.map { ($0.rowNumber, $0.asNew(now: now, missingColumns: missingDefaultColumns)) })
+    }
+}
+
+nonisolated extension ImportSheet {
+    /// A sheet with nothing in it — the spies' default answer.
+    static var empty: ImportSheet {
+        ImportSheet(
+            rows: [], skipped: [], unusedColumns: [], totalsRowNumbers: [],
+            regionDateOrder: nil, missingDefaultColumns: []
+        )
+    }
+
+    fileprivate func allNew<Record>(_ rows: [(Int, ValidatedRow<Record>?)]) -> (
+        validated: [ValidatedRow<Record>], skipped: [SkippedRow], defaultedFieldCount: Int
+    ) {
+        let validated = rows.compactMap(\.1)
+        let refused = rows.filter { $0.1 == nil }
+            .map { SkippedRow(rowNumber: $0.0, reason: ImportSchema.SkipReason.noName) }
+        return (
+            validated,
+            (skipped + refused).sorted { $0.rowNumber < $1.rowNumber },
+            validated.reduce(0) { $0 + $1.defaultedFieldCount }
+        )
+    }
+}
+
+nonisolated extension ImportReviewContent {
+    /// The review of a summary alone, for tests about the lines it words
+    /// rather than the items it lists.
+    init(summary: ImportSummary, target: ImportTarget, notice: ImportNotice? = nil) {
+        self.init(
+            review: ImportReview(summary: summary, updates: [], addedNames: []), target: target, notice: notice
+        )
+    }
+
+    /// Everything under the Skipped heading, in the screen's order.
+    var skippedLines: [String] { skipped + [skippedHint].compactMap(\.self) }
+}
+
+/// A review laid out as `docs/samples/README.md` prints it: the counts, then
+/// each part that has something in it under its heading, a blank line between
+/// parts, and each change on one line as `spoken`.
+nonisolated func reviewText(_ content: ImportReviewContent) -> String {
+    let parts = [
+        (ImportCopy.updatedHeading, content.updates.flatMap { [$0.name] + $0.fields.map(\.spoken) }),
+        (ImportCopy.addedHeading, content.added),
+        (ImportCopy.skippedHeading, content.skippedLines),
+        (ImportCopy.notesHeading, content.notes),
+    ]
+    let sections = parts.filter { !$0.1.isEmpty }.map { [$0.0] + $0.1 }
+    return ([content.counts] + sections).map { $0.joined(separator: "\n") }.joined(separator: "\n\n")
 }
 
 /// A fresh in-memory store holding the real schema — real persistence
@@ -325,10 +400,7 @@ enum Perceptual {
     /// Sampled pixels arrive as sRGB bytes, so they need linearising by hand
     /// before the same matrix applies.
     static func oklab(_ pixel: RGB8) -> (Double, Double, Double) {
-        func linear(_ channel: Int) -> Double {
-            let value = Double(channel) / 255
-            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
+        func linear(_ channel: Int) -> Double { linearised(Double(channel) / 255) }
         return oklab(
             linearRed: linear(pixel.red),
             linearGreen: linear(pixel.green),
@@ -357,6 +429,37 @@ enum Perceptual {
         _ b: (Double, Double, Double)
     ) -> Double {
         sqrt(pow(a.0 - b.0, 2) + pow(a.1 - b.1, 2) + pow(a.2 - b.2, 2))
+    }
+}
+
+/// The sRGB transfer function, encoded channel to linear light.
+private func linearised(_ encoded: Double) -> Double {
+    encoded <= 0.04045 ? encoded / 12.92 : pow((encoded + 0.055) / 1.055, 2.4)
+}
+
+/// WCAG 2.1 contrast, counting the foreground's alpha.
+///
+/// Most text tokens are one ink at an opacity, and a formula that ignores it
+/// measures the ink at full strength. The blend is done **on the encoded
+/// channels**, as the screen does it, and only then linearised: blending in
+/// linear light reads the light palette's `textBody` as about 3.3:1.
+enum Contrast {
+    /// `background` is taken as opaque.
+    static func ratio(_ foreground: Color, on background: Color) -> Double {
+        let ink = foreground.resolve(in: EnvironmentValues())
+        let ground = background.resolve(in: EnvironmentValues())
+        let alpha = Double(ink.opacity)
+
+        func luminance(alpha: Double) -> Double {
+            func channel(_ component: KeyPath<Color.Resolved, Float>) -> Double {
+                linearised(Double(ink[keyPath: component]) * alpha + Double(ground[keyPath: component]) * (1 - alpha))
+            }
+            return 0.2126 * channel(\.red) + 0.7152 * channel(\.green) + 0.0722 * channel(\.blue)
+        }
+
+        let a = luminance(alpha: alpha)
+        let b = luminance(alpha: 0)
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
 }
 
