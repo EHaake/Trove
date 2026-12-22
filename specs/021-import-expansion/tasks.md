@@ -1130,7 +1130,7 @@ the spec runs, with escape-hatch misses recorded here too.
 | Phase 2 review (`skeptical-reviewer`) | `opus` | 198,926 (30 tool uses, 4.0 min) | Signed off, no blocking; every rewritten shipped test re-pins a changed rule; `confirmImport()` keeps its capture. Notes 1–6 → T007a; note 7 (a blank date now defaults at the tap, not at staging) recorded, no change |
 | Phase 2 UI run at `16c7b77` (orchestrator) | — | — | 43 tests, 0 failures — the review's condition met |
 | T007a (`sdd-implementer`) | `opus` | 84,059 (23 tool uses, 17.7 min) | Done first pass |
-| T008 (`sdd-implementer`) | `opus` | not reported by the harness | Done first pass; four test files beyond the list, mechanical. First run after the Xcode 27.3 update: the baseline failed once while first-launch components were installing, green on retry (1,909 / 248) |
+| T008 (`sdd-implementer`) | `opus` | 182,791 (28 tool uses, 14.3 min) | Done first pass; four test files beyond the list, mechanical. First run after the Xcode 27.3 update: the baseline failed once while first-launch components were installing, green on retry (1,909 / 248) |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):
