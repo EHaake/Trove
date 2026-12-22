@@ -234,14 +234,27 @@ cut after `git add -A`.
   reports. **For the `fix/` branch**: a save really refused by a read-only store
   aborts the same way (this corrects T005's hint that it might not).
 
+- [ ] **T006a — The Phase 2 review's notes.**
+  `PhotoSelection.renumbered` writes `sortOrder` only where it differs, so a name-only
+  edit doesn't touch every photo. G9 also pins the turntable's photo (82 bytes) and the
+  preamp's bought-from link by literal, since the "before" copy is read after the
+  migration. G10's refused run goes through `SettledWork`, with an unchecked wish planning
+  that item, so the catch-up runs after a refused carry-over. Try the reviewer's
+  `willSave` idea for the three `loadForDeletion()` calls once; keep it only if removing a
+  call turns it red.
+  Files: `Trove/Models/PhotoSelection.swift`, `TroveTests/ValueHistoryUpgradeTests.swift`,
+  `TroveTests/SettledWorkTests.swift`, and the delete tests if the last part works.
+  **Verify:** `scripts/verify.sh` green; mutations recorded.
+
   **Phase 2 closes here — review, then run on.**
 
 ## Phase 3 — Verification and close-out · walkthrough: none — the upgrade check and the documents; nothing new is built
 
 - [ ] **T007 — The upgrade on a simulator. [a `general-purpose` agent with simulator tools]**
   Per plan §4; criteria 7, 8, 9 and 12. One dispatch, given only this task.
-  **Terms.** Use the simulator "Trove Look (temporary)",
-  `6C78C0D2-280E-4A45-A08D-279C717D3770`, and pass that id on every call. Create no
+  **Terms.** Use the simulator "Trove Look 2 (temporary)",
+  `67D95CE8-E2A9-4A2C-89DE-8A3EE8561DB1` (changed 2026-12-22: "Trove Look" needed a new
+  approval while the person was away; this one was still allowed and held no collection), and pass that id on every call. Create no
   simulator, and never touch the person's iPhone 17. Invented rows only. **Stop and
   report, changing nothing**, if Settings' iCloud row doesn't say iCloud is
   unavailable, or if the app already holds rows that aren't from an earlier pass.
@@ -249,7 +262,8 @@ cut after `git add -A`.
   **Do.** Install `main`'s build, launch with no arguments, and add three items:
   one with a value and one ordinary-sized photo from the simulator's own library
   (large enough to be stored outside the database file), one without a value, and
-  one with a value marked sold with a sale date last month. Quit, and copy `ZITEM` out of `default.store` (in the app
+  one with a value marked sold with a sale date last month, sold from a
+  wanted entry's sell plan, with the first item left on that plan. Quit, and copy `ZITEM` out of `default.store` (in the app
   container's `Library/Application Support`). Install this branch's build over it,
   launch, quit. Read `ZVALUEENTRY`. Launch and quit again. Then change the first
   item's value in the form and delete the sold item.
@@ -262,7 +276,7 @@ cut after `git add -A`.
   Any failure goes to the `sdd-implementer` as a diagnosis bundle and is logged as
   a sub-lettered task.
   **Verify:** the pass/fail list in the Done note, with both commits built and the
-  rows read; `git worktree list` shows only this checkout.
+  rows read; `git worktree list` shows no worktree of this pass.
 
 - [ ] **T008 — Close-out.**
   Dispatched to the implementer the close-out row names, on a **close-out bundle**
@@ -350,4 +364,6 @@ escape-hatch misses recorded here too.
 | Phase 1 re-review (`skeptical-reviewer`) | `opus` | 258,262 as returned (1 tool use, 0.5 min) | **Signed off**; T005's delete fix endorsed, with four edits applied |
 | T004 (`sdd-implementer`) | `opus` | 114,992 (24 tool uses, 14.1 min) | Done first pass; one display limit returned, recorded in plan §5 for the phase review |
 | T005 (`sdd-implementer`) | `opus` | 190,309 (37 tool uses, 46.2 min) | Done; the delete fix changed from the planned one on measured evidence, for the phase review |
-| T006 (`sdd-implementer`) | `opus` | T6K | Done first pass |
+| T006 (`sdd-implementer`) | `opus` | 148,007 (34 tool uses, 47.3 min) | Done first pass |
+| Phase 2 review (`skeptical-reviewer`) | `opus` | 112,849 (9 tool uses, 2.6 min) | **Signed off**, no blocking; stale plan lines fixed; test notes to T006a |
+| T007, first dispatch (`general-purpose`) | `opus` | 81,815 (5 tool uses) | Not run: the simulator grant from earlier no longer held, and only the main conversation can ask for it |
