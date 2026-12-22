@@ -7,6 +7,10 @@ them in one pass later once I have the ability." Each step is tagged with its
 spec and criterion (or task), and each ends with where its result goes, so
 nothing has to be looked up during the pass.
 
+**When**: once every feature that uses iCloud is in place, in one pass, not at the end
+of each spec (the person, 2026-12-22, at `016`). Until then each spec adds its steps
+here and moves on.
+
 ## What you need
 
 - **Two devices, A and B, signed into the same iCloud account.** Two
