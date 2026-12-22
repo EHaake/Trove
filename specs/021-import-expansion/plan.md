@@ -1385,15 +1385,15 @@ after the notice was tried on Items only.
 - The "Trove ID this iPhone doesn't have yet" warning also shows on a genuine
   restore, by the person's decision (Decision 19).
 
-### Open for the pre-merge sweep (none blocking)
+### Put to the pre-merge sweep (none blocking; signed off 2026-12-22)
 
-- The too-large failure still reads "a Items export"; T007a fixed the same slip
-  in the wrong-list sentence only.
+- The too-large failure read "a Items export"; T007a had fixed the same slip
+  in the wrong-list sentence only. Fixed in T015a.
 - The failure alert's title has two sources (the Phase 3b review's third note).
 - The Phase 3b UI run had two failures that touch no import screen
   (`testTappingAnEmptyPartOfTheUnvaluedCalloutFollowsIt`,
   `testTheSortMenuOffersMarketRows`), each a form still up 5 s after Save on a
-  heavily loaded machine. Both then passed three times out of three. Read as
-  load, not proven.
+  heavily loaded machine. Both then passed three times out of three, and in
+  T014's two unsplit full runs. Read as load, not proven.
 - `id` assigned after insert but before the save can't be told from before
   insert by any test (T010); not assigning it at all is caught.

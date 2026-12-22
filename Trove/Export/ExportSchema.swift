@@ -424,10 +424,10 @@ nonisolated enum ExportSchema {
     static let wishlistHeaderRow = headerRow(wishlistHeaders, required: wishlistRequiredHeaders)
 
     /// 021 (spec Decision 17, plan R7): the optional columns whose absence
-    /// the confirmation names in a line of its own, rather than counting
+    /// the import review names in a line of its own, rather than counting
     /// the default each new row takes. Declared once, here, beside the
     /// required lists, because the sheet readers' missing check, a new
-    /// row's count and the confirmation's line are all read from it — and
+    /// row's count and the import review's line are all read from it — and
     /// an enum, so the line's `switch` is exhaustive over it.
     nonisolated enum DefaultedColumn: String, Sendable {
         case desireToKeep = "Desire to Keep"

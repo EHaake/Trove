@@ -560,6 +560,14 @@ struct ImportCopyTests {
             ImportCopy.failureMessage(for: .wrongList, target: .wishlist)
                 == "This looks like an Items export. Import it from the Items screen instead. Nothing was imported."
         )
+        #expect(
+            ImportCopy.failureMessage(for: .tooLarge, target: .items)
+                == "The file is too large to be an Items export. Nothing was imported."
+        )
+        #expect(
+            ImportCopy.failureMessage(for: .tooLarge, target: .wishlist)
+                == "The file is too large to be a Wishlist export. Nothing was imported."
+        )
     }
 
     @Test func everySkipReasonsString() {

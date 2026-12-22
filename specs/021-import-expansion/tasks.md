@@ -1390,7 +1390,7 @@ tried this screen.)*
   wider: the caveat went into `docs/csv-reference.md`, which had none.
   `scripts/verify.sh` (implementer's output): 2009 tests in 249 suites passed.
 
-- [ ] **T014 — Device pass. [general-purpose agents with simulator tools, one per section]**
+- [x] **T014 — Device pass. [general-purpose agents with simulator tools, one per section]**
   *(Amended 2026-12-21 for the review screen, plan §14: sections (b), (c) and
   (e). Runs after the person has tried Phase 3b.)*
   Per plan §11 and §14, criteria 2, 17, 36, 38, 47, 48, 52. Dispatched as **five separate
@@ -1472,6 +1472,10 @@ tried this screen.)*
   (c) 300 rows added, then 150 updated, 150 added, 150 unchanged: about 1.25 s from the picker closing to the review settled, no blank or late rows in about 30 sampled frames of a fast scroll to the last row, the screen closed by itself, 450 items and the exact expected total. The badge drew for about 0.05 s. **Could not perform**: a scroll while the file is read, which was over too soon.
   (d) Folded into (c): terminated and relaunched, 450 items with the same values.
   (e) In a worktree at `db03096` (T021b; T021c touched only the hint), with an uncommitted edit adding $100 through a second context on the first confirm. Items: tapped from the end of the scroll, the screen stayed up with the notice in view, the Summicron read "Was $3,000", the database held only the outside change; Import again applied and closed; Cancel after the notice wrote nothing of the file's. Wishlist: the same with the GFX 50R, Import only. Worktree `git status` before and after: the two view models, nothing else; removed.
+  **Two `scripts/verify.sh all` runs back to back, unsplit, at `66df3aa`'s source**
+  (documents alone were committed while they ran): each 2066 tests in 253 suites
+  and 44 UI tests, 0 failures. The two UI tests that failed in Phase 3b's split
+  run passed in both, with the machine's load low.
 
 - [ ] **T015 — Close-out.**
   Dispatched to the implementer the model policy's close-out row names, on a
@@ -1531,6 +1535,16 @@ tried this screen.)*
   against `main` adds text only — every shipped sentence still reads as it
   did; `scripts/verify.sh all` green with both count lines recorded here; the
   sweep signed off or its findings resolved.
+
+- [x] **T015a — "too large to be a Items export", and two comments.**
+  *(Added 2026-12-22 from the close-out's reading.)* The article follows the
+  list, as T007a made the wrong-list sentence do; `ExportSchema`'s two comments
+  name the import review, not the confirmation.
+  Files: `Trove/Import/ImportService.swift`, `Trove/Export/ExportSchema.swift`,
+  `TroveTests/ImportServiceTests.swift`.
+  **Verify:** the Items sentence red with the old article; `scripts/verify.sh`
+  green, then `all` at the final commit.
+  **Done 2026-12-22.** `ImportTarget.nounWithArticle`, read by both sentences; two literals in `theThreeFailureSentences`. With the old article the Items one alone went red. `scripts/verify.sh` (implementer's output): 2066 tests in 253 suites passed.
 
 ---
 
@@ -1655,6 +1669,7 @@ the spec runs, with escape-hatch misses recorded here too.
 | T014 (b), iPhone SE (`general-purpose`) | `opus` | 144,640 (99 tool uses, 4.5 min) | Passed, both palettes |
 | T015 close-out documents (`sdd-implementer`) | `opus` | 269,666 (32 tool uses, 5.7 min) | Done but for two comment lines held back while the test runs used the source |
 | Pre-merge sweep (`skeptical-reviewer`) | `opus` | 67,009 (38 tool uses, 2.9 min) | **Signed off**, no blocking, on condition both `all` runs are green. Notes: a year-only change follows the one-hour rule (recorded at P11, put to the person); three plan lines corrected; the alert title's two sources, the UI test's half-checked Cancel and one assertion that can't fail alone left as they are |
+| T015a (`sdd-implementer`) | `opus` | 49,297 (4 tool uses, 2.7 min) | Done first pass |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

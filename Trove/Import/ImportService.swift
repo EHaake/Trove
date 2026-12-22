@@ -92,9 +92,9 @@ nonisolated enum ImportCopy {
             body = "The file has an unclosed quote, so its rows can't be "
                 + "told apart. Fix the file and try again."
         case .tooLarge:
-            body = "The file is too large to be a \(target.noun) export."
+            body = "The file is too large to be \(target.nounWithArticle) export."
         case .wrongList:
-            body = "This looks like \(target.other == .items ? "an" : "a") \(target.other.noun) export. "
+            body = "This looks like \(target.other.nounWithArticle) export. "
                 + "Import it from the \(target.other.screenName) screen instead."
         case .missingColumns(let names):
             body = "This file is missing \(listed(names)). "
@@ -282,6 +282,13 @@ nonisolated extension ImportTarget {
         switch self {
         case .items: "Items"
         case .wishlist: "Wishlist"
+        }
+    }
+
+    var nounWithArticle: String {
+        switch self {
+        case .items: "an \(noun)"
+        case .wishlist: "a \(noun)"
         }
     }
 
