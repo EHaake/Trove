@@ -572,6 +572,10 @@ or listed rows, 52 widens it. The rest of both stands.
     changed" line; Import on that applies it.
 53. [ ] The screen's text is readable in light and dark: it meets the same
     contrast floor the app's own text is tested to.
+54. [ ] *(Added 2026-12-22, at the person's request after trying the
+    screen.)* On both lists a thin horizontal rule separates one item from
+    the next, and a bolder one separates one section from the next. No rule
+    leads the screen or ends it, and both show in light and dark.
 
 ## Decisions record
 

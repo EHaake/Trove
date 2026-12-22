@@ -1016,6 +1016,7 @@ retired boundaries; R10 — why the warning reads the import and not
 | G28 | both view models: the screen stays up while an import runs and closes when it is saved; Cancel during the write is ignored and the import completes; Cancel before it writes nothing; a failure never fills `importReview` and a review never fills `importFailureMessage` | `importPresentation` cleared at the top of `confirmImport()` · the `isImportingFile` guard dropped from `cancelImport()` · `importFailureMessage` answering for a review too |
 | G29 | criterion 52, both view models: with an update staged, the item's **old value** changes and no count does → nothing is written, the screen shows the new old value with the notice, and a second confirm applies; the same for its name, and for one of two changed fields the store already took. The old-value leg runs through the view model's own context and through a second one saved over an item already loaded | **`plan.review.summary` compared instead of `plan.review`** → all three legs write at the first confirm, red |
 | G30 | `testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport`, both lists (criterion 48); `UITestSeedTests` — the seed refuses a persistent store and needs its own argument | the Import closure emptied · the buttons moved into the scrolled content · the skipped rows capped · the seed ungated, in `shouldSeedImport` and in `TroveApp` (the wiring scan) |
+| G32 | `ImportReviewRowsTests` (§14, criterion 54): the row sequence by literal, for every section filled, one section alone, and nothing but counts | the item rule after every entry instead of between · the section rule dropped · a rule before the first row |
 | G31 | `DocsSampleTests`: `docs/samples/README.md` holds the review of `items-edited.csv` as one block, composed from the production content | any line of the block changed |
 
 Guards G8, G16, G17 and G23 keep their rules and are re-pointed at the review
@@ -1178,6 +1179,15 @@ With nothing to write there is no Import, and Cancel reads "Close".
   long note, and the words carry what an arrow or a colour would.
 - Existing tokens only, text straight on the background: no plate, no new token.
   A redesign follows, so nothing here is built for reuse.
+- **Rules** *(added 2026-12-22, criterion 54, T021b)*. Between two neighbouring
+  entries of one section: `divider` at `metrics.hairline`. Above every section
+  heading that has something over it, the counts included: `divider` at twice
+  `metrics.hairline`. None between the counts' own lines (one summary, not
+  items), between one item's fields, directly under a heading, first or last.
+  Not `surfaceInset`, the app's rule inside cards: this screen draws on
+  `background`, where the light palette's `surfaceInset` all but disappears.
+  Rules are rows of the one flat array, built by a pure static function of the
+  content so a test can read their places, and hidden from VoiceOver.
 
 Both list views attach it once:
 

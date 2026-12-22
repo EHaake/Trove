@@ -1283,6 +1283,17 @@ tried this screen.)*
   (implementer's output): 2061 tests in 252 suites passed; the review UI test, 1
   test, 0 failures.
 
+- [ ] **T021b — Rules between items and between sections.**
+  *(Added 2026-12-22 from the person's Phase 3b words, below.)* Per plan §14
+  "Rules", criterion 54, G32. `ImportReviewView`'s `rows` becomes a static pure
+  function of `ImportReviewContent` returning an `Equatable` row enum, with two
+  new cases for the two rules; the view draws them full width inside the gutter,
+  `accessibilityHidden`. Spacing stays on existing metrics, and each rule sits
+  evenly between what it separates.
+  Files: `Trove/Views/Shared/ImportReviewView.swift`,
+  `TroveTests/ImportReviewTests.swift`.
+  **Verify:** G32's mutations red; `scripts/verify.sh` green.
+
 - [ ] **T022 — A look at the finished screen. [a `general-purpose` agent with simulator tools]**
   Per plan §14; criteria 48, 49, 53. One dispatch, a temporary iPhone 17 simulator of
   its own (the person is using theirs), starting
@@ -1314,6 +1325,13 @@ tried this screen.)*
   iPhone doesn't have yet" warning sits at the top beside the counts — Claude's
   call, not theirs, so it is on the list of things to look at. T014 and T015
   follow their answer.
+
+  **The person's words, 2026-12-22**, after trying it on the iPhone 17
+  simulator: "Ok tried the 3 steps in the simulator and it is as you said, and it
+  is easy to read in both light and dark modes. I might add a slight horizontal
+  rule between items and bolder one between sections to more easily differentiate
+  logical sections. But otherwise works well and easy to read." The rules are
+  T021b. They raised nothing about the choices listed as overturnable.
 
 ## Phase 4 — Verification and close-out · walkthrough: none — a recorded file pinned by a test, the device pass and the documents; nothing new is built. The two-device steps wait in `specs/SYNC-CHECKS.md`
 
