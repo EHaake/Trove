@@ -1466,6 +1466,12 @@ tried this screen.)*
   the 300-row counts — every failure a sub-lettered task, every "could not
   perform" named, and the orchestrator's two `scripts/verify.sh all` runs
   green, both count lines recorded.
+  **Done 2026-12-22**, except the two `verify.sh all` runs, recorded below. Every section passed, on temporary simulators of this session's own, all through the system file picker.
+  (a) `main` built at `028747f` in a separate worktree: two items (one sold) and a wanted entry; the branch installed over it. All three records exported with a well-formed Trove ID, all different, equal to the `id` `main` had stored; after a relaunch the exports were byte-identical.
+  (b) iPhone SE (3rd generation), dark and light, at T021c: title and buttons whole, nothing cut short, Import and Cancel in reach at the top and the end, both rules drawn and told apart, the hint under Row 10 with no rule, the `bad-headers.csv` alert whole. **Criterion 2's readings**, from an export of the person's file compared by script: 90 items added, row 108 left out as a totals row, nothing skipped; the 13 `N/A` serials empty; `0185654` keeps its zero; the Alienware monitor at 500; every other column equal, but for the case of the condition word.
+  (c) 300 rows added, then 150 updated, 150 added, 150 unchanged: about 1.25 s from the picker closing to the review settled, no blank or late rows in about 30 sampled frames of a fast scroll to the last row, the screen closed by itself, 450 items and the exact expected total. The badge drew for about 0.05 s. **Could not perform**: a scroll while the file is read, which was over too soon.
+  (d) Folded into (c): terminated and relaunched, 450 items with the same values.
+  (e) In a worktree at `db03096` (T021b; T021c touched only the hint), with an uncommitted edit adding $100 through a second context on the first confirm. Items: tapped from the end of the scroll, the screen stayed up with the notice in view, the Summicron read "Was $3,000", the database held only the outside change; Import again applied and closed; Cancel after the notice wrote nothing of the file's. Wishlist: the same with the GFX 50R, Import only. Worktree `git status` before and after: the two view models, nothing else; removed.
 
 - [ ] **T015 — Close-out.**
   Dispatched to the implementer the model policy's close-out row names, on a
@@ -1644,8 +1650,10 @@ the spec runs, with escape-hatch misses recorded here too.
 | T014 (a) (`general-purpose`) | `opus` | 120,428 (84 tool uses, 5.1 min) | Passed |
 | T014 (b), the person's file (`general-purpose`) | `opus` | 101,428 (38 tool uses, 2.3 min) | Passed |
 | T014 (c) and (d) (`general-purpose`) | `opus` | 142,791 (72 tool uses, 4.2 min) | Passed; scrolling during the read could not be performed |
-| T021c (`sdd-implementer`) | `opus` | TOKENS21C | Done first pass |
+| T021c (`sdd-implementer`) | `opus` | 71,169 (9 tool uses, 5.0 min) | Done first pass |
 | T014 (e) (`general-purpose`) | `opus` | 159,742 (105 tool uses, 4.9 min) | Passed on both lists |
+| T014 (b), iPhone SE (`general-purpose`) | `opus` | 144,640 (99 tool uses, 4.5 min) | Passed, both palettes |
+| T015 close-out documents (`sdd-implementer`) | `opus` | 269,666 (32 tool uses, 5.7 min) | Done but for two comment lines held back while the test runs used the source |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

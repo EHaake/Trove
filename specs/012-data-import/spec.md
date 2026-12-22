@@ -46,6 +46,10 @@ until it's cleared. Import never modifies or deletes anything that
 already exists: every accepted row becomes a **new** item. The schema
 has no `id` column by design (`011`'s recorded decision), so there is
 nothing to match against and no update-in-place path.
+*(Superseded in part by `021-import-expansion` (Decisions 9–14),
+2026-12-22: every export now carries a Trove ID, and a row whose Trove ID
+belongs to something on this list updates it. A row without one is still
+added as new, and an import still never deletes.)*
 
 ## Entry point
 
@@ -61,6 +65,10 @@ introduced and expected to accumulate actions — gains two:
   `013-settings-menu`, 2026-09-01: the two templates moved to
   Settings › Templates — same bytes, same names; this menu item is
   gone, and Settings took its place in the menu.)*
+  *(Superseded in part by `021` (criteria 3, 4 and 18), 2026-12-22: the
+  template now stars its required columns and ends in `Trove ID`, and a
+  file no longer needs the exact columns, only the starred ones, in any
+  order.)*
 
 **The badge becomes always visible.** `011` hid the "…" with the rest
 of the header controls on an empty collection, which was right when
@@ -100,6 +108,10 @@ memory before anything touches the store:
    and `Year` still imports, with those two columns blank. Only those
    exact widths; extra, missing, renamed and reordered columns fail
    the whole file exactly as stated above.)*
+   *(Superseded in part by `021` (criteria 3–9), 2026-12-22: the template
+   is no longer rigid. Columns are found by name in any order. A file fails
+   when a required column is missing, a known column appears twice, or it
+   is the other list's file. An unknown column is ignored and named.)*
 2. **Row validation.** Every data row is parsed against the field
    policy below. Rows are never silently altered: every skipped row
    and every defaulted field is counted for the confirmation.
@@ -113,6 +125,10 @@ memory before anything touches the store:
    **Cancel leaves the collection untouched.** If zero rows are
    importable, the alert is informational only — no import action to
    confirm.
+   *(Superseded in part by `021` (Decision 25, criteria 48–52),
+   2026-12-22: the alert is now a full screen that shows what will be
+   added, what will be updated with old and new values, and every skipped
+   row. Cancel still leaves the collection untouched.)*
 4. **Commit.** On confirm, the accepted rows are inserted. The batch
    appends to the **end of custom order, preserving the file's row
    order within the batch** — exactly where a hand-added item lands
@@ -149,6 +165,10 @@ after passing through other software:
   an unclosed quote, which swallows the remainder of the file into a
   single field — "skipping" it would silently import garbage. *(Same
   amendment; criterion 14 lists it.)*
+  *(Superseded in part by `021` (criteria 3–4 and 11–15), 2026-12-22: the
+  header gate now matches names, and prices, dates and `N/A` read more
+  widely, as noted under Format specifics below. An unclosed quote still
+  fails the whole file.)*
 
 ## Field policy (skip vs. default)
 
@@ -209,11 +229,20 @@ Format specifics:
   the same stance the writer takes); such cells take the default and
   are counted. An imported amount must round-trip to the exact cent
   value the canonical schema would export for it.
+  *(Superseded in part by `021` (criteria 11 and 46), 2026-12-22: one
+  leading `$`, `€`, `£` or `¥` and thousands commas now read, to the same
+  exact cent. The symbol never sets the currency. A decimal comma is still
+  not read.)*
 - **Dates**: `yyyy-MM-dd` only, read as a device-local Gregorian
   calendar day, mirroring the writer. This inherits `011`'s recorded
   timezone caveat: a round trip is day-stable within one timezone.
   (Beware Excel: it likes to rewrite date cells into locale formats
   on save — the template docs must warn about it.)
+  *(Superseded in part by `021` (criteria 12–14), 2026-12-22: a
+  month/day/year or day/month/year date with a four-digit year now reads
+  too. The file's own dates settle the order, and the phone's region only
+  when they can't. `N/A`, `n/a` and `#N/A` read as an empty cell in every
+  column.)*
 - **Condition**: matched case-insensitively against the five known
   values (`new`/`excellent`/`good`/`fair`/`broken`), so a hand-typed
   `Excellent` works.
@@ -232,6 +261,9 @@ None detected, by decision: the person curating the file is the one
 deciding what the data should be. Importing the same file twice
 produces two copies of every row — stated behavior, not a bug. The
 confirmation step's count is the guard against doing it by accident.
+*(Superseded in part by `021` (Decision 9, criteria 22 and 27–29),
+2026-12-22: this now holds only for rows without a Trove ID. A row whose
+Trove ID is already here updates that item or is counted as unchanged.)*
 
 ## Template and reference docs
 
@@ -286,6 +318,10 @@ by the person):
     "blank" means empty after trimming.
 
 ## Acceptance criteria
+
+*(Superseded in part by `021`, 2026-12-22: criteria 4, 5, 7, 8 and 11 read as
+`012` shipped them. `021`'s criteria 3–8, 36 and 50, 11 and 46, 12–13, and
+22 and 27 say what holds now.)*
 
 1. [x] The "…" badge shows on both list screens even when the
    collection is empty. Export as CSV/PDF keep exactly their existing

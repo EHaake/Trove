@@ -273,6 +273,32 @@ A is on the new build. **B is still on the old build.**
   and replace "**Unticked — sync untested…**" with the result. Also update
   `specs/ROADMAP.md`'s `020` status row ("one honest partial named").
 
+- [ ] **3.13 — An item's Trove ID is the same on both devices.** `021`
+  criterion 40 (part 1).
+  **Do**: both devices on the new build. On A, Items → **⋯** → Export as CSV →
+  Owned and sold. On B, export the same. Include something that was added
+  before `021`; anything from this pass's old-build setup will do. Do the
+  same with the wishlist.
+  **You should see**: in the last column, `Trove ID`, the same code beside the
+  same item in both files.
+  **Record**: with 3.14.
+
+- [ ] **3.14 — An update made by importing reaches the other device.** `021`
+  criterion 40 (part 2).
+  **Do**: on A, change three items' notes in the sheet exported in 3.13 and
+  import it on the Items screen. Check that the review screen lists those three
+  items with their old and new notes, then tap **Import**.
+  **You should see**: on B, the three notes, and nothing else changed.
+  **Known edge, not a failure**: a backup imported onto a phone that has not
+  finished filling from iCloud leaves each item twice with one code (`021`
+  Decision 18). The review screen warned of it before anything was written.
+  Both copies show, a later import leaves them out and says why, and deleting
+  one copy clears it.
+  **Record**: `specs/021-import-expansion/spec.md`, criterion 40. Tick it once
+  3.13 and 3.14 both pass, and replace "**Unticked — sync untested.**…" with
+  the result. Also `021` plan.md *As built → What is untested*, and
+  `specs/ROADMAP.md`'s `021` status row ("one honest partial named").
+
 ## Part 4 — long absence and conflicts
 
 - [ ] **4.1 — A plan made on one device while the other deletes all.**
@@ -333,7 +359,7 @@ A is on the new build. **B is still on the old build.**
 `009` — 11 (1.1, 1.2, 2.1, 3.1, 3.2, 3.3, 3.5, 3.10, 4.1, 4.2, 4.3) ·
 `002` — 3 (1.3, 3.7 covering criteria 3 and 12, 3.8) · `013` — 2 (2.2,
 3.9) · `015` — 2 (1.4, 3.4) · `005` — 1 (3.6) · `020` — 2 (3.11,
-3.12) · `001` — 2 bugs to observe
+3.12) · `021` — 2 (3.13, 3.14) · `001` — 2 bugs to observe
 (1.1's second reading, 5.1).
 
 ## Already done — nothing to run

@@ -114,6 +114,11 @@ how every shipped width keeps importing.*
   column order live in one shared `nonisolated` type (`ExportSchema`),
   never a string array inside the writer, so export and the future
   import read the same constant.
+  *(Superseded in part by `021` (`021-import-expansion`, spec Decisions 2
+  and 3 and criteria 3–4), 2026-12-22: the header row is still written from
+  that one constant, with a star after each required name, but the importer no
+  longer matches it byte for byte. It finds columns by name, in any order,
+  ignoring case, outer spaces and the star.)*
 
 ### Recorded schema decisions
 
@@ -131,6 +136,10 @@ how every shipped width keeps importing.*
   trip.
 - **No `id` column** — not user-visible, and `012`'s template-first
   design creates new items rather than matching existing ones.
+  *(Superseded in part by `021` (spec Decision 9 and criterion 18),
+  2026-12-22: every CSV now ends in a `Trove ID` column holding the row's
+  `id`, and an import uses it to update the item it names. A row without one
+  is still added as new. The PDF still carries no code.)*
 - **No formula-injection escaping.** A note starting with `=`, `+`, or
   `@` exports verbatim; prefixing `'` would corrupt the round trip, and
   this is the user's own data opened by the user. Recorded, not silent.
@@ -163,6 +172,13 @@ how every shipped width keeps importing.*
   content. A width joins the array only when a *released* layout ends,
   never speculatively — an entry that never shipped would accept a file
   Trove never wrote.
+  *(Superseded in part by `021` (criterion 9), 2026-12-22: both boundary
+  arrays are gone. Columns are found by name, so an older file still imports,
+  with the columns it lacks left out; so does a file with columns renamed to
+  something unknown, reordered or missing, as long as the required ones are
+  there. A row is too wide when it has more cells than its own file's header.
+  New columns still append at the end, but the reader no longer depends on
+  it.)*
 - **[escalated → decided] Dates are the device-local calendar day**,
   serialized from `Calendar` components — exactly what the detail
   screen shows, which is what criterion 6 measures. The caveat this

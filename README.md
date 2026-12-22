@@ -111,16 +111,22 @@ purchases.
   Reverb match, the year it was made and whether it was bought new or
   used — and the wishlist's CSV whether you're looking for new or used —
   so a round trip restores them, and a file saved before those columns
-  existed still imports;
+  existed still imports. The columns an import needs are starred, and the
+  last one, **Trove ID**, holds each row's own code, so an edited export
+  can be imported again to update what it came from;
   it never carries the fetched figures, which belong to the device that
   fetched them.
-- **Import** — CSV import of an externally-tracked collection on both
-  lists, parsing the same canonical schema export writes: grab a blank
-  template from Settings (or start from a real export), fill it in
-  any spreadsheet app, and import — everything is validated up front,
-  the confirmation itemizes exactly what will be skipped or defaulted
-  before a single row is written, and nothing ever modifies existing
-  items. Sample files for every state live in
+- **Import** — bring in the spreadsheet you already keep, on both
+  lists. Columns are found by name in any order, and only a few are
+  required; prices can read `$3,179.95`, dates `5/1/2025`, and an `N/A`
+  counts as empty, while a totals row is left out. Then edit in bulk:
+  export, change the sheet, and import it again. A row with a Trove ID
+  updates its item, a row without one is added, an empty cell changes
+  nothing, and nothing is ever deleted. Before anything is written, a
+  full screen shows every item that will be updated with its old and new
+  values, every item that will be added, and every row that will be
+  skipped and why. Updates can't be undone, and the screen says so. A
+  blank template is in Settings, and sample files live in
   [`docs/samples/`](docs/samples/README.md).
 - **Market values** — a Reverb asking-price indicator beside your own
   value, never in place of it. You pick the match yourself from a
@@ -178,8 +184,8 @@ refresh across the app), `011-data-export` (merged 2026-08-31 —
 view-scoped CSV and PDF export from both list screens, whose CSV
 schema is the canonical contract), `012-data-import` (merged
 2026-09-01 — the read half of that contract: template-based CSV
-import on both lists with parse-first confirmation, skip-and-report,
-and tested sample files), and `013-settings-menu` (merged 2026-09-02
+import on both lists that reads the whole file and asks before writing,
+skip-and-report, and tested sample files), and `013-settings-menu` (merged 2026-09-02
 — the Settings sheet with export-everything, the templates, iCloud
 status, Delete All and About, reached from every root's "…"; and, by
 its Amendment A, the dashboard's "…" and every in-page menu on one

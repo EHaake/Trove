@@ -1,7 +1,10 @@
 # 021 — Import Expansion
 
-**Status**: **Approved** (2026-10-07) — written with the person in this spec
-session and approved at their reading of the first Draft. The Decisions
+**Status**: **Complete** (2026-12-22, the close-out) — criteria 1–39 and 41–54
+are verified, each with its record under **Acceptance criteria**; criterion 40
+(sync to a second device) is unticked, an honest partial, until the two-device
+pass in `specs/SYNC-CHECKS.md`. **Approved** (2026-10-07) — written with the
+person in this spec session and approved at their reading of the first Draft. The Decisions
 record below holds every product decision they made in the conversation;
 the **P-items** were Claude Code's proposals and are decisions now, approved
 with the Draft, as in earlier specs. **Amended 2026-10-08 during planning**
@@ -12,7 +15,9 @@ marked inline. **Amended again 2026-10-09** (Decision 19 reworded, Decision
 the app cannot tell that iCloud has finished — so the person chose a
 warning about what the import is about to do instead. **Amended a third time
 2026-12-21, after the person tried Phase 3** (Decision 25): the confirmation
-becomes a full review screen that shows what each update changes.
+becomes a full review screen that shows what each update changes. **And a fourth
+time 2026-12-22**, after they tried that screen: rules between items and between
+sections (criterion 54).
 
 Authored in a Claude Code spec session of its own, per `CLAUDE.md`'s model
 policy (Opus profile, the session raised to high effort for the spec
@@ -389,193 +394,431 @@ Proposed wording; the plan may adjust it for fit, not for meaning.
 
 **Reading a sheet as it is**
 
-1. [ ] A file shaped like the person's sheet — the ten columns in their
+1. [x] A file shaped like the person's sheet — the ten columns in their
    order, `$` prices with commas, `M/D/YYYY` dates, `N/A` serial numbers,
    blank rows between groups, three blank rows and a totals row at the
    end — imports into the Items screen with every item row added, nothing
    skipped, no defaults counted, and one totals-row line.
-2. [ ] The person's own `My-Gear.csv`, imported on a device at the
+   *Verified by*
+   `ImportSheetTests.theHandKeptFixtureReadsWholeWithNoSkipsAndNoDefaults` and
+   `.theFixturesCellsReadAsTheyShould`, on `docs/samples/items-hand-kept.csv`,
+   invented rows in the sheet's shape; and
+   `DocsSampleTests.theHandKeptSheetAddsEveryRowEachTimeAndCarriesNoWarning`,
+   which adds all 24.
+2. [x] The person's own `My-Gear.csv`, imported on a device at the
    walkthrough, adds 90 items; the 13 `N/A` serial numbers arrive empty;
    `0185654` keeps its leading zero; the Alienware monitor's value is 500.
-3. [ ] Columns are found by name in any order: the same rows with the
+   *Verified by* the person and the device pass, both on a simulator, not a
+   phone. The person, 2026-12-21: "Importing My-Gear with nothing imported 90
+   items". They didn't mention the other three, so the device pass (2026-12-22)
+   imported the file again and compared an export of the result with it by
+   script: the 13 `N/A` serial numbers empty, `0185654` with its zero, the
+   Alienware monitor at 500, nothing skipped, and row 108 left out as a totals
+   row.
+3. [x] Columns are found by name in any order: the same rows with the
    columns shuffled import to identical items.
-4. [ ] Header names match regardless of case, surrounding spaces and a
+   *Verified by* `ImportSheetTests.shuffledColumnsGiveEqualRows` and
+   `ImportColumnsTests.aShuffledHeaderGivesEachNameItsNewPosition`.
+4. [x] Header names match regardless of case, surrounding spaces and a
    trailing star.
-5. [ ] An Items file missing `Name`, `Purchase Price` or `Purchase Date`,
+   *Verified by* `ImportColumnsTests.caseSpacesAndAStarAreOneColumn` and
+   `.aStarredRequiredHeaderMatches`. Shown able to fail: with the star kept, it
+   went red.
+5. [x] An Items file missing `Name`, `Purchase Price` or `Purchase Date`,
    or a Wishlist file missing `Name` or `Estimated Cost`, imports nothing
    and the alert names every missing required column.
-6. [ ] A file with only the required columns imports; every other field
+   *Verified by*
+   `ImportColumnsTests.everyMissingRequiredNameIsReportedInSchemaOrder`;
+   `ImportCopyTests.theThreeFailureSentences`; and
+   `ImportWholeFileFailureTests`, which finds both lists' stores empty
+   afterwards.
+6. [x] A file with only the required columns imports; every other field
    takes what a blank cell gives it today.
-7. [ ] An unrecognised column is ignored, its cells affect nothing, and
+   *Verified by*
+   `ImportSheetTests.aRequiredOnlyFileTakesTheBlankDefaultsAndCountsNoneForMissingColumns`
+   and `.aRequiredOnlyWishlistNamesBothMissingColumnsAndCountsNoDefaults`.
+7. [x] An unrecognised column is ignored, its cells affect nothing, and
    the confirmation names it. Several are all named.
-8. [ ] A file with the same recognised column twice imports nothing and
+   *Verified by* `ImportColumnsTests.unknownNamesAreListedOnceInFileOrder`;
+   `ImportCopyTests.theFileLevelLinesAndTheirSingulars`; and
+   `ImportSheetTests.aSumUnderAnUnknownColumnIsStillATotalsRow`. The review
+   screen names them under Notes; the UI test reads "Not used: Shelf." there.
+8. [x] A file with the same recognised column twice imports nothing and
    the alert names the column.
-9. [ ] Every layout an earlier Trove exported (items at 12, 14, 18 and 19
+   *Verified by* `ImportColumnsTests.aRecognisedNameTwiceIsADuplicate`,
+   `ImportCopyTests.theThreeFailureSentences` and `ImportWholeFileFailureTests`.
+9. [x] Every layout an earlier Trove exported (items at 12, 14, 18 and 19
    columns; wishlist at 7, 9 and 10) still imports with zero skips and
    zero defaults.
-10. [ ] A wishlist file offered to the Items screen, and the reverse, is
+   *Verified by* `ImportLayoutTests`, both its tests: each of the seven layouts
+   through the live reader, no skips, no defaults. The 19- and 10-column files
+   are byte copies of the samples as `020` left them.
+10. [x] A wishlist file offered to the Items screen, and the reverse, is
     recognised as the other list's file in the alert.
-11. [ ] Prices: `$3,179.95`, `€1,250`, `£99.5`, `¥500`, `1,250.00` and
+    *Verified by*
+    `ImportColumnsTests.theOtherListsHeaderIsWrongListAtEveryShippedLayout` and
+    `ImportCopyTests.theWrongListMessageNamesTheOtherList`; seen on the
+    simulator (T022): the alert, and no review screen.
+11. [x] Prices: `$3,179.95`, `€1,250`, `£99.5`, `¥500`, `1,250.00` and
     `500` read to the exact cent; the symbol does not change the item's
     currency; `1.250,00`, `-5`, `(5.00)`, `1,25` and `500 USD` are
     unreadable.
-12. [ ] Dates: `yyyy-MM-dd` reads as before. In a file where any slash
+    *Verified by* `ImportGrammarTests.symbolsGroupsAndBareFormsReadToTheCent`
+    and `.otherPriceShapesAreUnreadable`;
+    `ImportSheetTests.aPriceSymbolNeverSetsTheCurrency`.
+12. [x] Dates: `yyyy-MM-dd` reads as before. In a file where any slash
     date has a number above 12 in one position, every slash date is read
     in that order — month-first and day-first files each shown.
-13. [ ] Dates: in a file where no date settles the order, the phone's
+    *Verified by* `ImportGrammarTests.isoReadsAsBeforeWithAndWithoutAnOrder`,
+    `.aDateAboveTwelveInTheSecondPlaceSettlesMonthFirstForTheWholeFile` and
+    `.aDateAboveTwelveInTheFirstPlaceSettlesDayFirstForTheWholeFile`;
+    `ImportSheetTests.theSlashOrderComesFromEveryDateNotTheFirst`.
+13. [x] Dates: in a file where no date settles the order, the phone's
     region decides and the confirmation states the order used; in a file
     that contradicts itself, the region decides and the dates that don't
     fit are unreadable. A two-digit year is unreadable.
-14. [ ] `N/A`, `n/a` and `#N/A` read as an empty cell in every column: no
+    *Verified by*
+    `ImportGrammarTests.aFileThatDoesNotSettleTheOrderTakesTheRegionsAndSaysSo`,
+    `.aFileThatContradictsItselfTakesTheRegionsOrder` and
+    `.otherSlashShapesAndImpossibleDatesAreUnreadable`;
+    `ImportSheetTests.theRegionDecidesOnlyWhenTheFileCannot`; and
+    `ImportCopyTests.theFileLevelLinesAndTheirSingulars` for the line that
+    states the order.
+14. [x] `N/A`, `n/a` and `#N/A` read as an empty cell in every column: no
     serial number, not yet valued, no year; in a required cell of a new
     row, the same default and count as a blank one; in Name, the row is
     skipped as nameless.
-15. [ ] A totals row — no name or a name of `Total`, `Totals`, `Subtotal`
+    *Verified by* `ImportGrammarTests.notApplicableIsBlank` and
+    `.otherPlaceholdersAreNotBlank`;
+    `ImportSheetTests.notApplicableReadsAsAnEmptyCellInEveryColumn`.
+15. [x] A totals row — no name or a name of `Total`, `Totals`, `Subtotal`
     or `Sum`, no Trove ID, every other filled cell (under a column the
     app knows) an amount in a money column — is left out anywhere in the file, with one line in the
     confirmation and no entry in the skipped list. A nameless row with
     anything else filled is still skipped as nameless.
-16. [ ] The wishlist reads by all of the rules in 3–15 against its own
+    *Verified by*
+    `ImportSheetTests.totalsRowsAreLeftOutAnywhereLabelledOrNotAndNeverSkipped`,
+    `.aSumUnderAnUnknownColumnIsStillATotalsRow`,
+    `.aTotalsShapedRowWithAnythingElseFilledIsNotATotalsRow` and
+    `.aTotalsShapedRowWithATroveIDIsANamelessRowThatIsKept`.
+16. [x] The wishlist reads by all of the rules in 3–15 against its own
     columns.
+    *Verified by*
+    `ImportSheetTests.aHandWrittenWishlistSheetImportsEveryRowWithNoDefaults`
+    (columns out of order, `$` prices, slash dates, `N/A`, an unknown column, a
+    totals row), `.wishlistTotalsRowsAreLeftOutAndNamelessRowsSkipped` and
+    `.wishAsNewCountsEachRowsDefaultsAsTheLiteralsPin`; the wishlist halves of
+    `ImportColumnsTests`, `ImportLayoutTests` and `ImportWholeFileFailureTests`.
 
 **Trove ID and export**
 
-17. [ ] Every owned item, sold item and wishlist entry has a Trove ID,
+17. [x] Every owned item, sold item and wishlist entry has a Trove ID,
     including everything that existed before the update; it does not
     change across relaunches or edits.
-18. [ ] Every CSV export — owned, sold, owned and sold, wishlist, Export
+    *Verified by* a simulator upgrade in place (the device pass, 2026-12-22):
+    `main`'s build made two items, one sold, and a wanted entry; this build,
+    installed over it, exported all three with a well-formed code, all different
+    and equal to the `id` `main` had stored; after a relaunch the exports were
+    byte-identical. Edits, sales and returns: `anEditLeavesTheTroveIDAsItWas` on
+    both forms, `ItemSaleStoreTests.markThenReturnLeavesTheTroveIDUnchanged`,
+    and `TroveIDTests.aCodeAssignedBeforeInsertIsWhatASecondContextReadsBack`.
+18. [x] Every CSV export — owned, sold, owned and sold, wishlist, Export
     All — writes `Trove ID` as its last column with each row's code, and
     stars the required columns' names. The templates have the same header
     and no rows.
-19. [ ] A Copy of an item, and an item made by Mark as bought, has a new
+    *Verified by*
+    `ExportSchemaTests.headerRowsStarTheRequiredNamesAndEndInTheTroveID` and
+    `.aRowEndsInItsTroveIDOrInAnEmptyCell`. The five exports:
+    `theThreeScopesPartitionTheRecordFromANarrowedSoldSide` (owned, sold, both),
+    the wishlist's `exportedRowsAreTheVisibleItemsInVisibleOrder`, and
+    `SettingsViewModelExportTests.theCSVPairIsBothListsWholeInCustomOrderInOneCall`.
+    The templates:
+    `ImportSchemaTests.theTemplatesEndInTheTroveIDAndImportAsNoRows`.
+19. [x] A Copy of an item, and an item made by Mark as bought, has a new
     Trove ID of its own.
-20. [ ] The code survives a spreadsheet: an export opened and re-saved as
+    *Verified by* `theCopyHasANewTroveID` in `ItemDuplicationTests` and
+    `WishlistDuplicationTests`;
+    `WishlistPurchaseStoreTests.theBoughtItemHasATroveIDOfItsOwn`.
+20. [x] The code survives a spreadsheet: an export opened and re-saved as
     CSV keeps every Trove ID readable and matching. (The person's
     walkthrough does this in Google Sheets; a recorded re-saved file pins
     it in the tests.)
-21. [ ] The PDF is unchanged.
+    *Verified by* `DocsSampleTests.everyTroveIDSurvivesGoogleSheets`,
+    `.googleSheetsChangedOnlyWhatTheREADMESays` and
+    `.theGoogleSheetsResaveAfterItemsFullChangesNothing`, on the person's own
+    re-save of `items-full.csv`, committed as they returned it. **Google Sheets
+    only; Excel and Numbers untested.** The recording also has no serial number
+    that starts with a zero.
+21. [x] The PDF is unchanged.
+    *Verified by* `ExportSchemaTests.noPDFFieldCarriesTheTroveID`. The suites
+    that test the PDF itself (`PDFComposerTests`, `PDFComposerStockTests`) pass
+    unedited.
 
 **Re-importing**
 
-22. [ ] **Round trip**: a full export re-imported unchanged adds nothing,
+22. [x] **Round trip**: a full export re-imported unchanged adds nothing,
     updates nothing, and reports every row as unchanged.
-23. [ ] A row whose Trove ID belongs to an item updates that item from its
+    *Verified by* `anUntouchedExportReimportsAsUnchanged`, one on each list, a
+    sold item included, every stored value compared before and after.
+23. [x] A row whose Trove ID belongs to an item updates that item from its
     filled, readable cells: name, category, purchase price, currency,
     purchase date, place, current value, desire, condition, condition
     notes, serial number, notes, Reverb product, year and Bought each
     shown changing. The confirmation counts it as updated.
-24. [ ] An empty cell, an `N/A`, and a column missing from the file each
+    *Verified by*
+    `ItemListViewModelCommitTests.theFifteenFieldsChangedInAFileLandOnTheItem`,
+    read back from the store through a second connection, and
+    `ImportUpdateTests.eachItemFieldChangedAloneYieldsExactlyThatField`.
+24. [x] An empty cell, an `N/A`, and a column missing from the file each
     leave the item's value as it was — shown for an optional field
     (serial number), for a required one (purchase date) and for Current
     Value.
-25. [ ] An unreadable cell on an update leaves the value as it was and is
+    *Verified by* `emptyUnreadableAndNACellsLeaveTheStoredValues` and
+    `columnsMissingFromTheFileLeaveTheStoredValues`, on both lists' stores;
+    `ImportUpdateTests.anEmptyCellYieldsNothingInAnyColumn`.
+25. [x] An unreadable cell on an update leaves the value as it was and is
     counted; no default is ever written onto an existing item.
-26. [ ] A matching row with an empty Name updates the rest and keeps the
+    *Verified by* `ImportUpdateTests.anUnreadableCellYieldsNothingAndCountsOnce`
+    and `ItemImportStoreTests.emptyUnreadableAndNACellsLeaveTheStoredValues`.
+26. [x] A matching row with an empty Name updates the rest and keeps the
     name.
-27. [ ] A row with no Trove ID is added as new even when an item with the
+    *Verified by*
+    `ItemImportStoreTests.aMatchedRowWithNoNameUpdatesTheRestAndKeepsTheName`.
+27. [x] A row with no Trove ID is added as new even when an item with the
     same name exists; importing an ID-less file twice makes two copies.
-28. [ ] A row whose Trove ID matches nothing is added as a new item that
+    *Verified by*
+    `ItemImportStoreTests.aRowWithNoTroveIDIsAddedBesideAnItemOfTheSameName` and
+    `ItemListViewModelCommitTests.committingTheSameFileTwiceDuplicatesEveryRow`.
+28. [x] A row whose Trove ID matches nothing is added as a new item that
     carries that ID; importing the same file again updates it and adds
     nothing.
-29. [ ] Two or more rows with the same Trove ID: none is applied, each is
+    *Verified by*
+    `ItemImportStoreTests.anUnmatchedCodeIsKeptAndInheritsNoMarketRows` and
+    `ItemListViewModelCommitTests.aRowKeepingItsCodeIsNotAddedASecondTime`.
+29. [x] Two or more rows with the same Trove ID: none is applied, each is
     listed with the hint, and the item they name is untouched.
-30. [ ] Text in the Trove ID cell that isn't a code: the row is added as
+    *Verified by*
+    `ItemImportStoreTests.twoRowsSharingAStoredCodeAreBothListedAndTheItemIsUntouched`
+    and `.aCodeAlsoOnARowWiderThanTheHeaderIsNotAppliedToTheItem`. **One
+    limit**: if a stray comma has pushed one row's code out of the Trove ID
+    column, that code can't be seen, so the other row is applied. The CSV
+    reference says so, and `.anOverWideRowWhoseCodeHasMovedSharesNothing` pins
+    it.
+30. [x] Text in the Trove ID cell that isn't a code: the row is added as
     new with a fresh ID, counted.
-31. [ ] An item in the app and absent from the file is unchanged after
+    *Verified by*
+    `ItemImportStoreTests.textThatIsNotACodeAddsTheRowWithAFreshCodeAndIsCounted`.
+31. [x] An item in the app and absent from the file is unchanged after
     the import — shown with a file holding one row of a larger collection.
-32. [ ] An update never changes an item's photos, its sell plans, its
+    *Verified by* `ItemImportStoreTests.itemsAbsentFromTheFileAreAsTheyWere`.
+32. [x] An update never changes an item's photos, its sell plans, its
     place in custom order or its fetched market figures. New rows append
     at the end of custom order in file order.
-33. [ ] Setting `Bought` on many items at once works: an export with the
+    *Verified by*
+    `ItemImportStoreTests.anUpdateKeepsPhotosPlansOrderAndMarketRows` and
+    `.rowsLandAfterTheExistingCollectionInFileOrder`. **The exception P11
+    makes**: an update that changes an item's Reverb product clears that item's
+    fetched figures, and only that item's
+    (`.aChangedReverbProductClearsThatItemsMarketRowsAndNobodyElses`).
+33. [x] Setting `Bought` on many items at once works: an export with the
     Bought column filled in for every row re-imports as updates and each
     item reads new or used accordingly.
-34. [ ] Sold status: a row updating an owned item with the sale columns
+    *Verified by*
+    `ItemListViewModelCommitTests.fillingInBoughtOnEveryRowOfAnExportSetsEachItem`,
+    through the exporter, on four items.
+34. [x] Sold status: a row updating an owned item with the sale columns
     filled updates its other fields, leaves it owned, and the confirmation
     counts the row; a row updating a sold item changes its sale date,
     price, place and note; emptying a sold item's sale cells leaves it
     sold; a new row with a readable sale pair still arrives sold.
-35. [ ] The wishlist follows 22–32 with its own columns and its own IDs,
+    *Verified by* `ItemImportStoreTests.theSaleRules`, all four cases in one
+    file, and `.anOwnedItemsUnusedSaleCellsAreCountedOnAnUnchangedRow`.
+35. [x] The wishlist follows 22–32 with its own columns and its own IDs,
     `Looking For` and `Added` included.
+    *Verified by* `WishlistImportStoreTests`, which repeats the items tests
+    cited under 24–32, and
+    `WishlistViewModelCommitTests.theTenFieldsChangedInAFileLandOnTheEntry` and
+    `.anUntouchedExportReimportsAsUnchanged`.
 
 **The confirmation, and the rest**
 
-36. [ ] The confirmation precedes any write and states added, updated and
+36. [x] The confirmation precedes any write and states added, updated and
     unchanged counts; skipped rows (first five, then "and N more");
     unreadable cells; unused columns; the totals-row line; unused sale
     cells; the date order when the region decided it; and "can't be
     undone" whenever anything will be updated. Cancel leaves the store
     untouched. With nothing to add or update it offers no import action.
-37. [ ] A failed import — unreadable file, not UTF-8, unclosed quote, too
+    *Verified by* `theConfirmationIsStagedBeforeAnyWriteAndCancelWritesNothing`
+    and `aSummaryThatWritesNothingOffersNoImportAndConfirmReturnsNil`, on both
+    lists; `ImportCopyTests.everyLineInOrder`, which pins every sentence. As
+    amended by 50: the skipped rows are all listed, not the first five.
+37. [x] A failed import — unreadable file, not UTF-8, unclosed quote, too
     large, missing required column, duplicated column — imports nothing,
     never a partial batch.
-38. [ ] The app stays responsive while a 300-row file of mixed adds and
+    *Verified by* `ImportWholeFileFailureTests`: each of the six failures on
+    each list, the store read afterwards and empty.
+38. [x] The app stays responsive while a 300-row file of mixed adds and
     updates is read and applied.
-39. [ ] `docs/csv-reference.md` describes the rules as they now are, leads
+    *Verified by* tests and the device pass, on a simulator. The file is read
+    off the main thread
+    (`ImportConcurrencyTests.parsingRunsOffTheMainThreadForBothLists`).
+    Matching, applying and saving 450 rows over 300 items took 0.07 s
+    (`ItemImportStoreTests.aFourHundredAndFiftyRowFileOverThreeHundredItems`;
+    the time is recorded, not asserted). On screen, 300 rows and then 450 (150
+    updated, 150 added, 150 unchanged): the review settled about 1.25 s after
+    the file picker closed, a fast scroll to its last row showed no blank rows,
+    and it closed by itself with the right counts and total. **Not performed: a
+    scroll of the list while the file is read.** The read was over too soon to
+    try; the busy badge showed for about 0.05 s. Nothing here was timed on a
+    phone.
+39. [x] `docs/csv-reference.md` describes the rules as they now are, leads
     with the hand-kept-sheet loop (import once, then work from the
     export), and its sample files are updated and still each pinned by a
     test. `011`'s and `012`'s specs carry superseded-by notes where this
     spec changes what they say.
+    *Verified by* `docs/csv-reference.md` itself, which opens with the
+    hand-kept-sheet loop; `DocsSampleTests`, which runs every sample. The
+    superseded-by notes are in `011`'s `plan.md` and `012`'s `spec.md` and
+    `plan.md`. `011`'s `spec.md` has none: a search found no sentence in it that
+    this spec changes, since its column rules live in its plan.
 40. [ ] Sync: an item's Trove ID is the same on a second device, and an
     update applied by import on one device reaches the other. (Joins
     `specs/SYNC-CHECKS.md`; expected to stay unticked until the
     two-device pass, like the sync criteria before it.)
+    **Unticked — sync untested.** One honest partial, by the house convention: no
+    second device signed into the same iCloud account was to hand, so no code has
+    been compared across two devices and no imported update has been seen to
+    arrive. `specs/SYNC-CHECKS.md` steps 3.13 and 3.14 carry it.
 
 **Added 2026-10-08 during planning (Decisions 17–23)**
 
-41. [ ] A file with no `Desire to Keep` or no `Condition` column adds its
+41. [x] A file with no `Desire to Keep` or no `Condition` column adds its
     rows with the usual default, the confirmation says so in one line per
     missing column, and those are not in the count of cells using a
     default. (This is how criterion 6's file is reported.)
-42. [ ] With two items in the store sharing one Trove ID, every screen
+    *Verified by*
+    `ImportSheetTests.aRequiredOnlyFileTakesTheBlankDefaultsAndCountsNoneForMissingColumns`
+    and `.aPresentColumnWithBlankCellsStillCountsItsDefault`;
+    `aRequiredColumnsOnlyFileShowsTheTwoMissingColumnLinesAndNoDefaultsLine` on
+    both lists; `ImportCopyTests.theMissingColumnLinesOnlyWhenRowsAreAdded`.
+42. [x] With two items in the store sharing one Trove ID, every screen
     that lists or summarises items loads — Items, Wishlist, Dashboard,
     Sell Plan, Plans — and deleting one copy removes exactly one. A file
     row carrying that ID is not applied and is listed with the reason;
     neither copy changes.
-43. [ ] *(Reworded 2026-10-09.)* When at least one row would be added
+    *Verified by* the UI test `testTwoRowsSharingOneIDListAndOneDeletes`, which
+    opens every one of those screens with such pairs and deletes one copy on
+    both lists; `ItemListViewModelSharedIDTests`,
+    `WishlistViewModelSharedIDTests`, `DashboardSharedIDTests`,
+    `SellPlanSharedIDTests` and
+    `PlansViewModelTests.twoEntriesSharingOneIDBothList`;
+    `ItemImportStoreTests.aCodeTwoStoredItemsShareTouchesNeither` and
+    `WishlistImportStoreTests.aCodeTwoWantedEntriesShareTouchesNeither`. While a
+    pair exists, an item's page and Copy may act on either copy, and ticking one
+    on a Sell Plan ticks both (`plan.md`, As built).
+43. [x] *(Reworded 2026-10-09.)* When at least one row would be added
     keeping a Trove ID from the file, the confirmation carries the
     unknown-codes warning with that count. It is absent when every
     ID-carrying row matches an item, and for a file with no Trove IDs.
-44. [ ] A row whose Trove ID belongs to something on the other list is
+    *Verified by* `theUnknownCodesWarningCountsTheRowsAddedKeepingACode` and
+    `keptCodeAddsCountsOnlyTheRowsAddedKeepingACode`, on both lists;
+    `ImportCopyTests.theUnknownCodesWarningCarriesItsCountAndIsAbsentAtZero`.
+44. [x] A row whose Trove ID belongs to something on the other list is
     left out and listed with that reason; nothing on either list changes.
-45. [ ] A wishlist row whose Trove ID belongs to an entry already marked
+    *Verified by*
+    `ItemImportStoreTests.aWishlistEntrysCodeInAnItemsFileIsLeftOut` and
+    `WishlistImportStoreTests.anItemsCodeInAWishlistFileIsLeftOut`.
+45. [x] A wishlist row whose Trove ID belongs to an entry already marked
     as bought is left out and listed as already bought; the entry is
     unchanged.
-46. [ ] `$ 3,179.95` and `€ 1,250` read to the exact cent.
-47. [ ] *(Added 2026-10-09.)* If the store changes after the confirmation
+    *Verified by*
+    `WishlistImportStoreTests.aBoughtEntrysRowIsLeftOutAndTheEntryIsUntouched`
+    and `WishlistViewModelCommitTests.aBoughtEntrysRowIsListedAsAlreadyBought`.
+46. [x] `$ 3,179.95` and `€ 1,250` read to the exact cent.
+    *Verified by* `ImportGrammarTests.aSpaceAfterTheSymbolReads`.
+47. [x] *(Added 2026-10-09.)* If the store changes after the confirmation
     is shown so that the added, updated or unchanged counts or the listed
     rows would differ, tapping Import writes nothing and shows the
     confirmation again with the current numbers and the "collection
     changed" line; confirming that one applies it.
+    *Verified by* `anItemArrivingUnderAStagedCodeIsAskedAboutAgainNotUpdated`,
+    `aRowSkippedForANewReasonIsAskedAboutAgainThoughNoCountMoved` and
+    `anUntouchedStoreIsWrittenAtTheFirstConfirm`, with their wishlist twins. On
+    screen, with the change forced (the device pass, 2026-12-22), as under 52.
 
 **Added 2026-12-21 after the Phase 3 walkthrough (Decision 25).** Where 36
 says "first five, then 'and N more'", 50 replaces it; where 47 says counts
 or listed rows, 52 widens it. The rest of both stands.
 
-48. [ ] On both lists, a readable file opens a full review screen in place
+48. [x] On both lists, a readable file opens a full review screen in place
     of the pop-up. Import and Cancel are visible without scrolling at any
     length. Cancel leaves the store untouched; Import applies exactly what
     was shown.
-49. [ ] The screen lists every item that will be updated, by its current
+    *Verified by* the UI test
+    `testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport`, both lists:
+    Import and Cancel in reach as it opens and at the last of forty skipped
+    rows, Cancel adding nothing, Import writing.
+    `whatTheReviewShowedIsWhatIsStored` on both lists' stores. Seen through the
+    system file picker, which the UI test bypasses, on an iPhone 17 (both lists,
+    T022) and an iPhone SE (3rd generation; Items), dark and light. The person,
+    2026-12-22: "tried the 3 steps in the simulator and it is as you said".
+49. [x] The screen lists every item that will be updated, by its current
     name, with each field that will change and its old and new value, and
     no field that won't. An empty old value is named as empty. With
     `items-edited.csv` after `items-full.csv` those are the Summicron's
     current value (2,900 to 3,050), the X100V's notes and the Apollo's
     desire to keep (4 to 2), and nothing else.
-50. [ ] The screen lists every item that will be added, by name, and every
+    *Verified by*
+    `DocsSampleTests.itemsEditedAfterItemsFullReviewsItsThreeEditsAndTwoNewItems`,
+    for the three named changes and nothing else; `ImportReviewTests`, one line
+    for each field changed alone, and `.anOldTextThatIsMissingOrBlankIsNil`;
+    `theReviewListsUpdatesByStoredNameAndAddsInFileOrder` on both lists' stores.
+    Seen in T022 and by the person, as under 48.
+50. [x] The screen lists every item that will be added, by name, and every
     skipped row with its row number and reason, with no cap.
-51. [ ] Every line 36, 41 and 43 require is on the screen; unchanged rows
+    *Verified by* `ImportCopyTests.everySkippedRowIsListedHoweverMany`;
+    `ImportReviewContentTests.updatesAndAddedNamesKeepTheReviewsOrder` and
+    `.everySkippedRowIsListedInOrder`; the UI test, down to the last of forty
+    skipped rows.
+51. [x] Every line 36, 41 and 43 require is on the screen; unchanged rows
     are a count; "Updates can't be undone." shows exactly when something
     will be updated; with nothing to add or update there is no Import.
-52. [ ] If the store changes while the screen is open so that anything it
+    *Verified by* `ImportCopyTests.everyLineInOrder`,
+    `ImportReviewContentTests.whatWillBeWrittenAndTheUndoLineOnlyWithUpdates`,
+    `.unchangedAndSkippedRowsAreCounted`,
+    `.theUnknownCodesWarningIsLastOfTheCountsAndNotANote` and
+    `.importIsOfferedOnlyWhenSomethingWouldBeWritten`;
+    `DocsSampleTests.itemsEditedAfterItemsFullGivesTheReviewTheREADMEPrints`;
+    and the UI test, which finds Close and no Import once nothing is left to
+    write.
+52. [x] If the store changes while the screen is open so that anything it
     shows would differ, one item's old value included, tapping Import
     writes nothing and shows the current state with the "collection
     changed" line; Import on that applies it.
-53. [ ] The screen's text is readable in light and dark: it meets the same
+    *Verified by* `anOldValueChangedUnderTheReviewIsShownAgainNotOverwritten`,
+    `aNameChangedUnderTheReviewIsShownAgainBeforeAnythingIsWritten` and
+    `aFieldTheStoreAlreadyTookLeavesTheReviewBeforeAnythingIsWritten`, on both
+    lists. On screen (the device pass, 2026-12-22, both lists), with a temporary
+    edit that changed one old value elsewhere at the first tap: the screen
+    stayed up with the line in view and the new old value, and nothing from the
+    file was written; Import again applied it. **The change was forced; no real
+    iCloud arrival has been seen.**
+53. [x] The screen's text is readable in light and dark: it meets the same
     contrast floor the app's own text is tested to.
-54. [ ] *(Added 2026-12-22, at the person's request after trying the
+    *Verified by* `ImportReviewContrastTests.everyInkIsLegibleOnTheBackground`:
+    every ink the screen draws with is at least 4.5:1 in both palettes. The
+    person, 2026-12-22: "it is easy to read in both light and dark modes". The
+    top bar's own glass was judged by eye (T022).
+54. [x] *(Added 2026-12-22, at the person's request after trying the
     screen.)* On both lists a thin horizontal rule separates one item from
     the next, and a bolder one separates one section from the next. No rule
     leads the screen or ends it, and both show in light and dark.
+    *Verified by* `ImportReviewRowsTests`, which pins where every rule falls.
+    Seen in dark and light, on both lists (T022, 1 pt between items and 2 pt
+    between sections) and on an iPhone SE (the device pass). The hint under
+    Skipped has no rule above it, since it isn't a row (T021c). No test pins a
+    rule's colour or thickness; both are fainter in light. The person asked for
+    the rules and has not yet said how they look.
 
 ## Decisions record
 

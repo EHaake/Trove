@@ -117,6 +117,12 @@ Order of operations, before any field is read:
    (`Purchase Price` vs `Estimated Cost`), so the check is one array
    comparison — and throws the wrong-list variant so criterion 4's
    alert can say "this looks like a Wishlist export."
+   *(Superseded in part by `021` (its plan's "Finding the columns"),
+   2026-12-22: `ImportColumns.match` finds each column by name instead. The
+   names still come from `ExportSchema` and nothing is hand-numbered. The
+   file fails on a missing required name or a repeated known one, and it is
+   the other list's when that list's required names are all there and this
+   one's aren't.)*
 
 Field policy per the spec's tables, with the amended trimming rule:
 every cell normalizes through the same rules the form applies — so
@@ -135,6 +141,11 @@ later column one place and no guess about which field it belongs to is
 safe. Rows with *fewer* cells are padded with empty cells (transport
 damage — some apps trim trailing delimiters), and the padded cells
 then follow the ordinary blank-cell policy.
+*(Superseded in part by `021`, 2026-12-22: "more content cells than the
+schema" is now more than the file's own header. A nameless row with a readable
+Trove ID is no longer fatal here: it can update the item it names, and is
+skipped only if it matches nothing. A totals row is left out and noted, not
+skipped.)*
 
 Skips and defaults are counted per the spec's tables:
 `SkippedRow { rowNumber, reason }` for fatal rows, a defaulted-field
@@ -149,6 +160,10 @@ default-and-count: signs, currency symbols, grouping separators,
 `1250.` (trailing dot), `.50` (no integer digit), `1250.000`
 (sub-cent). `007` accepts (leading zeros are just digits). Bare
 integers are whole amounts, per the spec.
+*(Superseded in part by `021` (its plan's "The reader's grammar"),
+2026-12-22: `ImportSchema.cents` now takes one leading `$`, `€`, `£` or `¥`,
+spaces after it, and commas in proper thousands groups. The other rejections
+stand, and it is still integer arithmetic with no locale API.)*
 
 This is deliberately **stricter than `Money.cents(from:
 Decimal(string:))`**, which 011's plan named as the parse-side path:
@@ -179,6 +194,10 @@ does not exist on spring-forward day) proves such days still resolve —
 Recorded, not fixed: imported `purchaseDate` values land at local
 midnight where form-entered ones carry a time of day. Harmless — the
 schema only ever shows the day — and stated so nobody "discovers" it.
+*(Superseded in part by `021`, 2026-12-22: slash dates with a four-digit year
+read too, in one order settled for the whole file. `yyyy-MM-dd` reads exactly
+as above, and so does the calendar rule. The midnight-against-time-of-day
+difference is why an update compares dates by day, never by instant.)*
 
 **Desire / condition / currency** per the spec: integer-in-range or
 default-and-count; condition matched case-insensitively against the

@@ -15,6 +15,8 @@ are as read at `028747f`; every task re-reads the file it edits.
 **Amended 2026-12-21 — §14 (the review screen, spec Decision 25) was
 signed off that day.** It replaces the import pop-up; earlier passages it overturns
 carry a "superseded by §14" pointer and are otherwise as signed off.
+**As built** (close-out, T015, 2026-12-22) is the last section; where it and
+the design differ, it is what shipped.
 
 ## Context
 
@@ -1282,3 +1284,114 @@ Each keeps what it asserts; only where it reads from changes.
   `docs/csv-reference.md`: step 2, "lists the first five", and the paragraph on
   items arriving while the confirmation is open, which now covers an old value.
   The root `README.md` is T015's.
+
+## As built (close-out, T015, 2026-12-22)
+
+The sections above are the design as signed off. This one says where the build
+differs, what was measured, and what nobody has tested.
+
+### Where it differs from the plan
+
+- **Two rows sharing one code needed more than §1 said** (T001b, T001c).
+  SwiftUI drew every row that shared an `id` with the first one's content, so a
+  second name never appeared. Rows on Items, Items Sold, Wishlist, the Sell
+  Plan and Plans are now keyed by the store row, and `PlanRow.rowID` carries
+  that to the Plans tab's delete and Mark as bought.
+- **A code on a row wider than the header still counts as shared** (T012a, the
+  Phase 3 review's one blocking finding). Such a row was skipped before its code
+  was read, so its twin was applied. `ImportSheet.overWideCodes` carries it to
+  the matching step. When a stray comma has pushed the code out of its column,
+  it can't be seen, and the other row is applied: pinned, and in the reference.
+- **Categories of adds and updates are settled together, in file order** (T010),
+  so one file can't store two casings of a new category.
+- **The defaulted columns are one list**, `ExportSchema.DefaultedColumn`
+  (T007a), read by both sheet readers, a new row's count and the note's words.
+- **The review screen draws one flat array of rows** (T018), built by a pure
+  function, `ImportReviewView.rows(for:)` (T021b). T018 saw rows vanish with
+  one `ForEach` per section in a scratch copy. T020 could not reproduce it on
+  the real screen, so the cause is unconfirmed.
+- **The shared-code hint is its own part of the content** (T021c), not the last
+  skipped row: the look at the screen found it read as a third one.
+- **A finished import clears the review before its busy flag falls** (T021a), so
+  the last import's notice can't be announced again.
+- **The copies of the `020` layouts** are described in
+  `Fixtures/Import/import-fixtures.md`, not a `README.md`, which collides with
+  another in the test bundle.
+
+### What was measured
+
+- **Google Sheets** (T013, the person's own re-save of `items-full.csv`): every
+  Trove ID unchanged. It dropped the byte-order mark, the last line ending and
+  the `.00` on whole prices. Imported back: "12 rows are unchanged."
+- **Size** (T012): 450 rows over 300 items matched, applied and saved in
+  0.0716 s on the simulator. Recorded, not asserted.
+- **A change made by another context** (§14): a plain `fetch` saw it in all 112
+  combinations tried. Comparing counts, the rule before §14, did not catch it.
+- **Contrast** (T018), lowest ink in each palette: 6.92:1 dark, 5.88:1 light.
+  The rules between items are about 1.3:1 in light, 1.6:1 in dark (T022).
+
+### The device pass (T014, 2026-12-22)
+
+All on simulators, all through the system file picker, every section passed.
+(a) `main` at `028747f`, then this branch over it: two items and a wanted entry
+exported with codes equal to the `id` `main` had stored, the same after a
+relaunch. (b) The person's file: 90 added, nothing skipped, criterion 2's three
+readings as written; and the review on an iPhone SE (3rd generation), dark and
+light, nothing cut short. (c) 300 rows, then 150 updated, 150 added and 150
+unchanged: about 1.25 s from the picker closing to the review settled, no blank
+rows in about 30 sampled frames of a fast scroll, the right 450 items and total.
+(d) The same after a relaunch. (e) Built at `db03096`, before T021c, with a
+temporary edit that changed one old value elsewhere at the first tap: the screen
+stayed up, said the collection had changed, and showed the new old value, with
+nothing from the file written. Import again applied it, on both lists; Cancel
+after the notice was tried on Items only.
+
+### What is untested
+
+- **Two devices** (criterion 40). No code has been compared across two devices
+  and no imported update has been seen to arrive. `specs/SYNC-CHECKS.md` steps
+  3.13 and 3.14.
+- **A real iCloud change landing while the review is open.** The rule is tested
+  with a second context, and was seen once per list on a forced change. No
+  CloudKit merge was run. A change iCloud hasn't delivered yet can't be seen.
+- **The save-failure notice, and the rollback behind it.** Neither has ever run,
+  because a failing save can't be forced on the test store. A test shows that
+  `rollback()` restores what an update wrote; that `confirmImport()` calls it is
+  only a source scan.
+- **VoiceOver.** The spoken strings are tested; nobody has listened to the
+  screen. In T022 an accessibility lookup at Cancel, with a row scrolled under
+  the bar, returned the row. Touches worked.
+- **Dynamic Type.** Trove's type is fixed-size everywhere, this screen included,
+  and it has not been looked at with larger text.
+- **Excel and Numbers.** Only Google Sheets was recorded. Nor does the recording
+  show a serial number that starts with a zero, or a price with one trailing
+  zero.
+- **A scroll while the file is read** (T014(c)): could not be performed, since
+  the read was over too soon. The busy badge showed for about 0.05 s.
+- **A phone.** Every reading above, the person's included, is a simulator's.
+- **The file picker handing over to the review** is in no automated test; T014
+  and T022 did it by hand. Nor does any test read that each list passes the
+  failure alert's title and the live notice, or a rule's colour and thickness,
+  or the wishlist review's time zone.
+
+### Limits that ship, stated and not solved
+
+- While two items share a code, an item's page and Copy act on whichever the app
+  finds first, and ticking one on a Sell Plan ticks both.
+- A quick double tap on Import can confirm a review that was redrawn between the
+  two taps (§14).
+- The "Trove ID this iPhone doesn't have yet" warning also shows on a genuine
+  restore, by the person's decision (Decision 19).
+
+### Open for the pre-merge sweep (none blocking)
+
+- The too-large failure still reads "a Items export"; T007a fixed the same slip
+  in the wrong-list sentence only.
+- The failure alert's title has two sources (the Phase 3b review's third note).
+- The Phase 3b UI run had two failures that touch no import screen
+  (`testTappingAnEmptyPartOfTheUnvaluedCalloutFollowsIt`,
+  `testTheSortMenuOffersMarketRows`), each a form still up 5 s after Save on a
+  heavily loaded machine. Both then passed three times out of three. Read as
+  load, not proven.
+- `id` assigned after insert but before the save can't be told from before
+  insert by any test (T010); not assigning it at all is caught.
