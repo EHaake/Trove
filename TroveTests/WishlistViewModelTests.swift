@@ -1308,6 +1308,342 @@ struct WishlistViewModelCommitTests {
         let helper = CategoryPathHelper(modelContext: context)
         #expect(try helper.allCategoryPaths() == ["Photography/Cameras"])
     }
+
+    /// The items twin's (021): what `apply` wrote onto a stored entry is gone
+    /// after a rollback, and the market rows a changed Reverb product cleared
+    /// are back.
+    @Test func rollbackRestoresTheEntriesAnUpdateWroteOnto() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let wish = awkwardWishes(in: context)[0]
+        try StoredMarketRows.insert(for: wish.id, kind: .wanted, in: context)
+        try context.save()
+        let before = try StoredWish.all(in: container)
+
+        let sheet = try exported([wish], changing: [0: [
+            "Name": "Summilux 35", "Estimated Cost": "1950.00", "Added": "2021-05-17", "Reverb Product ID": "998877",
+        ]])
+        let now = Date(timeIntervalSince1970: 1_780_000_000)
+        let plan = try WishlistImportStore.plan(for: sheet, in: context, timeZone: .current, now: now)
+        try WishlistImportStore.apply(plan, in: context, now: now)
+        try #require(wish.name == "Summilux 35")
+        try #require(wish.reverbProductID == 998_877)
+        try #require(try StoredMarketRows.counts(for: wish.id, in: context) == [0, 0, 0])
+        try #require(context.hasChanges)
+
+        context.rollback()
+        #expect(!context.hasChanges)
+        #expect(try StoredWish.all(in: container) == before)
+        let refetched = try context.fetch(FetchDescriptor<WishlistItem>(sortBy: [SortDescriptor(\.sortOrder)]))
+        #expect(refetched.map(StoredWish.init) == before)
+        #expect(try StoredMarketRows.counts(for: wish.id, in: ModelContext(container)) == [1, 1, 1])
+        #expect(try StoredMarketRows.counts(for: wish.id, in: context) == [1, 1, 1])
+    }
+
+    // MARK: - 021 T011: updates (G15, criterion 35)
+
+    /// Criterion 35 over 22: an untouched export adds nothing, updates
+    /// nothing, and leaves every stored value — `createdAt`'s time of day
+    /// included — as it was. Mutation: `Added` compared by instant → red.
+    @Test func anUntouchedExportReimportsAsUnchanged() async throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let wishes = awkwardWishes(in: context)
+        try context.save()
+        let before = try StoredWish.all(in: container)
+
+        let viewModel = importing(try exported(wishes), in: context)
+        await viewModel.importCSV(from: dummyURL)
+
+        let summary = try #require(stagedSummary(of: viewModel))
+        #expect(summary.added == 0)
+        #expect(summary.updated == 0)
+        #expect(summary.unchanged == wishes.count)
+        #expect(summary.skipped.isEmpty)
+        #expect(summary.unreadableOnUpdates == 0)
+        #expect(viewModel.importAlertTitle == "Nothing to import")
+        #expect(viewModel.importAlertMessage == "\(wishes.count) rows are unchanged.")
+        #expect(viewModel.confirmImport() == nil)
+        #expect(try StoredWish.all(in: container) == before)
+    }
+
+    /// Criterion 35 over 23: the ten fields, each to a value that is neither
+    /// its default nor the entry's, and nothing beside them.
+    @Test func theTenFieldsChangedInAFileLandOnTheEntry() async throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let wish = awkwardWishes(in: context)[0]
+        try context.save()
+
+        let others = try StoredWish.all(in: container).dropFirst()
+        var expected = StoredWish(wish)
+        expected.name = "Summilux 35"
+        expected.categoryPath = "Photography/Fast Lenses"
+        expected.estimatedCostCents = 310_050
+        expected.currencyCode = "EUR"
+        expected.desireToOwn = 1
+        expected.createdAt = localInstant(2021, 5, 17)
+        expected.notes = "Any version"
+        expected.reverbProductID = 998_877
+        expected.year = 1991
+        expected.lookingForRawValue = "new"
+
+        let viewModel = importing(try exported([wish], changing: [0: [
+            "Name": "Summilux 35", "Category": "Photography/Fast Lenses", "Estimated Cost": "3100.50",
+            "Currency": "EUR", "Desire to Own": "1", "Added": "2021-05-17", "Notes": "Any version",
+            "Reverb Product ID": "998877", "Year": "1991", "Looking For": "new",
+        ]]), in: context)
+        await viewModel.importCSV(from: dummyURL)
+        #expect(stagedSummary(of: viewModel)?.updated == 1)
+        #expect(viewModel.importAlertMessage == "1 wishlist item will be updated.\nUpdates can't be undone.")
+        await viewModel.confirmImport()?.value
+
+        #expect(viewModel.importPresentation == nil)
+        #expect(try StoredWish.all(in: container) == [expected] + others)
+    }
+
+    /// Criterion 45 through the intents: the reason is on the confirmation,
+    /// which offers no Import.
+    @Test func aBoughtEntrysRowIsListedAsAlreadyBought() async throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let wish = awkwardWishes(in: context)[0]
+        try boughtThroughTheStore(wish, in: context)
+        let before = try StoredWish.all(in: container)
+
+        let viewModel = importing(try exported([wish], changing: [0: ["Estimated Cost": "1950.00"]]), in: context)
+        await viewModel.importCSV(from: dummyURL)
+        #expect(viewModel.importAlertMessage == "Skipping 1 row:\nRow 2 \u{2014} already bought")
+        #expect(!viewModel.importOffersConfirmation)
+        #expect(viewModel.confirmImport() == nil)
+        #expect(try StoredWish.all(in: container) == before)
+    }
+
+    // MARK: - 021 T011: the unknown-codes warning (G22, criterion 43)
+
+    @Test func theUnknownCodesWarningCountsTheRowsAddedKeepingACode() async throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let wanted = WishlistItem(name: "A", sortOrder: 0)
+        let bought = WishlistItem(name: "B", sortOrder: 1)
+        context.insert(wanted)
+        context.insert(bought)
+        try boughtThroughTheStore(bought, in: context)
+        func staged(_ rows: [[String: String]]) async throws -> (summary: ImportSummary, message: String) {
+            let viewModel = importing(try importSheet(rows), in: context)
+            await viewModel.importCSV(from: dummyURL)
+            return (try #require(stagedSummary(of: viewModel)), viewModel.importAlertMessage)
+        }
+
+        let mixed = try await staged([
+            ["Name": "A", "Trove ID": wanted.id.uuidString],
+            ["Name": "C", "Trove ID": UUID().uuidString],
+            ["Name": "D"],
+        ])
+        #expect(mixed.summary.added == 2)
+        #expect(mixed.summary.keptCodeAdds == 1)
+        #expect(mixed.message.split(separator: "\n").contains(
+            "1 row has a Trove ID this iPhone doesn't have yet. If iCloud is still bringing your collection "
+                + "down, wait \u{2014} importing now adds it a second time."
+        ))
+
+        let matching = try await staged([["Name": "A", "Trove ID": wanted.id.uuidString]])
+        #expect(matching.summary.updated == 1)
+        #expect(matching.summary.keptCodeAdds == 0)
+        #expect(!matching.message.contains("this iPhone doesn't have yet"))
+
+        let alreadyBought = try await staged([["Name": "B", "Trove ID": bought.id.uuidString], ["Name": "D"]])
+        #expect(alreadyBought.summary.added == 1)
+        #expect(alreadyBought.summary.keptCodeAdds == 0)
+        #expect(!alreadyBought.message.contains("this iPhone doesn't have yet"))
+    }
+
+    // MARK: - 021 T011: the wishlist changed under the confirmation (G23, criterion 47)
+
+    /// An entry carrying the staged row's code arrives, as iCloud would
+    /// deliver it: the confirm writes nothing and asks again over the new
+    /// numbers, and confirming that one updates the entry. Mutations: the
+    /// summaries not compared → the first confirm writes → red; `recounted`
+    /// left false → red.
+    @Test func anEntryArrivingUnderAStagedCodeIsAskedAboutAgainNotUpdated() async throws {
+        let container = try makeInMemoryContainer()
+        let code = UUID()
+        let viewModel = importing(
+            try importSheet([["Name": "Vox AC15", "Notes": "From the file", "Trove ID": code.uuidString]]),
+            in: ModelContext(container)
+        )
+        await viewModel.importCSV(from: dummyURL)
+        #expect(stagedSummary(of: viewModel)?.added == 1)
+
+        let arrival = ModelContext(container)
+        let arrived = WishlistItem(name: "Vox AC15", estimatedCostCents: 80_000, notes: "From iCloud", sortOrder: 4)
+        arrived.id = code
+        arrival.insert(arrived)
+        try arrival.save()
+        let before = try StoredWish.all(in: container)
+
+        await viewModel.confirmImport()?.value
+        #expect(try StoredWish.all(in: container) == before)
+        guard case .confirmation(_, let summary, let recounted) = viewModel.importPresentation else {
+            Issue.record("expected the confirmation again")
+            return
+        }
+        #expect(recounted)
+        #expect(summary.updated == 1)
+        #expect(summary.added == 0)
+        #expect(viewModel.importAlertMessage.split(separator: "\n").first
+            == "Your collection changed while this was open. Check the numbers again.")
+        #expect(viewModel.importAlertMessage.contains("Updates can't be undone."))
+        #expect(viewModel.importOffersConfirmation)
+
+        await viewModel.confirmImport()?.value
+        #expect(viewModel.importPresentation == nil)
+        let stored = try StoredWish.all(in: container)
+        #expect(stored.map(\.id) == [code])
+        #expect(stored.map(\.notes) == ["From the file"])
+        #expect(stored.map(\.sortOrder) == [4])
+    }
+
+    /// The other side: a store nothing touched is written at the first
+    /// confirm, updates and adds together.
+    @Test func anUntouchedStoreIsWrittenAtTheFirstConfirm() async throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let wish = WishlistItem(name: "Vox AC15", notes: "Before", sortOrder: 0)
+        context.insert(wish)
+        try context.save()
+
+        let viewModel = importing(try importSheet([
+            ["Name": "Vox AC15", "Notes": "From the file", "Trove ID": wish.id.uuidString],
+            ["Name": "Strat", "Trove ID": UUID().uuidString],
+        ]), in: context)
+        await viewModel.importCSV(from: dummyURL)
+        await viewModel.confirmImport()?.value
+
+        #expect(viewModel.importPresentation == nil)
+        let stored = try StoredWish.all(in: container)
+        #expect(stored.map(\.name) == ["Vox AC15", "Strat"])
+        #expect(stored.map(\.notes) == ["From the file", nil])
+    }
+
+    /// A change that moves no count: the same row is skipped for another
+    /// reason. Mutation: compared on the counts alone → the other row is
+    /// added → red.
+    @Test func aRowSkippedForANewReasonIsAskedAboutAgainThoughNoCountMoved() async throws {
+        let container = try makeInMemoryContainer()
+        let store = ModelContext(container)
+        let item = Item(name: "Summicron 35")
+        let code = item.id
+        store.insert(item)
+        try store.save()
+
+        let viewModel = importing(
+            try importSheet([["Name": "Strat"], ["Name": "Summicron 35", "Trove ID": code.uuidString]]),
+            in: ModelContext(container)
+        )
+        await viewModel.importCSV(from: dummyURL)
+        let staged = try #require(stagedSummary(of: viewModel))
+        #expect(staged.added == 1)
+        #expect(staged.skipped == [SkippedRow(rowNumber: 3, reason: "its Trove ID belongs to the other list")])
+
+        store.delete(item)
+        for name in ["Twin 1", "Twin 2"] {
+            let twin = WishlistItem(name: name)
+            twin.id = code
+            store.insert(twin)
+        }
+        try store.save()
+
+        await viewModel.confirmImport()?.value
+        #expect(try StoredWish.all(in: container).map(\.name) == ["Twin 1", "Twin 2"])
+        guard case .confirmation(_, let summary, true) = viewModel.importPresentation else {
+            Issue.record("expected the confirmation again, recounted")
+            return
+        }
+        #expect(summary.added == 1)
+        #expect(summary.skipped == [SkippedRow(rowNumber: 3, reason: "its Trove ID matches more than one item")])
+    }
+
+    // MARK: - 021 T011: helpers
+
+    private func importing(_ sheet: WishlistImportSheet, in context: ModelContext) -> WishlistViewModel {
+        WishlistViewModel(modelContext: context, importService: ImportServiceSpy(wishlist: .success(sheet)))
+    }
+
+    private func stagedSummary(of viewModel: WishlistViewModel) -> ImportSummary? {
+        guard case .confirmation(_, let summary, false) = viewModel.importPresentation else { return nil }
+        return summary
+    }
+
+    /// Marked as bought the way the app does it, and saved.
+    private func boughtThroughTheStore(_ wish: WishlistItem, in context: ModelContext) throws {
+        let date = Date(timeIntervalSince1970: 1_780_000_000)
+        try WishlistPurchaseStore.markBought(
+            wish, purchase: Purchase(date: date, priceCents: 250_000, location: nil, condition: .good),
+            at: date, in: context
+        )
+        try context.save()
+    }
+
+    /// The entries' export as the app writes and reads it — records, CSV
+    /// text, parser, sheet, in the device's own time zone — with cells
+    /// replaced by row and header.
+    private func exported(
+        _ wishes: [WishlistItem], changing changes: [Int: [String: String]] = [:]
+    ) throws -> WishlistImportSheet {
+        let table = ExportSchema.wishlistTable(wishes.map { WishlistExportRecord(item: $0) })
+        let rows = table.rows.enumerated().map { index, row in
+            zip(ExportSchema.wishlistHeaders, row).map { changes[index]?[$0] ?? $1 }
+        }
+        return try ImportSchema.wishlistSheet(
+            from: CSVParser.parse(CSVWriter.write(CSVTable(headers: table.headers, rows: rows)))
+        )
+    }
+
+    /// A sheet read from rows given by header, the cells that would count a
+    /// default filled in.
+    private func importSheet(_ rows: [[String: String]]) throws -> WishlistImportSheet {
+        let table = CSVTable(headers: ExportSchema.wishlistHeaderRow, rows: rows.map { row in
+            let filled = ["Estimated Cost": "550.00", "Desire to Own": "3", "Added": "2024-01-01"]
+                .merging(row) { _, new in new }
+            return ExportSchema.wishlistHeaders.map { filled[$0] ?? "" }
+        })
+        return try ImportSchema.wishlistSheet(from: CSVParser.parse(CSVWriter.write(table)))
+    }
+
+    /// Values an export can lose or a careless comparison can call changed:
+    /// `createdAt` with a time of day, padded and multi-line notes, a name
+    /// that needs quoting, a cost of nothing. The first has every field
+    /// filled. Inserted, not saved.
+    private func awkwardWishes(in context: ModelContext) -> [WishlistItem] {
+        let wishes = [
+            WishlistItem(
+                name: "Summicron 35", categoryPath: "Photography/Lenses", estimatedCostCents: 210_000,
+                currencyCode: "GBP", notes: "Line one\nLine two\r\n\r\nLine four", desireToOwn: 3, sortOrder: 0,
+                reverbProductID: 160_322, year: 1984, lookingFor: .used
+            ),
+            WishlistItem(
+                name: "Strat, \"sunburst\"", categoryPath: "Music/Guitars", estimatedCostCents: 120_099,
+                notes: "  padded on both sides \n", desireToOwn: 1, sortOrder: 1, lookingFor: .new
+            ),
+            WishlistItem(name: "Blues Junior", categoryPath: "Music/Amps", sortOrder: 2),
+        ]
+        let added = [
+            localInstant(2019, 3, 9, hour: 15), localInstant(2022, 11, 30, hour: 23), localInstant(2020, 1, 1, hour: 14),
+        ]
+        for (wish, createdAt) in zip(wishes, added) {
+            wish.createdAt = createdAt
+            context.insert(wish)
+        }
+        return wishes
+    }
+
+    /// In the device's time zone, which is the one the view model imports in.
+    private func localInstant(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
 }
 
 // 012's `WishlistViewModelTemplateTests` moved to

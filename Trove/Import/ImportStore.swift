@@ -88,7 +88,10 @@ enum ItemImportStore {
                     skip(ImportSchema.SkipReason.noName)
                     continue
                 }
-                adds.append((row: new, categoryPath: resolvedPath(new.record.categoryPath, joining: &knownPaths)))
+                adds.append((
+                    row: new,
+                    categoryPath: ImportCategory.resolvedPath(new.record.categoryPath, joining: &knownPaths)
+                ))
                 if code != nil { summary.keptCodeAdds += 1 }
 
             case .update(let code):
@@ -97,7 +100,9 @@ enum ItemImportStore {
                 let current = ItemExportRecord(item: item, includingPhoto: false)
                 let changes = row.changes(
                     against: current,
-                    category: category(of: row, on: current, joining: &knownPaths),
+                    category: ImportCategory.change(
+                        from: row.category, on: current.categoryPath, joining: &knownPaths
+                    ),
                     timeZone: timeZone
                 )
                 summary.unreadableOnUpdates += changes.unreadableCount
@@ -228,82 +233,143 @@ enum ItemImportStore {
             if sale != item.sale { item.sale = sale }
         }
     }
+}
 
-    /// The row's `Category` cell as `changes(against:category:timeZone:)`
+/// An import's category casing, one rule for both stores (021, plan §8) —
+/// resolved in `plan`, adds and updates together, in file order.
+private enum ImportCategory {
+    /// A row's `Category` cell as `changes(against:category:timeZone:)`
     /// takes it: nil when empty, otherwise in the casing already in use. **A
-    /// cell that is already the item's own category is settled first** — a
-    /// store holding two casings of one category would otherwise read its
+    /// cell that is already the stored row's own category is settled first**
+    /// — a store holding two casings of one category would otherwise read its
     /// own untouched export as an update.
-    private static func category(
-        of row: ItemImportRow, on current: ItemExportRecord, joining knownPaths: inout [String]
+    static func change(
+        from cell: Cell<String>, on current: String, joining knownPaths: inout [String]
     ) -> String? {
-        guard case .value(let typed) = row.category else { return nil }
-        if typed == FieldNormalization.trimmed(current.categoryPath) { return typed }
+        guard case .value(let typed) = cell else { return nil }
+        if typed == FieldNormalization.trimmed(current) { return typed }
         return resolvedPath(typed, joining: &knownPaths)
     }
 
     /// `path` in the casing `knownPaths` already uses, or as typed — and then
     /// it joins them, so the file's first casing of a new path wins.
-    private static func resolvedPath(_ path: String, joining knownPaths: inout [String]) -> String {
+    static func resolvedPath(_ path: String, joining knownPaths: inout [String]) -> String {
         let resolved = CategoryPathHelper.canonicalize(path, against: knownPaths)
         if !resolved.isEmpty, !knownPaths.contains(resolved) { knownPaths.append(resolved) }
         return resolved
     }
 }
 
-/// `ItemImportStore`'s twin over the wishlist — the same two functions, with
-/// the wishlist's one extra move: `Added` restores `createdAt`.
+/// `ItemImportStore`'s twin over the wishlist (criterion 35). Its own rules:
+/// only an entry **still wanted** can be matched, a bought one's code being
+/// left out (spec Decision 21); `Added` is `createdAt`; and there is no sale
+/// and no `updatedAt`.
 enum WishlistImportStore {
     struct Plan {
-        let adds: [ValidatedRow<WishlistExportRecord>]
+        /// As on `ItemImportStore.Plan`: `categoryPath` is what `apply`
+        /// writes, never the record's own as typed.
+        let adds: [(row: ValidatedRow<WishlistExportRecord>, categoryPath: String)]
+        /// Only the entries a row changes something on.
+        let updates: [(wish: WishlistItem, changes: WishlistChanges)]
         let summary: ImportSummary
     }
 
+    /// Matches every row against the entries still wanted, and says what
+    /// each would do.
     static func plan(
         for sheet: WishlistImportSheet, in context: ModelContext, timeZone: TimeZone, now: Date
     ) throws -> Plan {
-        var adds: [ValidatedRow<WishlistExportRecord>] = []
+        let wishes = try context.fetch(FetchDescriptor<WishlistItem>())
+        let stored = Dictionary(grouping: wishes.filter { !$0.isBought }, by: \.id)
+        let otherList = try context.fetch(FetchDescriptor<Item>())
+        let outcomes = ImportMatching.outcomes(
+            ids: sheet.rows.map { (rowNumber: $0.rowNumber, troveID: $0.troveID) },
+            storedCounts: stored.mapValues(\.count),
+            // Decision 21: a bought entry is history. Left out of `refused`
+            // its code would match nothing and be added a second time.
+            refused: Dictionary(
+                otherList.map { ($0.id, ImportSchema.SkipReason.otherListTroveID) }
+                    + wishes.filter(\.isBought).map { ($0.id, ImportSchema.SkipReason.alreadyBought) },
+                uniquingKeysWith: { first, _ in first }
+            )
+        )
+        // Fetched once and resolved here only, as on the items side.
+        var knownPaths = try CategoryPathHelper(modelContext: context).allCategoryPaths()
+
+        var adds: [(row: ValidatedRow<WishlistExportRecord>, categoryPath: String)] = []
+        var updates: [(wish: WishlistItem, changes: WishlistChanges)] = []
+        var summary = ImportSummary()
         var skipped = sheet.skipped
-        for row in sheet.rows {
-            // As on the items side: a nameless row the sheet kept for its
-            // code is skipped as a new row.
-            guard let new = row.asNew(now: now, missingColumns: sheet.missingDefaultColumns) else {
-                skipped.append(SkippedRow(rowNumber: row.rowNumber, reason: ImportSchema.SkipReason.noName))
-                continue
+
+        for (row, outcome) in zip(sheet.rows, outcomes) {
+            func skip(_ reason: String) {
+                skipped.append(SkippedRow(rowNumber: row.rowNumber, reason: reason))
             }
-            adds.append(new)
+            switch outcome {
+            case .new(let code):
+                // As on the items side: a nameless row the sheet kept for its
+                // code is skipped as a new row.
+                guard let new = row.asNew(now: now, missingColumns: sheet.missingDefaultColumns) else {
+                    skip(ImportSchema.SkipReason.noName)
+                    continue
+                }
+                adds.append((
+                    row: new,
+                    categoryPath: ImportCategory.resolvedPath(new.record.categoryPath, joining: &knownPaths)
+                ))
+                if code != nil { summary.keptCodeAdds += 1 }
+
+            case .update(let code):
+                // `.update` is the outcome for exactly one stored entry.
+                let wish = stored[code]![0]
+                let current = WishlistExportRecord(item: wish, includingPhoto: false)
+                let changes = row.changes(
+                    against: current,
+                    category: ImportCategory.change(
+                        from: row.category, on: current.categoryPath, joining: &knownPaths
+                    ),
+                    timeZone: timeZone
+                )
+                summary.unreadableOnUpdates += changes.unreadableCount
+                if changes.writesNothing {
+                    summary.unchanged += 1
+                } else {
+                    updates.append((wish: wish, changes: changes))
+                }
+
+            case .sharedInFile(let others): skip(ImportSchema.SkipReason.sameTroveID(asRows: others))
+            case .ambiguousInStore: skip(ImportSchema.SkipReason.ambiguousTroveID)
+            case .refused(let reason): skip(reason)
+            }
         }
 
-        var summary = ImportSummary()
         summary.added = adds.count
+        summary.updated = updates.count
         summary.skipped = skipped.sorted { $0.rowNumber < $1.rowNumber }
-        summary.defaultedOnNew = adds.reduce(0) { $0 + $1.defaultedFieldCount }
+        summary.defaultedOnNew = adds.reduce(0) { $0 + $1.row.defaultedFieldCount }
         summary.unusedColumns = sheet.unusedColumns
         summary.totalsRows = sheet.totalsRowNumbers
         summary.regionDateOrder = sheet.regionDateOrder
         summary.missingDefaultColumns = sheet.missingDefaultColumns
-        return Plan(adds: adds, summary: summary)
+        return Plan(adds: adds, updates: updates, summary: summary)
     }
 
-    /// The commit `WishlistViewModel.confirmImport` carried, moved here.
-    /// Callers save, and roll back on a throw.
+    /// Inserts the adds at the end of custom order, in file order, then
+    /// writes each update's changes and nothing else. Never touched: an
+    /// existing entry's photos, sell plan and `sortOrder`, and its market
+    /// rows unless its Reverb product changes. Callers save, and roll back
+    /// on a throw; the only throw is a market clear's.
     static func apply(_ plan: Plan, in context: ModelContext, now: Date) throws {
         // Bought entries included, deliberately (015 plan §4): the import
         // appends past every stored position, not past the visible ones.
         let existing = (try? context.fetch(FetchDescriptor<WishlistItem>())) ?? []
         let base = ManualOrderHelper.nextPosition(after: existing)
-        var knownPaths = (try? CategoryPathHelper(modelContext: context).allCategoryPaths()) ?? []
 
-        for (offset, validated) in plan.adds.enumerated() {
-            let record = validated.record
-            let path = CategoryPathHelper.canonicalize(record.categoryPath, against: knownPaths)
-            if !path.isEmpty,
-               !knownPaths.contains(where: { $0.caseInsensitiveCompare(path) == .orderedSame }) {
-                knownPaths.append(path)
-            }
+        for (offset, add) in plan.adds.enumerated() {
+            let record = add.row.record
             let wish = WishlistItem(
                 name: record.name,
-                categoryPath: path,
+                categoryPath: add.categoryPath,
                 estimatedCostCents: record.estimatedCostCents,
                 currencyCode: record.currencyCode,
                 notes: record.notes,
@@ -321,7 +387,38 @@ enum WishlistImportStore {
             // was actually recorded (plan §The commit path; don't "fix"
             // the init).
             wish.createdAt = record.createdAt
+            // 021: a kept code, and no market rows inherited under it — as
+            // on the items side.
+            if let code = record.troveID {
+                try MarketLocalStore.clear(subjectID: code, in: context)
+                wish.id = code
+            }
             context.insert(wish)
+        }
+
+        for (wish, changes) in plan.updates {
+            try write(changes, to: wish, in: context)
+        }
+    }
+
+    /// **Every assignment sits inside its own `if let`**, for the reason
+    /// `ItemImportStore.write` gives: a nil assigned straight across would
+    /// erase what the person recorded, with no undo (spec Decision 10).
+    private static func write(_ changes: WishlistChanges, to wish: WishlistItem, in context: ModelContext) throws {
+        if let name = changes.name { wish.name = name }
+        if let categoryPath = changes.categoryPath { wish.categoryPath = categoryPath }
+        if let estimatedCostCents = changes.estimatedCostCents { wish.estimatedCostCents = estimatedCostCents }
+        if let currencyCode = changes.currencyCode { wish.currencyCode = currencyCode }
+        if let desireToOwn = changes.desireToOwn { wish.desireToOwn = desireToOwn }
+        if let createdAt = changes.createdAt { wish.createdAt = createdAt }
+        if let notes = changes.notes { wish.notes = notes }
+        if let year = changes.year { wish.year = year }
+        if let lookingFor = changes.lookingFor { wish.lookingFor = lookingFor }
+
+        // P11, as on the items side.
+        if let reverbProductID = changes.reverbProductID {
+            try MarketLocalStore.clear(subjectID: wish.id, in: context)
+            wish.reverbProductID = reverbProductID
         }
     }
 }

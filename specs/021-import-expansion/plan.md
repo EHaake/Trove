@@ -701,7 +701,8 @@ codes; on the wishlist, bought entries' codes). Each row gets one of
 `ambiguousInStore`, `refused(String)`, tested in this order: an `empty` or
 `unreadable` code → `new(keeping: nil)`; a code on two or more rows of the file
 → `sharedInFile` for all of them, whatever the store holds; a code in `refused`
-→ `refused` with its reason (Decisions 20, 21); a code on more than one stored
+→ `refused` with its reason (Decisions 20, 21) — so a wanted and a bought entry
+sharing one code read "already bought"; a code on more than one stored
 row → `ambiguousInStore` (Decision 18); on exactly one → `update`; on none →
 `new(keeping:)`.
 

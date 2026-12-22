@@ -64,9 +64,9 @@ struct StoredItem: Equatable {
 /// The device-local market rows filed under one code — one of each kind
 /// `MarketLocalStore.clear` removes.
 enum StoredMarketRows {
-    static func insert(for id: UUID, in context: ModelContext) throws {
+    static func insert(for id: UUID, kind: MarketSubjectKind = .owned, in context: ModelContext) throws {
         let taken = Date(timeIntervalSince1970: 1_600_000_000)
-        let figure = MarketFigureRecord(subjectID: id, subjectKind: .owned, productID: 160_322, fetchedAt: taken)
+        let figure = MarketFigureRecord(subjectID: id, subjectKind: kind, productID: 160_322, fetchedAt: taken)
         figure.medianCents = 333_000
         context.insert(figure)
         context.insert(MarketHistoryPoint(

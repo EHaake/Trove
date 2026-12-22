@@ -213,11 +213,11 @@ extension ItemExportRecord {
 }
 
 extension WishlistExportRecord {
-    /// See `ItemExportRecord.init(item:)` — same snapshot rules, wishlist
-    /// fields.
+    /// See `ItemExportRecord.init(item:includingPhoto:)` — same snapshot
+    /// rules, wishlist fields.
     @MainActor
-    init(item: WishlistItem) {
-        let leadingPhoto = PhotoSelection.inDisplayOrder(item.photos ?? []).first
+    init(item: WishlistItem, includingPhoto: Bool = true) {
+        let leadingPhoto = includingPhoto ? PhotoSelection.inDisplayOrder(item.photos ?? []).first : nil
         self.init(
             name: item.name,
             categoryPath: item.categoryPath,

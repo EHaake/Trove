@@ -828,7 +828,7 @@ is plain language.
   red; `apply` ignoring the resolved path → red.
   **Done (2026-12-21):** `Plan.adds` is `[(row:, categoryPath:)]`, resolved once in `plan`; `apply` resolves nothing. New: `anOwnedItemsUnusedSaleCellsAreCountedOnAnUnchangedRow` (34). `rollbackRestoresTheItemsAnUpdateWroteOnto` (in `ItemListViewModelTests.swift`, so that file was touched too) now changes the Reverb product and sees the market rows return; `StoredItem` gains `boughtFrom`; the corrected item in `theSaleRules` has a real plan link. Mutations, all red: the unused-sale count moved into the updates branch; the plan link dropped on a correction; `apply` ignoring the resolved path. Unit 1,967 / 249 green.
 
-- [ ] **T011 — Wishlist: matching and updates through the store and the view model.**
+- [x] **T011 — Wishlist: matching and updates through the store and the view model.**
   Per plan §8, spec Decisions 20 and 21 (R4 as first drafted is overturned).
   `WishlistExportRecord.init(item:includingPhoto:)`. `WishlistImportStore.plan`
   and `apply`, T010's shape over `WishlistImportRow` / `WishlistChanges`: the
@@ -874,6 +874,7 @@ is plain language.
   `TroveTests/WishlistImportStoreTests.swift`, `TroveTests/WishlistViewModelTests.swift`.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the Done note
   names the wishlist tests carrying 43 and 47.
+  **Done (2026-12-21):** T010's final shape over the entries still wanted; the category helpers moved to a file-private `ImportCategory` both stores use. 27 new tests; one shipped test's key path followed the new `Plan.adds` shape. **Criterion 43**: `WishlistImportStoreTests.keptCodeAddsCountsOnlyTheRowsAddedKeepingACode`, `WishlistViewModelCommitTests.theUnknownCodesWarningCountsTheRowsAddedKeepingACode`. **Criterion 47**: `anEntryArrivingUnderAStagedCodeIsAskedAboutAgainNotUpdated`, `anUntouchedStoreIsWrittenAtTheFirstConfirm`, `aRowSkippedForANewReasonIsAskedAboutAgainThoughNoCountMoved`. 45: `aBoughtEntrysRowIsLeftOutAndTheEntryIsUntouched`, `aBoughtEntrysRowIsListedAsAlreadyBought`; 44: `anItemsCodeInAWishlistFileIsLeftOut`; 42: `aCodeTwoWantedEntriesShareTouchesNeither`; 35: `anUntouchedExportReimportsAsUnchanged`, `theTenFieldsChangedInAFileLandOnTheEntry`, `aRowChangingOnlyTheNameLeavesEveryOtherStoredFieldAsItWas`, `emptyUnreadableAndNACellsLeaveTheStoredValues`, `columnsMissingFromTheFileLeaveTheStoredValues`, `aMatchedRowWithNoNameUpdatesTheRestAndKeepsTheName` and the twins of T010's others. `WishlistItem` has no `updatedAt`, so none is stamped. A wanted and a bought entry sharing one code read "already bought" (`refused` first; plan §7). Mutations: the unconditional `notes` first, then every listed one and nine more, all red; two runs overlapped once and left mutations in the source, so the file was rebuilt, the affected runs redone one at a time, and the production diff read by the orchestrator before the commit. Unit 1,994 / 249 green.
 
 - [ ] **T012 — The CSV reference, the samples, and their tests.**
   Per plan §10, P13, R2. `docs/csv-reference.md` rewritten as plan §10 lays it
@@ -1169,7 +1170,8 @@ the spec runs, with escape-hatch misses recorded here too.
 | T009a (`sdd-implementer`, resumed) | `opus` | 138,218 as returned (2 tool uses, 4.7 min) | Done first pass |
 | T010 (`sdd-implementer`) | `opus` | 233,237 (51 tool uses, 54.0 min) | Done first pass; one listed mutation cannot go red (recorded) |
 | T010 per-task review (`skeptical-reviewer`) | `opus` | 127,459 (5 tool uses, 1.8 min) | Signed off, no blocking. Notes 1, 2, 4, 5, 9 → T010a; 6 → plan §9; 7 → plan §13; 3 in the Done note; 8 stays with T014(e) |
-| T010a (`sdd-implementer`, resumed) | `opus` | cumulative with T010; not separated | Done first pass |
+| T010a (`sdd-implementer`, resumed) | `opus` | 244,363 as returned (3 tool uses, 6.4 min) | Done first pass |
+| T011 (`sdd-implementer`) | `opus` | 195,455 (33 tool uses, 23.6 min) | Done first pass; two mutation runs overlapped, source rebuilt and the runs redone |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

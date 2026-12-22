@@ -540,8 +540,11 @@ final class WishlistViewModel {
     // alongside the items one.
 
     /// See `ItemListViewModel.confirmImport` — one commit path, both lists,
-    /// through `WishlistImportStore`, which carries the wishlist's one extra
-    /// move: `Added` restores `createdAt`.
+    /// through `WishlistImportStore`: planned again here, and applied only if
+    /// that plan's summary is the one the person was shown (021, R9; spec
+    /// Decision 24). Otherwise nothing is written and the confirmation is
+    /// staged again over the new summary, `recounted`.
+    ///
     /// **Synchronous capture, async commit** — reshaped by a T017 device
     /// finding: an alert button's dismissal writes nil through the
     /// presentation binding, and the original `Task`-wrapped async intent
@@ -563,8 +566,12 @@ final class WishlistViewModel {
 
             do {
                 let plan = try WishlistImportStore.plan(for: sheet, in: modelContext, timeZone: .current, now: now())
-                try WishlistImportStore.apply(plan, in: modelContext, now: now())
-                try modelContext.save()
+                if plan.summary == summary {
+                    try WishlistImportStore.apply(plan, in: modelContext, now: now())
+                    try modelContext.save()
+                } else {
+                    importPresentation = .confirmation(sheet: sheet, summary: plan.summary, recounted: true)
+                }
             } catch {
                 modelContext.rollback()
                 importPresentation = .failure(
