@@ -1183,7 +1183,8 @@ With nothing to write there is no Import, and Cancel reads "Close".
   entries of one section: `divider` at `metrics.hairline`. Above every section
   heading that has something over it, the counts included: `divider` at twice
   `metrics.hairline`. None between the counts' own lines (one summary, not
-  items), between one item's fields, directly under a heading, first or last.
+  items), between one item's fields, directly under a heading, first or last,
+  nor above the shared-code hint, which speaks of the skipped rows and isn't one.
   Not `surfaceInset`, the app's rule inside cards: this screen draws on
   `background`, where the light palette's `surfaceInset` all but disappears.
   Rules are rows of the one flat array, built by a pure static function of the

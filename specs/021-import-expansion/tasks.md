@@ -1295,7 +1295,20 @@ tried this screen.)*
   **Verify:** G32's mutations red; `scripts/verify.sh` green.
   **Done 2026-12-22.** `ImportReviewView.rows(for:)` is static and pure, `Row` is `Equatable` with `.itemRule` and `.sectionRule`; 13 pt (`rowPadding`) either side of an item rule, 24 pt (`sectionGap`) either side of a section rule, `updateRow`'s and the heading's own padding gone so both sit evenly. New `ImportReviewRowsTests`, 4 tests. Mutations, each red: item rule after every entry → 3 tests; section rule dropped → 2; a rule before the first row → 1. `theCountsAloneHaveNoRules` was reddened by none of them. Rendered once in each palette by the implementer: even, and both visible. The closing hint under Skipped counts as an entry, so it has a rule above it; no test pins colour, thickness or VoiceOver hiding. `scripts/verify.sh` (implementer's output): 2065 tests in 253 suites passed.
 
-- [ ] **T022 — A look at the finished screen. [a `general-purpose` agent with simulator tools]**
+- [ ] **T021c — No item rule above the shared-code hint.**
+  *(Added 2026-12-22: both T021b's implementer and T022's look saw it.)* The
+  hint closing Skipped ("Clear the Trove ID on the row that's a new item.") is
+  advice about the rows above it, not a row; with a rule over it, it reads as a
+  third skipped row. `ImportReviewContent` keeps it apart from the rows and
+  `rows(for:)` puts it straight after the last one, no rule between. Words and
+  order unchanged. Criteria 50 and 54.
+  Files: `Trove/Import/ImportReview.swift`, `Trove/Import/ImportService.swift`
+  (`skippedLines`), `Trove/Views/Shared/ImportReviewView.swift`,
+  `TroveTests/ImportReviewTests.swift`, and any test reading `skipped`.
+  **Verify:** a sequence test with the hint, red when a rule precedes it;
+  `scripts/verify.sh` green.
+
+- [x] **T022 — A look at the finished screen. [a `general-purpose` agent with simulator tools]**
   Per plan §14; criteria 48, 49, 53. One dispatch, a temporary iPhone 17 simulator of
   its own (the person is using theirs), starting
   from an empty collection, **through the system file picker** — the one step
@@ -1316,6 +1329,7 @@ tried this screen.)*
   **Verify:** the pass/fail list and screenshot verdicts in the Done note. Then
   the orchestrator, once the simulator is free, runs `scripts/verify.sh ui` at
   the phase's final commit and records the count.
+  **Done 2026-12-22**, on a build at T021b's commit, temporary iPhone 17 simulator, through the system file picker, after the person's own try-out. Dark and light, both lists: every check passed. The screen came up each time the picker closed; the three updates, two additions, two skipped rows and seven notes as T016 lists them; the Ortofon "Was empty"; nothing cut short; Cancel and Import reachable at the top and the end; the wrong-list file gave the alert and no screen. Cancel changed nothing (for the dark Wishlist pass the list was not seen again before the second import). Item rule 1 pt, section rule 2 pt, both visible in both palettes, fainter in light (about 1.3:1 against 1.6:1). Finding: the shared-code hint read as a third skipped row → T021c. Not confirmed: an accessibility lookup over a scrolled-under row returned the row and not Cancel; touches worked; VoiceOver untested. UI run: see T014's two.
 
   **Phase 3b closes here — pause for the person**, the phase review first. The
   report says what to try (`items-full.csv`, then `items-edited.csv`, on Items;
@@ -1624,7 +1638,11 @@ the spec runs, with escape-hatch misses recorded here too.
 | T022, first try (two `general-purpose`) | `opus` | 71,759 + 72,436 | Could not perform: the simulator tool had no access to the temporary simulators, and the permission card went unanswered |
 | T021a (`sdd-implementer`) | `opus` | 81,010 (11 tool uses, 6.6 min) | Done first pass |
 | Phase 3b UI run at `8dbc631` (orchestrator) | — | — | 44 tests over four temporary simulator clones: 42 passed, 2 failed (`testTappingAnEmptyPartOfTheUnvaluedCalloutFollowsIt`, `testTheSortMenuOffersMarketRows`), each because an add form was still up 5 s after Save, with the machine's load average in the hundreds. Both then passed 3 of 3 on one simulator. Read as load, not proven; neither touches import. T014's two back-to-back `verify.sh all` runs are the unsplit check |
-| T021b (`sdd-implementer`) | `opus` | TOKENS21B | Done; two runs started over each other were discarded and repeated |
+| T021b (`sdd-implementer`) | `opus` | 89,636 (14 tool uses, 9.8 min) | Done; two runs started over each other were discarded and repeated |
+| T022, second try (`general-purpose`) | `opus` | 200,289 (161 tool uses, 7.0 min) | Passed, both palettes; one finding → T021c |
+| T014 (a) (`general-purpose`) | `opus` | 120,428 (84 tool uses, 5.1 min) | Passed |
+| T014 (b), the person's file (`general-purpose`) | `opus` | 101,428 (38 tool uses, 2.3 min) | Passed |
+| T014 (c) and (d) (`general-purpose`) | `opus` | 142,791 (72 tool uses, 4.2 min) | Passed; scrolling during the read could not be performed |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):
