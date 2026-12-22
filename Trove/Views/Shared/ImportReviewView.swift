@@ -40,7 +40,7 @@ struct ImportReviewView: View {
                         // been reproduced since. One array with unique ids
                         // avoids the question.
                         LazyVStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-                            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                            ForEach(Array(Self.rows(for: content).enumerated()), id: \.offset) { _, row in
                                 view(for: row)
                             }
                         }
@@ -98,23 +98,32 @@ struct ImportReviewView: View {
 
     // MARK: - Rows
 
-    private enum Row {
+    enum Row: Equatable {
         case heading(String)
         case line(String, Ink)
         case update(ImportReview.Update)
+        /// Between one entry of a section and the next.
+        case itemRule
+        /// Above a section's heading.
+        case sectionRule
     }
 
     /// The whole screen in the spec's order. A section with nothing in it has
-    /// no heading.
-    private var rows: [Row] {
-        func section(_ title: String, _ rows: [Row]) -> [Row] {
-            rows.isEmpty ? [] : [.heading(title)] + rows
+    /// no heading, and the first thing on the screen has no rule above it. The
+    /// counts are one summary, so nothing divides their lines.
+    static func rows(for content: ImportReviewContent) -> [Row] {
+        var rows: [Row] = content.counts.map { .line($0, .body) }
+        func addSection(_ title: String, _ entries: [Row]) {
+            guard !entries.isEmpty else { return }
+            if !rows.isEmpty { rows.append(.sectionRule) }
+            rows.append(.heading(title))
+            rows += entries.map { [$0] }.joined(separator: [.itemRule])
         }
-        return content.counts.map { .line($0, .body) }
-            + section(ImportCopy.updatedHeading, content.updates.map { .update($0) })
-            + section(ImportCopy.addedHeading, content.added.map { .line($0, .primary) })
-            + section(ImportCopy.skippedHeading, content.skipped.map { .line($0, .body) })
-            + section(ImportCopy.notesHeading, content.notes.map { .line($0, .body) })
+        addSection(ImportCopy.updatedHeading, content.updates.map { .update($0) })
+        addSection(ImportCopy.addedHeading, content.added.map { .line($0, .primary) })
+        addSection(ImportCopy.skippedHeading, content.skipped.map { .line($0, .body) })
+        addSection(ImportCopy.notesHeading, content.notes.map { .line($0, .body) })
+        return rows
     }
 
     @ViewBuilder
@@ -123,7 +132,6 @@ struct ImportReviewView: View {
         case .heading(let title):
             Text(title)
                 .monoLabel(color: color(.body))
-                .padding(.top, theme.metrics.sectionGap)
                 .accessibilityAddTraits(.isHeader)
         case .line(let text, let ink):
             Text(text)
@@ -131,7 +139,20 @@ struct ImportReviewView: View {
                 .foregroundStyle(color(ink))
         case .update(let update):
             updateRow(update)
+        case .itemRule:
+            rule(height: theme.metrics.hairline, gap: theme.metrics.rowPadding)
+        case .sectionRule:
+            rule(height: theme.metrics.hairline * 2, gap: theme.metrics.sectionGap)
         }
+    }
+
+    /// `gap` is the whole space above and below, the stack's own spacing
+    /// included. The entries around a rule add none, so it sits evenly.
+    private func rule(height: CGFloat, gap: CGFloat) -> some View {
+        theme.colors.divider
+            .frame(height: height)
+            .padding(.vertical, gap - theme.metrics.fieldGap)
+            .accessibilityHidden(true)
     }
 
     // MARK: - One update
@@ -146,7 +167,6 @@ struct ImportReviewView: View {
                 fieldChange(field)
             }
         }
-        .padding(.bottom, theme.metrics.listRowGap)
     }
 
     /// Old above new, whole and with no line limit, so a price and a long note

@@ -545,6 +545,98 @@ struct ImportReviewContentTests {
     }
 }
 
+/// 021 T021b, guard G32: where the review screen's two rules fall, as the
+/// whole sequence of rows by literal (plan §14; spec criterion 54). Pure
+/// functions, no container.
+struct ImportReviewRowsTests {
+    /// Mutations: an item rule after every entry instead of between, the
+    /// section rule dropped → red.
+    @Test func everySectionFilled() {
+        let canon = ImportReview.Update(name: "Canon P", fields: [
+            ImportReview.Field(label: "Year", old: "1958", new: "1959"),
+            ImportReview.Field(label: "Notes", old: nil, new: "Sold the grip"),
+        ])
+        let rollei = ImportReview.Update(name: "Rolleiflex", fields: [
+            ImportReview.Field(label: "Current Value", old: "$2,900", new: "$3,050"),
+        ])
+        #expect(rows(
+            ImportSummary(
+                added: 3, updated: 2, unchanged: 8,
+                skipped: [
+                    SkippedRow(rowNumber: 7, reason: ImportSchema.SkipReason.noName),
+                    SkippedRow(rowNumber: 9, reason: ImportSchema.SkipReason.alreadyBought),
+                ],
+                unusedColumns: ["Shelf"], totalsRows: [40]
+            ),
+            updates: [canon, rollei], addedNames: ["Vox AC15", "Rega Planar 3", "Ampeg B-15"]
+        ) == [
+            .line("2 items will be updated and 3 added.", .body),
+            .line("8 rows are unchanged.", .body),
+            .line("2 rows will be skipped.", .body),
+            .line("Updates can't be undone.", .body),
+            .sectionRule,
+            .heading("Updated"),
+            .update(canon),
+            .itemRule,
+            .update(rollei),
+            .sectionRule,
+            .heading("Added"),
+            .line("Vox AC15", .primary),
+            .itemRule,
+            .line("Rega Planar 3", .primary),
+            .itemRule,
+            .line("Ampeg B-15", .primary),
+            .sectionRule,
+            .heading("Skipped"),
+            .line("Row 7 \u{2014} no name", .body),
+            .itemRule,
+            .line("Row 9 \u{2014} already bought", .body),
+            .sectionRule,
+            .heading("Notes"),
+            .line("Not used: Shelf.", .body),
+            .itemRule,
+            .line("Row 40 looks like a totals row and was left out.", .body),
+        ])
+    }
+
+    /// Mutation: a section rule whatever is above the heading → red.
+    @Test func oneSectionWithNothingOverItHasNoRuleAboveItsHeading() {
+        #expect(rows(ImportSummary(unusedColumns: ["Shelf"], totalsRows: [40])) == [
+            .heading("Notes"),
+            .line("Not used: Shelf.", .body),
+            .itemRule,
+            .line("Row 40 looks like a totals row and was left out.", .body),
+        ])
+    }
+
+    @Test func oneSectionOfOneEntryUnderTheCountsHasOnlyTheSectionRule() {
+        #expect(rows(ImportSummary(added: 1), addedNames: ["Vox AC15"], target: .wishlist) == [
+            .line("1 wishlist item will be added.", .body),
+            .sectionRule,
+            .heading("Added"),
+            .line("Vox AC15", .primary),
+        ])
+    }
+
+    @Test func theCountsAloneHaveNoRules() {
+        #expect(rows(ImportSummary(updated: 2, unchanged: 8)) == [
+            .line("2 items will be updated.", .body),
+            .line("8 rows are unchanged.", .body),
+            .line("Updates can't be undone.", .body),
+        ])
+    }
+
+    private func rows(
+        _ summary: ImportSummary, updates: [ImportReview.Update] = [], addedNames: [String] = [],
+        target: ImportTarget = .items
+    ) -> [ImportReviewView.Row] {
+        ImportReviewView.rows(for: ImportReviewContent(
+            review: ImportReview(summary: summary, updates: updates, addedNames: addedNames),
+            target: target, notice: nil
+        ))
+    }
+}
+
 /// 021 T018, guard G27: every colour the review screen sets type in, measured
 /// on the ground it is read on (plan §14; spec criterion 53). It measures the
 /// inks `ImportReviewView.ink(_:in:)` lists, so it speaks for the screen only

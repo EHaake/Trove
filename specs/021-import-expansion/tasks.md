@@ -1283,7 +1283,7 @@ tried this screen.)*
   (implementer's output): 2061 tests in 252 suites passed; the review UI test, 1
   test, 0 failures.
 
-- [ ] **T021b — Rules between items and between sections.**
+- [x] **T021b — Rules between items and between sections.**
   *(Added 2026-12-22 from the person's Phase 3b words, below.)* Per plan §14
   "Rules", criterion 54, G32. `ImportReviewView`'s `rows` becomes a static pure
   function of `ImportReviewContent` returning an `Equatable` row enum, with two
@@ -1293,6 +1293,7 @@ tried this screen.)*
   Files: `Trove/Views/Shared/ImportReviewView.swift`,
   `TroveTests/ImportReviewTests.swift`.
   **Verify:** G32's mutations red; `scripts/verify.sh` green.
+  **Done 2026-12-22.** `ImportReviewView.rows(for:)` is static and pure, `Row` is `Equatable` with `.itemRule` and `.sectionRule`; 13 pt (`rowPadding`) either side of an item rule, 24 pt (`sectionGap`) either side of a section rule, `updateRow`'s and the heading's own padding gone so both sit evenly. New `ImportReviewRowsTests`, 4 tests. Mutations, each red: item rule after every entry → 3 tests; section rule dropped → 2; a rule before the first row → 1. `theCountsAloneHaveNoRules` was reddened by none of them. Rendered once in each palette by the implementer: even, and both visible. The closing hint under Skipped counts as an entry, so it has a rule above it; no test pins colour, thickness or VoiceOver hiding. `scripts/verify.sh` (implementer's output): 2065 tests in 253 suites passed.
 
 - [ ] **T022 — A look at the finished screen. [a `general-purpose` agent with simulator tools]**
   Per plan §14; criteria 48, 49, 53. One dispatch, a temporary iPhone 17 simulator of
@@ -1623,6 +1624,7 @@ the spec runs, with escape-hatch misses recorded here too.
 | T022, first try (two `general-purpose`) | `opus` | 71,759 + 72,436 | Could not perform: the simulator tool had no access to the temporary simulators, and the permission card went unanswered |
 | T021a (`sdd-implementer`) | `opus` | 81,010 (11 tool uses, 6.6 min) | Done first pass |
 | Phase 3b UI run at `8dbc631` (orchestrator) | — | — | 44 tests over four temporary simulator clones: 42 passed, 2 failed (`testTappingAnEmptyPartOfTheUnvaluedCalloutFollowsIt`, `testTheSortMenuOffersMarketRows`), each because an add form was still up 5 s after Save, with the machine's load average in the hundreds. Both then passed 3 of 3 on one simulator. Read as load, not proven; neither touches import. T014's two back-to-back `verify.sh all` runs are the unsplit check |
+| T021b (`sdd-implementer`) | `opus` | TOKENS21B | Done; two runs started over each other were discarded and repeated |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):
