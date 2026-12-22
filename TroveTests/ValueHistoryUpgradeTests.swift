@@ -67,6 +67,10 @@ struct ValueHistoryUpgradeTests {
             let container = try open(directory)
             itemsBefore = try StoredItem.all(in: container)
             #expect(itemsBefore.count == 9)
+            // Literal, because these rows are read after the file was migrated:
+            // a photo or a link lost by then would be missing from both sides.
+            #expect(itemsBefore.first { $0.name == "Fixture Turntable" }?.photos.map(\.count) == [82])
+            #expect(itemsBefore.first { $0.name == "Fixture Tube Preamp" }?.boughtFrom == "Fixture Tube Preamp")
             #expect(try entries(in: container).isEmpty)
 
             // In UTC, so the days below hold wherever the test runs.

@@ -386,7 +386,7 @@ read-only query the step prints:
   only deletes didn't. They do on `main` too; `016` leaves them for a `fix/` branch.
 - **A refused delete.** Rolling back an unsaved delete stopped the app on any item with
   an entry or a photo. The three item deletes now load both first (§2). Tests cover the
-  method, not the three calls to it. A save refused by a read-only store didn't stop the
+  method and each of the three calls to it. A save refused by a read-only store didn't stop the
   app even without the fix; other kinds of refusal weren't measured. Deleting a wish that
   has photos has the same shape, was not measured and is unchanged.
 - **A refused delete on the item page** isn't rolled back, so the page can lose its photos

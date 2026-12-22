@@ -99,6 +99,8 @@ struct SettledWorkTests {
     }
 
     /// A store on disk opened read-only, since an in-memory one never refuses.
+    /// The wanted entry isn't checked for a plan yet, so the carry-over is refused
+    /// first, and the catch-up runs on a context that has just been rolled back.
     @Test func aRefusedCatchUpLeavesNothingBehind() throws {
         let directory = URL.temporaryDirectory.appending(path: "settled-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -110,17 +112,31 @@ struct SettledWorkTests {
         }
         do {
             let context = ModelContext(try open(allowsSave: true))
-            _ = try insertItem(value: 135_100, history: [], into: context)
+            let item = try insertItem(value: 135_100, history: [], into: context)
+            let unchecked = WishlistItem(name: "Rickenbacker 330")
+            context.insert(unchecked)
+            unchecked.plannedSaleItems = [item]
+            unchecked.sellPlanCheckedAt = nil
             try context.save()
         }
 
         let context = ModelContext(try open(allowsSave: false))
-        ValueHistory.runCatchUp(in: context)
+        let saves = Mutex(0)
+        let observer = NotificationCenter.default.addObserver(
+            forName: ModelContext.willSave, object: context, queue: nil
+        ) { _ in saves.withLock { $0 += 1 } }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        SettledWork.run(in: context, now: settledAt)
+        #expect(saves.withLock { $0 } == 2, "the carry-over and the catch-up each have to be refused")
 
         // Left pending, a later save would keep an entry this run failed to.
         #expect(!context.hasChanges)
         let item = try #require(try context.fetch(FetchDescriptor<Item>()).first)
         #expect(item.valueHistory?.isEmpty == true)
         #expect(item.currentValueCents == 135_100)
+        let wanted = try #require(try context.fetch(FetchDescriptor<WishlistItem>()).first)
+        #expect(wanted.sellPlanCreatedAt == nil)
+        #expect(wanted.sellPlanCheckedAt == nil)
+        #expect(wanted.plannedSaleItems?.map(\.name) == ["Telecaster"])
     }
 }

@@ -234,7 +234,7 @@ cut after `git add -A`.
   reports. **For the `fix/` branch**: a save really refused by a read-only store
   aborts the same way (this corrects T005's hint that it might not).
 
-- [ ] **T006a — The Phase 2 review's notes.**
+- [x] **T006a — The Phase 2 review's notes.**
   `PhotoSelection.renumbered` writes `sortOrder` only where it differs, so a name-only
   edit doesn't touch every photo. G9 also pins the turntable's photo (82 bytes) and the
   preamp's bought-from link by literal, since the "before" copy is read after the
@@ -245,6 +245,12 @@ cut after `git add -A`.
   Files: `Trove/Models/PhotoSelection.swift`, `TroveTests/ValueHistoryUpgradeTests.swift`,
   `TroveTests/SettledWorkTests.swift`, and the delete tests if the last part works.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
+  **Done**: 2026-12-22. All four parts in. The `willSave` test works: removing any one
+  of the three `loadForDeletion()` calls aborts it. The catch-up after a refused
+  carry-over neither aborts nor misreads. Red: `where` dropped; photo or wish link
+  lost before the upgrade read; `runCatchUp` not rolling back. `runCarryOver` not
+  rolling back stays green here, since the catch-up's own rollback covers it. No new
+  crash reports. 2139 tests in 267 suites.
 
   **Phase 2 closes here — review, then run on.**
 
@@ -367,3 +373,4 @@ escape-hatch misses recorded here too.
 | T006 (`sdd-implementer`) | `opus` | 148,007 (34 tool uses, 47.3 min) | Done first pass |
 | Phase 2 review (`skeptical-reviewer`) | `opus` | 112,849 (9 tool uses, 2.6 min) | **Signed off**, no blocking; stale plan lines fixed; test notes to T006a |
 | T007, first dispatch (`general-purpose`) | `opus` | 81,815 (5 tool uses) | Not run: the simulator grant from earlier no longer held, and only the main conversation can ask for it |
+| T006a (`sdd-implementer`) | `opus` | T6aK | Done; two mutation runs overlapped and overwrote two files, restored from `HEAD` and re-run one at a time |

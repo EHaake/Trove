@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import Synchronization
 import Testing
 @testable import Trove
 
@@ -434,5 +435,58 @@ struct ValueHistoryDeletionTests {
         #expect(try after.fetchCount(FetchDescriptor<ValueEntry>()) == 0)
         #expect(try after.fetchCount(FetchDescriptor<Photo>()) == 0)
         #expect(try after.fetchCount(FetchDescriptor<WishlistItem>()) == 3)
+    }
+
+    nonisolated enum RefusedPath: CaseIterable {
+        case list, detail, deleteAll
+    }
+
+    /// 016 criterion 14, through the app's own deletes: each has to load what
+    /// the delete takes with it. The rollback comes just as the save starts,
+    /// since the test store never refuses one. Without `loadForDeletion()` in
+    /// the path, `rollback()` stops the process.
+    @Test(arguments: RefusedPath.allCases)
+    func aDeleteUndoneAsItSavesLeavesTheItemAsStored(path: RefusedPath) async throws {
+        let container = try makeInMemoryContainer()
+        let made = try insertItem(in: ModelContext(container))
+        made.photos = [Photo(imageData: Data([0x01]), source: .device)]
+        try made.modelContext?.save()
+        let history = try storedHistory(of: "Telecaster", in: container)
+        try #require(history.count == 2)
+
+        // Unsafe only to the compiler: a save tells its observers on its own thread.
+        nonisolated(unsafe) let context = ModelContext(container)
+        let pendingDeletes = Mutex<[Int]>([])
+        let observer = NotificationCenter.default.addObserver(
+            forName: ModelContext.willSave, object: context, queue: nil
+        ) { _ in
+            let count = context.deletedModelsArray.count { $0 is Item }
+            pendingDeletes.withLock { $0.append(count) }
+            context.rollback()
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        switch path {
+        case .list:
+            let viewModel = ItemListViewModel(modelContext: context)
+            viewModel.load()
+            let item = try #require(viewModel.items.first)
+            viewModel.delete(id: item.id, row: item.persistentModelID)
+        case .detail:
+            let viewModel = ItemDetailViewModel(
+                modelContext: context, itemID: made.id, marketService: MarketServiceSpy())
+            viewModel.load()
+            viewModel.delete()
+        case .deleteAll:
+            let viewModel = SettingsViewModel(modelContext: context)
+            viewModel.load()
+            await viewModel.confirmDeleteAll(.items)?.value
+        }
+
+        #expect(pendingDeletes.withLock { $0 } == [1], "one delete has to have been undone")
+        #expect(!context.hasChanges)
+        #expect(try storedHistory(of: "Telecaster", in: container) == history)
+        #expect(try entryCount(in: container) == 2)
+        #expect(try storedItem("Telecaster", in: container).photos?.map(\.imageData) == [Data([0x01])])
     }
 }

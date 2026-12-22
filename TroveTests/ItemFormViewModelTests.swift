@@ -888,6 +888,23 @@ struct ItemFormViewModelRefusedSaveTests {
         #expect(stored.name == "Renamed")
         #expect(shown(stored.photos) == (0..<8).map { Data([UInt8($0)]) })
     }
+
+    /// A photo saved again is sent to the person's other devices again.
+    @Test func anEditOfAnotherFieldDoesNotSaveThePhotosAgain() throws {
+        let container = try makeInMemoryContainer()
+        let (context, item) = try fetchedItem(
+            in: container, photos: [photo(1, position: 0), photo(2, position: 1)])
+        var changed: [any PersistentModel] = []
+        let form = ItemFormViewModel(modelContext: context, editing: item, saveContext: { context in
+            changed = context.changedModelsArray
+            try context.save()
+        })
+        form.name = "Renamed"
+        #expect(form.save())
+
+        #expect(changed.contains { $0 is Item }, "the list can't see a change")
+        #expect(!changed.contains { $0 is Photo })
+    }
 }
 
 @Suite("ItemFormViewModel — money conversion")
