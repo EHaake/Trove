@@ -6,6 +6,8 @@ struct TroveApp: App {
     private let store: TroveStore
     private let syncMonitor: SyncMonitor
     private let appearanceStore: AppearanceStore
+    /// 021: empty except on a launch that asked for the import seed.
+    private let seededImportFiles: [ImportTarget: URL]
 
     /// Set by the UI test target so each run starts from a genuinely fresh
     /// install rather than whatever the last run left in the simulator.
@@ -88,6 +90,19 @@ struct TroveApp: App {
                     fatalError("Could not seed the UI test's shared-ID collection: \(error)")
                 }
             }
+            // 021: the import review's two files, and the row on each list
+            // they update, for the one UI test that opens that screen. Its
+            // own argument and its own guard, gated on the store that was
+            // actually built, like the four above (plan §14).
+            var importFiles: [ImportTarget: URL] = [:]
+            if UITestSeed.shouldSeedImport(mode: store.mode, arguments: ProcessInfo.processInfo.arguments) {
+                do {
+                    importFiles = try UITestSeed.importFiles(into: store.container.mainContext, now: .now)
+                } catch {
+                    fatalError("Could not seed the UI test's import files: \(error)")
+                }
+            }
+            seededImportFiles = importFiles
             // Built from the mode rather than independently: a store with no
             // CloudKit mirror has nothing to wait for, and the monitor is
             // what keeps every empty state from having to know that.
@@ -158,6 +173,9 @@ struct TroveApp: App {
                     // Settings screen's iCloud row is the first reader the
                     // store's recorded reason has had since 001.
                     .environment(\.storageFallbackReason, store.cloudKitFailure?.localizedDescription)
+                    // 021: what the UI test's Import rows read in place of the
+                    // file picker; empty on every other launch.
+                    .environment(\.seededImportFiles, seededImportFiles)
                     // How far along this device's copy is, for the empty states
                     // that would otherwise claim an unfinished import is an empty
                     // collection (Phase 12).

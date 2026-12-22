@@ -53,6 +53,7 @@ struct WishlistView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.storageMode) private var storageMode
     @Environment(\.storageFallbackReason) private var storageFallbackReason
+    @Environment(\.seededImportFiles) private var seededImportFiles
     /// 004: threaded into the Settings sheet — see `ItemListView`'s twin.
     @Environment(AppearanceStore.self) private var appearanceStore
     /// 004 (T009): the resolved scheme under `ThemedRoot` — see `ItemListView`'s twin.
@@ -306,7 +307,13 @@ struct WishlistView: View {
             Button("Export as PDF…") { Task { await viewModel.exportPDF() } }
                 .disabled(!viewModel.canExport)
             Divider()
-            Button("Import from CSV…") { isPickingImportFile = true }
+            Button("Import from CSV…") {
+                if let file = seededImportFiles[.wishlist] {
+                    Task { await viewModel.importCSV(from: file) }
+                } else {
+                    isPickingImportFile = true
+                }
+            }
             Divider()
             Button("Settings") { isShowingSettings = true }
         }

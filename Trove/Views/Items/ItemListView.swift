@@ -57,6 +57,7 @@ struct ItemListView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.storageMode) private var storageMode
     @Environment(\.storageFallbackReason) private var storageFallbackReason
+    @Environment(\.seededImportFiles) private var seededImportFiles
     /// 004: the app-level appearance choice, injected by `ThemedRoot`, threaded
     /// into the Settings sheet the way `syncMonitor` is — never read there.
     @Environment(AppearanceStore.self) private var appearanceStore
@@ -614,7 +615,13 @@ struct ItemListView: View {
             exportMenu(.csv)
             exportMenu(.pdf)
             Divider()
-            Button("Import from CSV…") { isPickingImportFile = true }
+            Button("Import from CSV…") {
+                if let file = seededImportFiles[.items] {
+                    Task { await viewModel.importCSV(from: file) }
+                } else {
+                    isPickingImportFile = true
+                }
+            }
             Divider()
             Button("Settings") { isShowingSettings = true }
         }

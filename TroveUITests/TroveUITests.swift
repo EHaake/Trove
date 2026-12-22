@@ -3380,4 +3380,119 @@ final class TroveUITests: XCTestCase {
         XCTAssertTrue(wantedSecond.waitForNonExistence(timeout: 5), "the wanted twin listed second must leave the Wishlist")
         XCTAssertTrue(wantedFirst.exists, "the wanted twin listed first must stay — deleting one copy removes exactly that one")
     }
+
+    // MARK: - 021 Import review
+
+    /// `021` criterion 48 on both lists: a readable file opens the review on a
+    /// screen of its own, the change, the new name, a skipped row and a note
+    /// are each drawn, Import and Cancel are in reach at the top and at the
+    /// bottom of a long file, Cancel writes nothing, and Import does.
+    ///
+    /// **The only test in this target that launches with `-seedImport`**,
+    /// which hands each list's Import row a file in place of the system file
+    /// picker (plan §14). The picker handing over to this screen is therefore
+    /// not covered here.
+    ///
+    /// The rows are read one by one, not by their headings: a screen that lost
+    /// a section's rows would keep its heading. The list behind stays in the
+    /// tree under the same names, so what the review shows is checked by
+    /// `isHittable`, not `exists`.
+    ///
+    /// Its mutations: either list's `confirm` closure emptied → that list's
+    /// Import leg red; the buttons moved into the scrolled content → red at the
+    /// last skipped row; a section's rows dropped under its heading → that row
+    /// red; the skipped rows capped at five → Row 43 red.
+    @MainActor
+    func testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedImport"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+
+        assertTheImportReviewWritesOnlyOnImport(
+            in: app, tab: "Items", menu: "moreActions.items",
+            updated: "Rolleiflex 2.8F",
+            changes: ["Current Value: was $1,200, now $1,450", "Notes: was empty, now Serviced in May"],
+            added: "Minolta CLE"
+        )
+        assertTheImportReviewWritesOnlyOnImport(
+            in: app, tab: "Wishlist", menu: "moreActions.wishlist",
+            updated: "Vox AC15",
+            changes: ["Estimated Cost: was $1,050, now $980", "Notes: was empty, now Hand-wired model only"],
+            added: "Roland JC-120"
+        )
+    }
+
+    @MainActor
+    private func assertTheImportReviewWritesOnlyOnImport(
+        in app: XCUIApplication,
+        tab: String,
+        menu: String,
+        updated: String,
+        changes: [String],
+        added: String
+    ) {
+        app.buttons[tab].tap()
+        let updatedName = app.staticTexts[updated].firstMatch
+        let addedName = app.staticTexts[added].firstMatch
+        XCTAssertTrue(updatedName.waitForExistence(timeout: 5), "the seed's \(updated) must be on the \(tab) list")
+        XCTAssertFalse(addedName.exists, "\(added) must not be on the \(tab) list before the import")
+
+        let importButton = app.buttons["Import"]
+        let cancel = app.buttons["Cancel"]
+        openImport(in: app, menu: menu)
+        XCTAssertTrue(app.navigationBars["Import this file?"].waitForExistence(timeout: 5), "\(tab): the file must open the review")
+        XCTAssertTrue(importButton.isHittable, "\(tab): Import must be in reach as the review opens")
+        XCTAssertTrue(cancel.isHittable, "\(tab): Cancel must be in reach as the review opens")
+
+        XCTAssertTrue(updatedName.isHittable, "\(tab): the review must name \(updated)")
+        for change in changes {
+            XCTAssertTrue(reviewText(change, in: app).isHittable, "\(tab): the review must show \"\(change)\"")
+        }
+        // On screen, or below what opens: each section's own row is what
+        // counts, so the scroll goes no further than it has to.
+        for row in [added, "Row 4 \u{2014} no name", "Row 43 \u{2014} no name"] {
+            scrollUntilHittable(reviewText(row, in: app), in: app)
+            XCTAssertTrue(reviewText(row, in: app).exists, "\(tab): the review must show \"\(row)\"")
+        }
+        XCTAssertTrue(importButton.isHittable, "\(tab): Import must still be in reach at the last skipped row")
+        XCTAssertTrue(cancel.isHittable, "\(tab): Cancel must still be in reach at the last skipped row")
+        scrollUntilHittable(reviewText("Not used: Shelf.", in: app), in: app)
+
+        cancel.tap()
+        XCTAssertTrue(importButton.waitForNonExistence(timeout: 5), "\(tab): Cancel must close the review")
+        XCTAssertTrue(updatedName.waitForExistence(timeout: 5))
+        XCTAssertFalse(addedName.exists, "\(tab): a cancelled import must add nothing")
+
+        openImport(in: app, menu: menu)
+        XCTAssertTrue(importButton.waitForExistence(timeout: 5), "\(tab): the review must open again after Cancel")
+        importButton.tap()
+        XCTAssertTrue(importButton.waitForNonExistence(timeout: 5), "\(tab): Import must close the review")
+        XCTAssertTrue(addedName.waitForExistence(timeout: 5), "\(tab): Import must add \(added)")
+
+        // Both rows are in the collection now, so the file has nothing left
+        // to do and the one button only closes.
+        openImport(in: app, menu: menu)
+        let close = app.buttons["Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "\(tab): a file with nothing to import must offer Close")
+        XCTAssertTrue(reviewText("2 rows are unchanged.", in: app).exists, "\(tab): Import must have written the update and the new row")
+        XCTAssertFalse(importButton.exists, "\(tab): a file with nothing to import must not offer Import")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "\(tab): Close must close the review")
+    }
+
+    @MainActor
+    private func openImport(in app: XCUIApplication, menu identifier: String) {
+        app.buttons[identifier].tap()
+        let row = app.buttons["Import from CSV…"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the \(identifier) menu should open")
+        row.tap()
+    }
+
+    /// One line of the import review by the whole label VoiceOver reads,
+    /// whatever kind of element it is drawn as.
+    @MainActor
+    private func reviewText(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
 }

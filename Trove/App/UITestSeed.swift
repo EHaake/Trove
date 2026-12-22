@@ -467,7 +467,97 @@ enum UITestSeed {
         }
     }
 
+    /// `021`'s second launch argument, spelled exactly once in the project for
+    /// the same reason the others are — the app asks `shouldSeedImport`, it
+    /// never names the flag.
+    static let importArgument = "-seedImport"
+
+    /// Whether this launch should be seeded with the import collection and its
+    /// files: the store that was actually built is the in-memory one, **and**
+    /// this seed's own argument is present, for the reasons the seeds above
+    /// give (plan §14).
+    static func shouldSeedImport(mode: StorageMode, arguments: [String]) -> Bool {
+        mode == .ephemeral && arguments.contains(importArgument)
+    }
+
+    /// What `021`'s import review UI test needs (plan §14, criterion 48): one
+    /// owned item, one wanted entry, and a CSV for each list, handed to its
+    /// Import row in place of the file picker, which a UI test can't drive.
+    /// Nothing in a file reaches the store until the test taps Import.
+    ///
+    /// Each file holds, in this order:
+    ///
+    /// - the seeded row with a new value (the wishlist's, a new cost) and with
+    ///   notes, which it had none of — so the review shows an amount changing
+    ///   and a field that was empty;
+    /// - one new row with a Trove ID of its own, so importing the file a
+    ///   second time finds it there and has nothing to do;
+    /// - forty rows with neither a name nor a Trove ID, all skipped: enough
+    ///   that the last is well below the first screenful.
+    ///
+    /// And one column Trove doesn't know, so the review has a note to show
+    /// below the skipped rows.
+    static func importFiles(into context: ModelContext, now: Date) throws -> [ImportTarget: URL] {
+        func camera(_ name: String, valueCents: Int, notes: String? = nil) -> Item {
+            Item(
+                name: name,
+                categoryPath: "Photography/Cameras",
+                purchasePriceCents: 90_000,
+                purchaseDate: now,
+                currentValueCents: valueCents,
+                notes: notes
+            )
+        }
+        let owned = camera("Rolleiflex 2.8F", valueCents: 120_000)
+        context.insert(owned)
+        // The edited and new rows are never inserted: they only lend the
+        // export its columns.
+        let editedCamera = camera(owned.name, valueCents: 145_000, notes: "Serviced in May")
+        editedCamera.id = owned.id
+        var namelessCamera = ItemExportRecord(item: camera("", valueCents: 50_000), includingPhoto: false)
+        namelessCamera.troveID = nil
+        let itemsTable = ExportSchema.itemsTable(
+            [editedCamera, camera("Minolta CLE", valueCents: 80_000)]
+                .map { ItemExportRecord(item: $0, includingPhoto: false) }
+                + Array(repeating: namelessCamera, count: 40)
+        )
+
+        func amp(_ name: String, costCents: Int, notes: String? = nil) -> WishlistItem {
+            let wish = WishlistItem(
+                name: name, categoryPath: "Music/Amps", estimatedCostCents: costCents, notes: notes
+            )
+            wish.createdAt = now
+            return wish
+        }
+        let wanted = amp("Vox AC15", costCents: 105_000)
+        context.insert(wanted)
+        let editedAmp = amp(wanted.name, costCents: 98_000, notes: "Hand-wired model only")
+        editedAmp.id = wanted.id
+        var namelessAmp = WishlistExportRecord(item: amp("", costCents: 50_000), includingPhoto: false)
+        namelessAmp.troveID = nil
+        let wishlistTable = ExportSchema.wishlistTable(
+            [editedAmp, amp("Roland JC-120", costCents: 76_000)]
+                .map { WishlistExportRecord(item: $0, includingPhoto: false) }
+                + Array(repeating: namelessAmp, count: 40)
+        )
+
+        try context.save()
+        return [
+            .items: try importFile(itemsTable, named: "SeededImportItems.csv"),
+            .wishlist: try importFile(wishlistTable, named: "SeededImportWishlist.csv"),
+        ]
+    }
+
     // MARK: - Private
+
+    /// `table` as a CSV in the temporary directory, with a last column of the
+    /// person's own that Trove doesn't know.
+    private static func importFile(_ table: CSVTable, named fileName: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: fileName)
+        let shelved = CSVTable(headers: table.headers + ["Shelf"], rows: table.rows.map { $0 + ["B2"] })
+        try Data(CSVWriter.write(shelved).utf8).write(to: url, options: .atomic)
+        return url
+    }
 
     private static func owned(
         _ name: String,

@@ -1125,7 +1125,7 @@ tried this screen.)*
   red; light `textBody` at 55 % → `LightPaletteContrastTests` red. **Found by
   looking, not by a test**: in a `LazyVStack`, ids must be unique across every
   `ForEach` in it, or rows silently vanish; the first version drew no updated
-  item and no added name. The screen now draws one row array, and T020 checks a
+  item and no added name (*T020 could not reproduce this; cause unconfirmed*). The screen now draws one row array, and T020 checks a
   row of every section on screen. Seen in a scratch copy only (light top, dark
   end); not seen: the spinner, "Close", narrow phones, the lists presenting it.
   `scripts/verify.sh` (implementer's output): 2046 tests in 252 suites passed.
@@ -1190,7 +1190,7 @@ tried this screen.)*
   which has never run. `scripts/verify.sh` (implementer's output): 2056 tests in
   252 suites passed.
 
-- [ ] **T020 — The screen on both lists, in a UI test.**
+- [x] **T020 — The screen on both lists, in a UI test.**
   Per plan §14, "Reaching the screen in a UI test"; criterion 48. `-seedImport`
   with `UITestSeed.shouldSeedImport(mode:arguments:)` and
   `importFiles(into:now:)`; an environment value, empty by default, that only
@@ -1209,7 +1209,7 @@ tried this screen.)*
   skips. `testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport`, on Items
   then the Wishlist: the updated name with its spoken old and new value, **the
   added name, a skipped row and a note, each on screen, not only their headings**
-  (T018's vanishing rows; mutation: one `ForEach` per section → red); Import
+  (T018's vanishing rows; mutation: rows dropped with their headings kept → red); Import
   and Cancel hittable at once and again after scrolling to the last skipped row;
   Cancel closes it with no new row on the list; reopened, Import closes it and
   the new row is there; a third time there is Close and no Import (mutations:
@@ -1221,6 +1221,20 @@ tried this screen.)*
   `TroveTests/UITestSeedTests.swift`, `TroveUITests/TroveUITests.swift`.
   **Verify:** `scripts/verify.sh` green with `ExportWiringTests` unedited;
   `scripts/verify.sh ui` green, count recorded; mutations recorded.
+  **Done 2026-12-21.** `testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport`
+  passes on both lists (dark, iPhone 18 Pro). Each seeded file carries an unknown
+  last column so that a note shows. Rows are checked with `isHittable`, since the
+  list behind the cover stays in the accessibility tree. Mutations red: each
+  list's Import closure emptied; the buttons in the scrolled content; skips
+  capped at five; the update's name dropped; rows dropped with headings kept; the
+  gate removed; the `TroveApp` call outside its guard, and its guard loosened;
+  each file's Trove ID dropped. **One stayed green: one `ForEach` per section.**
+  Three versions of it drew every row here, so T018's vanishing rows did not
+  reproduce on the presented screen and their cause is unconfirmed; the test does
+  go red when rows are really missing. `ExportWiringTests` unedited.
+  `scripts/verify.sh` (implementer's output): 2059 tests in 252 suites passed;
+  the UI test alone, 1 test, 0 failures. The full UI suite runs at the phase's
+  last code commit.
 
 - [ ] **T021 — The docs say what the screen says, and the pop-up's words go.**
   Per plan §14, "Tests that quote the pop-up"; criterion 39.
@@ -1560,7 +1574,8 @@ the spec runs, with escape-hatch misses recorded here too.
 | T016 (`sdd-implementer`) | `opus` | 174,227 (27 tool uses, 15.1 min) | Done first pass; per-task review (`skeptical-reviewer`): **signed off**, three second-look notes |
 | T017 (`sdd-implementer`) | `opus` | 116,418 (14 tool uses, 9.1 min) | Done first pass |
 | T018 (`sdd-implementer`) | `opus` | 128,198 (26 tool uses, 13.7 min) | Done first pass; one drawing bug found by its own scratch-copy look |
-| T019 (`sdd-implementer`) | `opus` | USAGE19 | Done first pass |
+| T019 (`sdd-implementer`) | `opus` | 159,830 (19 tool uses, 11.1 min) | Done first pass |
+| T020 (`sdd-implementer`) | `opus` | USAGE20 | Done first pass; one named mutation cannot go red (recorded) |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):
