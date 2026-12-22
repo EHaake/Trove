@@ -982,6 +982,9 @@ is plain language.
   whichever copy the app finds first).
   **It asks for the re-saved file.** If the person would rather not record one,
   that is a question about criterion 20 for them to answer, not a task to skip.
+  **Phase 3 built and reviewed 2026-12-21; paused here for the person.** T013
+  waits for their re-saved file. No record in this file of what they said at the
+  Phase 2 pause, criterion 2 (their own `My-Gear.csv`) included: asked again here.
 
 ## Phase 4 — Verification and close-out · walkthrough: none — a recorded file pinned by a test, the device pass and the documents; nothing new is built. The two-device steps wait in `specs/SYNC-CHECKS.md`
 
@@ -1217,7 +1220,8 @@ the spec runs, with escape-hatch misses recorded here too.
 | Phase 3 review (`skeptical-reviewer`) | `opus` | 223,704 (5 tool uses, 2.2 min) | **Fix and re-review.** B1 (criterion 29): an over-wide row was skipped before its Trove ID was read, so a second row carrying the same code was applied as an update → T012a. Second look: notes 1, 3, 4, 5, 6 → T012a; 2 (plan behind the code) fixed by the orchestrator; 7 already recorded |
 | T012a (`sdd-implementer`) | `opus` | 151,867 (27 tool uses, 24.0 min) | Done first pass; footprint one file wider, required |
 | Phase 3 re-review (`skeptical-reviewer`) | `opus` | 57,499 (6 tool uses, 0.8 min) | **Signed off.** B1 fixed on both lists. The moved-code limit is not a breach of 29 but is the common shape of an over-wide row, since Trove ID is the last column: wording and a wishlist twin → T012b; named to the person at the pause |
-| T012b (`sdd-implementer`, resumed) | `opus` | cumulative with T012a; not separated | Done first pass |
+| T012b (`sdd-implementer`, resumed) | `opus` | 157,932 as returned (3 tool uses, 2.6 min) | Done first pass |
+| Phase 3 UI run at `cb13640` (orchestrator) | — | — | 43 tests, 0 failures, split over four temporary simulator clones (an earlier single run at `e05c632`, before T012a: also 43 / 0) |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):
