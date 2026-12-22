@@ -1,0 +1,245 @@
+# 016 — Value History: Tasks
+
+**Status**: Draft — pending sign-off
+
+Drafted against the approved `spec.md` (2026-12-22) and the draft `plan.md` in
+this directory, for branch `016-collection-value-history` off `main` (`ce6b7af`).
+Every call traces to a plan section; where a task says "per plan", that section
+is the authority.
+
+**Foundational phase**: **Phase 1** (T001–T003) — the record, the rule for
+duplicates, and the one writer. All of it is data on disk that syncs.
+**Tasks marked `review: per-task`**: **T002** — the duplicate rule deletes synced
+records on every device, and T003 and T006 build on it. Every other task gets the
+default one review per phase.
+
+Ordering note: T001 must be first. It records a store with the shipped code, which
+is impossible once the model changes.
+
+House rules carried over: one commit per completed task, referencing its ID; every
+guard is **mutation-verified** before it lands and the Done note records what was
+broken and what went red; a task is done when `scripts/verify.sh` is green and its
+actual output is reported (select suites, never single functions, and read the
+count); **persisted claims refetch on a second `ModelContext`**; **no new source
+scan** unless T002's named fallback is needed; a fixture's value differs from what
+a broken path produces; instants and time zones in tests are fixed, never `.now`.
+New files land in synchronized folders — **no `.pbxproj` edit**; if the build
+can't see one, stop and flag.
+
+Cadence (per `CLAUDE.md`'s model policy): each dispatch gets a bundle assembled
+with shell — task line, plan section, criteria, files, pattern file — and the
+implementer does not read `spec.md`, `plan.md` or `tasks.md` in full. The
+orchestrator re-runs `scripts/verify.sh` for T002 and takes the implementer's
+verbatim output otherwise. One review and at most one re-review each, on a bundle
+cut after `git add -A`.
+
+---
+
+## Phase 1 — The record and the one writer (**foundational**) · walkthrough: none — a new stored record that no screen reads
+
+- [ ] **T001 — Record a store and an export with the shipped code.**
+  Per plan §4 and Q8. **Before any production change.** A temporary test writes a
+  store into a scratch folder through
+  `TroveStore.buildContainer(TroveStore.configurations(for: .cloudKit, directory:))`,
+  and the items CSV for the same rows through `ExportSchema` and `CSVWriter` in
+  UTC. Rows, all invented, with fixed ids and instants and `updatedAt` set after
+  creation: two owned items with values; one with no value; one sold before its
+  last edit and one sold after it, both with values; two items sharing an `id`
+  with different values; one item with a small photo (under 1 KB, so it stays in
+  the file); one item bought from a wanted entry; one entry still wanted. Every
+  instant is noon UTC, on a different day per row. Fold the write-ahead log in (`sqlite3 <file> "PRAGMA
+  wal_checkpoint(TRUNCATE)"`), commit the single file, and delete the temporary
+  test. The note lists the commit, every row with its value and dates, and the
+  test's code.
+  Pattern: `TroveTests/TwoStoreContainerTests.swift` (a store in a scratch
+  folder); `TroveTests/Fixtures/Import/import-fixtures.md` (the note, and a file
+  name unique in the test bundle).
+  Files: `TroveTests/Fixtures/Stores/pre-016.store`, `pre-016-items.csv`,
+  `stores-fixtures.md` (all new).
+  **Verify:** `git status` shows those three files and nothing under `Trove/`;
+  `sqlite3 pre-016.store ".tables"` lists `ZITEM`, `ZPHOTO`, `ZWISHLISTITEM` and
+  no `ZVALUEENTRY`; the item count matches the note; `scripts/verify.sh` green
+  with the count unchanged.
+
+- [ ] **T002 — `ValueEntry`, its relationship, and the duplicate rule. `review: per-task`.**
+  Per plan §1, §3 (*Duplicates*), Q1–Q3. The model as written there;
+  `Item.valueHistory` as `private(set)` with `.cascade` and the inverse;
+  `Item.valueEntries`; `ValueEntry.self` in `TroveSchema.models`;
+  `ValueHistory.superseded(in:)`. Nothing calls the rule yet. **Check first** that
+  `@Model` accepts `private(set)`; if not, use plan §1's fallback and say so.
+  Pattern: `Item.photos` and `Photo.item` for the relationship;
+  `CloudKitSchemaTests`' doc comment, which gains a sixth paragraph.
+  Tests: new `TroveTests/ValueHistoryTests.swift` — **G2**, and an entry's fields
+  read back on a second context. **G1**'s two mutations.
+  Files: `Trove/Models/ValueEntry.swift` (new), `Trove/Models/ValueHistory.swift`
+  (new), `Trove/Models/Item.swift`, `Trove/App/TroveSchema.swift`,
+  `TroveTests/ValueHistoryTests.swift` (new), `TroveTests/CloudKitSchemaTests.swift`.
+  **Verify:** `scripts/verify.sh` green (orchestrator re-runs), the new suite in
+  the count; G1's and G2's mutations recorded.
+
+- [ ] **T003 — The one writer and the catch-up on one item.**
+  Per plan §2 and §3, Q4, Q5, Q7, R1–R3. `currentValueCents` becomes
+  `private(set)`; `setCurrentValue(_:at:timeZone:)`,
+  `catchUpValueHistory(at:timeZone:)` and the private `record`; `Item.init` gains
+  `valueSetAt:` and starts the history. The three assignments that stop compiling
+  move to the writer, each **before** `updatedAt` is stamped: `ItemFormViewModel`
+  `:128` (with `.now` until T004), `ItemDetailViewModel.adopt` `:387`,
+  `ImportStore` `:221` (`write` takes `now`). Tests that assign the property are
+  re-spelled, assertions untouched, and listed in the Done note. `TestSupport`
+  gains one helper that gives an item an exact history, or none — how a test makes
+  an item from before `016`, or one an older copy changed.
+  Pattern: `ItemSaleStore` for the contract's wording ("callers save");
+  `PhotoSelection.orphaned`'s callers for deleting a related row.
+  Tests (`ValueHistoryTests`): **G3**, **G4**, **G5**.
+  Files: `Trove/Models/Item.swift`, `Trove/ViewModels/ItemFormViewModel.swift`,
+  `Trove/ViewModels/ItemDetailViewModel.swift`, `Trove/Import/ImportStore.swift`,
+  `TroveTests/ValueHistoryTests.swift`, `TroveTests/TestSupport.swift`, and the
+  test files the compiler names.
+  **Verify:** `scripts/verify.sh` green; mutations recorded; an assignment to
+  `item.currentValueCents` in a view model shown to be a compile error, then
+  removed.
+
+  **Phase 1 closes here — review, then run on.**
+
+## Phase 2 — Every path, and the launch · walkthrough: none — values are recorded from here on, but no screen shows them
+
+- [ ] **T004 — The item form, and its refused save.**
+  Per plan §2 (*The form*), R6; criteria 1, 4, 5, 6 and 14. `ItemFormViewModel`
+  gains `now:` and `saveContext:`; the value and `updatedAt` read one `now()`; the
+  `catch` rolls back before setting the message.
+  Pattern: `ItemDetailViewModel.init`'s `now`; `ItemDetailViewModel.adopt`'s catch.
+  Tests (`ItemFormViewModelTests`): the five criteria through the form, on a second
+  context, with the days fixed by the clock; **G8**, including the retry with a
+  photo added. If the photo is lost, apply plan §2's routine fix.
+  Files: `Trove/ViewModels/ItemFormViewModel.swift`,
+  `TroveTests/ItemFormViewModelTests.swift`.
+  **Verify:** `scripts/verify.sh` green; G8's mutation recorded.
+
+- [ ] **T005 — The slider, imports, purchases, copies, sales and deletes.**
+  Per plan §2's table, R5; criteria 2, 3, 10, 11, 12 and 14. Two production edits:
+  `ItemImportStore.apply` passes `valueSetAt: now`, and
+  `WishlistPurchaseStore.markBought` passes `valueSetAt: purchase.date`. The rest
+  is tests, each driving the real path: `adopt`, `confirmImport`, `markBought`,
+  `duplicate`, the three sale functions, both single deletes and
+  `confirmDeleteAll(.items)`.
+  Pattern: `ItemDuplicationTests`, `ItemSaleStoreTests`, `ItemDeletionTests` and
+  `SettingsViewModelTests.confirmDeletesEveryItemAndOnlyItems` for each path's
+  set-up; `ItemListViewModelTests.rollbackRestoresTheItemsAnUpdateWroteOnto` for G7.
+  Tests: new `TroveTests/ValueRecordingTests.swift` — **G6**, **G7**, **G11**.
+  Files: `Trove/Import/ImportStore.swift`, `Trove/Models/WishlistPurchaseStore.swift`,
+  `TroveTests/ValueRecordingTests.swift` (new).
+  **Verify:** `scripts/verify.sh` green; mutations recorded.
+
+- [ ] **T006 — The catch-up at launch, and the upgrade.**
+  Per plan §3 (*When it runs*) and §4; criteria 7, 8, 9, 13 and 15.
+  `ValueHistory.runCatchUp(in:now:timeZone:)`; `SettledWork.run(in:now:)`; the
+  `SyncMonitor` closure in `TroveApp` calls it in place of `runCarryOver`.
+  Pattern: `SellPlanStore.runCarryOver` and
+  `SellPlanStoreTests.runCarryOverSavesThePlansItMakes`.
+  Tests: new `ValueHistoryUpgradeTests` — **G9**, on a scratch copy of T001's
+  store, reusing `StoredItem`; new `SettledWorkTests` — **G10**; a run with nothing
+  to do leaves the context without changes; a value changed with no entry gains one
+  dated the item's last edit, and a second run adds none. **Measure** a run over
+  500 items with six entries each, on disk, with nothing to do and as a first run,
+  and record both times; above 0.25 s with nothing to do, stop and report.
+  Files: `Trove/Models/ValueHistory.swift`, `Trove/App/SettledWork.swift` (new),
+  `Trove/App/TroveApp.swift`, `TroveTests/ValueHistoryUpgradeTests.swift` (new),
+  `TroveTests/SettledWorkTests.swift` (new).
+  **Verify:** `scripts/verify.sh` green; mutations and both times recorded; then
+  `scripts/verify.sh ui` once, 44 tests, **with `TroveUITests` and every
+  export test unedited** (criterion 15).
+
+  **Phase 2 closes here — review, then run on.**
+
+## Phase 3 — Verification and close-out · walkthrough: none — the upgrade check and the documents; nothing new is built
+
+- [ ] **T007 — The upgrade on a simulator. [a `general-purpose` agent with simulator tools]**
+  Per plan §4; criteria 7, 8, 9 and 12. One dispatch, given only this task.
+  **Terms.** Use the simulator "Trove Look (temporary)",
+  `6C78C0D2-280E-4A45-A08D-279C717D3770`, and pass that id on every call. Create no
+  simulator, and never touch the person's iPhone 17. Invented rows only. **Stop and
+  report, changing nothing**, if Settings' iCloud row doesn't say iCloud is
+  unavailable, or if the app already holds rows that aren't from an earlier pass.
+  Build `main` in a separate `git worktree` and remove it at the end.
+  **Do.** Install `main`'s build, launch with no arguments, and add three items:
+  one with a value, one without, and one with a value marked sold with a sale date
+  last month. Quit, and copy `ZITEM` out of `default.store` (in the app
+  container's `Library/Application Support`). Install this branch's build over it,
+  launch, quit. Read `ZVALUEENTRY`. Launch and quit again. Then change the first
+  item's value in the form and delete the sold item.
+  **Check.** One entry for each valued item, with its value and the right day; none
+  for the third; every earlier `ZITEM` column unchanged; no more entries after the
+  relaunch; then the first item's entry holding the new value (same day, so
+  replaced), and none left for the deleted item. Read the database only while the
+  app is not running.
+  Any failure goes to the `sdd-implementer` as a diagnosis bundle and is logged as
+  a sub-lettered task.
+  **Verify:** the pass/fail list in the Done note, with both commits built and the
+  rows read; `git worktree list` shows only this checkout.
+
+- [ ] **T008 — Close-out.**
+  Dispatched to the implementer the close-out row names, on a **close-out bundle**
+  assembled with shell: each criterion with the tests or Done notes that satisfied
+  it, the walkthrough list, the tier log, the spec's summary and decisions,
+  `ROADMAP.md`'s `016` entry and status table, `021`'s `main-docs-draft.md` as the
+  shape to copy, and plan §4's sync steps and §5. **The dispatch forbids full reads
+  of `spec.md`, `plan.md` and `tasks.md`.** It:
+  ticks criteria 1–15 in `spec.md` with a record each, and leaves **16 unticked, an
+  honest partial** until the two-device pass; adds steps 3.15, 3.16, 3.17 and the
+  Production schema step to `specs/SYNC-CHECKS.md`, with its "Steps per spec" line;
+  adds **As built** to `plan.md`; and drafts into `main-docs-draft.md` the `ROADMAP.md` entry
+  and row (each item's values, not the collection's total, and why), the
+  `README.md` lines, and the `DECISIONS.md` section: one writer; why guesses are
+  marked; the duplicate rule; what a day is; **read history through the item, never
+  on its own**; the CloudKit step before any TestFlight build.
+  Then `scripts/verify.sh all`, then the pre-merge `skeptical-reviewer` sweep over
+  `git diff main...HEAD`.
+  Files: `specs/016-collection-value-history/{spec,plan,main-docs-draft}.md`,
+  `specs/SYNC-CHECKS.md`.
+  **Verify:** `scripts/verify.sh all` green with both count lines recorded;
+  `grep -c "CD_ValueEntry" specs/SYNC-CHECKS.md` at least 1; the sweep signed off or
+  its findings resolved. **The merge waits for the person.**
+
+---
+
+## Walkthrough list (for the close-out)
+
+| Phase | Paused? | What to try |
+|---|---|---|
+| Phase 1 | no — `walkthrough: none` | nothing observable; a stored record no screen reads |
+| Phase 2 | no — `walkthrough: none` | nothing observable; values are recorded, no screen shows them |
+| Phase 3 | no — `walkthrough: none` | the upgrade check and the documents; the two-device steps wait in `SYNC-CHECKS.md` |
+
+## Handoff note
+
+Involvement level: **product owner** (`CLAUDE.md`). Model policy: as its role table
+resolves it — every role at `opus`, no dispatch carries an override, the session at
+the session tier, medium effort; this draft ran at the implementation tier under
+the continuing trial. Foundational phase: **Phase 1**; `review: per-task`: **T002**.
+**Pause cadence: none per phase.** The person asked for this, since nothing is
+visible. The run continues through T008 and stops before the merge, which is
+theirs. Pause earlier only if something unexpected bears on the spec, or T006's or
+T007's stop applies.
+
+> Read `CLAUDE.md` and `specs/016-collection-value-history/{spec,plan,tasks}.md`.
+> Confirm the branch is `016-collection-value-history` and run `scripts/verify.sh`.
+> Begin at the first unchecked task; T001 must come before any production change.
+> Involvement is product owner. Dispatch each task to the implementer the role table
+> names, on a task bundle; verify with `scripts/verify.sh`, then commit. The
+> `skeptical-reviewer` reviews after each phase, and T002 on its own; one review and
+> at most one re-review each. Don't pause between phases. Stop when everything but
+> the merge is done, and ask me for the merge.
+
+The final report is plain language: what is now recorded; that nothing looks
+different; where the build departed from the spec and why; what waits for two
+devices; and the question of the merge.
+
+## Tier log
+
+`CLAUDE.md`'s model policy: every role at the tier its row names, no override.
+Token usage from each subagent return is filled in as the spec runs, with
+escape-hatch misses recorded here too.
+
+| Task / invocation | Tier | Tokens | Outcome / miss reason |
+|---|---|---|---|
+| Plan and tasks draft (`sdd-planner`) | `opus` | *(from the return)* | Plan-and-tasks draft at the implementation tier, no override (trial continuing). 8 tasks, 3 phases, 11 guards |
