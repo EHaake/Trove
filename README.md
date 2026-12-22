@@ -176,7 +176,7 @@ purchases.
 
 ## Status
 
-Sixteen specs shipped: `001-core-inventory` (v1 — item tracking, the
+Seventeen specs shipped: `001-core-inventory` (v1 — item tracking, the
 dashboard, the wishlist, the Sell Plan, CloudKit sync),
 `010-item-management-enhancements` (merged 2026-08-30 — swipe actions,
 drag-to-reorder, duplication, expanded sorting, and a design-depth
@@ -226,10 +226,12 @@ became one glass toggle, brass on the primary side),
 `020-purchase-provenance` (merged 2026-10-07 — whether you bought each
 thing new or used, whether you're looking for a wanted one new or used,
 with its market figure read from the matching listings, and Very Good on
-a six-grade condition row that scrolls), and `021-import-expansion`
+a six-grade condition row that scrolls), `021-import-expansion`
 (merged 2026-12-22 — your own spreadsheet imports as it is, an edited
 export updates the items it came from, and a full screen shows every
-change before it is written).
+change before it is written), and `016-collection-value-history`
+(merged 2026-12-22 — every value an item is given is kept with its date,
+ready for the charts to come; nothing on screen changes yet).
 See
 [`specs/ROADMAP.md`](specs/ROADMAP.md) for what's shipped, what's in
 progress, and what's next.
@@ -311,6 +313,7 @@ specs/
   018-system-design-language/ Shipped — the system's menus, Liquid Glass on the header's controls
   020-purchase-provenance/ Shipped — bought new or used, looking for new or used, Very Good
   021-import-expansion/  Shipped — lenient CSV import, updates by re-import, the review screen
+  016-collection-value-history/ Shipped — every value kept with its date, for the charts to come
   SYNC-CHECKS.md         Every untested sync check, from all specs, for one pass
   ROADMAP.md             Backlog of future specs
 design/

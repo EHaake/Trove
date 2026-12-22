@@ -1447,3 +1447,79 @@ spec.
   VoiceOver, or looks with larger text; Excel and Numbers. A scroll while the
   file is read could not be tried, because the read was over too soon. Every
   on-screen check was on a simulator.
+
+## Every value, with its date (`016`, complete 2026-12-22)
+
+The product decisions are numbered 1–3 (plus the P-items, now decisions) in
+`specs/016-collection-value-history/spec.md`. This records what reaches beyond
+that spec.
+
+- **Each item's values are recorded, not the collection's total.** The roadmap's
+  idea was a regular snapshot of the total. Item values give that total for any
+  date, and the per-item and per-category charts as well.
+- **There is one writer** (plan Q4, Q5). `Item.setCurrentValue` is the only way a
+  value changes, and it takes the history with it. The setter is private, so code
+  that skips it doesn't compile. A new item starts its own history when it is
+  created.
+- **Read history through the item, never on its own.** `Item.valueEntries` gives
+  the entries in order, without duplicates and repeats. A plain fetch of the
+  entries would include those, and any left behind by an item deleted on another
+  device.
+- **An entry never changes after it is made** (plan Q3). A later value for the
+  same day is a new entry, and the old one is deleted. If entries were rewritten,
+  two devices could each delete the one the other had just updated.
+- **The duplicate rule** (plan §3). Two devices can each record a day before
+  seeing the other's entry. For one day, the entry set later stays; if they were
+  set in the same second, the one with the greater `id`. One write seen in two
+  time zones keeps the earlier day. The rule never looks at the order entries
+  arrive in, so every device that has the same entries keeps the same one.
+- **Repeats are left out on reading, not deleted.** With 400, 500 and 400
+  recorded, a device that hasn't received the 500 yet sees two 400s in a row.
+  Deleting the second would lose a real value for good.
+- **What a day is** (plan R7): the calendar day where the device was, stored as
+  text and never worked out again. Travel or a second time zone doesn't move an
+  entry.
+- **Three readings of the spec.** *R2*: when the last entry is newer than the item's
+  last edit, Trove adds nothing, because the item's own change may still be
+  arriving. The history comes back in step at the item's next edit. *R8*: "one
+  starting entry" is what a reader gets, and usually what is stored. An item edited
+  on the old build in between can have two stored. Both differ from the spec's
+  words, and only with more than one device. *R3*: a value changed and changed
+  back on one day leaves no entry for that day.
+- **A refused save could stop the app; the form, the slider, an import and
+  the item deletes now guard against it.** Recording a
+  value changes a relationship, and SwiftData's `rollback()` aborts, or loses
+  links, when an item's relationships weren't loaded before the change (seen on
+  iOS 27.0). An existing import test crashed on it during the build. **The rule for
+  later work**: code that changes anything else on an item before its value calls
+  `Item.loadRelationships()` first, code that deletes an item calls
+  `loadForDeletion()` first, and each brings a refused-save test.
+- **A weakness that shipped, for a `fix/` branch.** Mark as sold, Mark as bought and
+  deleting a plan can still stop the app when a save is refused. A refused delete
+  on the item's page isn't undone, so a later save can carry it out. Both were
+  there before `016`.
+- **A limit accepted in the form** (plan §5). After a refused save, the photo tiles
+  can show in the wrong order if a kept photo had moved. Saving again stores the
+  right order, unless another photo is added or removed first. Fixing it needs the
+  form to keep its own order.
+- **What it costs at launch.** The catch-up looks at every item each time iCloud
+  settles, on the main thread. On the simulator, 500 items with six entries each
+  took about 0.11 s with nothing to do, and 0.15 s on the first run. It grows with
+  the history, so it is worth measuring again if collections get much larger.
+- **Before any TestFlight or App Store build, deploy the CloudKit schema to
+  Production** (`specs/SYNC-CHECKS.md` 6.1). Builds run from Xcode add the new
+  record type by themselves; those builds don't. Without it, history stops syncing
+  and nothing says so.
+- **What is untested, and waiting.** Two devices, and a real older copy changing a
+  value (`specs/SYNC-CHECKS.md` 3.15 to 3.17); updating a store that has already
+  been syncing, since the ones tried never had. `ValueEntry` sorts before
+  `WishlistItem`, and in 2020 adding a type in that position was reported to
+  duplicate synced rows on update (reported fixed in iOS 14). It waits for the one
+  iCloud pass (3.16). Also untested: a real refused save in the form,
+  the slider, an import or a copy; and iOS 26.
+- **iCloud is tested once, at the end** (the person, 2026-12-22): "I think we should
+  test iCloud compatibility once all features that use it are in place, instead of
+  stopping at the end of each section with a manual test." So no stage of the redesign
+  stops for a manual iCloud or two-device pass. Each adds its steps to
+  `specs/SYNC-CHECKS.md`, leaves its sync criteria unticked, and keeps the automated
+  CloudKit schema tests.
