@@ -926,6 +926,32 @@ is plain language.
   `scripts/verify.sh ui` once at the phase end, count recorded.
   **Done (2026-12-21):** the reference rewritten, opening with the hand-kept-sheet loop; `items-full.csv` and `wishlist.csv` script-written with starred headers and invented codes, every other cell as before; `items-edited.csv` new (16 data rows), its whole confirmation printed in the samples README and pinned. New tests: `itemsFullAddsEveryRowWithItsCodeAndASecondImportChangesNothing`, `itemsEditedAfterItemsFullGivesTheConfirmationTheREADMEPrints`, the wishlist and hand-kept twins, `aFourHundredAndFiftyRowFileOverThreeHundredItems` (150 / 150 / 150; matched, applied and saved in **0.0716 s** on the simulator, not asserted). Existing sample tests unedited. `items-edited.csv` cannot show four lines — the collection changed, "…and N more rows", "No problems found." and the missing Desire to Keep line — so "every line" in plan §10 is "almost every". Mutations, all red: one cell of `items-edited.csv`; a code blanked in `items-full.csv`; the generator's edit dropped. `cmp`: the five untouched samples are byte-identical to `main`. For the close-out: the root `README.md`'s Import bullet still says nothing modifies existing items. Unit 1,999 / 249 green.
 
+- [ ] **T012a — Phase 3 review: a code on an over-wide row still counts as shared, and the reference's overstatements.**
+  *(Added 2026-12-21 — Phase 3 review, B1 and notes 1, 3, 4, 5, 6.)* **B1,
+  criterion 29**: a row with more cells than the header is skipped before its
+  Trove ID is read, so a copy of it carrying the same code is applied over the
+  item. The two sheets carry each over-wide row's number and readable code, read
+  at the Trove ID column's position; both stores append them **after**
+  `sheet.rows` in `outcomes`' `ids`. The over-wide row keeps its own skip reason;
+  the other reads "same Trove ID as row N", with the hint. A row whose code is
+  not at that position contributes nothing. (1) The README's printed
+  confirmation is pinned: `text("README.md")` contains the summary's lines
+  joined. (2) `docs/csv-reference.md`: an unreadable sale cell on an item still
+  owned is the exception to "counted and left as it is"; "puts back every value"
+  names Settings › Export All and is limited to items whose sold or bought state
+  has not changed; one caveat that dates are compared in the phone's current
+  time zone. (3) A re-presented confirmation with nothing left to write offers
+  no Import.
+  Files: `Trove/Import/ImportSchema.swift`, `Trove/Import/ImportStore.swift`,
+  `TroveTests/ItemImportStoreTests.swift`, `TroveTests/WishlistImportStoreTests.swift`,
+  `TroveTests/DocsSampleTests.swift`, `TroveTests/ItemListViewModelTests.swift`,
+  `docs/csv-reference.md`.
+  Tests, one per list, on a second context: a stored row, a normal-width row
+  with its code and a changed cell, and an over-wide row with the same code →
+  `updated == 0`, both listed, the stored row unchanged.
+  **Verify:** `scripts/verify.sh` green; mutations: the extra entries not passed
+  → red on both lists; a line of the README's block changed → red.
+
   **Phase 3 closes here — pause for the person** (walkthrough above; the phase
   review first). The report says, as a statement the person can overturn, in
   plain words: the confirmation is still an alert — and asks whether the
@@ -1173,7 +1199,8 @@ the spec runs, with escape-hatch misses recorded here too.
 | T010 per-task review (`skeptical-reviewer`) | `opus` | 127,459 (5 tool uses, 1.8 min) | Signed off, no blocking. Notes 1, 2, 4, 5, 9 → T010a; 6 → plan §9; 7 → plan §13; 3 in the Done note; 8 stays with T014(e) |
 | T010a (`sdd-implementer`, resumed) | `opus` | 244,363 as returned (3 tool uses, 6.4 min) | Done first pass |
 | T011 (`sdd-implementer`) | `opus` | 195,455 (33 tool uses, 23.6 min) | Done first pass; two mutation runs overlapped, source rebuilt and the runs redone |
-| T012 (`sdd-implementer`) | `opus` | TOKENS_T012 | Done first pass |
+| T012 (`sdd-implementer`) | `opus` | 185,461 (27 tool uses, 9.4 min) | Done first pass |
+| Phase 3 review (`skeptical-reviewer`) | `opus` | 223,704 (5 tool uses, 2.2 min) | **Fix and re-review.** B1 (criterion 29): an over-wide row was skipped before its Trove ID was read, so a second row carrying the same code was applied as an update → T012a. Second look: notes 1, 3, 4, 5, 6 → T012a; 2 (plan behind the code) fixed by the orchestrator; 7 already recorded |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):

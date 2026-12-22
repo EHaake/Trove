@@ -482,7 +482,8 @@ know are never looked at** — not by the blank test, not by the totals test, no
 by anything (spec Decision 23). Per data row, in this order:
 
 1. More cells than the header has → skipped, "more columns than the header"
-   (R7). Fewer → padded, as today.
+   (R7); its row number and readable Trove ID are still carried by the sheet,
+   so a copy of it is seen as sharing a code (T012a, criterion 29). Fewer → padded, as today.
 2. Every recognised cell blank by `isBlank` → dropped silently (so a row of
    `N/A`s, or one filled only under an unknown column, is a blank row).
 3. **Totals row** — the name is blank or, lowercased, one of `total`, `totals`,
@@ -700,7 +701,9 @@ codes; on the wishlist, bought entries' codes). Each row gets one of
 `new(keeping: UUID?)`, `update(UUID)`, `sharedInFile(with: [Int])`,
 `ambiguousInStore`, `refused(String)`, tested in this order: an `empty` or
 `unreadable` code → `new(keeping: nil)`; a code on two or more rows of the file
-→ `sharedInFile` for all of them, whatever the store holds; a code in `refused`
+→ `sharedInFile` for all of them, whatever the store holds — **rows skipped as
+wider than the header included**, their codes passed after the readable rows'
+(T012a, Phase 3 review B1); a code in `refused`
 → `refused` with its reason (Decisions 20, 21) — so a wanted and a bought entry
 sharing one code read "already bought"; a code on more than one stored
 row → `ambiguousInStore` (Decision 18); on exactly one → `update`; on none →
@@ -716,7 +719,7 @@ pass by coincidence. This proves the rule on a struct; **what writes onto an
 
 ```swift
 enum ItemImportStore {                      // MainActor by the project default
-    struct Plan { let adds: [ValidatedRow<ItemExportRecord>]
+    struct Plan { let adds: [(row: ValidatedRow<ItemExportRecord>, categoryPath: String)]
                   let updates: [(item: Item, changes: ItemChanges)]
                   let summary: ImportSummary }
     static func plan(for sheet: ItemsImportSheet, in context: ModelContext,
@@ -743,8 +746,8 @@ one category, canonicalising first would report an untouched export as updated
 and break criterion 22.
 
 `apply` inserts the adds at the end of custom order in file order — today's
-commit, moved: placement computed here, category casing resolved in file order,
-a readable sale pair arriving sold, the wishlist's `Added` restoring
+commit, moved: placement computed here, category casing already resolved in
+`plan` over adds and updates together, in file order (T010a), a readable sale pair arriving sold, the wishlist's `Added` restoring
 `createdAt`. For a row that **keeps a code** it first calls
 `MarketLocalStore.clear(subjectID:)` for that code — an item deleted on another
 device leaves its local market rows behind by design
@@ -862,7 +865,9 @@ Samples (`docs/samples/`, each pinned by `DocsSampleTests`):
   unreadable cell, one new row with no code, **one new row carrying a code
   `items-full.csv` does not have**, an unknown column, a totals row, slash
   dates that do not settle their order, and no `Condition` column. Its
-  confirmation shows every line §5 can produce, which is what R6 needs in front
+  confirmation shows almost every line §5 can produce (not the "collection
+  changed" line, "…and N more rows", "No problems found." or the missing Desire to
+  Keep line), which is what R6 needs in front
   of eyes.
 - `items-hand-kept.csv` — §4's fixture.
 - `items-partial.csv`, `items-resaved.csv` — untouched: the 12- and 14-column
