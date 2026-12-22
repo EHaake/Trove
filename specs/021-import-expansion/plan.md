@@ -12,8 +12,8 @@ added; criteria 43 and 47). The spec's P-items are already decisions; the
 planning choices below (Q1–Q11) become decisions on plan approval. Line numbers
 are as read at `028747f`; every task re-reads the file it edits.
 
-**Amended 2026-12-21 — §14 (the review screen, spec Decision 25) is Draft,
-pending sign-off.** It replaces the import pop-up; earlier passages it overturns
+**Amended 2026-12-21 — §14 (the review screen, spec Decision 25) was
+signed off that day.** It replaces the import pop-up; earlier passages it overturns
 carry a "superseded by §14" pointer and are otherwise as signed off.
 
 ## Context
@@ -1031,7 +1031,7 @@ only), and a second device (`SYNC-CHECKS.md`).
 
 ## 14. The review screen (Decision 25)
 
-**Draft, 2026-12-21** — pending sign-off. Criteria 48–53. Built after T001–T013,
+**Signed off 2026-12-21**, after one re-review. Criteria 48–53. Built after T001–T013,
 on top of them: matching, `ItemChanges` / `WishlistChanges` and `apply` do not
 change. Line numbers as read at `1ca6353`.
 

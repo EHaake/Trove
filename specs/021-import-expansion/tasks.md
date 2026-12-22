@@ -3,7 +3,7 @@
 **Status**: **Final** (2026-10-09) — signed off by the `skeptical-reviewer` after fixes (three blocking findings, B1–B3, fixed and re-reviewed); the re-review's two further findings (N1, N2) were fixed by the orchestrator directly under `CLAUDE.md`'s review-loop cap and are logged in `tasks.md`'s tier log, not re-reviewed
 
 **Amended 2026-12-21**: Phase 3b (T016–T022, plan §14, spec Decision 25) and the
-matching edits to T014 and T015 are **Draft — pending sign-off**.
+matching edits to T014 and T015 are **signed off 2026-12-21**.
 
 Drafted against the approved `spec.md` and the draft `plan.md` in this
 directory, for branch `021-import-expansion` off `main` (`028747f`). **Revised
@@ -1008,8 +1008,8 @@ is plain language.
 
 ## Phase 3b — The review screen · walkthrough: yes — on both lists, importing a file opens a full screen in place of the pop-up: what will be updated with old and new values, what will be added, every skipped row, the notes, and Import and Cancel always in reach
 
-*(Added 2026-12-21, spec Decision 25, criteria 48–53, plan §14. **Draft —
-pending sign-off.** Built after T013; T014 and T015 wait until the person has
+*(Added 2026-12-21, spec Decision 25, criteria 48–53, plan §14. **Signed off
+2026-12-21.** Built after T013; T014 and T015 wait until the person has
 tried this screen.)*
 
 - [ ] **T016 — What an import changes, as old and new values. `review: per-task`.**
@@ -1125,8 +1125,8 @@ tried this screen.)*
   re-shown review built from the staged one → red).
   The old-value leg runs **twice per list**: changed through the view model's own
   context, and changed and saved through a second `ModelContext(container)` on an
-  item the view model's context already holds (after `load()`), which is how
-  iCloud's change arrives. Measured 2026-12-21: `plan`'s plain fetch returns the
+  item the view model's context already holds (after `load()`), the closest
+  stand-in for how iCloud's change arrives. Measured 2026-12-21: `plan`'s plain fetch returns the
   other context's value, so both should pass. **If the second-context leg is red,
   stop and report; it is a finding about criterion 52, not a leg to drop.** `plan`
   keeps its plain `fetch`: `fetch(_:batchSize:)` was measured returning the old
@@ -1505,6 +1505,7 @@ the spec runs, with escape-hatch misses recorded here too.
 | Phase 3b plan draft (`sdd-planner`) | `opus` | 444,627 (117 tool uses, 8.3 min) | plan §14, G24–G31, T016–T022; one product question, placed at the top by Claude's call |
 | Phase 3b sign-off (`skeptical-reviewer`) | `opus` | 266,834 (50 tool uses, 3.9 min) | **Fix and re-review.** B1: no check covered a store change made outside the view model's context. Six second-look notes, all applied by the orchestrator |
 | Stale-value probe for B1 (`sdd-implementer`) | `opus` | 95,485 (13 tool uses, 6.4 min) | Temporary test, deleted. A plain fetch sees the other context's value; comparing counts does not catch it |
+| Phase 3b re-review (`skeptical-reviewer`, resumed) | `opus` | 273,669 as returned (1 tool use, 0.2 min) | **Signed off** |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):
