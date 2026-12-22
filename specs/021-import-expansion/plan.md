@@ -1014,8 +1014,8 @@ retired boundaries; R10 — why the warning reads the import and not
 | G26 | `ImportReviewContentTests` (§14): each part by literal; forty skipped rows all listed; "Updates can't be undone." iff `updated > 0`; the shared-code hint; the notice for each case and none; `offersImport` iff something would be written | the cap of five kept · the undo line shown for adds only · a note dropped from `noteLines` · `offersImport` always true |
 | G27 | `ImportReviewContrastTests` (criterion 53): every ink the screen draws with, alpha composited over `background`, is at least 4.5:1 in both palettes | headings back on `textLabel` (4.0:1 in light) · **the shared helper ignoring alpha** (its own known-pair leg red) |
 | G28 | both view models: the screen stays up while an import runs and closes when it is saved; Cancel during the write is ignored and the import completes; Cancel before it writes nothing; a failure never fills `importReview` and a review never fills `importFailureMessage` | `importPresentation` cleared at the top of `confirmImport()` · the `isImportingFile` guard dropped from `cancelImport()` · `importFailureMessage` answering for a review too |
-| G29 | criterion 52, both view models: with an update staged, the item's **old value** changes and no count does → nothing is written, the screen shows the new old value with the notice, and a second confirm applies; the same for its name, and for one of two changed fields the store already took | **`plan.review.summary` compared instead of `plan.review`** → all three legs write at the first confirm, red |
-| G30 | `testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport`, both lists (criterion 48); `UITestSeedTests` — the seed refuses a persistent store and needs its own argument | the Import closure emptied · the buttons moved into the scrolled content · the skipped rows capped · the seed ungated |
+| G29 | criterion 52, both view models: with an update staged, the item's **old value** changes and no count does → nothing is written, the screen shows the new old value with the notice, and a second confirm applies; the same for its name, and for one of two changed fields the store already took. The old-value leg runs through the view model's own context and through a second one saved over an item already loaded | **`plan.review.summary` compared instead of `plan.review`** → all three legs write at the first confirm, red |
+| G30 | `testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport`, both lists (criterion 48); `UITestSeedTests` — the seed refuses a persistent store and needs its own argument | the Import closure emptied · the buttons moved into the scrolled content · the skipped rows capped · the seed ungated, in `shouldSeedImport` and in `TroveApp` (the wiring scan) |
 | G31 | `DocsSampleTests`: `docs/samples/README.md` holds the review of `items-edited.csv` as one block, composed from the production content | any line of the block changed |
 
 Guards G8, G16, G17 and G23 keep their rules and are re-pointed at the review
@@ -1138,9 +1138,20 @@ and `importFailureMessage: String?` (from `.failure`). No SwiftUI import.
 `cancelImport()` does nothing while `isImportingFile` is true, so a Cancel
 landing between the tap and the write cannot look like it stopped it.
 
-**What the check can't see**: it compares with what this context holds. A change
-iCloud has not yet delivered into it is not a difference. Untested on two
-devices, as before.
+**What the check sees, and can't.** Measured 2026-12-21 with a temporary test
+(simulator, iOS 27.0; both models; memory and disk; the second writer on the main
+actor, off it, and in a separate container on the same files): when another
+context has changed and saved an item this one already holds, `plan`'s plain
+`fetch` returns the **new** value, in all 112 combinations. So a change that has
+reached the store is seen. An object only held, not refetched, stays old, and
+`fetch(_:batchSize:)` returned the old value, so `plan` must keep fetching
+plainly. The same run showed why comparing counts was not enough: the shipped
+pop-up's check let a sheet's old value overwrite a newer one, because "1 updated"
+was still true. Two cases remain. A change iCloud has **not yet delivered to the
+store** is not a difference. And an item with **unsaved** edits in this context
+reads as edited, not as stored; nothing is known to leave one while an import is
+open, and that was not checked exhaustively. No real CloudKit merge was run: the
+two-device caveat stands.
 
 ### The screen
 
@@ -1187,7 +1198,8 @@ Both list views attach it once:
   not repeated here.
 
 **VoiceOver.** Headings and item names are headers; each field is one element
-reading `Field.spoken`; a new notice is announced. The spoken strings are
+reading `Field.spoken`; the notice is announced each time an import ends with
+one, the same one again included. The spoken strings are
 tested. That VoiceOver reads them is the person's check, as for every screen.
 
 **Dynamic Type.** Trove's fonts are fixed-size everywhere (`ThemeTypography`;
@@ -1200,7 +1212,9 @@ in it has a fixed height, so it won't have to be rebuilt when they do.
 `textPrimary` for names, new values and the notice, `textBody` for everything
 else, `accentBrass` for Import. **Not `monoLabel`'s default `textLabel`**: at
 60 % it is about 4.0:1 on the light background. The floor is the 4.5:1
-`LightPaletteContrastTests` holds body text to. **That suite's formula ignores
+`LightPaletteContrastTests` holds body text to. The test measures the listed
+inks, so it speaks for the screen only while the view takes no text colour except
+through `ink`; the phase review checks that. **That suite's formula ignores
 alpha**, so its `textBody` line measures the ink at full strength and could not
 fail for its opacity. A shared `Contrast.ratio` in `TestSupport` composites
 first; that suite is moved onto it with its assertions unedited, and the dark

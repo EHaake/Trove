@@ -1074,13 +1074,18 @@ tried this screen.)*
   Per plan §14, "The screen"; criteria 48, 53. New `ImportReviewView`: the bar,
   the pinned notice, one flat `LazyVStack`, stacked Was and Now lines with no
   line limit, header traits, `spoken` as each field's label, the announcement of
-  a new notice, and every colour through `ink(_:in:)`. Existing tokens only. No
+  the notice **whenever an import ends with one set, a repeat of the same one
+  included** (watching the value alone would stay silent), and every text colour
+  through `ink(_:in:)`: no `theme.colors` text role and no bare `.monoLabel()` in
+  the view, which the phase review checks. Existing tokens only. No
   list presents it yet; a `#Preview` in each palette shows it with a long note.
   Pattern: `Trove/Views/Items/SaleFormView.swift` for the shell,
   `DesireDial.numeralColor(for:in:)` for the inks.
   Tests (**G27**; `ImportReviewContrastTests` in `ImportReviewTests.swift`): a
-  shared `Contrast.ratio` in `TestSupport` that composites alpha over the ground,
-  checked against known pairs including a half-transparent one; every ink on
+  shared `Contrast.ratio` in `TestSupport` that composites alpha over the ground
+  **on the encoded `red`/`green`/`blue`, then linearises** (compositing in linear
+  light reads light `textBody` as about 3.3:1 instead of about 6.3:1), checked
+  against known pairs including 50 % black on white, about 3.98:1; every ink on
   `background` at least 4.5:1 in both palettes. `LightPaletteContrastTests` calls
   the shared helper, **its assertions unedited** (mutations: the heading ink set
   to `textLabel` → red in light; the helper ignoring alpha → its known pair red).
@@ -1118,9 +1123,14 @@ tried this screen.)*
   **summaries compared instead of reviews → the old-value leg red**; the
   presentation cleared first → red; `cancelImport()`'s guard dropped → red; the
   re-shown review built from the staged one → red).
-  Make the old-value change through the view model's own context, saved: whether
-  a second context's save reaches registered objects is SwiftData's business,
-  not this rule's.
+  The old-value leg runs **twice per list**: changed through the view model's own
+  context, and changed and saved through a second `ModelContext(container)` on an
+  item the view model's context already holds (after `load()`), which is how
+  iCloud's change arrives. Measured 2026-12-21: `plan`'s plain fetch returns the
+  other context's value, so both should pass. **If the second-context leg is red,
+  stop and report; it is a finding about criterion 52, not a leg to drop.** `plan`
+  keeps its plain `fetch`: `fetch(_:batchSize:)` was measured returning the old
+  value. Both list views read the failure alert's title from one place.
   Files: `Trove/Import/ImportService.swift`, `Trove/ViewModels/ItemListViewModel.swift`,
   `Trove/ViewModels/WishlistViewModel.swift`, `Trove/Views/Items/ItemListView.swift`,
   `Trove/Views/Wishlist/WishlistView.swift`, `TroveTests/ItemListViewModelTests.swift`,
@@ -1145,7 +1155,8 @@ tried this screen.)*
   `storageFallbackReason` environment entry.
   Tests (**G30**): `UITestSeedTests` — refused by both on-disk modes with every
   argument set, not triggered by `-uiTesting` or another seed's argument, and
-  triggers none of them; the two files plan to one update, one add and forty
+  triggers none of them; one wiring scan that `TroveApp` calls `importFiles(` once,
+  inside its own guard (the pattern is `theAppCallsTheSoldSeedOnceUnderItsOwnGuard`); the two files plan to one update, one add and forty
   skips. `testTheImportReviewShowsWhatWillChangeAndWritesOnlyOnImport`, on Items
   then the Wishlist: the updated name with its spoken old and new value; Import
   and Cancel hittable at once and again after scrolling to the last skipped row;
@@ -1209,7 +1220,8 @@ tried this screen.)*
   report says what to try (`items-full.csv`, then `items-edited.csv`, on Items;
   the wishlist sample; their own file) and states as overturnable: a failed save
   is now said on this screen instead of in an alert; the screen follows the app's
-  fixed text sizes; a Reverb match shows as its number; and the "Trove ID this
+  fixed text sizes; a Reverb match shows as its number, and changing it also clears that item's
+  fetched market figures, which the screen doesn't say; and the "Trove ID this
   iPhone doesn't have yet" warning sits at the top beside the counts — Claude's
   call, not theirs, so it is on the list of things to look at. T014 and T015
   follow their answer.
@@ -1305,8 +1317,9 @@ tried this screen.)*
   **(e) The screen changing in place (criteria 47 and 52, on screen)** *(re-review
   N2, 2026-10-09; amended 2026-12-21)* — in the separate worktree, at this
   branch's head, with an **uncommitted** edit in `confirmImport()` that, on the
-  first confirm only, adds $100 to one matched item's current value and saves
-  before the second plan. Import `docs/samples/items-full.csv`, then
+  first confirm only, adds $100 to one matched item's current value **through a
+  second `ModelContext(modelContext.container)`** and saves it before the second
+  plan. Import `docs/samples/items-full.csv`, then
   `docs/samples/items-edited.csv`; **scroll to the end** and tap Import, with the
   Summicron as the changed item. The screen stays up; "Your collection changed
   while this was open. Check the numbers again." is in view without scrolling;
@@ -1489,6 +1502,9 @@ the spec runs, with escape-hatch misses recorded here too.
 | T012b (`sdd-implementer`, resumed) | `opus` | 157,932 as returned (3 tool uses, 2.6 min) | Done first pass |
 | Phase 3 UI run at `cb13640` (orchestrator) | — | — | 43 tests, 0 failures, split over four temporary simulator clones (an earlier single run at `e05c632`, before T012a: also 43 / 0) |
 | T013 (`sdd-implementer`) | `opus` | 76,911 (10 tool uses, 7.1 min) | Done first pass; one mutation run loaded no tests (simulator bundle error) and was re-run |
+| Phase 3b plan draft (`sdd-planner`) | `opus` | 444,627 (117 tool uses, 8.3 min) | plan §14, G24–G31, T016–T022; one product question, placed at the top by Claude's call |
+| Phase 3b sign-off (`skeptical-reviewer`) | `opus` | 266,834 (50 tool uses, 3.9 min) | **Fix and re-review.** B1: no check covered a store change made outside the view model's context. Six second-look notes, all applied by the orchestrator |
+| Stale-value probe for B1 (`sdd-implementer`) | `opus` | 95,485 (13 tool uses, 6.4 min) | Temporary test, deleted. A plain fetch sees the other context's value; comparing counts does not catch it |
 
 **Open after the re-review — non-blocking, for the phase reviews and the
 pre-merge sweep** (the reviewer's notes, not applied at sign-off):
