@@ -38,7 +38,7 @@ cut after `git add -A`.
 
 ## Phase 1 — The record and the one writer (**foundational**) · walkthrough: none — a new stored record that no screen reads
 
-- [ ] **T001 — Record a store and an export with the shipped code.**
+- [x] **T001 — Record a store and an export with the shipped code.**
   Per plan §4 and Q8. **Before any production change.** A temporary test writes a
   store into a scratch folder through
   `TroveStore.buildContainer(TroveStore.configurations(for: .cloudKit, directory:))`,
@@ -62,6 +62,12 @@ cut after `git add -A`.
   no `ZVALUEENTRY`; the item count matches the note; `strings` over the store shows
   no `/Users/` path, account name or email address (the repository is public);
   `scripts/verify.sh` green with the count unchanged.
+  **Done**: 2026-12-22. Recorded at `b878e95` (code of `ce6b7af`): 9 items, 1 photo, 2
+  wishlist entries, 151,552 bytes, log folded in; no `ZVALUEENTRY`; `strings` finds no
+  path or email, only the already-public bundle identifier. The CSV is in the full
+  export's order (owned in Custom order, then sold latest first). **Gap**: the store
+  never synced, so it has none of CloudKit's own tables; upgrading a store that has
+  been syncing is not covered here. 2066 tests in 253 suites, unchanged.
 
 - [ ] **T002 — `ValueEntry`, its relationship, and the duplicate rule. `review: per-task`.**
   Per plan §1, §3 (*Duplicates*, *Repeats*), Q1–Q3. The model as written there,
