@@ -343,6 +343,13 @@ Sold card and the outcome line all carry a sign or "Gain"/"Loss" already. The tr
 differ by shape and have a spoken label. The value bar is a share, not a gain. The one color-only use is the Sell Plan's, which
 gains a word (Q7).
 
+**A money field's hint, amended at Phase 2's review.** A money field's hint is drawn by us
+only while the field isn't focused. While it is focused the system draws the prompt, in
+`label`, because only the system knows whether the field is empty: text that isn't an amount
+leaves the bound value nil. The field is the same view throughout, and its prompt is never
+blank. While focused, a hint longer than the field may be cut, under §11's limit on a field
+being typed in. One `MoneyField` owns this for the five money fields.
+
 ## 5. Ratings
 
 ```swift

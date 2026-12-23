@@ -407,6 +407,26 @@ No iCloud or two-device test: nothing here changes sync.
   UI test needed a change after T009's new row labels. 2,151 unit tests with 48 known
   issues, 48 UI tests, 0 failures.
 
+- [ ] **T010b — A pasted amount, and a rating that VoiceOver can't set by accident.** From
+  Phase 2's review.
+  1. **Blocking**: a paste the amount can't read ("$1,200", "abc") shows under the drawn hint.
+     Per plan §4's amendment: one `MoneyField` for the five money fields. The prompt's color
+     changes with focus and the view never branches; our words stay laid out and are hidden
+     whenever a money field is focused. The caller's label and identifier stay on the
+     `TextField`. The comment on `fieldStyle` is corrected.
+  2. Measure whether activating a `RatingField` as VoiceOver does changes the rating. If so
+     it's a criterion 7 defect: fix it. If not, the guard goes in anyway: a default action
+     that does nothing, with a test that `accessibilityActivate()` is true and the value stays.
+  3. Measure whether the drawn hint overlaps text still being composed (marked text) in a
+     plain field; if so, return options.
+  4. Run Xcode's contrast and hit-area audits once on the item form, as a probe, to learn
+     early whether clear ink or the 40 pt search field trips T020.
+  Tests: the reviewer's three in `FieldStyleTests` (prompt ink through focus on one
+  `UITextField`; the paste itself, compared by pixels with a blank hint; the first key).
+  **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that use money
+  fields.
+
+
   **Phase 2 closes here — review, then run on.**
 
 ## Phase 3 — The Items list and the item page · walkthrough: the Items list, Owned and Sold, and an item's page, finished in light and dark — the one pause
@@ -644,6 +664,9 @@ No iCloud or two-device test: nothing here changes sync.
   `.system(size:` left is explained.
   **From Phase 1's review**: a `ThemeTests` case compares the `LaunchBackground` color with `page` in
   both modes.
+  **From Phase 2's review**: a button kind still without a caller (`.danger`, `.small`) is deleted
+  here with its `ControlSizeTests` rows. `noTextColorIsAFill` misses a color inside an `if` in a
+  `.background { }` block.
   **Verify:** `scripts/verify.sh` green; mutations recorded; `grep -rnE
   "Archivo|Plex|accent(Brass|Moss)|textPrimary|monoLabel|extrudedPlate|surfaceInset" Trove
   Config` empty; then `scripts/verify.sh ui`.
@@ -796,3 +819,4 @@ here too.
 | T008b (`sdd-implementer`) | implementation | 345,649 (78 tool uses; 26,271 s wall, most of it one hung mutation) | Green; two gaps closed on a second message |
 | T009 (`sdd-implementer`) | implementation | 300,310 (62 tool uses, 38.0 min) | Green; no fix needed |
 | T010 (`sdd-implementer`) | implementation | 297,711 (61 tool uses, 62.5 min) | Green; no fix needed |
+| Phase 2 review (`skeptical-reviewer`) | top | see the phase's total | One blocking finding (a pasted amount under the hint) and eight notes; T010b. Current value now turning red when negative is an improvement T008b's note left out |
