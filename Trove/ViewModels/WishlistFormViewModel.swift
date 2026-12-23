@@ -118,6 +118,9 @@ final class WishlistFormViewModel {
         guard validationErrors.isEmpty else { return false }
 
         let item = editingItem ?? WishlistItem()
+        // Before the first change, so a `rollback()` is safe. A refused save
+        // leaves this edit pending, for the next rollback anywhere to undo.
+        item.loadRelationships()
         item.name = FieldNormalization.trimmed(name)
         item.categoryPath = canonicalCategoryPath()
         item.estimatedCostCents = Money.cents(from: estimatedCost ?? 0)

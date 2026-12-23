@@ -139,6 +139,27 @@ final class WishlistItem {
             && (!(plannedSaleItems ?? []).isEmpty || !(itemsSoldToward ?? []).isEmpty)
     }
 
+    /// Loads every relationship, so a `rollback()` after a refused save is safe.
+    /// **Call it before the first change** in an edit that can add a photo.
+    /// A save in between undoes it. `Item.loadRelationships()` says what goes
+    /// wrong without it.
+    ///
+    /// Buying the entry and changing its plan don't need it: a rollback goes
+    /// wrong once something newly created joins one of the entry's lists, and
+    /// those only move or drop what is stored (seen on iOS 27.0).
+    func loadRelationships() {
+        _ = photos?.count
+        _ = plannedSaleItems?.count
+        _ = itemsSoldToward?.count
+        _ = boughtItem
+    }
+
+    /// Loads the photos a delete takes with it, as `Item.loadForDeletion()` does
+    /// and for the same reason. **Call it just before deleting the entry.**
+    func loadForDeletion() {
+        for photo in photos ?? [] { _ = photo.sortOrder }
+    }
+
     init(
         name: String = "",
         categoryPath: String = "",
