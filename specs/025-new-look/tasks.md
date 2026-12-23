@@ -253,7 +253,7 @@ No iCloud or two-device test: nothing here changes sync.
 
 ## Phase 2 — The shared pieces (**foundational**) · walkthrough: none — pieces used on screens still in their old arrangement; Phase 3 shows them finished
 
-- [ ] **T007 — Rows, rules, margin numbers, sections and photo frames. `review: per-task`.**
+- [x] **T007 — Rows, rules, margin numbers, sections and photo frames. `review: per-task`.**
   Per plan §3; criterion 5. `RuledRow`, `StackingRow` and `WrapLayout`; `DetailSection`,
   `DetailRow` and `DetailProse` in the new form, `isMono` gone; `RowThumbnail`,
   `PhotoCarousel` and `StockPhotoBadge` with the new sizes, the badge in `ink`, "No photos"
@@ -271,6 +271,13 @@ No iCloud or two-device test: nothing here changes sync.
   **From T004's review**: `RuledRowTests` shows the drawn margin number taller at the largest size
   than at xxLarge. `PhotoCarousel`'s animation takes the one motion curve.
   **Verify:** `scripts/verify.sh` green (orchestrator re-runs); G9's mutations recorded.
+  **Done**: 27 mutations, each alone, each red; three guards were tightened first. The
+  drawn margin number grows from xxLarge to the largest size (1: 11.3 to 26.7 pt).
+  2,146 tests in 272 suites, 0 failures, 46 known issues, re-run by the orchestrator.
+  For the lists: the row needs 26 pt insets, the money column a layout priority and a
+  leading edge once stacked, and no Spacer in a StackingRow. Not covered by a test:
+  the number hidden from VoiceOver, the row's tap area, the carousel's curve. No new
+  crash reports.
 
 - [ ] **T008a — Buttons, chips and the glass controls.**
   Per plan §4, Q10; criteria 2 and 14. `TroveButtonStyle` replaces every spelled-out
@@ -685,3 +692,4 @@ here too.
 | T004c (`sdd-implementer`) | implementation | 121,373 (16 tool uses, 5.4 min) | Clean |
 | T006 (`sdd-implementer`) | implementation | 74,165 (9 tool uses, 10.5 min) | Clean |
 | Phase 1 review (`skeptical-reviewer`) | implementation | 210,004 (28 tool uses, 3.3 min) | Fix and re-review: 1 blocking (the recorder misses squeezed text), T005b |
+| T007 (`sdd-implementer`) | implementation | 283,724 (61 tool uses, 53.8 min) | Clean |
