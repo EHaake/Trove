@@ -57,7 +57,7 @@ ones are here; `tokens.md` has the full table and the contrast rules.
 | `brass` | `#86581A` | `#DBA850` | the main action, links, the chosen underline |
 | `tint` | `#F0DFBB` | `#4D3F27` | a chosen chip |
 | `green` | `#2E6B3F` | `#76C892` | a gain, and a Sell Plan that covers its cost |
-| `red` | `#A3412A` | `#EE8D73` | a loss, a deletion, a rejected field |
+| `red` | `#A3412A` | `#EE8D73` | a loss, a deletion, a rejected field, or something that failed |
 
 - **Money is `ink`, not brass.** Brass marks what can be done and what is
   chosen.

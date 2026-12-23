@@ -20,13 +20,14 @@ import UIKit
 ///   presentation, so a sheet's content is hosted by itself with
 ///   `inSheet: true`, which presents it with a recorder of its own.
 /// - **Anything wrong that isn't a shortened text**: overlap, a word broken in
-///   the middle, or content that runs off a real phone's screen.
+///   the middle, a text no wider than the phone pushed past its edge, or a
+///   screen too long for a real phone.
 ///
 /// It drives the screens and never the network: a screen that searches as it
 /// opens is given one of the service spies.
 @MainActor
 final class ScreenHost {
-    static let width: CGFloat = 375
+    nonisolated static let width: CGFloat = 375
     private static let height: CGFloat = 9_000
 
     private struct NeverSettled: Error {}
@@ -158,7 +159,8 @@ final class ScreenHost {
 nonisolated struct DrawnText: Sendable, Equatable {
     /// All of it, including what a shortened text leaves out.
     let string: String
-    /// Whether the system cut it and ended it in "…".
+    /// Whether any of it can't be read: cut and ended in "…", squeezed to no
+    /// width by its neighbor, or wider than the phone.
     let isShortened: Bool
     /// The tallest line, in points.
     let lineHeight: CGFloat
@@ -185,10 +187,16 @@ private nonisolated struct TextRecorder: TextRenderer {
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         for line in layout { context.draw(line) }
+        let string = layout.first.flatMap { Self.string(behind: $0) } ?? "(unread)"
+        // The system calls both of these whole. A squeezed text still has all
+        // its glyphs, on a line a fraction of a point wide.
+        let width = layout.map(\.typographicBounds.width).max() ?? 0
+        let isSqueezedOut = width < 1 && string.contains { !$0.isWhitespace }
+        let isWiderThanThePhone = width > ScreenHost.width
         log.add(
             DrawnText(
-                string: layout.first.flatMap { Self.string(behind: $0) } ?? "(unread)",
-                isShortened: layout.isTruncated,
+                string: string,
+                isShortened: layout.isTruncated || isSqueezedOut || isWiderThanThePhone,
                 lineHeight: layout.map { $0.typographicBounds.ascent + $0.typographicBounds.descent }.max() ?? 0
             ),
             in: pass

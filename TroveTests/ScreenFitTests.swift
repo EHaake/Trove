@@ -33,6 +33,29 @@ struct ScreenHostTests {
         #expect(texts.first?.isShortened == false, "a name that fits its line isn't shortened")
     }
 
+    /// The two ways a text can't be read that the system's own flag misses: its
+    /// neighbor left it no width, or it runs past the phone's edge.
+    ///
+    /// Its mutations: `isSqueezedOut` always false → red, the name;
+    /// `isWiderThanThePhone` always false → red, the long one.
+    @Test func aTextWithNoRoomOrPastTheEdgeIsSeen() async throws {
+        let wide = UITestSeed.lookLongName
+        let host = try ScreenHost(over: makeInMemoryContainer()) {
+            List {
+                HStack(spacing: 0) {
+                    Text("Contax T2").lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(wide).fixedSize()
+                }
+            }
+        }
+        defer { host.close() }
+
+        let texts = try await host.texts()
+
+        #expect(texts.first { $0.string == "Contax T2" }?.isShortened == true, "squeezed to nothing")
+        #expect(texts.first { $0.string == wide }?.isShortened == true, "wider than the phone")
+    }
+
     /// G7 (criterion 10): the text size changes under an open screen, and the
     /// screen follows without being built again. Its mutation: `fixedSize:` in
     /// `ThemeTypography`'s font builder → red.
@@ -66,13 +89,15 @@ struct ScreenHostTests {
 /// name, so a new one is red, and so is one that has been fixed and not taken
 /// off. Its mutations: `lineLimit(1)` on a name that wraps → red; the Overview's
 /// Spent and Gain without their scale factor → red; a row's `lineLimit(1)`
-/// removed → red, as fixed; a screen drawn over an empty store → red.
+/// removed → red, as fixed; a screen drawn over an empty store → red; a sheet's
+/// content held at the default size → red, every sheet.
 @Suite("Screen fit", .serialized)
 struct ScreenFitTests {
     @Test(arguments: HostedScreen.allCases)
     func nothingIsShortened(on screen: HostedScreen) async throws {
         let host = try await screen.host()
         defer { host.close() }
+        var normalHeights: [String: CGFloat] = [:]
 
         for size in HostedScreen.sizes {
             for (mode, name) in [(UIUserInterfaceStyle.light, "light"), (.dark, "dark")] {
@@ -83,6 +108,14 @@ struct ScreenFitTests {
                 // A screen that drew nothing has nothing shortened either.
                 let missing = Set(screen.expected).subtracting(texts.map(\.string))
                 #expect(missing.isEmpty, "\(place): not drawn")
+
+                // Nor has one the new size never reached.
+                let heights = Dictionary(texts.map { ($0.string, $0.lineHeight) }, uniquingKeysWith: max)
+                if size == .large { normalHeights = heights }
+                if size == .accessibility5 {
+                    let hasGrown = screen.expected.contains { heights[$0, default: 0] > normalHeights[$0, default: .infinity] }
+                    #expect(hasGrown, "\(place): drawn no taller than at the default size")
+                }
 
                 let shortened = Set(texts.filter(\.isShortened).map(\.string))
                 let issues = screen.knownIssues.filter { $0.sizes.contains(size) }
@@ -188,6 +221,7 @@ enum HostedScreen: CaseIterable {
         let category = "a row holds its category to one line"
         let line = "a row holds its last line to one line, beside the number"
         let title = "the title shares its row with the controls and shrinks only so far"
+        let noTitle = "the title shares its row with the controls, which leave it no width"
 
         return switch self {
         case .overview:
@@ -201,15 +235,18 @@ enum HostedScreen: CaseIterable {
              KnownIssue(name, ["Hasselblad 500C/M", "Olympus OM-1", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"], at: largest),
              KnownIssue(category, ["CAMERAS · MEDIUM FORMAT", "PHOTOGRAPHY · CAMERAS", "PHOTOGRAPHY · LENSES"], at: grown),
              KnownIssue(category, ["AUDIO · HEADPHONES", "AUDIO · TURNTABLES", "GUITARS · ELECTRIC", "MUSIC · AMPS"], at: largest),
-             KnownIssue(line, ["+0 vs paid", "+81 vs paid", "+200 vs paid", "+900 vs paid", "−749 vs paid"], at: largest)]
+             KnownIssue(line, ["+0 vs paid", "+81 vs paid", "+200 vs paid", "+900 vs paid", "−749 vs paid"], at: largest),
+             KnownIssue(noTitle, ["Items"], at: largest)]
         case .itemsSold:
             [KnownIssue(name, ["Canon EOS R6", "Fender Blues Junior IV"], at: largest),
              KnownIssue("a sold row holds its date to one line", ["SOLD APR 28, 2026", "SOLD MAR 14, 2026"], at: largest),
-             KnownIssue("a sold row holds its outcome to one line", ["Gain $150 vs paid", "Loss $1,049 vs paid"], at: largest)]
+             KnownIssue("a sold row holds its outcome to one line", ["Gain $150 vs paid", "Loss $1,049 vs paid"], at: largest),
+             KnownIssue(noTitle, ["Items"], at: largest)]
         case .itemsWithAskingPrices:
             [KnownIssue(name, ["Blues Junior", "Squier Classic Vibe", "Telecaster"], at: largest),
              KnownIssue(category, ["MUSIC · AMPS", "MUSIC · GUITARS", "MUSIC · MICROPHONES"], at: largest),
-             KnownIssue(line, ["+100 vs paid", "−60 vs paid", "−70 vs paid", "−300 vs paid"], at: largest)]
+             KnownIssue(line, ["+100 vs paid", "−60 vs paid", "−70 vs paid", "−300 vs paid"], at: largest),
+             KnownIssue(noTitle, ["Items"], at: largest)]
         case .itemsEmpty:
             [KnownIssue(title, ["Items"], at: largest)]
         case .wishlist:
@@ -222,7 +259,10 @@ enum HostedScreen: CaseIterable {
              KnownIssue("a row holds its cost to one line, beside the name", ["$2,299", "$3,100"], at: largest),
              KnownIssue(title, ["Wishlist"], at: largest)]
         case .plans:
-            [KnownIssue(category, ["PHOTOGRAPHY · CAMERAS"], at: largest)]
+            [KnownIssue(category, ["PHOTOGRAPHY · CAMERAS"], at: largest),
+             KnownIssue(noTitle, ["Plans"], at: largest)]
+        case .plansEmpty:
+            [KnownIssue(noTitle, ["Plans"], at: largest)]
         case .sellPlan:
             [KnownIssue(name, [longName, "Sennheiser HD 800 S"], at: all),
              KnownIssue(name, ["Vox AC15 Custom"], at: grown),
@@ -240,7 +280,8 @@ enum HostedScreen: CaseIterable {
              KnownIssue(name, ["Blues Junior", "NT1-A", "Telecaster"], at: largest),
              KnownIssue("the asking price is held to one line", ["$170 on Reverb", "$600 on Reverb", "$1,400 on Reverb"], at: largest)]
         case .photoSearch:
-            [KnownIssue("a photo's credit holds its author to one line", ["An Example Photographer"], at: [.large, .xxxLarge])]
+            [KnownIssue("a photo's credit holds its author to one line", ["An Example Photographer"], at: all),
+             KnownIssue("a photo's license keeps its width and leaves the dot none", ["·"], at: largest)]
         default: []
         }
     }
@@ -249,9 +290,11 @@ enum HostedScreen: CaseIterable {
 // MARK: - Opening each one
 
 extension HostedScreen {
-    /// Fixed, so the dates on a screen are the same length on every run. The
+    /// Fixed, so the dates on a screen are the same length on every run, and at
+    /// the machine's own noon, so they are the same days in any time zone. The
     /// asking prices are read against the real clock, so their seed is too.
-    private static let now = Date(timeIntervalSince1970: 1_780_000_000)
+    private static let now = Calendar(identifier: .gregorian)
+        .date(from: DateComponents(year: 2026, month: 5, day: 28, hour: 12))!
 
     @MainActor
     func host() async throws -> ScreenHost {

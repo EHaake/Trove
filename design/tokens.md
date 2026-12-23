@@ -30,13 +30,13 @@ in both.
 | `tint` | `#F0DFBB` | `#4D3F27` | a chosen chip, the `SOLD` tag |
 | `onTint` | `#3A280B` | `#F7E6C4` | text on `tint` |
 | `green` | `#2E6B3F` | `#76C892` | a gain; the Sell Plan's covered total |
-| `red` | `#A3412A` | `#EE8D73` | a loss, a deletion, a rejected field |
+| `red` | `#A3412A` | `#EE8D73` | a loss, a deletion, a rejected field, or something that failed |
 | `redFill` | `#A3412A` | `#A3412A` | the Delete swipe |
 | `brassFill` | `#86581A` | `#86581A` | the Sell and Buy swipes |
 | `neutralFill` | `#6A6153` | `#6A6153` | the Edit and Copy swipes |
 
-- **One red.** A loss, a deletion and a rejected field share it. The word
-  beside it says which.
+- **One red.** A loss, a deletion, a rejected field and something that failed
+  share it. The word beside it says which.
 - **Un-valued isn't red.** The un-valued chip and the Overview's callout
   take `brass`; nothing is lost or deleted.
 - **The swipe fills are the same in both modes** because the system draws
@@ -561,7 +561,7 @@ so these tables cover only what is new. The original drawings are in
 | Grid | 2 columns, `12` between columns, `16` between rows |
 | Photo | square, **fill-cropped**, the thumbnail radius, the `soft` placeholder while loading; the whole cell is the tap target |
 | Credit | `7` under the photo: author, `·`, license, in `muted`. The compact form; the linked form is on the detail screen |
-| Downloading | the tapped cell dims with a `brass` spinner over it; the rest of the grid is unchanged |
+| Downloading | the whole grid dims under one large `brass` spinner |
 | Empty and failed | `EmptyStateView` with "Search again" |
 
 **The stock-photo badge.** Over the fetched photo, never on an owned one.
