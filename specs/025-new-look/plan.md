@@ -1,6 +1,7 @@
 # 025 — New Look: Plan
 
-**Status**: **Final** (2026-12-22) — signed off by the `skeptical-reviewer` after one fix round
+**Status**: **Amended 2026-12-23 — signed off by the `skeptical-reviewer`** (§14, and the lines marked "§14").
+The rest is final (2026-12-22): signed off by the `skeptical-reviewer` after one fix round
 (six blocking findings) and its re-review
 
 Drafted 2026-12-22 against the approved `spec.md`, on branch `025-new-look` off
@@ -18,21 +19,23 @@ nothing follows the text-size setting today.
 
 This spec changes how things look. No model, view-model rule, export, import or
 navigation changes, with these exceptions: the words for five keep levels,
-`Condition`'s number, the appearance default, and one PDF field flag.
+`Condition`'s number, the appearance default, and one PDF field flag. **§14** adds two pure
+types, for the drawings and the value sentence, and rearranges the Items list, the item page
+and the item form.
 
 ## Readings for sign-off (not open questions — the plan builds to each)
 
-- **R1 — The arrangement of every screen stays.** The prototype's photo below the title,
-  condition set on the item page, "Update value" and 47 pt titles belong to its new
-  screens. The spec keeps screens as they are until stage 3 and says nothing moves
-  (criterion 12). The item page keeps its photo first, and condition is set where it is
-  today: the item form and the purchase sheet.
+- **R1 — What each screen can do stays; its arrangement follows §14.** (Amended 2026-12-23:
+  it said the arrangement stays, with the photo first and 36 pt titles.) Condition is still
+  set in the item form and the purchase sheet, and a value in the form. "Update value",
+  condition on the page and the chart belong to later stages.
 - **R2 — "Reads the same" in criterion 6 means the saved number, grade and level.** The
   spec itself gives new words to keep levels 2, 4 and 5.
 - **R3 — "Nothing cut off" at the default size covers names too** (criterion 8). Names in
   rows wrap at every size; today they end in "…". Money stays on one line.
 - **R4 — A menu, alert, navigation title or tab label keeps the system's font** (P3).
-  Trove's fonts are for what Trove draws, the glass header buttons' labels included.
+  Trove's fonts are for what Trove draws, its header controls' labels and the small title
+  of a scrolled header (§14) included.
 - **R5 — Margin numbers count the whole list as shown**: after the sort, the search and
   the category chip. No list has sections today.
 - **R6 — "Same layout" for the PDF** is the same order, columns, sizes and line heights.
@@ -54,10 +57,9 @@ navigation changes, with these exceptions: the words for five keep levels,
 - **Q2. One red.** `red` marks a loss, a destructive action, a rejected field and
   something that failed. The word
   beside it says which. `redFill` is separate because swipe labels are always white (§1).
-- **Q3. The page title is 36 pt, not 47**, on lists and item pages alike. The lists' title
-  shares its row with three glass controls (`018`), and item names here carry the
-  maker's name. 36 is the prototype's own size for a piece's name in its review screen.
-  It is one number, and the person sees both at the pause (T013). The Overview's TROVE
+- **Q3. The page title is 47 pt on a line of its own, and 36 when it would take more than
+  two lines** (§14 D3; until 2026-12-23 it was 36 everywhere, beside the controls). The
+  Wishlist and Plans keep 36 beside their controls until T016 and T017. The Overview's TROVE
   wordmark takes `heading`, tracked as today, and a category's Overview takes `title`.
 - **Q4. Two sets of tokens live side by side only during this branch.** Old names become
   aliases of new ones in T004a and are deleted in T019, so the compiler proves
@@ -69,8 +71,10 @@ navigation changes, with these exceptions: the words for five keep levels,
   the three lists, the Sell Plan and the Overview. One scroll container holds the header
   and either the rows or the empty state, so the search field keeps its focus when a search
   stops matching. Pinned, the title, controls and search would fill a small iPhone's
-  screen. At every other size the header stays pinned as today, and an empty state that
-  doesn't fit under it scrolls by itself.
+  screen. On the Items list this is now so at every size, with only the row of controls
+  pinned (§14 D5); the Wishlist and Plans follow in T016 and T017. Elsewhere, at every other
+  size, the header stays pinned as today, and an empty state that doesn't fit under it
+  scrolls by itself.
 - **Q7. The Sell Plan keeps its "covered" signal, and gains a word.** Today the selected
   total turns green when the selection and what has already sold cover the cost, and color
   is the only sign. It takes the redesign's `green`, and its caption starts with the word:
@@ -82,9 +86,9 @@ navigation changes, with these exceptions: the words for five keep levels,
   the Overview's callout keep their words and take brass.
 - **Q9. The appearance choice becomes three chips.** A segmented control's selected part
   can't be tinted from SwiftUI, and the spec wants the pale brass.
-- **Q10. The glass header controls take `ink`** instead of `Color.primary`, so
-  `NoHardcodedColorsTests` loses its exemptions. The side toggle keeps brass on its
-  first side (`018` Decision 20).
+- **Q10. The header controls take `ink`** instead of `Color.primary`, so
+  `NoHardcodedColorsTests` loses its exemptions. They lose their glass too, and the side
+  toggle becomes tabs (§14 D4, which says what it undoes of `018`).
 - **Q11. Items and the Wishlist end with room for the + button.** This reverses a recorded
   `001` choice (its plan, "uncapped by any artificial margin"). That choice was made when
   the button hid the dial; now it would hide the money (§3).
@@ -110,6 +114,13 @@ Trove/Views/Shared/
   PhotoCarousel, StockPhotoBadge, TrendArrow, AddButton, SideToggle, SortMenu,
   OverflowMenu          restyled
   DesireDial, DesireGauge, ExtrudedPlate, Market/MarketButtons    deleted
+§14's:
+Trove/Assets.xcassets/Gear/          42 imagesets, 21 drawings in two sizes (D2)
+Trove/Models/GearDrawing.swift       which drawing an item gets (D2)
+Trove/Models/ValueCopy.swift         the sentence under a value (D7)
+Trove/Views/Shared/GearDrawingView, PageTitle, HeaderBar, SideTabs   new (D2 to D5)
+Trove/App/UITestSeedPictures.swift   the example photos (D9)
+scripts/gear-drawings.sh             originals → imagesets (D2)
 Trove/Models/Condition, DesireLevel, AppearanceChoice   words and numbers only
 Trove/App/AppearanceStore            the default (§8)
 Trove/App/UITestSeed, TroveApp       -seedLook (§10)
@@ -139,6 +150,7 @@ isn't in the project file and is edited directly.
 | `green` | 2E6B3F | 76C892 | a gain; the Sell Plan's covered total (Q7) |
 | `red` | A3412A | EE8D73 | a loss, a deletion, a rejected field, something that failed |
 | `redFill`, `brassFill`, `neutralFill` | A3412A, 86581A, 6A6153 | the same | swipe actions |
+| `tile` / `drawing` | F4E8D3 / 7A4E14 | 383024 / DDB87A | a drawing's ground and its lines (§14 D1) |
 
 **Swipe actions** have white labels drawn by the system, and white on Dusk's brass or red
 is near 2.3 to 1. So those three fills are the same in both modes (6.1 to 6.3 with white
@@ -150,7 +162,7 @@ something: it becomes brass and two paler steps of it, then `label` for the rest
 from 86581A / B98B4C / DDC08E and DBA850 / A07A3B / 6E5730, and adjust until each
 neighbor differs by today's minimum distance.
 
-**Left for later stages**: category tints, chart classes, the prototype's tab bar, dock,
+**Left for later stages**: a tint per category (all drawings share one), chart classes, the prototype's tab bar, dock,
 search button, `veil` and `lift` (the system draws sheets and their shadow).
 
 **Contrast.** Text sits on `page` or `raise` everywhere except inside the shared pieces,
@@ -198,7 +210,9 @@ Regular and It below.
 | Role | Face, size | Grows like |
 |---|---|---|
 | `total` | Display 58 | largeTitle |
-| `title` | Display 36 | largeTitle |
+| `title` | Display 47 (§14; 36 until T013b1) | largeTitle |
+| `titleLong` | Display 36, for a long name, and on the Wishlist and Plans until they convert | largeTitle |
+| `barTitle` | Regular 18, the small title of a scrolled header (§14) | subheadline |
 | `figure`, `heading` | Subhead 26, 25 | title |
 | `numeral` | Subhead 27 | title |
 | `stat` | Subhead 23 | title2 |
@@ -210,12 +224,13 @@ Regular and It below.
 | `input` | Inter Regular 17 | body |
 | `eyebrow` | Inter SemiBold 11, caps, tracked .115 em | title2 |
 | `marginNumber` | It 11 | caption2 |
-| `glassLabel` | Inter Medium 11 | caption2 |
 
-Sizes this table left open, settled at T004b with the roles it already has: the glass header
-controls' labels keep today's 11 pt as `glassLabel` (Inter Medium 11, not capitals, caption2);
-the market median is `rowFigure`, below Worth now and Paid; a wish's estimated cost is
-`figure`; Worth now and Paid are both `stat` in `ink`. Confirmed by T004's review.
+Sizes this table left open, settled at T004b with the roles it already has: the market median
+is `rowFigure`, below Worth now and Paid; a wish's estimated cost is `figure`; Worth now and
+Paid are both `stat` in `ink`. Confirmed by T004's review. Changed by §14: an owned item's
+value is `total`, and Worth now and Paid are left on a sold item's page only; `glassLabel`
+goes with the glass, and the header controls' words are `body`; a row's line under the name is
+`italic`, and `rowItalic` is only for the line under its price.
 
 Every role goes through one builder, `font(_ face:, size:, relativeTo:)`, returning
 `Font.custom(_:size:relativeTo:)`. SwiftUI re-reads the setting itself, so an open screen
@@ -231,7 +246,8 @@ without a limit. A single word wider than the screen breaks across lines.
 
 **Metrics**: gutter 26; row padding 12, least height 66, gap 13; section gap 38 with 14
 under its rule; row rule stops 100 short; detail rule 62% wide; button 48 (radius 24),
-small 36 (18), chip 38 (19); thumbnail 56 (radius 8); photo radius 12; bar 5 (3);
+small 36 (18), chip 38 (19); thumbnail 56 × 42 (radius 8; §14, 56 square until then); photo
+radius 12; bar 5 (3);
 checkbox 24; `addButtonBottom` 24, so the + button keeps its height above the tab bar
 instead of following the section gap; its trailing inset is the gutter, now 26. The empty
 state's foot becomes its own 48, not twice the section gap. Sizes that hold text are minimum heights, never fixed ones. Icon sizes that
@@ -247,7 +263,7 @@ and none under Reduce Motion.
   row's rule has opacity 0. It isn't removed, because a row whose **structure** changes
   while a drag settles redraws in the old order (`001` T029b).
 - The number is an overlay in the 26 pt gutter: right-aligned in 15 pt, 21 pt left of the
-  content, brass italic. An overlay takes no room, so it can't push anything (P1). In
+  content, brass italic, two digits at least ("01", §14). An overlay takes no room, so it can't push anything (P1). In
   the gutter it shrinks to fit 15 pt, four digits included. At the accessibility sizes there
   is no room for a readable number there, so it moves onto its own line above the name and
   grows like everything else (R9). It is hidden from
@@ -278,18 +294,18 @@ Bought/Looking for, and `CategoryPathLabel`, whose deep paths already overflow t
 Overview's title at 34 pt. The category chips keep their sideways scroll, where everything is
 reachable at any size.
 
-`TitleRowLayout` (the lists' header) gains one rule: when the controls plus the title
-at its smallest scale don't fit, the title goes above and the controls below, wrapped. Its
-geometry at the default size stays as `018` left it (the title centered on
-the controls, the row their height).
+`TitleRowLayout` (the lists' header until §14) has one rule more than `018` gave it: when the
+controls plus the title at its smallest scale don't fit, the title goes above and the controls
+below, wrapped. The Items list no longer uses it; it is deleted once the Wishlist (T016) and
+Plans (T017) don't either.
 
 `DetailSection` becomes the prototype's section: the small-caps label with a rule under
 it, and an optional italic word at the right, which moves under the label when it doesn't
-fit. A section's last
+fit. The rule stops before that word (§14 D6). A section's last
 row has no rule. `DetailRow` drops `isMono`: no money is shown there, and dates and serials are Inter.
 
-Rows say: name; one italic line with the category and "Keep 4"; the figure; and an italic
-line with the signed difference and the trend arrow.
+Rows say: name; one italic line, "Cameras, Keep 4"; the figure; and an italic line with the
+signed difference, muted, and the trend arrow (§14 D6).
 
 **A row's closure never reads the view model (measured in T011).** Working out "is this the
 last row" from `viewModel.items.count` inside the row left 7 of 8 drags drawn in a different
@@ -306,7 +322,9 @@ checkpoint report; the criterion's own text in `spec.md` is theirs and is unchan
 **A pinned list with two sides takes the side as its identity (measured in T012b)**, so each
 side opens at its first row; coming back to Owned kept Sold's offset without it. Never in the
 accessibility branch, where it would rebuild the header and the search field. Test both
-directions: only one showed the fault.
+directions: only one showed the fault. (§14 D5 ends this on the Items list: the header, tabs
+included, scrolls with the rows, so there is one branch and no such identity. Plans has it
+until T017.)
 
 ## 4. Buttons, chips, fields, states
 
@@ -322,7 +340,8 @@ Both carry `.isSelected` for VoiceOver.
 
 Fields are a small-caps label over a line of `input` text with a 1 pt rule beneath: brass
 in focus, `red` when rejected. The save bar's sentence still names what is missing, so
-the red is never alone. Search takes the same line, with its icon.
+the red is never alone. Search takes the same line, with its icon. In the item form the label
+stands at the left of its value instead (§14 D8); the other forms follow in T014 and T016.
 
 **Long text and long hints (Q12).** Each field stays the system's one-line `TextField`, so
 typing, Return, focus, the keyboard, saving and its VoiceOver name are exactly today's. While
@@ -343,11 +362,13 @@ same with their formatted value, shrinking to one line. While focused, a line lo
 the field scrolls with the cursor, as one-line iPhone fields do (§11). The wishlist's notes
 already grow downwards; they lose their eight-line cap.
 
-Empty states keep their marks, words and buttons. Photo frames take the new radii. The
+Empty states keep their marks, words and buttons. Photo frames take the new radii, and one
+without a photo shows a drawing (§14 D2). The
 `SOLD` tag becomes `tint` with `onTint` in both places it is drawn; today it is a dark
 block in light mode.
 
-**System controls** (P3): the root `.tint(brass)` colors the tab bar and bar buttons.
+**System controls** (P3): the root `.tint(brass)` colors the tab bar and bar buttons. The
+item page's bar buttons are plain `ink` over a ground of ours (§14 D4).
 **To verify in T011**: that it reaches an alert's default action. If one is system blue, fill the
 empty `AccentColor` asset with brass, light and dark, which needs no project edit.
 `AddButton` sets `onBrass` on its icon explicitly. Alerts and
@@ -357,7 +378,8 @@ guards, now looking for `red`.
 
 **Gains and losses**, audited: the Overview's gain, the item page, item and sold rows, the
 Sold card and the outcome line all carry a sign or "Gain"/"Loss" already. The trend arrows
-differ by shape and have a spoken label. The value bar is a share, not a gain. The one color-only use is the Sell Plan's, which
+differ by shape and have a spoken label. In rows both the difference and the arrow are now
+`muted` (§14 D6). The value bar is a share, not a gain. The one color-only use is the Sell Plan's, which
 gains a word (Q7).
 
 **A money field's hint, amended at Phase 2's review.** A money field's hint is drawn by us
@@ -382,7 +404,8 @@ struct RatingField: View {
 
 One control, because keep and condition are two real callers. It draws the section header
 with the word at the right, then equal-width numerals 50 pt tall, the chosen one `ink`
-with a 22 × 2 brass underline and the others `label`. Six across 323 pt gives 53 pt each.
+with a 22 × 2 brass underline and the others `label`. They stand in a grid 306 wide from 14
+left of the gutter (§14 D6): five of 61 pt, six of 51.
 At the accessibility sizes they go three to a line. The word is derived from the bound
 value, so it changes with the tap.
 
@@ -394,7 +417,7 @@ tappable or adjustable, as the dial is there now. Identifiers `rating.keep` and
 **Keep**: `DesireLevel.summary` becomes the spec's five phrases. Raw values, `detail`,
 `isSellCandidate` and the case names stay. The section is headed "Keep"; the hint about
 Sell Plans stays under it, in italic. "Tap or drag" goes, as does "Tap to set" on the
-wishlist. In a row, "Keep 4" is spoken "Keep 4 of 5, Keeping". The sort order is still
+wishlist. In a row, "Cameras, Keep 4" is spoken "Cameras, Keep 4 of 5, Keeping". The sort order is still
 called Desire and the exports' columns keep their names, so files and habits carry over.
 *Amended at the checkpoint (2026-12-23, the project's coordinator)*: the sort is now called
 "Keep" on Items and "How soon" on the Wishlist. Only the words change; the
@@ -483,7 +506,7 @@ their date and document ID alone, so if the bytes differ the drawn pages are com
 `-seedLook` fills the temporary store with invented things: eight owned items (one with a
 52-letter name, one un-valued, one worth less than it cost, one with every field and long
 notes), two sold (a gain and a loss), three wanted, one active plan and one completed. Its
-photos are simple shapes drawn in code. It is a new argument because no existing seed has
+photos are drawn in code, some items have none, and those show their drawing (§14 D9). It is a new argument because no existing seed has
 photos or notes, and changing one would move other tests' starting state. It is gated like the others: only on
 the in-memory store.
 
@@ -506,8 +529,8 @@ Files go to the scratchpad, never the repository.
 - **While typing**, a value longer than its field shows the part around the cursor. It is
   shown in full before and after.
 - **A long word in a name** breaks across lines at the largest sizes.
-- **Glass controls** can't be rendered in a stack by `ImageRenderer` (`018`); the header
-  suite keeps its stand-ins.
+- **Glass** can't be rendered in a stack by `ImageRenderer` (`018`). Only the + button has any
+  after §14.
 - **Hosted screens** see only text that SwiftUI draws. A field's own text and hint, a
   segmented picker, a navigation title and an alert aren't seen; nor is a word broken in
   the middle. A sheet is measured only where `HostedScreen` lists it.
@@ -538,7 +561,7 @@ appearance test, the taps on a condition, and `testTheAddButtonKeepsItsSizeAndPl
 **Untouched, and how criterion 12 is shown**: every view-model, model, store, sync,
 import, CSV, copy, market and photo suite, and every other UI test, the ones that type into
 a form included. A diff in one of them
-is a stop.
+is a stop, except those §14 names.
 
 ## 13. Guards that can fail (each with the mutation that turns it red)
 
@@ -558,9 +581,385 @@ is a stop.
 | G12 | Saved ratings, grades and levels are unchanged | `ConditionGradeTests` opens `pre-016.store` and compares with its note; it holds no Broken item, whose saved text `ModelTests` pins | a raw value renamed, `broken` included |
 | G13 | A drawn destructive control is `red` | `DestructiveColourPolicyTests` | `.tint` removed from the Sell Plan's Delete |
 | G14 | None saved → Automatic; saved wins | `AppearanceStoreTests`, with the key and saved words typed as literals | fallback `.dark`; key renamed |
-| G15 | At the largest size every screen and empty state is reachable and passes Xcode's audit; search keeps its focus | new `TextSizeUITests` | header pinned at accessibility sizes, run on "Trove SE"; a 30 pt chip; the header outside the shared container |
+| G15 | At the largest size every screen and empty state is reachable and passes Xcode's audit; search keeps its focus | new `TextSizeUITests` | the whole header pinned with the bar at the accessibility sizes, run on "Trove SE"; a 30 pt chip; the header outside the shared container |
 | G16 | Hit areas are at least 44 and cover the shape | `ControlSizeTests`; UI tap at a chip's and an outline button's edge | `contentShape` removed |
 | G17 | The PDF keeps text, sizes, pages and columns | `PDFComposerTests` against the recording | line-height style removed; 10.5 → 11 |
 | G18 | `-seedLook` refuses a stored collection | `UITestSeedTests` | gate removed |
 | G19 | Scrolled to the end, the last row is wholly above the + button, default and largest size | UI tests on Items and the Wishlist | the content margin removed |
 | G20 | A resting field shows its whole value or hint, at three sizes; Return ends typing and adds nothing to the name | `ScreenFitTests` with the 52-letter name; a UI test typing a return | `lineLimit(1)` on the resting text; the field given `axis: .vertical` |
+
+## 14. Amendment: closer to the prototype (2026-12-23)
+
+Requirement: `spec.md`'s "Amendment, 2026-12-23", Decision 5, criterion 12. Built now: the
+Items list, the item page, the item form and the shared pieces they use. Every other screen
+follows after the person has looked again. The prototype (`style.css`, `template.js`,
+`prototype/*.jpg`, 390 pt wide) wins on size, spacing, weight and alignment unless it breaks a
+criterion; those cases are under "Conflicts" below. Where §1–§13 disagree with this section,
+this section wins.
+
+**What the other screens get meanwhile.** A shared piece changes once, for everyone. So the
+Wishlist, Plans, the Sell Plan, Settings and the Overview get plain header controls, tabs,
+drawings, the 56 × 42 tile, the shorter section rule and "Electric, Keep 2" at once, on their
+present arrangement. The interim measures are three: `titleLong` keeps their titles at 36,
+`TitleRowLayout` and `ItemsListHeader` stay for them, and their forms keep stacked fields. They
+must work and pass; nobody judges their look until T016 and T017.
+
+### D1. Colors
+
+`tile` and `drawing` (§1). They are the prototype's photography pair, used for every category
+(the spec keeps tints for stage 3). Only `GearDrawingView.swift` may name them. `tile` joins
+G4's list of fills. `drawing` doesn't: it is a line color, at 0.097 just under the 0.10 floor
+for fills, and its shaded parts are at most part-strength over `tile`.
+
+### D2. Drawings
+
+**Which one.** `GearDrawing` is an enum of the 21 names with one pure function,
+`GearDrawing.matching(categoryPath:name:)`, `nonisolated`, no SwiftUI. The table is a literal
+array of (phrase, drawing).
+
+1. The path is split by `CategoryPathHelper`; each segment, then the name, is folded (case,
+   diacritics), and split into words at anything that isn't a letter or digit.
+2. Segments are tried from the last to the first, then the name. The first that matches wins.
+3. A phrase matches **whole words in a row**, never part of a word. The last word may be plural:
+   `s`, `es`, or `y` as `ies`. So "Lamps" and "Preamps" aren't "amp" and "Bagpipes" isn't "bag".
+4. Inside one segment a specific phrase beats a general one (rule 6), then the longest wins,
+   then the one nearest the end, because English puts the thing last: "Camera Bags" is a bag,
+   "Electric Guitar Amps" an amp, "Rangefinder Cameras" a rangefinder.
+5. Nothing matches: `case`.
+6. **A general word leaves the variant to the name.** `camera`, `film body`, `medium format`,
+   `large format`, `guitar` and `electric guitar` say what a thing is, not which drawing. When
+   one is the path's match, the name is tried against that family's phrases only (cameras:
+   `slr`, `range`, `compact`; guitars: `strat`, `lespaul`). If none match, the general word
+   keeps its own drawing. The name never moves an item out of its family, and a specific word in
+   the path never defers.
+
+| Drawing | Phrases |
+|---|---|
+| `slr` | camera, slr, dslr, mirrorless, medium format, large format, film body |
+| `range` | rangefinder; models: leica m, leica mp, leica m2 to leica m11 (each written out), contax g1, contax g2, bessa, mamiya 6, mamiya 7 |
+| `compact` | compact, compact camera, point and shoot, instant camera; models: contax t2, contax t3, x100, x100s, x100t, x100f, x100v, x100vi, ricoh gr, olympus xa, mju, minilux, rollei 35 |
+| `lens` | lens, camera lens, filter, teleconverter, extender |
+| `tripod` | tripod, monopod, light stand, mic stand |
+| `head` | ball head, tripod head, gimbal head, gimbal |
+| `clamp` | clamp, plate, quick release, l bracket, bracket |
+| `bag` | bag, camera bag, backpack, sling, pouch, gig bag |
+| `strat` | guitar, electric guitar, acoustic guitar, bass, bass guitar, stratocaster, strat, telecaster, jazzmaster, ukulele (not "tele", which is also a lens) |
+| `lespaul` | les paul, single cut, sg |
+| `amp` | amp, amplifier, combo, amp head, guitar amp, bass amp |
+| `pedal` | pedal, stompbox, effect, pedalboard |
+| `keyboard` | keyboard, synth, synthesizer, piano, organ |
+| `mic` | mic, microphone |
+| `headphones` | headphone, earphone, earbud, iem, in ear monitor, headset |
+| `turntable` | turntable, record player, cartridge, tonearm |
+| `speaker` | speaker, loudspeaker, subwoofer, studio monitor, cabinet, cab |
+| `hifi` | hi fi, hifi, stereo, receiver, preamp, phono stage, power amp, integrated amp, headphone amp, dac, streamer, cd player, tuner, tape deck, cassette deck |
+| `computer` | computer, laptop, desktop, macbook, imac, tablet |
+| `display` | display, monitor, screen, tv, television |
+| `case` | case, flight case, and everything else |
+
+The model phrases are ordinary rows of the table, so they also work when no part of the path
+matched and the name is tried on its own.
+
+Two exceptions, for words that mean another thing beside others. When any segment of the path
+has the word audio, audiophile, hifi, "hi fi" or stereo, `amp` and `amplifier` give `hifi`, and
+`monitor` gives `speaker`. When any has computer, laptop, desktop, pc, mac, imac or macbook,
+`keyboard` gives `computer`. "Photography", "Music" and "Audio" are not in the table: matched on
+the way out, they would stop the name from being asked.
+
+**The files.** Two imagesets per name, `Gear/<name>-small` (tiles under 90 pt) and
+`Gear/<name>-large`, vectors kept, as `ActionSell.imageset` does. The originals are untouched.
+`scripts/gear-drawings.sh`, run by hand, writes the imagesets by text replacement alone:
+`currentColor` → `#000`; the root's `color="#000"` dropped; `style="fill: var(--tile, #F3E6D0)"`
+→ `fill="#fff"`. No reliance on Xcode resolving `currentColor` or a CSS variable.
+
+**Drawing them.** Not as template images, which was the first idea: `range`, `slr`, `compact`
+and `head` cover the lines behind the lens with a shape in the tile's color, and a template
+image turns that into a solid disc. The assets are black on white covers, rendered as
+originals, and used as a mask:
+
+```swift
+theme.colors.drawing.mask {
+    Image(asset).resizable().scaledToFit()
+        .background(.white).colorInvert().luminanceToAlpha()
+}
+```
+
+Black at 12 % opacity becomes the drawing color at 12 %, and a white cover becomes clear. One
+asset serves both modes. **To verify first in T013b2**, by G23: that a part-strength area comes
+out as its plain blend. **If it doesn't**: the drawings without a cover become plain template
+images. For the four with one, the script splits the file at the cover into three template
+images (what is behind; the cover without its outline; what is in front), stacked in `drawing`,
+the ground's color, `drawing`, and dimmed as one group. No color is baked in. The split loses
+no line: in all four, both sizes, the next shape after the cover is the same circle, outlined.
+
+**Where.** `GearDrawingView(drawing:size:)` is the only file that names the assets.
+`RowThumbnail`, `PhotoCarousel` and `PhotoPickerField` take a `drawing:` argument with no
+default, so the compiler finds every caller. The drawing fills a 4:3 tile (56 × 42, and
+104 × 78 in a form) and is 286 wide in the page's frame, 240 in a sold page's. A photo, stock included, always wins; one that won't
+decode shows the drawing. On a sold item the drawing is at 0.6, the photo is not dimmed. The
+outlined tile for a wish waits for T016.
+
+**Never data.** The drawing is chosen while drawing a view and stored nowhere. It is hidden from
+VoiceOver, the page's empty frame included.
+
+### D3. Type
+
+- `title` 47, `titleLong` 36, `barTitle` 18 (§2). `ListTitle` and the aliases that other screens
+  use move to `titleLong` in the same commit.
+- **Tracking and line height come with the role.** One modifier, `.serif(_ role:)`, sets the
+  font, the tracking and the line height, as `.eyebrow()` does for small caps: titles −0.022 em
+  and line height 1.02 (it was 1.1); `total` −0.03 em; every other serif figure and heading
+  −0.012 em. Tracking is scaled with `@ScaledMetric` on the role's own curve. Titles and `total`
+  start 2 pt left of the gutter, so the letters line up. Screens not converted keep `.font(…)`.
+- **`PageTitle(text)`** picks the size by measuring, with no state and no first wrong frame:
+  `ViewThatFits(in: .vertical)` over the text at 47 and at 36, both
+  `.fixedSize(horizontal: false, vertical: true)`, inside a small `Layout` that offers it the
+  height of two lines at 47, measured from a hidden two-line text, not calculated. The layout
+  offers a height of **0**, not nil, when the widest single word, measured from a hidden text with
+  a word to a line, is wider than the room at 47; then 36 is taken and no word breaks at 47. The
+  layout takes the chosen text's own height, which may exceed what it offered. The hidden texts
+  are hidden from VoiceOver too. It follows a text-size change by itself. At the largest size
+  "Items" stays the larger one and "Hasselblad" takes 36.
+
+### D4. Header controls, and what this undoes
+
+`SortMenu` and `OverflowMenu` change in place, so all four tabs get them. Sort is the order's
+word in `body`, `ink`, with a small down chevron; "…" is a 22 pt glyph in `ink`. No glass, no
+capsule, no circle. Each has a 44 pt high area at least. Menus, rows, spoken labels, identifiers
+and the busy spinner are unchanged.
+
+`SideTabs` replaces `SideToggle`: two words, 24 apart, 44 tall, over one full-width rule; the
+showing one is `ink` in `rowTitle` with a 2 pt `brass` line, the other `muted` in `body`. Each
+is a button with `.isSelected`; the pair is a container with today's label and identifier, and
+each word asks `show(_:)`. At sizes where both don't fit they wrap. Settings and the forms have
+no two-sided switch, so Items and Plans are the only callers.
+
+**Undone, from `018`**: the glass capsules and circle on list headers (Decisions 5, 8, 11 and 15 to 18), the
+side toggle, its glyphs, its brass side and its one width (19 to 21), and, on the Items list,
+the title centered on the controls with the summary under it (22, 23). Kept: every menu is the
+system's, "…" always shows, sort hides when there is nothing to sort. Glass is left on the +
+button and the tab bar once T018b is done; until then the bars of screens not yet converted
+keep the system's.
+
+**The item page's bar and P3.** The amendment asks for plain controls and a solid header, and
+wins over P3 where they differ. The system's bar stays, with its place, its height, its menu and
+going back; what changes is the glass and the ground. "…" gets
+`.sharedBackgroundVisibility(.hidden)`; the small title is a `.principal` item; the ground is
+D5's. That modifier doesn't reach the system's own back button. **Probe first in T013e**, with a
+UI test written against today's page: a drag from the left edge, a drag from mid-page, and a tap
+on "Back", each return to the list. A leg that fails on today's page is dropped, and said so.
+
+1. Hide the system's back button and add a leading item: a chevron and the parent's name,
+   "‹ Items", in `body` and `ink`, 44 pt, spoken "Back", calling `dismiss()`. The word drops when
+   the small title needs the room.
+2. If a drag no longer works, hide the bar as the Items list does and use `HeaderBar` with the
+   same button.
+3. If it fails there too, keep the system's back button in its glass, and tell the person at the
+   pause. No UIKit bridge to the gesture: it would be a flagged exception for one glass circle,
+   and the person can still ask for it.
+
+### D5. The Items list and the scrolled header
+
+From the top: sort at the left and "…" at the right, in `HeaderBar`; the summary in small caps;
+"Items"; 18; the tabs; 14; search; 14; chips; 10; the rows. The summary starts 4 below the bar
+and the title 8 below the summary.
+
+**Only `HeaderBar` is pinned.** Everything under it scrolls with the rows, at every size, as in
+the prototype. That reverses two standing choices, on purpose: `001`'s, that the title, search
+and chips stay put, and Q6's "pinned otherwise". The cost is a scroll back to the top to change
+the search or the side; the gain is more rows in view once scrolled, and one layout instead of
+two. So the screen is one `List` with one branch: a header row, then the
+rows or the empty state. `.id(side)` goes; a request from the Overview scrolls to the top. The
+empty state's row takes at least the height left under the header, so it stays centered as today.
+The tabs and the chips share the header row, where the system's default button style would let
+one tap fire every button in it: each has an explicit style of its own.
+
+`HeaderBar(title:scroll:)` is a `safeAreaInset` at the top edge, `page` solid up through the
+clock, 44 high at least, with the system's own edge effect hidden. **The bar's touch areas start
+14 from the sides; what is drawn lines up with the gutter.** The first letter of the sort word
+and the left edge of the back chevron stand at 26, and the last dot of the "…" ends within 3 pt
+of the right gutter. The same holds for the item page's bar.
+
+Its hairline fades in once anything has scrolled, and the small title once the large one is
+wholly under the bar; both 0.2 s, at once under Reduce Motion. The two flags live in a small
+`@Observable`, `scroll`, written from `onScrollGeometryChange` and the title's measured height,
+and **read only by the bar**: as `@State` read in `ItemListView`'s body they would draw the whole
+list again mid-scroll. The small title is
+centered, on one line, hidden from VoiceOver, and left out when it doesn't fit between the
+controls at 0.8 of its size. At the accessibility sizes the bar is one line of controls and the
+same rules hold. The item page uses the same ground and rules under the system's bar; the form
+uses them under its own header (D8).
+
+### D6. Rows, sections, ratings
+
+- **Row**: tile 56 × 42; name; 1; `italic` line "Cameras, Keep 3", the path's last part and the
+  rating, no category meaning just "Keep 3". `KeepLine` changes for the Sell Plan too. Under
+  the price, `rowItalic`: "+$900 vs paid", its words as today, since a bare "+$900" doesn't say
+  against what.
+- **Currency**: `formattedAsSignedWholeCurrency(currencyCode:)`, which exists, with the item's
+  currency; `formattedAsSignedWholeAmount` and its tests go, and the kept one gains cases for
+  EUR, GBP and JPY.
+- **Muted**: the difference, a sold row's outcome and `TrendArrow`, which only rows draw. Signs,
+  words, shapes and spoken labels stay, so criterion 4 holds. Color stays on the item page, a
+  sold page, the Sold totals and the Overview.
+- **Margin numbers** have two digits at least and no separator: 01, 12, 1284.
+- **Stock mark**: 16 pt, 4 from the corner, unchanged on the lower tile.
+- **`DetailSection`**: the rule stops 14 before what stands at the right, which is centered on
+  the rule's own line; label, 8, rule, 14, content. When both don't fit, it goes under, as
+  today, with the rule at full width. The right side is a view builder, with today's word as its
+  shorthand: it has two kinds of content now, a word and the `SOLD` tag. Detail rows are padded
+  11.
+- **Ratings**: a grid 306 wide from 14 left of the gutter, 50 tall, 8 under the rule. Six grades
+  share the same 306. The spoken element's frame is the grid. Three to a line at the
+  accessibility sizes, as today.
+
+### D7. The item page
+
+Bar; category in small caps; 8; `PageTitle`; 22; photo or drawing, 236 tall, radius 12; 32;
+**Your value**; then Keep, Details, Market, Notes, 38 apart. The page's empty frame no longer
+collapses to 108 pt.
+
+**Find a photo…**, when offered, stands in that 32: a plain brass text button (`.text`) at the
+gutter, 44 tall, 4 under the picture, with "Your value" 24 below it. Same words and identifier.
+It was outlined because it fetches, a rule `tokens.md` states for the Market section's buttons;
+that rule stays theirs, and T013e writes the exception there.
+
+"Your value" is a section label, the figure in `total` in `ink`, 8, and a sentence in `italic`:
+the amount in its gain or loss color, the rest `muted`. `ValueCopy` (pure) decides it:
+
+| Case | Figure | Sentence |
+|---|---|---|
+| worth more | $3,850 | **+$900** since you paid $2,950 |
+| worth less | $950 | **−$749** since you paid $1,699 |
+| the same, or a difference that rounds to $0 | $900 | No change since you paid $900 |
+| no value | "Not yet valued", in `heading` | You paid $180 |
+| paid 0, with a value | $300 | You paid nothing for it |
+| paid 0, no value | "Not yet valued" | You paid nothing for it |
+
+The **percentage goes**: the prototype has none, and the spec's example has none. The label,
+figure and sentence are one spoken element.
+
+**Sold page**: same order. The photo is 200 tall. The section reads "Sold for", with the `SOLD`
+tag at its right, the sale price in `total`, the outcome in its color, and the date and place
+beneath, then the sale's note. The prototype's figure there is what the person kept after
+fees; Trove records no fees, so the price is that figure. `SaleCopy.saleLine`, used only here,
+loses the price it would repeat. Worth now and Paid follow side by side, 18 apart, with 13 pt
+sentence-case labels in `muted` over their rules, the prototype's `.stats.two`; T015 uses the
+same piece for the Overview's figures.
+
+### D8. The item form
+
+On `raise`. Its own header replaces the navigation bar: "Add item" or "Edit item" in `heading`
+at the left, the item's saved name in `italic` under it when editing, and **Cancel** at the
+right as a plain `ink` word, where the prototype has an ×. 26 above, a hairline once scrolled.
+At the accessibility sizes the header scrolls with the form, Cancel above the title.
+
+One main button at the bottom, reading "Save", spoken "Save item" or "Save changes". That keeps
+today's spoken names, which say more, and every UI test that taps them. The sentence under it
+stays, and at the accessibility sizes scrolls with the form (§6), as the button's bar alone is
+pinned. **The bar loses its rule**: the line above Save in `edit-light.jpg` is Notes' own, full
+width (`.area`'s bottom border, 22 above the button, which is `.shb`'s 8 and `.shf`'s 14), and
+`.shf` draws none. So Notes takes a full-width rule, the one field that isn't 62 %.
+
+**Rows.** Label in `muted` `body` in a 112 pt column, 16, value; 48 tall at least; the rule 62 %
+wide, `brass` in focus and `red` when rejected. Longer values wrap past the rule, as in the
+prototype. At the accessibility sizes the label stands above. Values are 15 pt (`body`) instead
+of `input`'s 17, money `moneyInput`. Order: Name, Category with its chips under the row, Price
+paid, Date bought, Keep, More details with everything it holds today. Notes is small caps over
+its text.
+
+`LabelledField` reads its arrangement from the environment, `.stacked` by default; the item form
+sets `.beside`. That reaches `CategoryPickerField`, which builds its own label. It is an interim
+switch: T014 and T016 set it on the last three forms, and T016 deletes the stacked kind for
+everything but Notes. `FieldStyle`, `MoneyField` and their rules (§4) don't change; only who
+draws the rule does.
+
+**Photos** lead the form when editing: tiles 104 × 78, 10 apart, the drawing when there is
+none, then an outlined "Add photo" tile with a camera glyph and `brass` words, then Find a
+photo… as D7 draws it. **When adding** they stay inside More details, first, as today: the form has to stay quick
+(`001`), and the prototype pictures only the edit sheet. The wishlist's form gets the new tiles
+through the shared `PhotoPickerField`, in its present place.
+
+### D9. Example pictures
+
+`UITestSeedPictures.swift` draws them with CoreGraphics, so nothing is downloaded, licensed or
+committed: 800 × 600, a pale, warm neutral seamless ground that darkens toward one lower corner, a soft
+contact shadow, and one shaded form with gradients and a highlight. Four forms: a boxy camera
+from the front, a lens standing on end, an amp with grille cloth, and a rangefinder. A crop of the first
+and a second light give the Hasselblad its three. They should read as neutral product photos at
+56 × 42 and at 236 tall; T013h judges that. If they look artificial there, use fewer photos rather
+than polish them.
+
+| Photo | No photo, so the drawing shows |
+|---|---|
+| Hasselblad (3), Vox, Noctilux (the stock one, credit kept), the wished Leica M6 | Telecaster, Olympus, Sennheiser, Rega, Contax, both sold items, the other wishes |
+
+Five of eight owned rows show a drawing, of five kinds: `strat`, `slr`, `headphones`, `turntable`
+and, for the Contax T2, `compact`. `UITestSeedTests` holds one
+item with no photo, one with stock, three on the Hasselblad and that each picture decodes: all
+still true, unedited. No other test was found that reads the shapes (**check in T013g**:
+`ScreenFitTests` and the UI suite).
+
+### Conflicts with the amendment
+
+| What | Why not | Nearest thing |
+|---|---|---|
+| The system's back button without glass | the API doesn't reach it; hiding it may cost the swipe back | D4's three steps, in order |
+| Template images for the drawings | four carry an opaque cover | a mask (D2) |
+| The small title, always | a long name doesn't fit between the controls, and names are never cut | left out, D5 |
+| The label column at 98 | "Condition notes" and "Current value" don't fit | 112 |
+| Five numerals to 306 | condition has six grades (Decision 3) | six in the same 306 |
+| Weights 380 and 550 | static files (Q1) | Regular and Medium |
+| "Update value", condition and the chart on the page | later stages, or the form | as today |
+
+### Tests this changes
+
+`ItemListHeaderLayoutTests` keeps only what the Wishlist and Plans still draw (36 pt titles,
+stacking, controls of one height) and loses its glass and Items cases.
+`HeaderControlsWiringTests` keeps identifiers, spoken labels, no hints and the busy branch.
+`MenuPolicyTests`' glass rule allows `AddButton.swift` alone. `ItemListSidesWiringTests` and
+`PlansWiringTests` name `SideTabs`; the control-row order test goes, since the two now stand
+apart. `SoldStateWiringTests`: the page's order, and `SoldItemRow` leaves the colored
+list. Also re-pointed: `ContrastTests`' owners, `ThemeTests`, `TypeGrowthTests`, `ScreenFitTests`'
+expected texts, `ItemListScreenTests`, `ItemDetailScreenTests`, `RowThumbnailTests`,
+`PhotoCarouselTests`, `RuledRowTests`, `RatingFieldTests`, `FieldStyleTests`,
+`TrendArrowRenderTests`, `SoldItemRowTests`, `CurrencyFormattingTests`, `SaleCopyTests` and
+`ProvenanceWiringTests`. In the UI suite: `showSide` and the readings of the switch's value (a
+tab is tapped and `isSelected` read; every caller unchanged), the gutter in
+`testTheAddButtonKeepsItsSizeAndPlace` (26 as a number, since the "…"'s touch area moved to 14),
+`testAChipAndAnOutlineButtonRespondAwayFromTheirWords` (its outline button was the page's Find a
+photo…; it takes Find on Reverb…, whose notice opens the same way), and
+`testEachSideOpensAtItsFirstRow` (scrolled to the end, back up to the tabs, switched: the tabs
+don't move, and the first row is the side's own). **Everything else in §12's untouched list stays so.**
+
+### Guards
+
+| # | Claim | Test | Mutation |
+|---|---|---|---|
+| G21 | `tile` and `drawing` are the prototype's, and one file draws them | `ThemeTests`; `ContrastTests`' owner scan (G3) and fill list | one digit; `theme.colors.tile` in `SettingsView`; `tile` at `drawing`'s value |
+| G22 | The right drawing: whole words, plurals, inner part first, then outward, then the name | new `GearDrawingTests`, about 60 literal pairs for cameras, guitars, audio, computers, and the traps: Lamps, Preamps, Bagpipes, Camera Bags, Electric Guitar Amps, Rangefinder Cameras, Heads under Amps, Amps under Audio, Keyboards under Computers, É. Under Cameras: Leica M6, Contax T2, Olympus OM-1, and "Leica M6 case", still a camera. Mamiya 7 II under Medium format; a Les Paul under Guitars | `contains` for words; outermost first; the name first; the plural rule off; either exception off; the family rule off; the name allowed out of its family; a general word allowed to beat a specific one |
+| G23 | Each asset is its original transformed, and part-strength areas keep their strength, both modes; the four covers hide what is behind | new `GearDrawingAssetTests`: all 42 against the originals' text; pixels of `case`, `range` | one opacity edited in an asset; `.renderingMode(.template)` for the mask |
+| G24 | A drawing is never stored, exported or spoken | an item saved without a photo has none, its export record carries none and its PDF page draws no image; the hosted row and page find no image element | the form given a rendered drawing as a photo; `accessibilityHidden` removed |
+| G25 | 47 to two lines, 36 beyond or when a word is too wide; follows the size | new `PageTitleTests`: "Items", "Hasselblad 500C/M", the 52-letter name, three sizes, 375 pt. The 52-letter name is drawn whole at 36, on three lines at the default size (T013 counted three on Trove Look 2; if 375 pt takes four, the test says four and the Done note too) | the word rule removed; three lines allowed at 47; both texts at 47; `fixedSize` removed |
+| G26 | Serif titles and figures are tracked, and grow so | `TypeGrowthTests`: width against the untracked text | tracking 0; tracking unscaled |
+| G27 | The section rule stops 14 short and the word is centered on it | `DetailSectionTests` | the rule at full width; the word on the label's baseline |
+| G28 | Numerals start 14 left of the gutter in 306, five and six; a tap lands on its numeral | `RatingFieldTests`; the UI tests that tap one, unedited | equal shares of the whole width |
+| G29 | 01, 12, 1284 | `RuledRowTests` | the plain number |
+| G30 | The value sentence, all six cases, three currencies | new `ValueCopyTests` | the sign dropped; 40 cents read as a gain; paid 0 as a gain |
+| G31 | Rows have no green or red; the page colors only the amount | render tests on `ItemRow`, `SoldItemRow` and the value section, gain and loss, both modes | the row's color put back; the whole sentence colored |
+| G32 | Scrolled, nothing shows through the bar or the clock; the hairline and the small title are there, and aren't at rest | `ScreenHost` at 667 pt, first asserting that the window's top safe area is above 0; then the list and the page scrolled 300, pixels of the bar, default and largest size | the ground not reaching the top edge; the title shown at rest |
+| G33 | A drag from the edge, a drag from mid-page and "Back" each go back, after scrolling too | UI test | the page put up with `fullScreenCover` instead of pushed → both drags; the back button's action emptied → "Back" |
+| G34 | Sort, "…", tabs, Cancel, Back and Add photo have 44 pt; in both bars what is drawn starts at 26 and the "…" ends within 3 of the right gutter | `ControlSizeTests`; a UI tap at a tab's edge; `ScreenHost` pixels of each bar | `contentShape` removed; the bar's inner padding removed |
+| G35 | One Save, and Cancel; label and value on one line at the default size and stacked at the largest; the rule is 62 % and turns `brass` and `red` | `FieldStyleTests`; `ScreenFitTests`; a UI count of the buttons saying Save | a second Save in a toolbar; stacked at every size; the field's own rule left on |
+| G36 | The example collection shows photos and drawings, and no picture is flat | `UITestSeedTests`, two new cases: the counts; more than 500 colors in each, a floor only (T013h judges how they look) | a photo on every item; one picture filled with one color |
+| G37 | One tap in the header row fires one button; an empty side is centered in the room under the header | UI test: "Sold" changes the side and leaves "All" chosen, a chip leaves the side alone; `ItemListScreenTests` for the empty state's place | the tabs on the default button style; the row without its least height |
+
+### Limits
+
+- **The category speaks first**, as the spec says; the name only picks the kind of camera or
+  guitar under a general category. A model not in the table gets the SLR or the Strat. An
+  acoustic guitar gets an electric one.
+- Categories in other languages get the case, unless a word is shared.
+- `ScreenHost` can't drag; G33 and the feel of the scrolled header are the UI suite's and T013h's.
+- The unit tests compare sizes with numbers copied from `style.css`. Whether a screen looks like
+  the prototype is T013h's comparison, the reviewer's in T013i, and the person's.
