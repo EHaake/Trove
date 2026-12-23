@@ -21,7 +21,7 @@ struct ItemRow: View {
     var body: some View {
         RuledRow(number: number, isLast: isLast) {
             StackingRow(spacing: theme.metrics.rowGap) {
-                RowThumbnail(photos: item.photos ?? [])
+                RowThumbnail(photos: item.photos ?? [], drawing: .matching(categoryPath: item.categoryPath, name: item.name))
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(item.name)

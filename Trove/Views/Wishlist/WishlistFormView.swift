@@ -44,7 +44,10 @@ struct WishlistFormView: View {
                         // After the required trio, before notes — the same
                         // order the item form uses among its optional fields,
                         // since the two sit one tab apart.
-                        PhotoPickerField(photos: $viewModel.photos)
+                        PhotoPickerField(
+                            photos: $viewModel.photos,
+                            drawing: .matching(categoryPath: viewModel.categoryPath, name: viewModel.name)
+                        )
                         if viewModel.canFindPhoto {
                             findPhotoAction
                         }

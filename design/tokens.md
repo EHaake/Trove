@@ -19,7 +19,7 @@ in both.
 |---|---|---|---|
 | `page` | `#FAF7F1` | `#25221D` | the screen |
 | `raise` | `#FFFDF9` | `#302C26` | sheets, floating messages |
-| `soft` | `#F1EBDF` | `#322E27` | a disabled button, a photo placeholder, a bar's track |
+| `soft` | `#F1EBDF` | `#322E27` | a disabled button, the ground of a photo still loading, a bar's track |
 | `onSoft` | `#6A6153` | `#B8AE9D` | text on `soft` |
 | `rule` | `#DDD3C1` | `#48423A` | rules, thin outlines |
 | `ink` | `#211D17` | `#F2ECE1` | names, figures |
@@ -34,6 +34,8 @@ in both.
 | `redFill` | `#A3412A` | `#A3412A` | the Delete swipe |
 | `brassFill` | `#86581A` | `#86581A` | the Sell and Buy swipes |
 | `neutralFill` | `#6A6153` | `#6A6153` | the Edit and Copy swipes |
+| `tile` | `#F4E8D3` | `#383024` | a gear drawing's ground |
+| `drawing` | `#7A4E14` | `#DDB87A` | a gear drawing's lines and shading; never text |
 
 - **One red.** A loss, a deletion, a rejected field and something that failed
   share it. The word beside it says which.
@@ -82,8 +84,8 @@ which own every other ground. So this list is complete:
 
 - `label` never goes on `soft` (4.46 in light) or on `tint`.
 - `red` never goes on `tint` (4.22 in dark).
-- `soft`, `tint` and the swipe fills are used only in the shared files that
-  own them.
+- `soft`, `tint`, `tile`, `drawing` and the swipe fills are used only in the
+  shared files that own them.
 - A placeholder is `label` at full strength. The prototype's 85% falls
   below 4.5.
 - Green and red always come with a sign or a word: "+$200", "Loss $150",
@@ -167,8 +169,8 @@ never subset or renamed inside.
 | Button height | 48, radius 24 |
 | Small button height | 36, radius 18 |
 | Chip height | 38, radius 19 |
-| Thumbnail | 56, radius 8 |
-| Photo radius | 12 |
+| Thumbnail | 56 × 42, radius 8 |
+| Photo | 236 tall, radius 12 |
 | Bar | 5 tall, radius 3 |
 | Checkbox | 24 |
 | `addButtonBottom` | 24, the + button above the tab bar; its trailing inset is the gutter |
@@ -260,12 +262,27 @@ money value stays on one line and shrinks.
 
 | Piece | Look |
 |---|---|
-| Photo frame | radius 12; a thumbnail 56 with radius 8; no outline and no shadow |
-| No photo | `soft`, with its glyph or "No photos" in `onSoft` |
+| Photo frame | 236 tall, radius 12; a thumbnail 56 × 42 with radius 8; no outline and no shadow |
+| No photo | the gear drawing, in `drawing` on `tile`. A photo that won't decode shows it too |
 | Bar | 5 tall, radius 3; `soft` track, `brass` fill |
 | `SOLD` tag | `tint` with `onTint`, in both places it is drawn |
 | Checkbox | 24, `brass` with a check when chosen, so it doesn't rest on color |
 | Empty state | its mark, headline, sentence and button as before, in the new type. It scrolls when it doesn't fit |
+
+**The gear drawings.** `GearDrawingView` draws one of 21 (`GearDrawing`),
+chosen from the category, from its last part outward, and then the name. A
+general category such as Cameras or Guitars leaves which one to the name.
+
+| Property | Value |
+|---|---|
+| Size | fills a thumbnail; `286` wide in the photo frame, `240` in a sold item's |
+| Shape | 4:3, centered on its ground. Two weights of line: small under 90 pt wide, large above |
+| Shading | `drawing` at part strength over `tile`, as the original has it |
+| On a sold item | the drawing at 0.6 on a full-strength ground. A photo is never dimmed |
+| VoiceOver | hidden, an empty photo frame included |
+| Files | `Assets.xcassets/Gear`, written by `scripts/gear-drawings.sh` from `design/elements/025-new-look/illustrations/`. The originals are never edited |
+
+A drawing is chosen as a view draws. It is never stored or exported.
 
 ### Ratings
 
@@ -462,7 +479,7 @@ On a sold item the sold mark sits under the title.
 
 | Property | Value |
 |---|---|
-| Photo | `240` tall, radius 12, no outline; with no photo, a `108` tall `soft` frame saying "No photos" in `onSoft` |
+| Photo | `236` tall, radius 12, no outline; with no photo, the gear drawing in a frame of the same height |
 | Pager dots | `6` circles, `6` gap; the current one `brass`, the rest `ink` at 45%, on a small capsule `10` from the photo's bottom edge: the badge's ground, `page` at 90% with a thin `rule` outline, so they show on any photo. No caption: the dots carry the position, and VoiceOver reads it from the element's accessibility value |
 | Adding photos | on the edit form only (`PhotoPickerField`), whose strip of tiles is also where one is removed. The detail screens are read-only |
 | Eyebrow and title | `eyebrow` in `label`, then `titleLong` in `ink`, wrapping, with lines `1.1` of the type apart; `22` under the photo |
@@ -666,7 +683,7 @@ The purchase sheet is the sale sheet's twin.
 | Trailing | the *List header* control row: **Sort By** while the side has rows, the **side toggle**, then the **"…"** (`moreActions.plans`) **always**, over an empty side too, since Settings is never gated (spec Decision 17). Its system menu holds one row, **Settings** |
 | **Row** | |
 | Head | a ruled row: the thumbnail, then the name and the category |
-| Picture | **a slot on every row, on both sides** (spec Decision 16). An Active row draws the wanted item's photos. A Completed row draws the photos of the item the purchase created, and the placeholder when the purchase recorded none or that item has since been deleted. It never falls back to the wanted entry's own photos |
+| Picture | **a slot on every row, on both sides** (spec Decision 16). An Active row draws the wanted item's photos. A Completed row draws the photos of the item the purchase created, and the gear drawing when the purchase recorded none or that item has since been deleted. It never falls back to the wanted entry's own photos |
 | Lines | `SellPlanSummary.rowLines`, supporting lines under the category: on Active, set-aside count, then sold count, then **Covered**; on Completed, the bought date, the past-tense sold count, then **Covered**. A zero count gets no line. **No money figure, no rating, no trailing column** (spec Decision 5) |
 | Covered | a word like the other lines, never a badge and never `green`. It is an observation, not a gain |
 | Tap | the whole row (`.contentShape`), per *Tap targets* above |

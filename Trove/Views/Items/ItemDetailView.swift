@@ -276,7 +276,7 @@ struct ItemDetailView: View {
             VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
                 if viewModel.isSold {
                     VStack(alignment: .leading, spacing: headGap) {
-                        photoHero
+                        photoHero(for: item)
                         titleBlock(for: item)
 
                         if let sale = viewModel.sale, let outcome = viewModel.saleOutcome {
@@ -289,7 +289,7 @@ struct ItemDetailView: View {
                     details(for: item)
                 } else {
                     VStack(alignment: .leading, spacing: headGap) {
-                        photoHero
+                        photoHero(for: item)
 
                         if viewModel.canFindPhoto {
                             findPhotoAction
@@ -313,10 +313,12 @@ struct ItemDetailView: View {
         }
     }
 
-    private var photoHero: some View {
+    private func photoHero(for item: Item) -> some View {
         PhotoCarousel(
             photos: viewModel.photos,
-            selectedIndex: $selectedPhotoIndex
+            drawing: .matching(categoryPath: item.categoryPath, name: item.name),
+            selectedIndex: $selectedPhotoIndex,
+            isSold: viewModel.isSold
         )
     }
 

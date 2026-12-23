@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The detail screens' hero photo pager. Shows a placeholder when there are
-/// no photos — plenty of records won't have any, since photos are optional
-/// at creation.
+/// The detail screens' hero photo pager. Shows a drawing of the kind of thing
+/// it is when there are no photos — plenty of records won't have any, since
+/// photos are optional at creation.
 ///
 /// The thumbnail strip and the "ITEM PHOTO 1 / 2" caption that used to
 /// accompany the hero were removed at the T038 device review (2026-08-30):
@@ -11,20 +11,21 @@ import SwiftUI
 /// appeared on the item detail, so removing it is also what makes the two
 /// detail screens match.
 ///
-/// Detail screens shrink the hero rather than reserving its full height, the
-/// opposite of `RowThumbnail`'s fixed slot: a large empty rectangle dominates
-/// a screen in a way a small one never dominates a row. plan.md keeps both
-/// rules on the record so they don't get "unified" later.
+/// The frame is the same height with photos and without (`025` §14 D7).
 ///
 /// Shared by `ItemDetailView` and `WishlistDetailView`. It lived inside the
 /// former until the latter needed exactly the same thing.
 struct PhotoCarousel: View {
     let photos: [Photo]
+    let drawing: GearDrawing
     @Binding var selectedIndex: Int
 
     /// What VoiceOver calls the thing being pictured — "Item photos"
     /// against "Wishlist photos". Only the wording differs.
     var noun: String = "Item"
+
+    /// Makes the drawing smaller and fainter. A photo is never dimmed.
+    var isSold = false
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -56,47 +57,40 @@ struct PhotoCarousel: View {
 
     // MARK: - Hero
 
-    @ViewBuilder
     private var hero: some View {
-        ZStack(alignment: .bottomLeading) {
-            heroPager
-                .frame(height: photos.isEmpty ? 108 : 240)
-                .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: theme.metrics.photoRadius))
-                .overlay(alignment: .bottom) {
-                    if photos.count > 1 {
-                        dots
-                    }
+        heroPager
+            .frame(height: theme.metrics.photoHeight)
+            .frame(maxWidth: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: theme.metrics.photoRadius))
+            .overlay(alignment: .bottom) {
+                if photos.count > 1 {
+                    dots
                 }
-                // The Stock photo badge marks a fetched hero, never an owned
-                // one (spec criterion 3). Hidden from VoiceOver here — the
-                // combined element's value carries the announcement instead.
-                .overlay(alignment: .topLeading) {
-                    if currentPhoto?.source == .fetched {
-                        StockPhotoBadge()
-                            .padding(Self.badgeInset)
-                            .accessibilityHidden(true)
-                    }
+            }
+            // The Stock photo badge marks a fetched hero, never an owned
+            // one (spec criterion 3). Hidden from VoiceOver here — the
+            // combined element's value carries the announcement instead.
+            .overlay(alignment: .topLeading) {
+                if currentPhoto?.source == .fetched {
+                    StockPhotoBadge()
+                        .padding(Self.badgeInset)
+                        .accessibilityHidden(true)
                 }
-
-            if photos.isEmpty {
-                Text("No photos")
-                    .eyebrow(color: theme.colors.onSoft)
-                    .padding(16)
             }
-        }
-        .accessibilityElement(children: .combine)
-        // The removed caption was also the accessible position read-out;
-        // the dots are visual-only, so the combined element carries it.
-        .accessibilityLabel(photos.isEmpty ? "No photos" : "\(noun) photos")
-        .accessibilityValue(accessibilityValueText)
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: step(by: 1)
-            case .decrement: step(by: -1)
-            default: break
+            // With no photos there is only the drawing, which is hidden, so
+            // there is no element at all.
+            .accessibilityElement(children: .combine)
+            // The removed caption was also the accessible position read-out;
+            // the dots are visual-only, so the combined element carries it.
+            .accessibilityLabel("\(noun) photos")
+            .accessibilityValue(accessibilityValueText)
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: step(by: 1)
+                case .decrement: step(by: -1)
+                default: break
+                }
             }
-        }
     }
 
     /// The combined hero's spoken value: the position, and — under a stock
@@ -122,7 +116,7 @@ struct PhotoCarousel: View {
     @ViewBuilder
     private var heroPager: some View {
         if photos.isEmpty {
-            theme.colors.soft
+            gearDrawing
         } else {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
@@ -131,11 +125,11 @@ struct PhotoCarousel: View {
                             if let image = Image(imageData: photo.imageData) {
                                 image.resizable().scaledToFill()
                             } else {
-                                theme.colors.soft
+                                gearDrawing
                             }
                         }
                         .containerRelativeFrame(.horizontal)
-                        .frame(height: 240)
+                        .frame(height: theme.metrics.photoHeight)
                         // Each page clips itself — a filled landscape image
                         // is wider than its page and would lie over its
                         // neighbors mid-swipe otherwise.
@@ -149,6 +143,10 @@ struct PhotoCarousel: View {
             .scrollIndicators(.hidden)
             .scrollPosition(id: scrolledIndex)
         }
+    }
+
+    private var gearDrawing: some View {
+        GearDrawingView(drawing: drawing, size: isSold ? 240 : 286, isSold: isSold)
     }
 
     /// Two-way bridge between the pager's settle position and the carousel's

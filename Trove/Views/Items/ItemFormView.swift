@@ -229,7 +229,10 @@ struct ItemFormView: View {
 
     private var optionalFields: some View {
         VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
-            PhotoPickerField(photos: $viewModel.photos)
+            PhotoPickerField(
+                photos: $viewModel.photos,
+                drawing: .matching(categoryPath: viewModel.categoryPath, name: viewModel.name)
+            )
 
             if viewModel.canFindPhoto {
                 findPhotoAction

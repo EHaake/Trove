@@ -565,7 +565,7 @@ struct WishlistRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: theme.metrics.rowContentGap) {
-            RowThumbnail(photos: item.photos ?? [])
+            RowThumbnail(photos: item.photos ?? [], drawing: .matching(categoryPath: item.categoryPath, name: item.name))
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(item.name)

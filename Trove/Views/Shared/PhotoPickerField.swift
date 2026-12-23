@@ -12,6 +12,8 @@ import SwiftUI
 struct PhotoPickerField: View {
     var label: String = "Photos"
     @Binding var photos: [Photo]
+    /// What stands in for a photo that can't be read.
+    let drawing: GearDrawing
 
     @Environment(\.theme) private var theme
     @State private var pickerItems: [PhotosPickerItem] = []
@@ -105,7 +107,7 @@ struct PhotoPickerField: View {
                 } else {
                     // A photo whose data won't decode still occupies its slot,
                     // so the strip doesn't silently renumber around it.
-                    theme.colors.soft
+                    GearDrawingView(drawing: drawing, size: thumbnailSize.height * 4 / 3)
                 }
             }
             .frame(width: thumbnailSize.width, height: thumbnailSize.height)
@@ -218,7 +220,7 @@ struct RemovePhotoButton: View {
 
     return ZStack {
         Theme.dark.colors.page.ignoresSafeArea()
-        PhotoPickerField(photos: $photos)
+        PhotoPickerField(photos: $photos, drawing: .slr)
             .padding(Theme.dark.metrics.gutter)
     }
     .environment(\.theme, .dark)

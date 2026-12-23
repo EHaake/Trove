@@ -614,7 +614,7 @@ once, and the screens not converted only have to work and pass.
   own measured size stays green, because the taller text never changes the pick. 2,174
   tests, 38 known issues.
 
-- [ ] **T013b2 — Colors and drawings. `review: per-task`, together with T013b1.**
+- [x] **T013b2 — Colors and drawings. `review: per-task`, together with T013b1.**
   Per plan §14 D1, D2; criteria 1, 2, 8, 9. **First** the probe of G23 on `range` and `case`: is a
   part-strength area its plain blend, in both modes? If not, plan D2's split into template images,
   recorded in the Done note. Then `tile` and `drawing`; the script and its 42 imagesets;
@@ -637,6 +637,14 @@ once, and the screens not converted only have to work and pass.
   **Verify:** `scripts/verify.sh` green; mutations recorded; `git diff --stat` on
   `design/elements/` empty; a second run of the script changes nothing; `du -sh` of the imagesets in
   the Done note.
+  **Done**: the probe failed as written: without `.compositingGroup()` everything but
+  the white covers came out solid. With it, part-strength areas match their plain
+  blend within 2 per channel, in both modes, so the mask stays and the split isn't
+  needed. The script gained a fourth replacement: iOS ignores `stroke-opacity` on an
+  inherited stroke, so it writes the stroke beside it. All 42 were rendered in WebKit
+  against ours: at most 0.24% of pixels differ. Imagesets are 340K. `RowThumbnail`'s
+  unused `side` is gone. The row half of G24 can't go red, since a masked image is
+  never a VoiceOver element. All other breaks red. 2,182 tests, 38 known issues.
 
 - [ ] **T013c — The shared section, ratings, row pieces and header controls. `review: per-task`.**
   Per plan §14 D4's `SortMenu` and `OverflowMenu`, D6; criteria 4, 5, 7, 8, 9, 14.

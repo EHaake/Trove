@@ -12,7 +12,7 @@ struct ThemeColors: Sendable {
     let page: Color
     /// Sheets and floating messages.
     let raise: Color
-    /// A disabled button, a photo placeholder, a bar's track.
+    /// A disabled button, the ground of a photo still loading, a bar's track.
     let soft: Color
     /// Text on `soft`. `muted`'s value under a name of its own, so the test
     /// measures the pair the pieces draw.
@@ -47,10 +47,17 @@ struct ThemeColors: Sendable {
     let brassFill: Color
     let neutralFill: Color
 
+    /// A gear drawing's ground and its lines. Only `GearDrawingView` draws them.
+    let tile: Color
+    let drawing: Color
+
     /// The category bar's swatches, in assignment order: brass and two paler
     /// steps of it. Every later category takes `label`. Green and red stay out,
     /// because they mean a gain and a loss.
     let categorySwatches: [Color]
+
+    /// Never seen: a mask reads it as clear, so it is the same in both palettes.
+    static let maskWhite = Color(hex: "#FFFFFF")
 
     /// The one place a gain or a loss gets its color. Breaking even is neither.
     func color(for difference: GainOrLoss) -> Color {
@@ -86,6 +93,9 @@ extension ThemeColors {
         brassFill: Color(hex: "#86581A"),
         neutralFill: Color(hex: "#6A6153"),
 
+        tile: Color(hex: "#383024"),
+        drawing: Color(hex: "#DDB87A"),
+
         categorySwatches: [Color(hex: "#DBA850"), Color(hex: "#A07A3B"), Color(hex: "#6E5730")]
     )
 
@@ -111,6 +121,9 @@ extension ThemeColors {
         redFill: Color(hex: "#A3412A"),
         brassFill: Color(hex: "#86581A"),
         neutralFill: Color(hex: "#6A6153"),
+
+        tile: Color(hex: "#F4E8D3"),
+        drawing: Color(hex: "#7A4E14"),
 
         categorySwatches: [Color(hex: "#86581A"), Color(hex: "#B98B4C"), Color(hex: "#DDC08E")]
     )

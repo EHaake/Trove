@@ -354,8 +354,8 @@ private struct PlanRowView: View {
         HStack(alignment: .top, spacing: theme.metrics.rowContentGap) {
             // Every row, on both sides (Amendment A, criterion 20): the view
             // model chose whose photos these are, and an empty array draws
-            // the placeholder — one shape for every row, as `WishlistRow`.
-            RowThumbnail(photos: row.photos)
+            // the drawing — one shape for every row, as `WishlistRow`.
+            RowThumbnail(photos: row.photos, drawing: .matching(categoryPath: row.categoryPath, name: row.name))
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(row.name)

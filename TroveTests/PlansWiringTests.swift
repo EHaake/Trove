@@ -114,14 +114,15 @@ struct PlansWiringTests {
 
     /// G19 and Q5: the row draws the view model's lines and composes none of
     /// its own. G31 (Amendment A, QA2, criterion 20): it draws
-    /// `RowThumbnail(photos: row.photos)` — the file's one thumbnail — in
+    /// the row's photos, or the drawing its category and name choose (`025`
+    /// T013b2), in one `RowThumbnail` — the file's only one — in
     /// `PlanRowView`'s body on every row, inside no `if` or `else`, so a
     /// completed row keeps the slot an active one has; and no
     /// `showsThumbnail` survives in the file's code.
     ///
     /// Mutations: a `SellPlanCopy.setAside(` composed in the row → red
     /// (T011); the thumbnail gated on `!row.isCompleted` → red (T018);
-    /// `RowThumbnail(photos: [])` → red (T018).
+    /// `RowThumbnail(photos: [], …)` → red (T018).
     @Test func theRowDrawsItsLinesAndAThumbnailOnEveryRow() throws {
         let code = try SourceScan.production(Self.view)
         let start = try #require(code.range(of: "private struct PlanRowView"), "no PlanRowView in \(Self.view)")
@@ -139,7 +140,7 @@ struct PlansWiringTests {
             #expect(!rowCode.contains(member), "PlanRowView composes `\(member)` itself instead of drawing `row.lines` (Q5)")
         }
 
-        let thumbnail = "RowThumbnail(photos: row.photos)"
+        let thumbnail = "RowThumbnail(photos: row.photos, drawing: .matching(categoryPath: row.categoryPath, name: row.name))"
         #expect(
             code.ranges(of: "RowThumbnail(").count == 1,
             "PlansView.swift draws \(code.ranges(of: "RowThumbnail(").count) thumbnails, expected exactly 1"

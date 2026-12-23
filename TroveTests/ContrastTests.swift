@@ -7,13 +7,14 @@ import Testing
 /// 4.5 to 1, in both palettes (criterion 3), and no fill in light mode is dark
 /// (criterion 2). The list is `design/tokens.md`'s "Contrast" table.
 ///
-/// It is complete only while `soft`, `tint` and the swipe fills stay inside
+/// It is complete only while `soft`, `tint`, `tile` and the swipe fills stay inside
 /// the files that own them, which `onlyTheirOwnersDrawTheGrounds` holds.
 ///
 /// Mutations (T004a), each red on its own: light `label` at 7F7464; dark `red`
 /// at D4705A; dark `onBrass` at `ink`'s value; light `onSoft` at `label`'s
 /// value; `brassFill` at 4A3010; the first two light swatches equal;
-/// `.background(theme.colors.soft)` in `SettingsView`.
+/// `.background(theme.colors.soft)` in `SettingsView`. (T013b2):
+/// `theme.colors.tile` in `SettingsView`; light `tile` at `drawing`'s value.
 @Suite("Contrast")
 struct ContrastTests {
     enum Palette: String, CaseIterable, CustomTestStringConvertible {
@@ -102,12 +103,11 @@ struct ContrastTests {
             "Trove/Views/Shared/TroveButtonStyle.swift": ["soft": 1],
             "Trove/Views/Shared/ChoiceChips.swift": ["tint": 1],
             "Trove/Views/Items/SoldMark.swift": ["tint": 1],
-            // The photo placeholders.
-            "Trove/Views/Shared/RowThumbnail.swift": ["soft": 1],
-            "Trove/Views/Shared/PhotoCarousel.swift": ["soft": 2],
-            "Trove/Views/Shared/PhotoPickerField.swift": ["soft": 1],
+            // The drawing where there is no photo, and its lines, which are no
+            // text color (G21).
+            "Trove/Views/Shared/GearDrawingView.swift": ["tile": 1, "drawing": 1],
         ]
-        let ground = try Regex(#"\bcolors\.(soft|tint|redFill|brassFill|neutralFill)\b"#, as: (Substring, Substring).self)
+        let ground = try Regex(#"\bcolors\.(soft|tint|tile|drawing|redFill|brassFill|neutralFill)\b"#, as: (Substring, Substring).self)
             .wordBoundaryKind(.simple)
 
         var found: [String: [String: Int]] = [:]
@@ -174,7 +174,7 @@ struct ContrastTests {
         let black = Color(hex: "#000000")
         let fills = [
             ("page", colors.page), ("raise", colors.raise), ("soft", colors.soft), ("rule", colors.rule),
-            ("brass", colors.brass), ("tint", colors.tint), ("label", colors.label),
+            ("brass", colors.brass), ("tint", colors.tint), ("tile", colors.tile), ("label", colors.label),
             ("redFill", colors.redFill), ("brassFill", colors.brassFill), ("neutralFill", colors.neutralFill),
         ] + colors.categorySwatches.enumerated().map { ("swatch \($0.offset + 1)", $0.element) }
 

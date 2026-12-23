@@ -31,11 +31,11 @@ struct ItemListScreenTests {
             }.map { CGFloat($0) / 3 }
         }
         // The title is the only `ink` in the top of the screen left of the
-        // controls; the row has no photo, so it starts with the empty frame.
+        // controls; the row has no photo, so it starts with the drawing's tile.
         let title = try #require(firstColumn(of: colors.ink, in: 0..<(120 * 3), atLeast: 1), "no title")
         // More than a pixel of it, because the margin number's soft edges pass
-        // through `soft`.
-        let row = try #require(firstColumn(of: colors.soft, in: (220 * 3)..<(400 * 3), atLeast: 10), "no row")
+        // through the tile's color.
+        let row = try #require(firstColumn(of: colors.tile, in: (220 * 3)..<(400 * 3), atLeast: 10), "no row")
         print("Items, \(mode == .light ? "light" : "dark") — the title starts at \(title), the row at \(row)")
         #expect(abs(row - ThemeMetrics.standard.gutter) < 0.5, "the row starts at \(row)")
         #expect(title >= row && title - row < 3, "the title starts at \(title), the row at \(row)")

@@ -12,7 +12,8 @@ import Testing
 /// literals rather than hex strings so they can be checked against the token
 /// table without re-reading the implementation.
 ///
-/// Mutation (`025` T004a): dark `green` at 76C893 → red.
+/// Mutations (`025` T004a): dark `green` at 76C893 → red; (T013b2): dark
+/// `tile` at 383025 → red.
 @Suite("Theme color tokens")
 struct ThemeColorTokenTests {
     private func rgba(_ color: Color) -> (red: Int, green: Int, blue: Int, opacity: Double) {
@@ -54,6 +55,11 @@ struct ThemeColorTokenTests {
         #expect(rgba(colors.redFill) == (0xA3, 0x41, 0x2A, 1.0))
         #expect(rgba(colors.brassFill) == (0x86, 0x58, 0x1A, 1.0))
         #expect(rgba(colors.neutralFill) == (0x6A, 0x61, 0x53, 1.0))
+    }
+
+    @Test func drawingTokensMatchTheTokenTable() {
+        #expect(rgba(colors.tile) == (0x38, 0x30, 0x24, 1.0))
+        #expect(rgba(colors.drawing) == (0xDD, 0xB8, 0x7A, 1.0))
     }
 
     @Test func categorySwatchesMatchTheTokenTable() throws {
@@ -112,6 +118,11 @@ struct LightThemeColorTokenTests {
         #expect(rgba(colors.redFill) == (0xA3, 0x41, 0x2A, 1.0))
         #expect(rgba(colors.brassFill) == (0x86, 0x58, 0x1A, 1.0))
         #expect(rgba(colors.neutralFill) == (0x6A, 0x61, 0x53, 1.0))
+    }
+
+    @Test func drawingTokensMatchTheTokenTable() {
+        #expect(rgba(colors.tile) == (0xF4, 0xE8, 0xD3, 1.0))
+        #expect(rgba(colors.drawing) == (0x7A, 0x4E, 0x14, 1.0))
     }
 
     @Test func categorySwatchesMatchTheTokenTable() throws {

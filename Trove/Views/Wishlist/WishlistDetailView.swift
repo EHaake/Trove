@@ -253,6 +253,7 @@ struct WishlistDetailView: View {
             VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
                 PhotoCarousel(
                     photos: viewModel.photos,
+                    drawing: .matching(categoryPath: item.categoryPath, name: item.name),
                     selectedIndex: $selectedPhotoIndex,
                     noun: "Wishlist"
                 )

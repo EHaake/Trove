@@ -34,8 +34,10 @@ struct ThemeMetrics: Sendable, Equatable {
     let chipHeight: CGFloat
     let chipRadius: CGFloat
 
-    let thumbnailSize: CGFloat
+    let thumbnailSize: CGSize
     let thumbnailRadius: CGFloat
+    /// The photo, or the drawing, at the head of a page.
+    let photoHeight: CGFloat
     let photoRadius: CGFloat
     let barHeight: CGFloat
     let barRadius: CGFloat
@@ -74,8 +76,9 @@ extension ThemeMetrics {
         smallButtonRadius: 18,
         chipHeight: 38,
         chipRadius: 19,
-        thumbnailSize: 56,
+        thumbnailSize: CGSize(width: 56, height: 42),
         thumbnailRadius: 8,
+        photoHeight: 236,
         photoRadius: 12,
         barHeight: 5,
         barRadius: 3,

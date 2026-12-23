@@ -1,0 +1,172 @@
+import Foundation
+
+/// The drawing that stands where a thing has no photo (`025` plan §14 D2).
+///
+/// Chosen from the category and the name each time a view draws, and stored
+/// nowhere, so it can never be exported or synced as if it were a photo.
+nonisolated enum GearDrawing: String, CaseIterable, Sendable {
+    case slr, range, compact, lens, tripod, head, clamp, bag
+    case strat, lespaul, amp, pedal, keyboard, mic
+    case headphones, turntable, speaker, hifi
+    case computer, display, `case`
+
+    /// The category decides, from its last part outward, and then the name. A
+    /// part that only says "camera" or "guitar" leaves which one to the name.
+    static func matching(categoryPath: String, name: String) -> GearDrawing {
+        let path = CategoryPathHelper.trailingSegments(of: categoryPath, limit: .max).map(words(of:))
+        let name = words(of: name)
+
+        for index in path.indices.reversed() {
+            // "Lenses/Leica M" holds lenses for a Leica M, not the camera.
+            let namesOtherGear = path.indices.contains { other in
+                guard other != index, let found = bestMatch(in: path[other], from: phrases) else { return false }
+                return !cameras.contains(found.drawing)
+            }
+            let candidates = namesOtherGear ? phrases.filter { !$0.isModel } : phrases
+            guard let found = bestMatch(in: path[index], from: candidates) else { continue }
+
+            if found.isGeneral {
+                let family = cameras.contains(found.drawing) ? cameras : guitars
+                let variants = phrases.filter { family.contains($0.drawing) }
+                if let variant = bestMatch(in: name, from: variants) { return variant.drawing }
+            }
+            return drawing(for: found, under: path)
+        }
+        return bestMatch(in: name, from: phrases).map { drawing(for: $0, under: path) } ?? .case
+    }
+
+    // MARK: - Words
+
+    private struct Phrase: Sendable {
+        let words: [String]
+        let drawing: GearDrawing
+        /// Says what a thing is, and not which drawing of it.
+        let isGeneral: Bool
+        let isModel: Bool
+    }
+
+    private static func words(of text: String) -> [String] {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .split { !$0.isLetter && !$0.isNumber }
+            .map(String.init)
+    }
+
+    /// Where the last of these words in a row ends, or nil. Whole words, so a
+    /// lamp is no amp; the last one may be plural.
+    private static func end(of phrase: [String], in words: [String]) -> Int? {
+        guard let last = phrase.last, words.count >= phrase.count else { return nil }
+        return (phrase.count...words.count).last { end in
+            let found = words[(end - phrase.count)..<end]
+            return found.dropLast().elementsEqual(phrase.dropLast()) && isSameOrPlural(found.last ?? "", of: last)
+        }
+    }
+
+    private static func isSameOrPlural(_ word: String, of singular: String) -> Bool {
+        word == singular || word == singular + "s" || word == singular + "es"
+            || (singular.hasSuffix("y") && word == singular.dropLast() + "ies")
+    }
+
+    /// A specific phrase beats a general one, then the longest wins, then the
+    /// one nearest the end: English puts the thing last, so "Camera Bags" is a
+    /// bag.
+    private static func bestMatch(in words: [String], from phrases: [Phrase]) -> Phrase? {
+        phrases
+            .compactMap { phrase in end(of: phrase.words, in: words).map { (phrase: phrase, end: $0) } }
+            .max { rank($0.phrase, $0.end) < rank($1.phrase, $1.end) }?
+            .phrase
+    }
+
+    private static func rank(_ phrase: Phrase, _ end: Int) -> (Int, Int, Int) {
+        (phrase.isGeneral ? 0 : 1, phrase.words.count, end)
+    }
+
+    /// Two kinds of word mean another thing beside others: an amp and a monitor
+    /// in hi-fi, and a keyboard among computers.
+    private static func drawing(for phrase: Phrase, under path: [[String]]) -> GearDrawing {
+        func isUnder(_ settings: [[String]]) -> Bool {
+            settings.contains { setting in path.contains { end(of: setting, in: $0) != nil } }
+        }
+        switch phrase.words {
+        case ["amp"], ["amplifier"]: return isUnder(audioSettings) ? .hifi : phrase.drawing
+        case ["monitor"]: return isUnder(audioSettings) ? .speaker : phrase.drawing
+        case ["keyboard"]: return isUnder(computerSettings) ? .computer : phrase.drawing
+        default: return phrase.drawing
+        }
+    }
+
+    // MARK: - The table
+
+    private static let cameras: Set<GearDrawing> = [.slr, .range, .compact]
+    private static let guitars: Set<GearDrawing> = [.strat, .lespaul]
+
+    private static let audioSettings = [["audio"], ["audiophile"], ["hifi"], ["hi", "fi"], ["stereo"]]
+    private static let computerSettings = [
+        ["computer"], ["laptop"], ["desktop"], ["pc"], ["mac"], ["imac"], ["macbook"],
+    ]
+
+    private static let generalPhrases: Set<String> = [
+        "camera", "film body", "medium format", "large format", "guitar", "electric guitar",
+    ]
+
+    private static let phrases: [Phrase] = [(things, false), (models, true)].flatMap { table, isModel in
+        table.map { text, drawing in
+            Phrase(
+                words: words(of: text), drawing: drawing,
+                isGeneral: generalPhrases.contains(text), isModel: isModel
+            )
+        }
+    }
+
+    // "Photography", "Music" and "Audio" are left out on purpose: matched on
+    // the way out, they would stop the name from being asked.
+    private static let things: [(String, GearDrawing)] = [
+        ("camera", .slr), ("slr", .slr), ("dslr", .slr), ("mirrorless", .slr),
+        ("medium format", .slr), ("large format", .slr), ("film body", .slr),
+        ("rangefinder", .range),
+        ("compact", .compact), ("compact camera", .compact), ("point and shoot", .compact),
+        ("instant camera", .compact),
+        ("lens", .lens), ("camera lens", .lens), ("filter", .lens), ("teleconverter", .lens), ("extender", .lens),
+        ("tripod", .tripod), ("monopod", .tripod), ("light stand", .tripod), ("mic stand", .tripod),
+        ("ball head", .head), ("tripod head", .head), ("gimbal head", .head), ("gimbal", .head),
+        ("clamp", .clamp), ("plate", .clamp), ("quick release", .clamp), ("l bracket", .clamp), ("bracket", .clamp),
+        ("bag", .bag), ("camera bag", .bag), ("backpack", .bag), ("sling", .bag), ("pouch", .bag), ("gig bag", .bag),
+
+        ("guitar", .strat), ("electric guitar", .strat), ("acoustic guitar", .strat), ("bass", .strat),
+        ("bass guitar", .strat), ("stratocaster", .strat), ("strat", .strat), ("telecaster", .strat),
+        ("jazzmaster", .strat), ("ukulele", .strat),
+        ("les paul", .lespaul), ("single cut", .lespaul), ("sg", .lespaul),
+        ("amp", .amp), ("amplifier", .amp), ("combo", .amp), ("amp head", .amp), ("guitar amp", .amp),
+        ("bass amp", .amp),
+        ("pedal", .pedal), ("stompbox", .pedal), ("effect", .pedal), ("pedalboard", .pedal),
+        ("keyboard", .keyboard), ("synth", .keyboard), ("synthesizer", .keyboard), ("piano", .keyboard),
+        ("organ", .keyboard),
+        ("mic", .mic), ("microphone", .mic),
+
+        ("headphone", .headphones), ("earphone", .headphones), ("earbud", .headphones), ("iem", .headphones),
+        ("in ear monitor", .headphones), ("headset", .headphones),
+        ("turntable", .turntable), ("record player", .turntable), ("cartridge", .turntable), ("tonearm", .turntable),
+        ("speaker", .speaker), ("loudspeaker", .speaker), ("subwoofer", .speaker), ("studio monitor", .speaker),
+        ("cabinet", .speaker), ("cab", .speaker),
+        ("hi fi", .hifi), ("hifi", .hifi), ("stereo", .hifi), ("receiver", .hifi), ("preamp", .hifi),
+        ("phono stage", .hifi), ("power amp", .hifi), ("integrated amp", .hifi), ("headphone amp", .hifi),
+        ("dac", .hifi), ("streamer", .hifi), ("cd player", .hifi), ("tuner", .hifi), ("tape deck", .hifi),
+        ("cassette deck", .hifi),
+
+        ("computer", .computer), ("laptop", .computer), ("desktop", .computer), ("macbook", .computer),
+        ("imac", .computer), ("tablet", .computer),
+        ("display", .display), ("monitor", .display), ("screen", .display), ("tv", .display),
+        ("television", .display),
+        ("case", .case), ("flight case", .case),
+    ]
+
+    private static let models: [(String, GearDrawing)] = [
+        ("leica m", .range), ("leica mp", .range), ("leica m2", .range), ("leica m3", .range),
+        ("leica m4", .range), ("leica m5", .range), ("leica m6", .range), ("leica m7", .range),
+        ("leica m8", .range), ("leica m9", .range), ("leica m10", .range), ("leica m11", .range),
+        ("contax g1", .range), ("contax g2", .range), ("bessa", .range), ("mamiya 6", .range), ("mamiya 7", .range),
+        ("contax t2", .compact), ("contax t3", .compact), ("x100", .compact), ("x100s", .compact),
+        ("x100t", .compact), ("x100f", .compact), ("x100v", .compact), ("x100vi", .compact),
+        ("ricoh gr", .compact), ("olympus xa", .compact), ("mju", .compact), ("minilux", .compact),
+        ("rollei 35", .compact),
+    ]
+}

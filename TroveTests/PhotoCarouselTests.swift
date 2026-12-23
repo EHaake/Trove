@@ -24,7 +24,7 @@ struct PhotoCarouselTests {
     private static let renderWidth: CGFloat = 320
 
     private func carousel(_ photos: [Photo]) -> some View {
-        PhotoCarousel(photos: photos, selectedIndex: .constant(0))
+        PhotoCarousel(photos: photos, drawing: .range, selectedIndex: .constant(0))
             .frame(width: Self.renderWidth)
     }
 
@@ -82,7 +82,7 @@ struct PhotoCarouselTests {
         let photos = try (0..<3).map { Photo(imageData: try makePNG(white: white), sortOrder: $0) }
         let host = try ScreenHost(over: makeInMemoryContainer(), height: 400) {
             VStack {
-                PhotoCarousel(photos: photos, selectedIndex: .constant(0))
+                PhotoCarousel(photos: photos, drawing: .range, selectedIndex: .constant(0))
                 Text("Contax T2")
             }
         }
@@ -116,26 +116,60 @@ struct PhotoCarouselTests {
 
     // MARK: - The frame
 
-    /// With no photos, a low `soft` frame with 12 pt corners says so in
-    /// `onSoft`. There is no outline: the frame's very edge is `soft`.
+    /// With no photos, a drawing on its tile: 236 tall with 12 pt corners and no
+    /// outline, the drawing 286 wide in the middle, or 240 and at 0.6 on a sold
+    /// thing's page. The camera's body runs from 20 to 140 of 160 across.
     ///
-    /// Its mutations: the words in `label` → red; the corner at 8 → red; the
-    /// card behind the frame again → red.
-    @Test(arguments: [false, true])
-    func anEmptyFrameIsQuietAndSaysSo(isDark: Bool) throws {
+    /// Its mutations: the frame 108 tall → red; the corner at 8 → red; the card
+    /// behind the frame again → red; the drawing 240 at every time → red; the
+    /// sold page's at full strength → red.
+    @Test(arguments: [false, true], [false, true])
+    func anEmptyFrameIsADrawingOnItsTile(isDark: Bool, isSold: Bool) throws {
         let theme: Theme = isDark ? .dark : .light
-        let frame = try Drawing(carousel([]), theme, .large)
-        #expect(frame.size == CGSize(width: Self.renderWidth, height: 108))
+        let frame = try Drawing(
+            PhotoCarousel(photos: [], drawing: .range, selectedIndex: .constant(0), isSold: isSold)
+                .frame(width: Self.renderWidth),
+            theme, .large
+        )
+        #expect(frame.size == CGSize(width: Self.renderWidth, height: 236))
 
-        let soft = frame.pixel(atX: 160, y: 50)
-        #expect(Perceptual.distance(soft, theme.colors.soft) < 0.004, "the frame is \(soft)")
-        #expect(frame.pixel(atX: 0.2, y: 50) == soft, "the frame has an outline")
+        let tile = frame.pixel(atX: 160, y: 8)
+        #expect(Perceptual.distance(tile, theme.colors.tile) < 0.004, "the frame is \(tile)")
+        #expect(frame.pixel(atX: 0.2, y: 118) == tile, "the frame has an outline")
         // 2.8 pt in from both edges is outside a 12 pt corner and inside an 8,
         // so a smaller corner or a card behind the frame would show there.
         let corner = frame.pixel(atX: 2.8, y: 2.8)
         #expect(Perceptual.distance(corner, theme.colors.page) < 0.004, "the corner shows \(corner), not the page")
-        #expect(frame.pixel(atX: 5, y: 5) == soft, "the corner is larger than 12")
-        #expect(frame.box(of: theme.colors.onSoft) != nil, "\"No photos\" isn't in onSoft")
+        #expect(frame.pixel(atX: 5, y: 5) == tile, "the corner is larger than 12")
+
+        // The line under the camera's top plate, at 51 of 120, from side to side.
+        let (width, strength): (CGFloat, Double) = isSold ? (240, 0.6) : (286, 1)
+        let color = GearDrawingAssetTests.blend(theme.colors.drawing, [strength], over: theme.colors.tile)
+        let y = 118 + (51 - 60) * width / 160
+        let line = stride(from: CGFloat(0), to: Self.renderWidth, by: 1 / 3)
+            .filter { GearDrawingAssetTests.difference(frame.pixel(atX: $0, y: y), color) <= 3 }
+        let (start, end) = (try #require(line.min(), "no line in \(color)"), try #require(line.max()))
+        let half = width * 60.5 / 160
+        #expect(abs(start - (160 - half)) < 1 && abs(end - (160 + half)) < 1, "the line runs from \(start) to \(end)")
+    }
+
+    /// A photo that won't decode leaves its page to the drawing.
+    ///
+    /// Its mutation: `soft` in its place again → red.
+    @Test func anUndecodablePhotoShowsTheDrawing() async throws {
+        let corrupt = Photo(imageData: Data([0xDE, 0xAD, 0xBE, 0xEF]))
+        let host = try ScreenHost(over: makeInMemoryContainer(), height: 400) {
+            VStack {
+                PhotoCarousel(photos: [corrupt], drawing: .range, selectedIndex: .constant(0))
+                Text("Contax T2")
+            }
+        }
+        defer { host.close() }
+        host.set(.large)
+        _ = try await host.texts(awaiting: ["Contax T2"])
+        let picture = try Drawing(host.picture())
+        #expect(picture.box(of: ThemeColors.light.tile, within: 0.004)?.height == 236)
+        #expect(picture.box(of: ThemeColors.light.drawing) != nil, "no drawing in its place")
     }
 
     /// The badge region: the top-leading corner of the hero, where the
