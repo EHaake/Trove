@@ -819,4 +819,4 @@ here too.
 | T008b (`sdd-implementer`) | implementation | 345,649 (78 tool uses; 26,271 s wall, most of it one hung mutation) | Green; two gaps closed on a second message |
 | T009 (`sdd-implementer`) | implementation | 300,310 (62 tool uses, 38.0 min) | Green; no fix needed |
 | T010 (`sdd-implementer`) | implementation | 297,711 (61 tool uses, 62.5 min) | Green; no fix needed |
-| Phase 2 review (`skeptical-reviewer`) | top | see the phase's total | One blocking finding (a pasted amount under the hint) and eight notes; T010b. Current value now turning red when negative is an improvement T008b's note left out |
+| Phase 2 review (`skeptical-reviewer`) | top | 213,360 (11 tool uses, 2.4 min) | One blocking finding (a pasted amount under the hint) and eight notes; T010b. Current value now turning red when negative is an improvement T008b's note left out |
