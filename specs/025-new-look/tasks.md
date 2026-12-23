@@ -578,4 +578,4 @@ here too.
 | Sign-off fixes (`sdd-planner`, resumed) | implementation | 416,277 cumulative (103 tool uses, 4.9 min) | All six applied, finding 4 with a different design; T004, T008 and T018 split. 25 tasks, 20 guards |
 | Sign-off re-review (`skeptical-reviewer`, resumed) | top | 78,236 (20 tool uses, 2.0 min) | Signed off; four second-look edits applied by the orchestrator |
 | T001 (`sdd-implementer`) | implementation | 35,622 (3 tool uses, 0.4 min) | Clean |
-| T002 (`sdd-implementer`) | implementation | (tokens to follow) | Clean; seven sizes the plan leaves open, settled before the tasks that need them |
+| T002 (`sdd-implementer`) | implementation | 173,045 (21 tool uses, 4.8 min) | Clean; a few sizes the plan leaves open, settled before the tasks that need them |
