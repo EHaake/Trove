@@ -299,6 +299,11 @@ here on does the same. Also measured there: an alert's default button is brass i
 so `AccentColor` stays empty; a swipe action's word is drawn by the system in gray beneath a
 colored circle, 3.34 to 1 in light, which we don't control.
 
+**A pinned list with two sides takes the side as its identity (measured in T012b)**, so each
+side opens at its first row; coming back to Owned kept Sold's offset without it. Never in the
+accessibility branch, where it would rebuild the header and the search field. Test both
+directions: only one showed the fault.
+
 ## 4. Buttons, chips, fields, states
 
 `TroveButtonStyle` has five kinds: `.solid` (brass), `.outline` (1 pt rule), `.danger`

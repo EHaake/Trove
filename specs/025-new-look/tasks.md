@@ -509,7 +509,7 @@ No iCloud or two-device test: nothing here changes sync.
   six were green at first, the tests were tightened, and all go red. 2,164 unit tests
   (32 known issues) and the full UI suite, 50 tests, 0 failures.
 
-- [ ] **T012b — What Phase 3's review found.**
+- [x] **T012b — What Phase 3's review found.**
   1. **Blocking**: switching Owned/Sold no longer starts a new list, so the scroll position may
      carry over. Measure first (Owned scrolled to the end, then a Sold side longer than the
      screen: where is its first row?). If it carries over, give the pinned branch's list the side
@@ -526,6 +526,13 @@ No iCloud or two-device test: nothing here changes sync.
   7. The room under the last row takes the + button's size from `AddButton`, and `tokens.md`'s
      example of the difference reads as the page draws it.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that touch the list.
+  **Done**: Coming back to Owned opened at Sold's offset (first row at 219 instead of
+  297.7), fixed with the side as identity; the other direction was right already.
+  Trend and reorder gate read once, outside the rows; nothing goes red if the trend
+  read moves back, only the comment holds it. Dragging holds at the largest size. A
+  sold loss broke names at xxxLarge; it now wraps. Each figure is one spoken element.
+  The Market section's stale state is hosted. 2,167 unit tests, 32 known issues; 17 UI
+  tests.
 
 - [ ] **T013 — Screenshots for the person. [a `general-purpose` agent with simulator tools]**
   Per plan §10; criterion 15's first half. One dispatch, given only this task.
@@ -631,6 +638,7 @@ No iCloud or two-device test: nothing here changes sync.
   **From T012**: "Use as estimated cost" wraps beside Refresh at the default size, so the pair's
   heights differ; the page's title takes the item page's 1.1 line height. A category path can
   start a line with its dot at the largest size: fix it once, in the shared piece.
+  **From T012b**: read `canReorder` once too, and change its spelling in `ReorderWiringTests`.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T017 — Plans and the Sell Plan.**
@@ -663,6 +671,8 @@ No iCloud or two-device test: nothing here changes sync.
   "desire to keep" phrases wait for the person's answer at T013.
   **From T011**: never read the view model inside a row's closure (plan §3). At the largest size
   Plans' controls run off the right edge and "…" can't be reached: `WrapLayout`, no `fixedSize`.
+  **From T012b**: Plans' two sides take the side as the list's identity (plan §3); test both ways.
+  **From T013**: "COVERED · 3 OF 5 ITEMS" wraps at the default size and unbalances the card.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T018a — Settings and the import review.**
@@ -781,6 +791,8 @@ No iCloud or two-device test: nothing here changes sync.
   sub-lettered task.
   Files: none; images to the scratchpad.
   **From T007's review**: whether VoiceOver reads "row 3 of 12" itself is unchecked; nothing may claim it.
+  **From T013**: a delete alert left open while the phone turns dark keeps the light brass on Keep.
+  Known limit unless it is cheap.
   **Verify:** the three lists in the Done note; `git worktree list` shows none from this
   pass; the full set of screenshots, light and dark, ready for the person.
 
@@ -880,3 +892,4 @@ here too.
 | T011 (`sdd-implementer`) | implementation | 401,593 (107 tool uses, 71.4 min) | Green; one planned design found broken and fixed inside the task |
 | T012 (`sdd-implementer`) | implementation | 350,150 (83 tool uses, 58.4 min) | Green; no fix needed |
 | Phase 3 review (`skeptical-reviewer`) | top | 143,202 (4 tool uses, 2.3 min) | Two blocking findings in `ItemListView` and eight notes; T012b |
+| T012b (`sdd-implementer`) | implementation | TOK012B | Green |
