@@ -299,6 +299,9 @@ moved back inside the row stays green, so this rule and the code's comment hold 
 here on does the same. Also measured there: an alert's default button is brass in both modes,
 so `AccentColor` stays empty; a swipe action's word is drawn by the system in gray beneath a
 colored circle, 3.34 to 1 in light, which we don't control.
+**Exception to criterion 3, recorded at the checkpoint (2026-12-23):** those words stay the
+system's gray. The coordinator accepted it for the project and the person was told in the
+checkpoint report; the criterion's own text in `spec.md` is theirs and is unchanged.
 
 **A pinned list with two sides takes the side as its identity (measured in T012b)**, so each
 side opens at its first row; coming back to Owned kept Sold's offset without it. Never in the

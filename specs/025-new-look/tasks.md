@@ -563,6 +563,15 @@ No iCloud or two-device test: nothing here changes sync.
   until you scroll; "f/0.95" can break after the slash; in dark mode the Sell swipe
   keeps the darker brown; "COVERED · 3 OF 5 ITEMS" wraps (T017).
 
+- [ ] **T013a — A zero difference takes no color, and "Lowest Keep first".** Asked for at the
+  checkpoint (the project's coordinator, 2026-12-23).
+  1. "+0 vs paid" is green today. Zero is neither a gain nor a loss: `muted`, everywhere a gain
+     or loss is drawn (rows, the item page, sold rows and mark, the Sold totals, the Overview),
+     decided in one place, with a test. The words stay as they are.
+  2. The Sell Plan's "Lowest desire to keep first" becomes "Lowest Keep first".
+  No other screen is restyled here.
+  **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that read either.
+
   **Phase 3 closes here — `scripts/verify.sh ui`, review, then PAUSE.** The person gets the
   screenshots beside the prototype's, and what to try. What to ask: does this match the
   look you approved, in both modes? Pointed out to them, in plain words:
