@@ -407,7 +407,7 @@ No iCloud or two-device test: nothing here changes sync.
   UI test needed a change after T009's new row labels. 2,151 unit tests with 48 known
   issues, 48 UI tests, 0 failures.
 
-- [ ] **T010b — A pasted amount, and a rating that VoiceOver can't set by accident.** From
+- [x] **T010b — A pasted amount, and a rating that VoiceOver can't set by accident.** From
   Phase 2's review.
   1. **Blocking**: a paste the amount can't read ("$1,200", "abc") shows under the drawn hint.
      Per plan §4's amendment: one `MoneyField` for the five money fields. The prompt's color
@@ -425,6 +425,14 @@ No iCloud or two-device test: nothing here changes sync.
   `UITextField`; the paste itself, compared by pixels with a blank hint; the first key).
   **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that use money
   fields.
+  **Done**: One `MoneyField` for the five money fields; the system draws a focused
+  one's prompt, so a paste it can't read shows alone. Activating a rating as VoiceOver
+  does changed 1 to 3 (measured with a UI-test touch): it now does nothing, and
+  VoiceOver isn't told it's a button. Text being composed doesn't overlap. The
+  hit-area audit passes, the 40 pt search field included; the contrast audit read
+  `.clear` as black in dark mode, so resting ink is the theme's ink at zero opacity
+  and no field is flagged. Nine breaks and one more for the ink, all red. 2,154 unit
+  tests, 48 known issues; 17 UI tests.
 
 
   **Phase 2 closes here — review, then run on.**
@@ -553,6 +561,9 @@ No iCloud or two-device test: nothing here changes sync.
   the edge, so setting it takes a swipe (the chips used to fit): make them show as it opens. At
   the largest size "PURCHASE" breaks inside the word in both paired labels. One overlong
   comment line above `boughtField`.
+  **From Phase 2's re-review**: make `symbol:` unavailable outside `FieldStyle.swift` if nothing
+  else passes it, so no form can skip `MoneyField`; one source for the currency sign. Probe once:
+  leave a money field after pasting "abc", and tap Save with it there: what stays, what is spoken.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T015 — The Overview.**
@@ -695,6 +706,9 @@ No iCloud or two-device test: nothing here changes sync.
   Files: `TroveUITests/TextSizeUITests.swift` (new), and the views a finding names.
   **From Phase 1's review**: the audit at the default size includes clipped text; the Verify grep is
   `grep -rniE "knownIssue" TroveTests/ScreenFitTests.swift`, empty.
+  **From Phase 2's re-review**: the contrast audit runs in dark mode too (only that catches a
+  return to `.clear`). On the item form it flags 2 to 8 other elements a screen: Cancel and Save
+  in the bar, the header's glass controls, and text scrolled near a bar.
   **Verify:** `scripts/verify.sh` green; `scripts/verify.sh ui` green on the usual
   simulator and once more with `TROVE_DESTINATION` set to "Trove SE"; both counts and
   G15's mutations recorded, the pinned-header one run on "Trove SE"; `grep -rn "withKnownIssue" TroveTests/ScreenFitTests.swift`
@@ -820,3 +834,5 @@ here too.
 | T009 (`sdd-implementer`) | implementation | 300,310 (62 tool uses, 38.0 min) | Green; no fix needed |
 | T010 (`sdd-implementer`) | implementation | 297,711 (61 tool uses, 62.5 min) | Green; no fix needed |
 | Phase 2 review (`skeptical-reviewer`) | top | 213,360 (11 tool uses, 2.4 min) | One blocking finding (a pasted amount under the hint) and eight notes; T010b. Current value now turning red when negative is an improvement T008b's note left out |
+| T010b (`sdd-implementer`) | implementation | 176,772 (40 tool uses, 36.9 min) | Green; the clear ink on a second message |
+| Phase 2 re-review (`skeptical-reviewer`) | top | PH2RR | Signed off. Full UI suite to run on the final commit |
