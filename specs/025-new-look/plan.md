@@ -51,7 +51,8 @@ navigation changes, with these exceptions: the words for five keep levels,
   to set a variable font's axes, so the variable files would need a UIKit bridge, and
   lose the automatic growth that criterion 10 rests on. Cost: weight 550 becomes Medium (500)
   and 380 becomes Regular (400).
-- **Q2. One red.** `red` marks a loss, a destructive action and a rejected field. The word
+- **Q2. One red.** `red` marks a loss, a destructive action, a rejected field and
+  something that failed. The word
   beside it says which. `redFill` is separate because swipe labels are always white (§1).
 - **Q3. The page title is 36 pt, not 47**, on lists and item pages alike. The lists' title
   shares its row with three glass controls (`018`), and item names here carry the
@@ -391,7 +392,8 @@ Three layers, because each sees what the others can't:
 T005: a recorder at the root reaches text inside a `List` but not inside a sheet, because it
 doesn't cross a presentation. So each sheet's content is a hosted screen of its own:
 `ScreenHost(inSheet: true)` presents it with a recorder inside it. Both are shown by a name
-held to one line being reported. The recorder can't see text a system field draws itself; it does see
+held to one line being reported. A text squeezed to no width by its neighbor, or wider
+than the phone, counts as shortened too: the system's own flag misses both. The recorder can't see text a system field draws itself; it does see
   the wrapping text of §4, which is what a form shows at rest. The tall window can't see
   content that runs off a real screen; `TextSizeUITests` covers that.
 - **UI tests at the largest size** (T020), launched with

@@ -217,6 +217,15 @@ No iCloud or two-device test: nothing here changes sync.
   the total fits (T015). The seed refuses an on-disk or syncing store. 2,125 tests in
   267 suites, 0 failures; the suite takes 53 s instead of 25. No new crash reports.
 
+- [ ] **T005b — The recorder sees squeezed and overflowing text.**
+  From Phase 1's review (B1, blocking; N1, N2, N3, N11). A text its neighbor squeezes to no
+  width, or wider than the phone, counts as shortened: probe the photo credit's author
+  first, then teach `ScreenHost` both cases, each proved by its mutation. A screen's text is
+  shown taller at the largest size. `tokens.md`: the downloading row, and what `red` marks.
+  The seed's dates hold in any time zone.
+  **Verify:** `scripts/verify.sh` green; both mutations recorded; every newly listed text
+  under the task that owns it.
+
 - [x] **T006 — Automatic, and the launch color.**
   Per plan §8; criterion 11. The name, the fallback, the comments that say runs start from
   Dark, and `UILaunchScreen` with `LaunchBackground`. If the built app's plist doesn't
@@ -385,6 +394,8 @@ No iCloud or two-device test: nothing here changes sync.
   `SoldStateWiringTests` and `ProvenanceWiringTests` re-pointed.
   Files: `Trove/Views/Items/{ItemDetailView,SoldMark}.swift`,
   `Trove/Views/Market/MarketSection.swift`, the suites named.
+  **From Phase 1's review**: host the page of the seed's Leica Noctilux too, the only stock photo with a
+  full credit.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T013 — Screenshots for the person. [a `general-purpose` agent with simulator tools]**
@@ -434,6 +445,9 @@ No iCloud or two-device test: nothing here changes sync.
   and `WishlistPurchaseWiringTests` re-pointed; **G20**'s return test still unedited.
   Files: `Trove/Views/Items/{ItemFormView,SaleFormView}.swift`,
   `Trove/Views/Wishlist/PurchaseFormView.swift`, the suites named.
+  **From Phase 1's review**: the × on a form's photo tile asks nothing and isn't red. If the photo
+  stays until Save, `tokens.md` says so ("Taking a photo off a form doesn't ask: nothing is
+  deleted until Save"); if it goes at once, stop and report.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T015 — The Overview.**
@@ -482,6 +496,7 @@ No iCloud or two-device test: nothing here changes sync.
   **From T004's review**: the checkbox is a full circle, radius 12, its check in `onBrass`; record it in
   `tokens.md`. The figures don't change height when a plan becomes covered. The Selected
   cell is one VoiceOver element, as Sold is. `ScreenFitTests` finds "Covered" drawn.
+  **From Phase 1's review**: host Plans' Completed side, and take its line out of plan §11.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T018a — Settings and the import review.**
@@ -529,6 +544,8 @@ No iCloud or two-device test: nothing here changes sync.
   `TroveTests/{PDFComposerTests,ExportSchemaTests,FontRegistrationTests}.swift`.
   **From T004's review**: `grep -rnE "\.snappy|\.smooth" Trove/Views` is empty, and every
   `.system(size:` left is explained.
+  **From Phase 1's review**: a `ThemeTests` case compares the `LaunchBackground` color with `page` in
+  both modes.
   **Verify:** `scripts/verify.sh` green; mutations recorded; `grep -rnE
   "Archivo|Plex|accent(Brass|Moss)|textPrimary|monoLabel|extrudedPlate|surfaceInset" Trove
   Config` empty; then `scripts/verify.sh ui`.
@@ -555,6 +572,8 @@ No iCloud or two-device test: nothing here changes sync.
   Pattern: `TroveUITests`' launch and scroll helpers.
   Tests: **G15**; `ScreenFitTests` with no known issue left.
   Files: `TroveUITests/TextSizeUITests.swift` (new), and the views a finding names.
+  **From Phase 1's review**: the audit at the default size includes clipped text; the Verify grep is
+  `grep -rniE "knownIssue" TroveTests/ScreenFitTests.swift`, empty.
   **Verify:** `scripts/verify.sh` green; `scripts/verify.sh ui` green on the usual
   simulator and once more with `TROVE_DESTINATION` set to "Trove SE"; both counts and
   G15's mutations recorded, the pinned-header one run on "Trove SE"; `grep -rn "withKnownIssue" TroveTests/ScreenFitTests.swift`
@@ -569,7 +588,8 @@ No iCloud or two-device test: nothing here changes sync.
   **(b) Largest text**, on "Trove SE": the same list, for overlap and for reaching the end.
   Then with an item's page open, and again with the Items list open, change the size with
   `simctl ui <id> content_size` and see it update without a restart. Drag a row, swipe one,
-  and check the numbers.
+  and check the numbers. At the size just below the accessibility ones (xxxLarge), the three
+  lists, the Sell Plan and the Overview leave room to scroll the rows under their headers.
   **(c) The update, appearance and PDF**, on "Trove Look 2", launched with no arguments:
   build `main` in a separate
   `git worktree`, install it, choose Light, add one item with a condition and a keep
@@ -663,4 +683,5 @@ here too.
 | T004a+b review (`skeptical-reviewer`) | implementation | 282,900 (49 tool uses, 3.8 min) | Signed off; five small notes done as T004c, the rest written into the tasks that own them |
 | T005 (`sdd-implementer`) | implementation | 286,838 (45 tool uses, 38.1 min) | Clean |
 | T004c (`sdd-implementer`) | implementation | 121,373 (16 tool uses, 5.4 min) | Clean |
-| T006 (`sdd-implementer`) | implementation | (to follow) | Clean |
+| T006 (`sdd-implementer`) | implementation | 74,165 (9 tool uses, 10.5 min) | Clean |
+| Phase 1 review (`skeptical-reviewer`) | implementation | 210,004 (28 tool uses, 3.3 min) | Fix and re-review: 1 blocking (the recorder misses squeezed text), T005b |
