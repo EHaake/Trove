@@ -1,0 +1,459 @@
+# 025 — New Look: Plan
+
+**Status**: Draft — pending sign-off
+
+Drafted 2026-12-22 against the approved `spec.md`, on branch `025-new-look` off
+`main` (`3cf2fbb`). The look's exact values are in
+`design/elements/025-new-look/style.css` and `template.js` ("the prototype").
+
+## Context
+
+Every color, font and size a view uses already comes from `\.theme`
+(`Trove/Views/Shared/Theme/`), and `NoHardcodedColorsTests` keeps it that way. So the
+colors and type change in one place. What doesn't come from the theme is structure: cards
+(`extrudedPlate`, used by most screens), the dial, the gauge, the condition chips, and
+rows built for text that never grows. Every font is `Font.custom(_:fixedSize:)`, so
+nothing follows the text-size setting today.
+
+This spec changes how things look. No model, view-model rule, export, import or
+navigation changes, with these exceptions: the words for five keep levels,
+`Condition`'s number, the appearance default, and one PDF field flag.
+
+## Readings for sign-off (not open questions — the plan builds to each)
+
+- **R1 — The arrangement of every screen stays.** The prototype's photo below the title,
+  condition set on the item page, "Update value" and 47 pt titles belong to its new
+  screens. The spec keeps screens as they are until stage 3 and says nothing moves
+  (criterion 12). The item page keeps its photo first, and condition is set where it is
+  today: the item form and the purchase sheet.
+- **R2 — "Reads the same" in criterion 6 means the saved number, grade and level.** The
+  spec itself gives new words to keep levels 2, 4 and 5.
+- **R3 — "Nothing cut off" at the default size covers names too** (criterion 8). Names in
+  rows wrap at every size; today they end in "…". Money stays on one line.
+- **R4 — A menu, alert, navigation title or tab label keeps the system's font** (P3).
+  Trove's fonts are for what Trove draws, the glass header buttons' labels included.
+- **R5 — Margin numbers count the whole list as shown**: after the sort, the search and
+  the category chip. No list has sections today.
+- **R6 — "Same layout" for the PDF** is the same order, columns, sizes and line heights.
+  Letters have other widths, so a long note can wrap at another word. The page breaks of
+  the recorded example are held (§9).
+- **R7 — "No dark fill" is a number.** In light mode no fill is darker than a relative
+  luminance of 0.10. The ink is about 0.01; brass and the red fill are about 0.12.
+- **R8 — Bought and Looking for stay two words, not a rating.** They have no scale.
+
+## Proposed at planning — approved on plan approval unless overturned
+
+- **Q1. Seven static font files, not the variable ones.** `Font.custom(_:size:relativeTo:)`
+  and the PDF's `CTFontCreateWithName` each need only a PostScript name. SwiftUI has no way
+  to set a variable font's axes, so the variable files would need a UIKit bridge, and
+  lose the automatic growth that criterion 10 rests on. Cost: weight 550 becomes Medium (500)
+  and 380 becomes Regular (400).
+- **Q2. One red.** `red` marks a loss, a destructive action and a rejected field. The word
+  beside it says which. `redFill` is separate because swipe labels are always white (§1).
+- **Q3. The page title is 36 pt, not 47**, on lists and item pages alike. The lists' title
+  shares its row with three glass controls (`018`), and item names here carry the
+  maker's name. 36 is the prototype's own size for a piece's name in its review screen.
+- **Q4. Two sets of tokens live side by side only during this branch.** Old names become
+  aliases of new ones in T004 and are deleted in T019, so the compiler proves
+  none is left. No setting switches between looks.
+- **Q5. Rows and headers restack by measurement or at the accessibility sizes, in shared
+  pieces**, never per screen. `StackingRow` and `WrapLayout` each have five or more
+  callers.
+- **Q6. At the accessibility sizes a list's header scrolls with its rows.** Pinned,
+  the title, controls and search would fill a small iPhone's screen and leave no list. At
+  every other size it stays pinned as today.
+- **Q7. The Sell Plan's "Selected" figure stops turning green when it covers the cost.** It
+  is the one place where color alone carries a meaning, and it isn't a gain. `001` called
+  the color "acceptable", not required, and forbids words that nudge, so a word can't
+  replace it. Both figures stay side by side. `selectedValueMeetsCost` goes with it if nothing else reads it.
+- **Q8. "Un-valued" is no longer red.** Red now means a loss or a deletion. The chip and
+  the Overview's callout keep their words and take brass.
+- **Q9. The appearance choice becomes three chips.** A segmented control's selected part
+  can't be tinted from SwiftUI, and the spec wants the pale brass.
+- **Q10. The glass header controls take `ink`** instead of `Color.primary`, so
+  `NoHardcodedColorsTests` loses its exemptions. The side toggle keeps brass on its
+  first side (`018` Decision 20).
+
+## Layout and files
+
+```
+Trove/Fonts/                         + 7 .ttf, + 2 licenses; − the 6 old files (T019)
+Config/Info.plist                    UIAppFonts; UILaunchScreen (§8)
+Trove/Assets.xcassets/LaunchBackground.colorset   new
+Trove/Views/Shared/Theme/
+  ThemeColors, ThemeTypography, ThemeMetrics, Theme   rewritten (§1, §2)
+Trove/Views/Shared/
+  RuledRow.swift        new   row, its rule, its margin number, StackingRow (§3)
+  WrapLayout.swift      new   chips and controls that take more lines (§3)
+  TroveButtonStyle.swift new  the five buttons (§4)
+  FieldStyle.swift      new   underlined field and its label (§4)
+  RatingField.swift     new   the numerals (§5)
+  ChoiceChips, DetailSection, SearchField, EmptyStateView, RowThumbnail,
+  PhotoCarousel, StockPhotoBadge, TrendArrow, AddButton, SideToggle, SortMenu,
+  OverflowMenu          restyled
+  DesireDial, DesireGauge, ExtrudedPlate, Market/MarketButtons    deleted
+Trove/Models/Condition, DesireLevel, AppearanceChoice   words and numbers only
+Trove/App/AppearanceStore            the default (§8)
+Trove/App/UITestSeed, TroveApp       -seedLook (§10)
+Trove/Export/PDFComposer, ExportSchema   faces and one flag (§9)
+scripts/verify.sh                    TROVE_DESTINATION override (§10)
+```
+
+New files land in synchronized folders, so **no `.pbxproj` edit**. `Config/Info.plist`
+isn't in the project file and is edited directly.
+
+## 1. Colors (foundational)
+
+`ThemeColors` holds the names below. Hex values are the prototype's.
+
+| Token | Light | Dark | For |
+|---|---|---|---|
+| `page` | FAF7F1 | 25221D | the screen |
+| `raise` | FFFDF9 | 302C26 | sheets, floating messages |
+| `soft` | F1EBDF | 322E27 | disabled button, photo placeholder, bar track |
+| `rule` | DDD3C1 | 48423A | rules, thin outlines |
+| `ink` | 211D17 | F2ECE1 | names, figures |
+| `muted` | 6A6153 | B8AE9D | supporting text |
+| `label` | 756A5A | A79C8A | small caps, unchosen numerals, placeholders |
+| `brass` | 86581A | DBA850 | main action, links, the chosen underline |
+| `onBrass` | FFFBF3 | 25221D | text on brass |
+| `tint` / `onTint` | F0DFBB / 3A280B | 4D3F27 / F7E6C4 | a chosen chip |
+| `green` | 2E6B3F | 76C892 | a gain |
+| `red` | A3412A | EE8D73 | a loss, a deletion, a rejected field |
+| `redFill`, `brassFill`, `neutralFill` | A3412A, 86581A, 6A6153 | the same | swipe actions |
+
+**Swipe actions** have white labels drawn by the system, and white on Dusk's brass or red
+is near 2.3 to 1. So those three fills are the same in both modes (5.9 to 6.3 with white
+by hand). **To verify in T011** that the label really is white on the build's iOS.
+
+**The Overview's category bar** (`categorySwatches`) drops green and red, which now mean
+something: it becomes brass and two paler steps of it, then `label` for the rest. Start
+from 86581A / B98B4C / DDC08E and DBA850 / A07A3B / 6E5730, and adjust until each
+neighbor differs by today's minimum distance.
+
+**Left for later stages**: category tints, chart classes, the prototype's tab bar, dock,
+search button, `veil` and `lift` (the system draws sheets and their shadow).
+
+**Contrast.** Text sits on `page` or `raise` everywhere except inside the shared pieces,
+which own every other ground. That is what makes a complete list possible:
+
+- every text color (`ink`, `muted`, `label`, `brass`, `green`, `red`) on both `page` and
+  `raise`: all twelve pairs, both modes, with no exceptions;
+- `onBrass` on `brass`; `onTint` on `tint`; `ink` on `page` at 90% over black and over
+  white (the photo badge); white on the three swipe fills;
+- `label` never goes on `soft` (4.46) or `tint`, and dark `red` never on `tint` (4.22).
+
+The list is kept honest from two sides. A scan allows `soft`, `tint` and the fills only in
+the shared files that own them (G3): a fact about view bodies that nothing else can reach.
+And the UI suite runs Xcode's contrast audit over the drawn screens (G15), which knows
+nothing of the list. Disabled controls are the spec's one exception. Large, italic and
+tinted text gets no lower bar. The placeholder is `label` at full strength: the
+prototype's 85% falls below 4.5.
+
+**Interim aliases** (T004 to T019): `background`→`page`, `surface`→`raise`,
+`surfaceInset`→`soft`, `divider`→`rule`, `textPrimary`→`ink`, `textBody` and
+`textLabelSecondary`→`muted`, the other text names→`label`, the brass names→`brass`,
+`tint`, `rule` or `brassFill`, the moss names→`green`, `dialMidpoint` and
+`categoryNeutral`→`label`, plate shadows→clear. The **rust names are not aliased**: they
+are renamed everywhere in T004, so the destructive rule holds from the first commit. An
+old card draws `raise` with a thin rule until its screen is converted.
+
+## 2. Type, sizes and growth (foundational)
+
+**Files**, unmodified, from commit `58b003b`,
+`design/elements/025-new-look/fonts/`: Inter Regular, Medium, SemiBold; Source Serif 4
+Regular, It, Subhead Regular, Display Regular. Both licenses ship in the bundle as
+`Inter-LICENSE.txt` and `SourceSerif4-LICENSE.md` (resources land in one flat folder, so
+the names must differ), which is what the SIL Open Font License asks for. "Source" is a
+reserved name: no subsetting, no renaming inside a file. **To verify in T003**: the seven
+PostScript names (expected `Inter-Regular`, `Inter-Medium`, `Inter-SemiBold`,
+`SourceSerif4-Regular`, `SourceSerif4-It`, `SourceSerif4Subhead-Regular`,
+`SourceSerif4Display-Regular`); that default digits are lining; that
+`.monospacedDigit()` makes `1` and `0` one width in both families; the size they add.
+
+Source Serif's optical size is chosen by role: Display from 36 pt, Subhead from 19 to 27,
+Regular and It below.
+
+| Role | Face, size | Grows like |
+|---|---|---|
+| `total` | Display 58 | largeTitle |
+| `title` | Display 36 | largeTitle |
+| `figure`, `heading` | Subhead 26, 25 | title |
+| `numeral` | Subhead 27 | title |
+| `stat` | Subhead 23 | title2 |
+| `rowFigure`, `moneyInput` | Subhead 19 | title3 |
+| `italic`, `rowItalic` | It 14.5, 13 | subheadline, footnote |
+| `rowTitle`, `button`, `textButton` | Inter Medium 15, 15, 14.5 | subheadline |
+| `buttonSmall` | Inter Medium 13.5 | footnote |
+| `body`, `chip`, `note` | Inter Regular 15, 14, 14.5 | subheadline |
+| `input` | Inter Regular 17 | body |
+| `eyebrow` | Inter SemiBold 11, caps, tracked .115 em | title2 |
+| `marginNumber` | It 11 | caption2, held at xxLarge |
+
+Every role goes through one builder, `font(_ face:, size:, relativeTo:)`, returning
+`Font.custom(_:size:relativeTo:)`. SwiftUI re-reads the setting itself, so an open screen
+updates (criterion 10). **P4 falls out of the styles**: largeTitle grows about 1.8 times
+at the largest size where body grows about 3.1. `eyebrow` grows on a gentler curve because
+tracked capitals are wide: at caption2's rate "ACCESSORIES" would break in the middle at
+375 pt.
+
+`total`, `figure`, `stat` and `rowFigure` stay on one line with `minimumScaleFactor(0.5)`,
+so money shrinks before it could be shortened, and G8 fails if it ever is. Names wrap
+without a limit. A single word wider than the screen breaks across lines.
+
+**Metrics**: gutter 26; row padding 12, least height 66, gap 13; section gap 38 with 14
+under its rule; row rule stops 100 short; detail rule 62% wide; button 48 (radius 24),
+small 36 (18), chip 38 (19); thumbnail 56 (radius 8); photo radius 12; bar 5 (3);
+checkbox 24. Sizes that hold text are minimum heights, never fixed ones. Icon sizes that
+sit beside text use `@ScaledMetric`. Animations use one curve, (.2, .7, .2, 1) for .2 s,
+and none under Reduce Motion.
+
+## 3. Cardless rows, rules and margin numbers
+
+`RuledRow(number:isLast:) { content }` replaces the card in every list:
+
+- The content starts at the gutter, level with the title. The rule is an overlay on
+  the bottom edge, from the content's leading edge to 100 pt short of its trailing edge. The last
+  row's rule has opacity 0. It isn't removed, because a row whose **structure** changes
+  while a drag settles redraws in the old order (`001` T029b).
+- The number is an overlay in the 26 pt gutter: right-aligned in 15 pt, 21 pt left of the
+  content, brass italic. An overlay takes no room, so it can't push anything (P1). It
+  shrinks to fit four digits. At the accessibility sizes there is no room for a readable
+  number there, so it moves onto its own line above the name. It is hidden from
+  VoiceOver, which already says "row 3 of 12" for a list.
+- Lists pass `Array(rows.enumerated())`, with the identity still the store row
+  (`\.element.persistentModelID`, or `rowID` on Plans), so two items sharing an `id` stay
+  two rows (`021`). Sort, search, chips and drags all reorder the array the numbers are
+  read from. **To verify in T011**: `onMove`, swipes and the drag's settling with the
+  number in the row.
+
+`StackingRow` is an `HStack` that becomes a leading `VStack` at the accessibility sizes,
+through `AnyLayout`. It serves the four list rows, the stat pair, the detail rows, the
+form's price and date, and the Sell Plan's figures. Beside each other, the money column
+keeps its width and the name wraps. At the accessibility sizes the thumbnail sits above
+the name.
+
+`WrapLayout` places its children left to right and starts a new line when one doesn't
+fit. It serves the header controls, the appearance and wishlist chips, and
+Bought/Looking for. The category chips keep their sideways scroll, where everything is
+reachable at any size.
+
+`TitleRowLayout` (the lists' header) gains one rule: when the controls plus the title
+at its smallest scale don't fit, the title goes above and the controls below, wrapped. Its
+geometry at the default size stays as `018` left it (the title centered on
+the controls, the row their height).
+
+`DetailSection` becomes the prototype's section: the small-caps label with a rule under
+it, and an optional italic word at the right, which moves under the label when it doesn't
+fit. `DetailRow` drops `isMono`: no money is shown there, and dates and serials are Inter.
+
+Rows say: name; one italic line with the category and "Keep 4"; the figure; and an italic
+line with the signed difference and the trend arrow.
+
+## 4. Buttons, chips, fields, states
+
+`TroveButtonStyle` has five kinds: `.solid` (brass), `.outline` (1 pt rule), `.danger`
+(1.5 pt red outline, red text), `.small(solid:)`, `.text`. Five replaces the capsule, the
+filled and the outlined treatments now spelled in `EmptyStateView`, `MarketButtons`,
+`WishlistDetailView` and the forms. Each sets a hit area of at least 44 pt covering its
+whole shape, so a 36 pt button or 38 pt chip extends 4 or 3 pt above and below. A disabled
+one is `soft` with `label` text.
+
+A chosen `ChoiceChip` is `tint` with `onTint` text; an unchosen one has a thin outline.
+Both carry `.isSelected` for VoiceOver.
+
+Fields are a small-caps label over a line of `input` text with a 1 pt rule beneath: brass
+in focus, `red` when rejected. The save bar's sentence still names what is missing, so
+the red is never alone. Search takes the same line, with its icon.
+
+Empty states keep their marks, words and buttons. Photo frames take the new radii. The
+`SOLD` tag becomes `tint` with `onTint` in both places it is drawn; today it is a dark
+block in light mode.
+
+**System controls** (P3): the root `.tint(brass)` colors the tab bar, bar buttons and
+alerts' default actions. `AddButton` sets `onBrass` on its icon explicitly. Alerts and
+menus color a destructive role themselves. On a control Trove draws, the root tint
+overrides that role, so the color is set there: the rule `DestructiveColourPolicyTests`
+guards, now looking for `red`.
+
+**Gains and losses**, audited: the Overview's gain, the item page, item and sold rows, the
+Sold card and the outcome line all carry a sign or "Gain"/"Loss" already. The trend arrows
+differ by shape and have a spoken label. The value bar is a share, not a gain. The one
+color-only use is the Sell Plan's, removed by Q7.
+
+## 5. Ratings
+
+```swift
+struct RatingField: View {
+    let title: String            // "Keep", "Condition"
+    let count: Int               // 5, 6
+    @Binding var value: Int
+    let word: (Int) -> String
+    var isInteractive = true
+    static func stepped(_ value: Int, by change: Int, count: Int) -> Int
+}
+```
+
+One control, because keep and condition are two real callers. It draws the section header
+with the word at the right, then equal-width numerals 50 pt tall, the chosen one `ink`
+with a 22 × 2 brass underline and the others `label`. Six across 323 pt gives 53 pt each.
+At the accessibility sizes they go three to a line. The word is derived from the bound
+value, so it changes with the tap.
+
+VoiceOver gets one adjustable element over the numerals: "Keep, 4 of 5, Keeping", swipe up
+or down to change. On a sold item's page `isInteractive` is false: the same numerals, not
+tappable or adjustable, as the dial is there now. Identifiers `rating.keep` and
+`rating.condition` let UI tests tap a numeral by its position.
+
+**Keep**: `DesireLevel.summary` becomes the spec's five phrases. Raw values, `detail`,
+`isSellCandidate` and the case names stay. The section is headed "Keep"; the hint about
+Sell Plans stays under it, in italic. "Tap or drag" goes, as does "Tap to set" on the
+wishlist. In a row, "Keep 4" is spoken "Keep 4 of 5, Keeping". The sort order is still
+called Desire and the exports' columns keep their names, so files and habits carry over.
+
+**Condition** gains `grade` (Broken 1 … New 6), `init?(grade:)` and `title`. This is the
+reverse of the enum's declared order, so it is written out as a table, not taken from
+`allCases`. The saved text and `conditionRefinement` are untouched.
+
+**The wishlist** gets three chips, Someday, Soon and Next, where the gauge could be set,
+each spoken with "1 of 3" and so on. In a row it is the word in the italic line.
+
+## 6. Text size, tested
+
+Three layers, because each sees what the others can't:
+
+- **Hosted screens** (`ScreenHost`, T005): a real screen over an in-memory store, in a
+  `UIHostingController` inside a window 375 pt wide and tall enough to draw every row, with
+  a recording `TextRenderer` at the root, the instrument `ItemListHeaderLayoutTests`
+  already uses on a title. It reports each line drawn and whether the system shortened it.
+  Run at the default size, xxxLarge and the largest accessibility size, in both modes.
+  **To verify in T005**: that the renderer reaches text inside a `List` and a sheet's
+  content, shown by putting a `lineLimit(1)` back and seeing the screen reported. If it
+  doesn't, the row and section pieces are rendered on their own instead and the plan's
+  limits (§11) say so.
+- **UI tests at the largest size** (T020), launched with
+  `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`: each
+  screen is reached and used, and Xcode's accessibility audit runs on it
+  (clipped text, text size, hit area, contrast). **To verify**: the argument takes effect,
+  by comparing one label's height with and without it.
+- **Eyes** (T021), for overlap and for changing the size while the app is open.
+
+Fixed heights that hold text go: `searchFieldHeight`, the market slider's captions, the
+Sell Plan's row, and every `lineLimit(1)` on a name or category. The Sell Plan's two tap
+areas and its strip stay apart (`006`). Sheets at a medium height scroll their content.
+Form save bars keep the button pinned, and at the accessibility sizes their sentence
+scrolls with the form.
+
+## 7. Old and new together
+
+The app builds and is coherent after each commit. After T004 the old screens have new
+colors, fonts and growing text on plain outlined cards. T007 to T010 replace the shared
+pieces everywhere at once, so a control never exists in two looks. T011 to T018 then
+convert screens. T019 deletes what is left. Between T004 and T020 a screen not yet
+converted may shorten text at large sizes; nothing ships until the merge.
+
+## 8. Appearance
+
+`AppearanceChoice.system.displayName` becomes "Automatic"; the saved text stays `system`.
+`AppearanceStore`'s fallback becomes `.system` for no saved choice, and also for text it
+doesn't recognize. A saved choice wins as before. UI tests launch with an empty
+suite, so they now follow the simulator; none of them reads a color.
+
+**The first instant after a tap on the icon**: the system draws a launch screen before
+Trove runs, so it can only follow the iPhone. Today it is plain white or black. A
+`UILaunchScreen` entry naming `LaunchBackground` (FAF7F1 / 25221D) makes it match for
+everyone on Automatic. Someone who chose the opposite of their iPhone sees the other
+color for that instant, as today. **To verify in T006**, in the built app: the project also
+generates a launch-screen key, and if that one wins, drop this part, since changing it
+means a project-file edit.
+
+## 9. PDF
+
+White page, `PrintPalette`, sizes and positions stay. `PrintType` maps display→Source
+Serif (Display at 26, Subhead at 20 and 14, Subhead at 15 for totals), text→Inter
+Regular, and the 7.5 pt labels→Inter Medium. `PDFField.isMono` becomes `isMoney`, true
+only for money, which is set in Source Serif Regular; dates, codes and serials are Inter.
+The CSV half of `ExportSchema` isn't touched.
+
+**Holding the layout**: Source Serif and Inter are taller per line than the old faces. A
+paragraph style fixes each style's line height at the old face's, recorded first. T019
+records, with the shipped faces, the page count, each entry's page and the size of every
+run of text for one example export (items with short and long notes, sold, wishlist), then
+swaps the faces and compares. The PDF asks for exact sizes and reads no text-size setting;
+T021 exports at the default and the largest size and compares the bytes, apart from the
+creation date.
+
+## 10. Example data, screenshots, and the test command
+
+`-seedLook` fills the temporary store with invented things: eight owned items (one with a
+52-letter name, one un-valued, one worth less than it cost, one with every field and long
+notes), two sold (a gain and a loss), three wanted, one active plan and one completed. Its
+photos are simple shapes drawn in code. It is a new argument because no existing seed has
+photos or notes, and changing one would move other tests' starting state. It is gated like the others: only on
+the in-memory store.
+
+A set of screenshots is: launch with `-uiTesting -seedLook`, `simctl ui <id> appearance
+light|dark`, and a fixed list of screens. Since tests start on Automatic, the app follows.
+Files go to the scratchpad, never the repository.
+
+`scripts/verify.sh` reads `TROVE_DESTINATION` if set, so the UI suite can run on the
+375 pt simulator; without it nothing changes.
+
+## 11. What is untested, and limits that ship
+
+- **Margin numbers in a live list** are hidden from accessibility, so UI tests can't read
+  them. `RuledRow` is rendered in tests; sorting, filtering and dragging are checked by
+  eye (T013, T021).
+- **VoiceOver itself** isn't run by an agent. Tests read the element's label, value and
+  adjustable trait. Hearing it is a step for the person, optional at the checkpoint.
+- **Overlap** is checked by eye. The layouts can't overlap by construction outside the
+  overlays (number, photo badge, arrow), which are rendered in tests.
+- **A long word in a name** breaks across lines at the largest sizes.
+- **Glass controls** can't be rendered in a stack by `ImageRenderer` (`018`); the header
+  suite keeps its stand-ins.
+
+## 12. Tests: replaced, re-pointed, untouched
+
+**Deleted with what they guard**: `DesireDialTests`, `DesireGaugeTests`,
+`ConditionFieldLayoutTests`; the UI tests
+`testTheConditionRowIsOneScrollingRowAndOpensOnTheSelectedGrade` and
+`testThePurchaseSheetsConditionRowIsOneScrollingRow` with their helpers. Their dial and
+gauge color rules go in T004, their touch mapping in T009 and T010. Replacements: G2, G4,
+G10 to G12.
+
+**Re-pointed, same claim**: `ThemeTests`, `FontRegistrationTests`,
+`DestructiveColourPolicyTests`, `ThemeWiringTests`, `ItemListHeaderLayoutTests`,
+`AppearanceStoreTests`, `AppearanceChoiceTests`, `DesireLevelTests` (one test's words),
+`ImportReview`'s contrast suite, the render suites that name a color (`SoldItemRowTests`,
+`TrendArrowRenderTests`, `MarketValueSliderTests`, `SellPlanMarketLinesTests`,
+`StockPhotoBadgeTests`, `RowThumbnailTests`, `SaveCaptionTests`, `PhotoCarouselTests`), the
+seven `*WiringTests` files that name a color or a deleted piece, `ExportSchemaTests`'
+`isMono` lines, and in the UI suite the appearance test and the taps on a condition.
+`theListTitleRendersTallerThanTheScreenTitle` goes: there is one title now.
+
+**Untouched, and how criterion 12 is shown**: every view-model, model, store, sync,
+import, CSV, copy, market and photo suite, and every other UI test. A diff in one of them
+is a stop, except the two properties Q7 may delete.
+
+## 13. Guards that can fail (each with the mutation that turns it red)
+
+| # | Claim | Test | Mutation |
+|---|---|---|---|
+| G1 | Tokens are the prototype's | `ThemeTests` pins, both modes, hand-typed | one digit changed |
+| G2 | Every text pair is at least 4.5 | new `ContrastTests`, the list in §1 | light `label` at 7F7464; dark `red` at D4705A; `onBrass` dark at ink |
+| G3 | `soft`, `tint` and the fills are used only by their owners | `ContrastTests` scan, with a count per file | `.background(theme.colors.soft)` in a screen |
+| G4 | No dark fill in light mode; bar colors differ | `ContrastTests` | `brassFill` at 4A3010; two swatches equal |
+| G5 | The seven faces are registered, and only those | `FontRegistrationTests`, bundle list = roles' names | a Plex file back in the plist; a name misspelled |
+| G6 | Every role grows; `total` grows less than `body` | new `TypeGrowthTests`, line height at default and largest | `fixedSize:` in the builder; `total` relative to body |
+| G7 | An open screen follows a size change | `ScreenHost`, category changed on the mounted window | `fixedSize:` in the builder |
+| G8 | Nothing is shortened on any screen, 375 pt, three sizes, both modes | new `ScreenFitTests` | `lineLimit(1)` on a row's name; money's scale factor removed |
+| G9 | The rule stops short, is absent on the last row; the number moves nothing | new `RuledRowTests`, content edge equal with no number, 1 and 1284 | rule full width; number in the `HStack` |
+| G10 | Keep's words; condition's numbers, all six both ways | `DesireLevelTests`, new `ConditionGradeTests`, literals | `allCases` order used; two words swapped |
+| G11 | A tap sets the value and the word; VoiceOver's label, value, stepping and its ends | new `RatingFieldTests`; UI test on form, page and purchase sheet | word read from the first value; step past 5 |
+| G12 | Saved ratings, grades and levels are unchanged | `ConditionGradeTests` opens `pre-016.store` and compares with its note | a raw value renamed |
+| G13 | A drawn destructive control is `red` | `DestructiveColourPolicyTests` | `.tint` removed from the Sell Plan's Delete |
+| G14 | None saved → Automatic; saved wins | `AppearanceStoreTests` | fallback `.dark`; key renamed |
+| G15 | At the largest size every screen is reachable and passes Xcode's audit | new `TextSizeUITests` | header pinned at accessibility sizes; a 30 pt chip |
+| G16 | Hit areas are at least 44 and cover the shape | `ControlSizeTests`; UI tap at a chip's and an outline button's edge | `contentShape` removed |
+| G17 | The PDF keeps text, sizes, pages and columns | `PDFComposerTests` against the recording | line-height style removed; 10.5 → 11 |
+| G18 | `-seedLook` refuses a stored collection | `UITestSeedTests` | gate removed |
