@@ -835,4 +835,4 @@ here too.
 | T010 (`sdd-implementer`) | implementation | 297,711 (61 tool uses, 62.5 min) | Green; no fix needed |
 | Phase 2 review (`skeptical-reviewer`) | top | 213,360 (11 tool uses, 2.4 min) | One blocking finding (a pasted amount under the hint) and eight notes; T010b. Current value now turning red when negative is an improvement T008b's note left out |
 | T010b (`sdd-implementer`) | implementation | 176,772 (40 tool uses, 36.9 min) | Green; the clear ink on a second message |
-| Phase 2 re-review (`skeptical-reviewer`) | top | PH2RR | Signed off. Full UI suite to run on the final commit |
+| Phase 2 re-review (`skeptical-reviewer`) | top | 51,991 (1 tool use, 0.9 min) | Signed off. Full UI suite to run on the final commit |
