@@ -552,10 +552,12 @@ actually useful once the app is in daily use.
   follow**: read the history through the item (`Item.valueEntries`), never the
   entries on their own (`DECISIONS.md`). Reading costs grow with the history, so
   measure a chart over a large one. **Left open**: criterion 16 waits on the
-  two-device pass (`specs/SYNC-CHECKS.md` 3.15 to 3.17); the CloudKit schema has to
-  be deployed to Production before the first TestFlight build (6.1); and a refused
-  save can still stop the app in Mark as sold, Mark as bought and deleting a plan,
-  as it could before, which is for a `fix/` branch.
+  two-device pass (`specs/SYNC-CHECKS.md` 3.15 to 3.17); and the CloudKit schema has
+  to be deployed to Production before the first TestFlight build (6.1). Refused
+  saves in the wishlist form and wishlist deletes were fixed afterwards in
+  `fix/refused-save-relationships`,
+  except one rare case (`DECISIONS.md`). The functions that don't roll back a refused
+  save are still for a `fix/` branch.
 - **`017-dynamic-type`** — the iOS text-size setting, which Trove ignores
   completely. Recorded as a follow-up in `003`'s Decision 11 on 2026-09-07
   and never given a number; it is given one here so it stops aging inside
