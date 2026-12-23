@@ -90,7 +90,7 @@ No iCloud or two-device test: nothing here changes sync.
   that name a deleted section are fixed by the task that owns the file (list in the
   T002 report: T004a, T004b, T007, T008b, T009, T010, T019).
 
-- [ ] **T003 — The seven typefaces come in.**
+- [x] **T003 — The seven typefaces come in.**
   Per plan §2, Q1. Bring the seven files and both licenses from commit `58b003b` with
   `git show <commit>:<path>`, unmodified, renaming only the license files. List the seven
   in `UIAppFonts` beside the old six. Nothing uses them yet.
@@ -104,6 +104,16 @@ No iCloud or two-device test: nothing here changes sync.
   **Verify:** for each file, `git hash-object` equals `git rev-parse 58b003b:<path>`;
   `ls` of the built app shows all nine; `scripts/verify.sh` green; the names, digits and
   sizes in the Done note.
+  **Done**: nine files whose hashes equal 58b003b's. All seven names resolve on iOS 27
+  as expected. Digits are lining by default. Source Serif's digits are one width
+  already; Inter's are only with `.monospacedDigit()`, so any Inter text that shows
+  money or lines up in columns needs it. 2,296,472 bytes in all. Mutations: a name
+  misspelled in the plist, one in the test's list, `.monospacedDigit()` removed,
+  old-style digits forced; each turned its own test red. Unit suite 2,142 tests in 267
+  suites, 0 failures, on Trove Look. The worktree first sat under /tmp, a link, which
+  broke 14 source-reading tests; it moved into .claude/worktrees and they pass. The
+  'only those' half of G5 comes with T004b, which also drops the test's own list of
+  names. No new crash reports.
 
 - [ ] **T004a — Colors. `review: per-task`, together with T004b.**
   Per plan §1, §7, Q2, Q4, Q7; criteria 2, 3, 4. `ThemeColors` rewritten to the plan's table, with
@@ -579,3 +589,4 @@ here too.
 | Sign-off re-review (`skeptical-reviewer`, resumed) | top | 78,236 (20 tool uses, 2.0 min) | Signed off; four second-look edits applied by the orchestrator |
 | T001 (`sdd-implementer`) | implementation | 35,622 (3 tool uses, 0.4 min) | Clean |
 | T002 (`sdd-implementer`) | implementation | 173,045 (21 tool uses, 4.8 min) | Clean; a few sizes the plan leaves open, settled before the tasks that need them |
+| T003 (`sdd-implementer`) | implementation | 87,195 (15 tool uses, 13.5 min) | Clean; the worktree's place under /tmp broke 14 unrelated tests, fixed by moving it |
