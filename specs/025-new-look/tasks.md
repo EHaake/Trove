@@ -189,7 +189,7 @@ No iCloud or two-device test: nothing here changes sync.
   up: `glassLabel`, measured growth, the median's and the wish cost's roles.
   **Verify:** `scripts/verify.sh` green; the one-width-digit mutation re-run on `eyebrow`.
 
-- [ ] **T005 — Measuring whole screens, and example data.**
+- [x] **T005 — Measuring whole screens, and example data.**
   Per plan §6 (hosted screens), §10. `ScreenHost` in `TroveTests`; `-seedLook`; the
   `TROVE_DESTINATION` override.
   **Check first**: put `lineLimit(1)` on a long name inside a hosted `List` and see it
@@ -208,6 +208,12 @@ No iCloud or two-device test: nothing here changes sync.
   `Trove/App/TroveApp.swift`, `TroveTests/UITestSeedTests.swift`, `scripts/verify.sh`.
   **Verify:** `scripts/verify.sh` green; G7's and G18's mutations recorded; a run with
   `TROVE_DESTINATION` unset uses the same simulator as before; the list of screens hosted.
+  **Done**: 33 screens, each at three sizes and in both modes; 12 shorten something
+  today and list exactly what, 46 known issues. The recorder sees into a List but not
+  across a sheet, so sheets are hosted with their own (plan §6, §11 amended). Ten
+  mutations red; an eleventh, the Overview total's scale factor, stayed green because
+  the total fits (T015). The seed refuses an on-disk or syncing store. 2,125 tests in
+  267 suites, 0 failures; the suite takes 53 s instead of 25. No new crash reports.
 
 - [ ] **T006 — Automatic, and the launch color.**
   Per plan §8; criterion 11. The name, the fallback, the comments that say runs start from
@@ -647,3 +653,4 @@ here too.
 | T004a (`sdd-implementer`) | implementation | 229,506 (43 tool uses, 30.0 min) | Clean; two mutation batches overlapped once, thrown away and re-run |
 | T004b (`sdd-implementer`) | implementation | 327,135 (66 tool uses, 30.7 min) | Clean; two mutation batches overlapped once, re-run alone |
 | T004a+b review (`skeptical-reviewer`) | implementation | 282,900 (49 tool uses, 3.8 min) | Signed off; five small notes done as T004c, the rest written into the tasks that own them |
+| T005 (`sdd-implementer`) | implementation | (to follow) | Clean |
