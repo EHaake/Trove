@@ -212,19 +212,19 @@ struct SoldStateWiringTests {
         #expect(!branch.contains("canFindPhoto"), "a sold item's page still asks whether it may fetch a photo (Q8)")
     }
 
-    /// The dial comes along for the read only (Q8): the sold branch's card is
-    /// built `isInteractive: false`, the owned one true.
-    @Test func theSoldPagesDialIsNotInteractive() throws {
+    /// The keep rating comes along for the read only (Q8): the sold branch's
+    /// is built `isInteractive: false`, the owned one true.
+    @Test func theSoldPagesKeepRatingIsFixed() throws {
         let content = try pageContent()
         let branch = try soldBranch()
 
         #expect(
-            branch.contains("desireCard(for: item, isInteractive: false)"),
-            "a sold item's dial is still editable (Q8)"
+            branch.contains("keepSection(for: item, isInteractive: false)"),
+            "a sold item's keep rating can still be changed (Q8)"
         )
         #expect(
-            content.contains("desireCard(for: item, isInteractive: true)"),
-            "the owned page's dial stopped being editable — the flag is wired the wrong way round"
+            content.contains("keepSection(for: item, isInteractive: true)"),
+            "the owned page's keep rating can't be changed — the flag is wired the wrong way round"
         )
     }
 

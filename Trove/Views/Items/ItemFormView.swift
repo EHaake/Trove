@@ -36,7 +36,7 @@ struct ItemFormView: View {
                             isInvalid: viewModel.validationErrors.contains(.categoryMissing)
                         )
                         priceAndDate
-                        desireCard
+                        keepField
                         moreDetails
                     }
                     .padding(.horizontal, theme.metrics.screenGutter)
@@ -181,31 +181,10 @@ struct ItemFormView: View {
         }
     }
 
-    private var desireCard: some View {
-        HStack(spacing: theme.metrics.cardPadding) {
-            DesireDial(value: $viewModel.desireToKeep, diameter: 84, isInteractive: true)
-                // Trim the dial's blank quarter so the card's padding can be
-                // symmetric and still *look* it — see `emptyBottomInset`.
-                .padding(.bottom, -DesireDial.emptyBottomInset(diameter: 84))
-                .padding(.top, DesireDial.knobOverhang(diameter: 84))
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Desire to keep").monoLabel()
-                Text(DesireLevel(clamping: viewModel.desireToKeep).summary)
-                    .font(theme.typography.rowTitle)
-                    .foregroundStyle(theme.colors.textPrimary)
-
-                HStack {
-                    Text("Sell").monoLabel(color: theme.colors.red)
-                    Spacer()
-                    Text("Keep").monoLabel(color: theme.colors.accentBrass)
-                }
-                .padding(.top, 2)
-            }
+    private var keepField: some View {
+        RatingField(title: "Keep", count: DesireLevel.allCases.count, value: $viewModel.desireToKeep) {
+            DesireLevel(clamping: $0).summary
         }
-        .padding(theme.metrics.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .extrudedPlate()
     }
 
     // MARK: - Optional fields

@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// One item in the list, per `design/screens/Trove Item List.png`: thumbnail,
-/// name, category, what it's worth against what it cost, and the desire dial
-/// small and quiet on the right.
+/// name, category and keep rating, and what it's worth against what it cost.
 struct ItemRow: View {
     let item: Item
 
@@ -23,16 +22,10 @@ struct ItemRow: View {
                     .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
 
-                categoryLine
+                KeepLine(item: item)
 
                 valueLine
             }
-
-            Spacer(minLength: 0)
-
-            // Read-only here; the brief asks for the dial small and quiet in
-            // list contexts, editable on the form and detail screens.
-            DesireDial(value: .constant(item.desireToKeep), diameter: 36)
         }
         .padding(theme.metrics.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -44,20 +37,6 @@ struct ItemRow: View {
         // the two can't drift.
         .accessibilityValue(PhotoSelection.leadsWithStock(item.photos ?? [])
             ? StockPhotoCopy.badgeAccessibilityLabel : "")
-    }
-
-    /// Design's meta line reads "LEICA · CAMERAS" — brand then category. There
-    /// is no brand in the schema and guessing one from the name would be
-    /// wrong as often as right, so this shows the category path's own
-    /// segments, which keeps the rhythm and says something true.
-    ///
-    /// Capped at the trailing two: a three-level path rendered in full only
-    /// truncates mid-word here, and the specific end of the path is the
-    /// informative part. The detail screen shows the whole thing.
-    private var categoryLine: some View {
-        Text(CategoryPathHelper.trailingSegments(of: item.categoryPath).joined(separator: " · "))
-            .monoLabel()
-            .lineLimit(1)
     }
 
     private var valueLine: some View {

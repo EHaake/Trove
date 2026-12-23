@@ -133,12 +133,6 @@ extension ThemeTypography {
     var monoValue: Font { rowFigure }
     var monoMeta: Font { rowItalic }
     var monoLabel: Font { eyebrow }
-
-    /// The dial's numeral, sized from the dial itself: a 40 pt dial in a row
-    /// and a 130 pt one on the detail screen can't share one size.
-    func dialNumeral(diameter: CGFloat) -> Font {
-        Self.font(.serifSubhead, size: max(diameter * 0.30, 11), relativeTo: .title)
-    }
 }
 
 /// The three old families, which only the PDF still draws with. `025` T019

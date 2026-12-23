@@ -1872,6 +1872,72 @@ final class TroveUITests: XCTestCase {
         )
     }
 
+    /// `025` G11 (criteria 6 and 7): tapping a numeral sets the keep rating and
+    /// its word, on an item's page and on the form, and it is still set after
+    /// leaving. A sold item's page has the same numerals, and a tap does nothing.
+    ///
+    /// The numerals are one element to VoiceOver, and so to this test, which
+    /// taps them by their place in it: near the corner of the numeral's own
+    /// share, away from its digit.
+    ///
+    /// Its mutations: `contentShape` removed from the numeral → red, the form;
+    /// the page's binding never writing the number → red, the first tap; the
+    /// form's rating on a constant → red, the form; the sold page built
+    /// `isInteractive: true` → red, the last half.
+    @MainActor
+    func testKeepIsSetWithATapAndIsFixedOnASoldPage() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedLook"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        let keep = element(in: app, identifiedBy: "rating.keep")
+
+        func tap(_ number: Int) {
+            keep.coordinate(withNormalizedOffset: CGVector(dx: (CGFloat(number) - 0.9) / 5, dy: 0.15)).tap()
+        }
+        func assertKeepReads(_ value: String, _ message: String, line: UInt = #line) {
+            XCTAssertTrue(keep.waitForExistence(timeout: 5), "no keep rating: \(message)", line: line)
+            let reads = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: keep)
+            XCTAssertEqual(
+                XCTWaiter.wait(for: [reads], timeout: 5), .completed,
+                "\(message): it reads \(String(describing: keep.value))", line: line
+            )
+        }
+
+        app.buttons["Items"].tap()
+        openDetail(in: app, named: "Sennheiser HD 800 S")
+        assertKeepReads("1 of 5, Ready to sell", "the seeded rating")
+        XCTAssertEqual(keep.label, "Keep")
+        scrollUntilHittable(keep, in: app)
+        tap(2)
+        assertKeepReads("2 of 5, Leaning sell", "after a tap on 2")
+        XCTAssertTrue(app.staticTexts["Leaning sell"].exists, "the word on the page didn't follow the tap")
+        XCTAssertFalse(app.staticTexts["Ready to sell"].exists, "the old word is still on the page")
+
+        app.buttons["Back"].tap()
+        openDetail(in: app, named: "Sennheiser HD 800 S")
+        assertKeepReads("2 of 5, Leaning sell", "back on the page")
+
+        openEditForm(in: app)
+        assertKeepReads("2 of 5, Leaning sell", "the form")
+        tap(4)
+        assertKeepReads("4 of 5, Keeping", "the form, after a tap on 4")
+        app.buttons["Save changes"].tap()
+        XCTAssertTrue(app.buttons["Save changes"].waitForNonExistence(timeout: 5), "the form stayed up")
+        assertKeepReads("4 of 5, Keeping", "the page, after the form saved")
+
+        app.buttons["Back"].tap()
+        showSide("Sold", on: element(in: app, identifiedBy: "items.sideSwitch"))
+        openDetail(in: app, named: "Fender Blues Junior IV")
+        assertKeepReads("2 of 5, Leaning sell", "the sold page")
+        scrollUntilHittable(keep, in: app)
+        tap(5)
+        tap(1)
+        // Nothing to wait for: the tap must change nothing.
+        XCTAssertFalse(app.staticTexts["Ready to sell"].waitForExistence(timeout: 2), "a sold item's rating changed")
+        assertKeepReads("2 of 5, Leaning sell", "the sold page, after the taps")
+    }
+
     /// `025` G16 (criterion 14): a chip and an outline button answer a tap away
     /// from their words. `ControlSizeTests` measures the exact area; this shows
     /// it survives a real form and a real page.

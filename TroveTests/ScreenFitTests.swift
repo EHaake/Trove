@@ -163,16 +163,18 @@ enum HostedScreen: CaseIterable {
         case .overviewEmpty: ["TROVE", "Nothing tracked yet", "Add an item"]
         case .items:
             ["Items", "Search name or serial", longName, "Hasselblad 500C/M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
-             "Rega Planar 3", "Leica Noctilux-M 50mm f/0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued"]
+             "Rega Planar 3", "Leica Noctilux-M 50mm f/0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued",
+             "Cameras · Medium format · Keep\u{00A0}5", "Audio · Headphones · Keep\u{00A0}1"]
         case .itemsSold: ["Items", "Fender Blues Junior IV", "$600", "Canon EOS R6", "$1,450"]
         case .itemsWithAskingPrices: ["Items", "Telecaster", "Blues Junior", "Squier Classic Vibe", "NT1-A"]
         case .itemsEmpty: ["Items", "No gear yet", "Add an item"]
-        case .itemPage: ["Hasselblad 500C/M", "$3,850", "UP 1 348 221", "A camera fair, from its second owner"]
-        case .itemPageUnvalued: ["Olympus OM-1", "Not yet valued", "$180"]
-        case .itemPageSold: ["Fender Blues Junior IV", "Gain $150 vs paid", "Sold with the cover and the footswitch."]
+        case .itemPage: ["Hasselblad 500C/M", "$3,850", "KEEP", "Never selling", "1", "5", "Never offered up. This one stays.",
+                          "UP 1 348 221", "A camera fair, from its second owner"]
+        case .itemPageUnvalued: ["Olympus OM-1", "Not yet valued", "$180", "On the fence", "Won't appear in a sell plan until it has a value."]
+        case .itemPageSold: ["Fender Blues Junior IV", "Gain $150 vs paid", "KEEP", "Leaning sell", "2", "Sold with the cover and the footswitch."]
         case .itemPageWithAskingPrice: ["Telecaster", "$600", "$1,400", "$1,120–$1,680", "Remove match"]
         case .itemForm:
-            ["NAME", "Hasselblad 500C/M", "PRICE PAID", "2,950", "3,850", "A camera fair, from its second owner", "Save changes"]
+            ["NAME", "Hasselblad 500C/M", "PRICE PAID", "2,950", "KEEP", "Never selling", "1", "5", "3,850", "A camera fair, from its second owner", "Save changes"]
         // An empty field's hint is drawn as a text of its own, so this one has
         // the longest name over the longest hints.
         case .itemFormLongName:
@@ -189,7 +191,7 @@ enum HostedScreen: CaseIterable {
         case .plans: ["Plans", "Leica M6", "3 items set aside"]
         case .plansEmpty: ["Plans", "Nothing on your wishlist"]
         case .sellPlan:
-            ["Leica M6", "$3,100", "$3,330", longName, "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"]
+            ["Leica M6", "$3,100", "$3,330", longName, "Guitars · Electric · Keep\u{00A0}2", "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"]
         case .sellPlanCompleted: ["Contax T2", "Fender Blues Junior IV", "$600"]
         case .sellPlanWithAskingPrices: ["Summicron 35mm f/2", "Telecaster", "$1,400 on Reverb", "NT1-A"]
         case .settings: ["Trove", "Export All as CSV…", "Delete All Items…", "Privacy policy"]
@@ -240,11 +242,8 @@ enum HostedScreen: CaseIterable {
              KnownIssue("the Sold card's outcome is held to one line", ["−$1,049 vs paid"], at: largest)]
         case .items:
             [KnownIssue(name, [longName, "Leica Noctilux-M 50mm f/0.95 ASPH."], at: all),
-             KnownIssue(name, ["Sennheiser HD 800 S"], at: grown),
-             KnownIssue(name, ["Hasselblad 500C/M", "Olympus OM-1", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"], at: largest),
-             KnownIssue(category, ["CAMERAS · MEDIUM FORMAT", "PHOTOGRAPHY · CAMERAS", "PHOTOGRAPHY · LENSES"], at: grown),
-             KnownIssue(category, ["AUDIO · HEADPHONES", "AUDIO · TURNTABLES", "GUITARS · ELECTRIC", "MUSIC · AMPS"], at: largest),
-             KnownIssue(line, ["+0 vs paid", "+81 vs paid", "+200 vs paid", "+900 vs paid", "−749 vs paid"], at: largest),
+             KnownIssue(name, ["Hasselblad 500C/M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3"], at: largest),
+             KnownIssue(line, ["+0 vs paid", "+81 vs paid", "+200 vs paid", "+900 vs paid", "+1,500 vs paid", "−749 vs paid"], at: largest),
              KnownIssue(title, ["Items"], at: xxxLarge),
              KnownIssue(noTitle, ["Items"], at: largest)]
         case .itemsSold:
@@ -253,8 +252,7 @@ enum HostedScreen: CaseIterable {
              KnownIssue("a sold row holds its outcome to one line", ["Gain $150 vs paid", "Loss $1,049 vs paid"], at: largest),
              KnownIssue(noTitle, ["Items"], at: largest)]
         case .itemsWithAskingPrices:
-            [KnownIssue(name, ["Blues Junior", "Squier Classic Vibe", "Telecaster"], at: largest),
-             KnownIssue(category, ["MUSIC · AMPS", "MUSIC · GUITARS", "MUSIC · MICROPHONES"], at: largest),
+            [KnownIssue(name, ["Blues Junior", "Squier Classic Vibe"], at: largest),
              KnownIssue(line, ["+100 vs paid", "−60 vs paid", "−70 vs paid", "−300 vs paid"], at: largest),
              KnownIssue(title, ["Items"], at: xxxLarge),
              KnownIssue(noTitle, ["Items"], at: largest)]
@@ -273,23 +271,16 @@ enum HostedScreen: CaseIterable {
         case .plansEmpty:
             [KnownIssue(noTitle, ["Plans"], at: largest)]
         case .sellPlan:
-            [KnownIssue(name, [longName, "Sennheiser HD 800 S"], at: all),
-             KnownIssue(name, ["Vox AC15 Custom"], at: grown),
-             KnownIssue(name, ["Contax T2", "Rega Planar 3"], at: largest),
-             KnownIssue(category, ["PHOTOGRAPHY · CAMERAS"], at: all),
-             KnownIssue(category, ["AUDIO · HEADPHONES", "AUDIO · TURNTABLES", "GUITARS · ELECTRIC"], at: grown),
-             KnownIssue(category, ["MUSIC · AMPS"], at: largest)]
+            [KnownIssue(name, [longName], at: all),
+             KnownIssue(name, ["Sennheiser HD 800 S"], at: grown),
+             KnownIssue(name, ["Vox AC15 Custom", "Contax T2", "Rega Planar 3"], at: largest)]
         case .sellPlanCompleted:
             [KnownIssue(name, ["Fender Blues Junior IV"], at: all),
              KnownIssue("a sale holds its price to one line", ["$600"], at: largest),
              KnownIssue("a sale holds its date to one line", ["Apr 28, 2026"], at: grown)]
         case .sellPlanWithAskingPrices:
-            [KnownIssue(category, ["MUSIC · MICROPHONES"], at: all),
-             KnownIssue(category, ["MUSIC · AMPS", "MUSIC · GUITARS"], at: largest),
-             KnownIssue(name, ["Squier Classic Vibe"], at: grown),
-             KnownIssue(name, ["Blues Junior", "NT1-A", "Telecaster"], at: largest),
-             KnownIssue("the asking price is held to one line", ["$1,400 on Reverb"], at: grown),
-             KnownIssue("the asking price is held to one line", ["$170 on Reverb", "$600 on Reverb"], at: largest)]
+            [KnownIssue(name, ["Squier Classic Vibe", "Blues Junior", "Telecaster"], at: largest),
+             KnownIssue("the asking price is held to one line", ["$170 on Reverb", "$600 on Reverb", "$1,400 on Reverb"], at: largest)]
         case .photoSearch:
             [KnownIssue("a photo's credit holds its author to one line", ["An Example Photographer"], at: all),
              KnownIssue("a photo's license keeps its width and leaves the dot none", ["·"], at: largest)]

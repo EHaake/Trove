@@ -638,11 +638,6 @@ struct SellPlanView: View {
 /// One candidate: a checkbox, what it is, what it's worth, and how much the
 /// user wants to keep it.
 ///
-/// Design's meta line reads "GUITARS · DESIRE 1" beside a dial already showing
-/// 1. That's the same value twice in two notations, so the meta line carries
-/// the category alone — matching `ItemRow`, which pairs a category meta line
-/// with a separate dial for exactly this reason.
-///
 /// 003 adds two quiet lines, and both stack in the left column under the
 /// category: the market line when there is a current median, then the
 /// reason line beneath it when the item is rising. The person's value sits
@@ -650,7 +645,7 @@ struct SellPlanView: View {
 /// Phase 2 pause, where at phone width the two columns split the row so
 /// the category truncated to "MUSIC · GUI…" and the sentence stacked four
 /// lines deep beside a whole figure (003 spec Decision 14). The stack is
-/// top-aligned so the checkbox, name, value and dial sit on the same edge
+/// top-aligned so the checkbox, name and value sit on the same edge
 /// whether a row carries zero, one or two of them (criterion 11) — which
 /// does move the marks on a plain two-line row from centred to top-hung, a
 /// small geometry shift to an approved row recorded for the device pass
@@ -719,9 +714,7 @@ struct SellPlanRow: View {
                     .font(theme.typography.rowTitle)
                     .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
-                Text(CategoryPathHelper.trailingSegments(of: item.categoryPath).joined(separator: " · "))
-                    .monoLabel()
-                    .lineLimit(1)
+                KeepLine(item: item)
                 // Under the category, never instead of the person's own
                 // figure, which keeps its place on the right. The
                 // non-optional median is what keeps criterion 6 true by
@@ -766,8 +759,6 @@ struct SellPlanRow: View {
                     .font(theme.typography.monoMeta)
                     .foregroundStyle(theme.colors.textQuiet)
             }
-
-            DesireDial(value: .constant(item.desireToKeep), diameter: 36)
         }
         .padding(theme.metrics.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)

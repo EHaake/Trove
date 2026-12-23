@@ -135,7 +135,6 @@ extension ThemeColors {
     var accentMoss: Color { green }
     var accentMossText: Color { green }
 
-    var dialMidpoint: Color { label }
     var categoryNeutral: Color { label }
     var gaugeTrack: Color { rule }
     var plateEdgeShadow: Color { .clear }

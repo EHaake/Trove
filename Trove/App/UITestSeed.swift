@@ -852,7 +852,7 @@ enum UITestSeed {
             categoryPath: categoryPath,
             purchasePriceCents: purchasePriceCents,
             currentValueCents: valueCents,
-            // "Would let it go" — inside the candidate pool, and the same for
+            // "Leaning sell" — inside the candidate pool, and the same for
             // all four, so the trend is what decides between them.
             desireToKeep: 2,
             reverbProductID: product?.id

@@ -12,7 +12,7 @@ import Testing
 /// **wraps rather than truncates** — criterion 11's testable substance, since
 /// this app's type doesn't scale with the system size setting and a
 /// `.accessibility5` override would measure nothing (plan Q10). And the row's
-/// marks — checkbox and dial — stay on the same edge whether the row carries
+/// marks — checkbox and figure — stay on the same edge whether the row carries
 /// the two lines or neither, which is the alignment half of the same
 /// criterion.
 @Suite("SellPlanMarketLines render")
@@ -116,45 +116,44 @@ struct SellPlanMarketLinesRenderTests {
 
         let plainCheckbox = try #require(checkboxTop(in: plain), "no brass block in the left 40 pt of the plain row")
         let linedCheckbox = try #require(checkboxTop(in: withLines), "no brass block in the left 40 pt of the row with the lines")
-        let plainRing = try #require(ringTop(in: plain), "no dial ring in the rightmost 50 pt of the plain row")
-        let linedRing = try #require(ringTop(in: withLines), "no dial ring in the rightmost 50 pt of the row with the lines")
+        let plainFigure = try #require(figureTop(in: plain), "no figure in the rightmost 50 pt of the plain row")
+        let linedFigure = try #require(figureTop(in: withLines), "no figure in the rightmost 50 pt of the row with the lines")
 
-        print("SellPlanRow marks — checkbox top y: plain \(plainCheckbox), with lines \(linedCheckbox); dial ring top y: plain \(plainRing), with lines \(linedRing)")
+        print("SellPlanRow marks — checkbox top y: plain \(plainCheckbox), with lines \(linedCheckbox); figure top y: plain \(plainFigure), with lines \(linedFigure)")
 
         #expect(
             plainCheckbox == Int(ThemeMetrics.standard.cardPadding),
             "the locator found y \(plainCheckbox) on a top-aligned plain row, not the card's own \(ThemeMetrics.standard.cardPadding) pt padding — it is measuring something other than the checkbox"
         )
-        // The ring locator is bounded in neither axis — the shape the checkbox
-        // locator was found false twice for at sign-off — so it carries its
-        // own instrument too: the dial's 2 pt stroke is centred on a circle
-        // inscribed in the 36 pt frame, so its top ink sits exactly 1 pt
-        // above the frame top, one above the checkbox. A locator that had
-        // latched onto quiet text in the right column would land elsewhere.
+        // The figure's own instrument: "$640" is one line of 19 pt type hung
+        // from the padding, so its ink starts a few points under it. The name
+        // and the lines are too far left to be in the band it looks in.
+        let padding = Int(ThemeMetrics.standard.cardPadding)
         #expect(
-            plainRing == Int(ThemeMetrics.standard.cardPadding) - 1,
-            "the ring locator found y \(plainRing) on the plain row, not the stroke's 1 pt spill above the \(ThemeMetrics.standard.cardPadding) pt padding — it is measuring something other than the dial"
+            (padding..<padding + 10).contains(plainFigure),
+            "the figure locator found y \(plainFigure) on the plain row — it is measuring something other than the figure"
         )
         #expect(plainCheckbox == linedCheckbox, "the checkbox moved from y \(plainCheckbox) to y \(linedCheckbox) when the row gained its two lines")
-        #expect(plainRing == linedRing, "the dial moved from y \(plainRing) to y \(linedRing) when the row gained its two lines")
+        #expect(plainFigure == linedFigure, "the figure moved from y \(plainFigure) to y \(linedFigure) when the row gained its two lines")
     }
 
     // MARK: - The row at a phone's width (003 sweep S1)
 
     /// The sweep's S1, measured. The checkbox, the market line's figure, the
-    /// person's value and the dial were all rigid, so the row had a floor: a
-    /// five-figure median beside a five-figure value needed **355 pt**, and a
-    /// Sell Plan row gets 327 pt on a 375 pt phone and 345 pt on a 393 pt one
+    /// person's value and the dial (gone since `025`) were all rigid, so the row
+    /// had a floor: a five-figure median beside a five-figure value needed
+    /// **355 pt**, and a Sell Plan row gets 327 pt on a 375 pt phone and 345 pt on a 393 pt one
     /// (two 24 pt gutters). Under the floor the `HStack` overflowed the frame
     /// it was given and centred in it, so the content spilled out of its own
     /// card — the checkbox landing at x 0, half of it outside the card's
-    /// left edge, and the dial the same distance past the right.
+    /// left edge, and the last thing in the row the same distance past the
+    /// right.
     ///
     /// Both edges are asserted, because the overflow is symmetric and one
     /// edge alone would leave the other free to drift. Each locator is
     /// pinned to a known geometry rather than to "found something": the
     /// checkbox is a 6x6 brass block at exactly `cardPadding`, and the
-    /// dial's track reaches exactly `width - cardPadding`.
+    /// figure ends at `width - cardPadding`, less the space beside a digit.
     @Test(arguments: [327, 345, 382])
     func theRowStaysInsideItsCardAtEveryPhoneRowWidth(width: Int) throws {
         let bitmap = try pixels(of: dearRow.frame(width: CGFloat(width)))
@@ -162,9 +161,10 @@ struct SellPlanMarketLinesRenderTests {
 
         let left = try #require(checkboxLeft(in: bitmap), "no 6x6 brass block anywhere in a \(width) pt row — the checkbox isn't drawn at all")
         #expect(left == padding, "at \(width) pt the checkbox starts at x \(left), not the card's own \(padding) pt padding — the row's content is overflowing the card it sits in")
+        let right = try #require(figureRight(in: bitmap), "no figure at the right of a \(width) pt row")
         #expect(
-            ringRight(in: bitmap) == width - padding,
-            "at \(width) pt the dial's track ends at x \(String(describing: ringRight(in: bitmap))), not \(width - padding) — the other end of the same overflow"
+            (width - padding - 3...width - padding).contains(right),
+            "at \(width) pt the figure ends at x \(right), not \(width - padding) — the other end of the same overflow"
         )
     }
 
@@ -285,15 +285,24 @@ struct SellPlanMarketLinesRenderTests {
         return nil
     }
 
-    /// The rightmost x of the dial's track, in the same rightmost 50 pt and
-    /// against the same `divider` token `ringTop` samples.
-    private func ringRight(in bitmap: Bitmap) -> Int? {
-        var found: Int?
-        let start = max(0, bitmap.width - 50)
+    /// The rightmost x of the figure, in the rightmost 50 pt, where nothing
+    /// else is drawn in `ink`.
+    private func figureRight(in bitmap: Bitmap) -> Int? {
+        figurePixels(in: bitmap).map(\.x).max()
+    }
+
+    private func figureTop(in bitmap: Bitmap) -> Int? {
+        figurePixels(in: bitmap).map(\.y).min()
+    }
+
+    /// Wider than `tolerance`, because a digit's thin strokes never reach their
+    /// full color at 1×. The card's brass border is still outside it.
+    private func figurePixels(in bitmap: Bitmap) -> [(x: Int, y: Int)] {
+        var found: [(x: Int, y: Int)] = []
         for y in 0..<bitmap.height {
-            for x in start..<bitmap.width {
+            for x in max(0, bitmap.width - 50)..<bitmap.width {
                 guard let pixel = bitmap.pixel(at: CGPoint(x: x, y: y)) else { continue }
-                if Perceptual.distance(pixel, colors.divider) < tolerance { found = max(found ?? -1, x) }
+                if Perceptual.distance(pixel, colors.ink) < 0.1 { found.append((x, y)) }
             }
         }
         return found
@@ -336,22 +345,6 @@ struct SellPlanMarketLinesRenderTests {
             else { return false }
         }
         return true
-    }
-
-    /// The dial's ring, sampled the way `DesireGaugeTests` samples the ramp:
-    /// against the token it is drawn in. At desire 2 the filled arc reaches
-    /// only the dial's left flank, so the ink at the top of the ring is the
-    /// **track**, `divider` — and the selected card's border is brass here,
-    /// so nothing else in the rightmost 50 pt wears it.
-    private func ringTop(in bitmap: Bitmap) -> Int? {
-        let start = max(0, bitmap.width - 50)
-        for y in 0..<bitmap.height {
-            for x in start..<bitmap.width {
-                guard let pixel = bitmap.pixel(at: CGPoint(x: x, y: y)) else { continue }
-                if Perceptual.distance(pixel, colors.divider) < tolerance { return y }
-            }
-        }
-        return nil
     }
 }
 

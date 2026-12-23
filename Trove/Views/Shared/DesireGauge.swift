@@ -1,14 +1,9 @@
 import SwiftUI
 
-/// The desire-to-*own* gauge — the wishlist's counterpart to `DesireDial`, and
-/// deliberately not the same control.
-///
-/// The dial's rust→moss sweep encodes a keep/sell axis, which means nothing for
-/// something you don't own yet: a "1" on a wishlist is low priority, not "get
-/// rid of this". Two near-identical dials standing for structurally different
-/// measurements would read worse than two obviously different controls, so this
-/// is a different shape on a different scale (1–3, not 1–5). See plan.md's
-/// `DesireGauge` entry.
+/// The desire-to-*own* gauge — the wishlist's counterpart to the keep rating,
+/// and deliberately not the same control: a "1" on a wishlist is low priority,
+/// not "get rid of this", so this is a different shape on a different scale
+/// (1–3, not 1–5). `025` T010 deletes it.
 ///
 /// `010` redesigned the ramp for at-a-glance legibility (tokens.md's "stepped
 /// ramp" table): the three sheared segments now *ascend in height* — carrying

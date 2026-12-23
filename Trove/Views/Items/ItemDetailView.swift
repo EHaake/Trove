@@ -2,8 +2,8 @@ import SwiftData
 import SwiftUI
 
 /// A single item, per `design/screens/Trove Item Detail.png`: photos, what
-/// it's worth against what it cost, the dial large and editable, then the
-/// remaining fields.
+/// it's worth against what it cost, how much its owner wants to keep it, then
+/// the remaining fields.
 struct ItemDetailView: View {
     @State private var viewModel: ItemDetailViewModel
     @State private var selectedPhotoIndex = 0
@@ -260,8 +260,8 @@ struct ItemDetailView: View {
     /// The page, in its two states (006 plan §5, Q8). The sold one is the
     /// same page with the Sold mark stamped above it and everything that
     /// would *act* left out: no Find a photo…, no Market section — a sold
-    /// item has no market value to track — and the dial along for the read
-    /// only.
+    /// item has no market value to track — and the keep rating along for the
+    /// read only.
     ///
     /// The two are spelled out as two branches rather than one flow with
     /// gates sprinkled through it, so "what a sold page shows" is a span
@@ -279,7 +279,7 @@ struct ItemDetailView: View {
                     }
 
                     statPair(for: item)
-                    desireCard(for: item, isInteractive: false)
+                    keepSection(for: item, isInteractive: false)
                     details(for: item)
                 } else {
                     photoHero
@@ -290,7 +290,7 @@ struct ItemDetailView: View {
 
                     titleBlock(for: item)
                     statPair(for: item)
-                    desireCard(for: item, isInteractive: true)
+                    keepSection(for: item, isInteractive: true)
                     details(for: item)
                     marketSection(for: item)
                 }
@@ -383,62 +383,32 @@ struct ItemDetailView: View {
         return "\(amount) · \(delta < 0 ? "−" : "+")\(abs(Int(percent)))%"
     }
 
-    // MARK: - Desire
+    // MARK: - Keep
 
-    /// - Parameter isInteractive: false on a sold page (plan Q8). The card
-    ///   then drops both of its instructions as well as the gesture: "Tap or
-    ///   drag" would be a lie, and the level's hint line talks about whether
-    ///   to sell the thing, which is settled (Design pass, Decision 11). The
-    ///   dial is handed a constant binding rather than the item's, so not
-    ///   even VoiceOver's adjustable action can write to a sold item.
-    private func desireCard(for item: Item, isInteractive: Bool) -> some View {
-        VStack(alignment: .leading, spacing: theme.metrics.cardPadding) {
-            HStack {
-                Text("Desire to keep").monoLabel()
-                if isInteractive {
-                    Spacer()
-                    Text("Tap or drag").monoLabel(color: theme.colors.textQuiet)
-                }
-            }
+    /// - Parameter isInteractive: false on a sold page (`006` plan Q8). The
+    ///   numerals are then fixed, and the hint goes, because every hint says
+    ///   whether to sell the thing. The rating also gets a constant binding,
+    ///   so nothing can write to a sold item.
+    private func keepSection(for item: Item, isInteractive: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            RatingField(
+                title: "Keep",
+                count: DesireLevel.allCases.count,
+                value: isInteractive ? desireBinding(for: item) : .constant(item.desireToKeep),
+                word: { DesireLevel(clamping: $0).summary },
+                isInteractive: isInteractive
+            )
 
-            HStack(spacing: 20) {
-                DesireDial(
-                    value: isInteractive ? desireBinding(for: item) : .constant(item.desireToKeep),
-                    diameter: 116,
-                    isInteractive: isInteractive,
-                    showsScale: true
-                )
-                .padding(.bottom, -DesireDial.emptyBottomInset(diameter: 116))
-                .padding(.top, DesireDial.knobOverhang(diameter: 116))
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(DesireLevel(clamping: item.desireToKeep).summary)
-                        .font(theme.typography.rowTitle)
-                        .foregroundStyle(theme.colors.textPrimary)
-                    // What the rating actually does today — see
-                    // `DesireLevel.detail(isValued:)` for why the mock's
-                    // richer copy was reworded, and when to restore it. It
-                    // goes with the gesture on a sold page: every one of
-                    // these lines is about whether to sell the thing.
-                    if isInteractive {
-                        Text(
-                            DesireLevel(clamping: item.desireToKeep)
-                                .detail(isValued: item.currentValueCents != nil)
-                        )
-                        .font(theme.typography.secondary)
-                        .foregroundStyle(theme.colors.textLabelSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+            if isInteractive {
+                Text(DesireLevel(clamping: item.desireToKeep).detail(isValued: item.currentValueCents != nil))
+                    .font(theme.typography.italic)
+                    .foregroundStyle(theme.colors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .extrudedPlate()
     }
 
-    /// Editing the dial writes straight through to the item and saves, so the
+    /// A tap on a numeral writes straight through to the item and saves, so the
     /// rating behaves like the quick adjustment the brief describes rather
     /// than something needing a trip through the form.
     private func desireBinding(for item: Item) -> Binding<Int> {

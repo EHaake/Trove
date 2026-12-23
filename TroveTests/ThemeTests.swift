@@ -216,8 +216,8 @@ struct NoHardcodedColorsTests {
     }
 
     /// The leading `\b` matters: without it this matched any identifier ending
-    /// in "Color(" — `DesireDial.arcColor(for:in:)`, or a plain
-    /// `.foregroundColor(theme.colors.x)` — and reported them as literals.
+    /// in "Color(" — a helper named `arcColor(for:in:)`, or a
+    /// plain `.foregroundColor(theme.colors.x)` — and reported them as literals.
     /// `Color(` still has to be flagged wherever it's genuinely constructed,
     /// which the word boundary leaves intact: the character before it is
     /// always a space, dot or paren in real calls.
