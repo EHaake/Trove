@@ -279,6 +279,13 @@ No iCloud or two-device test: nothing here changes sync.
   the number hidden from VoiceOver, the row's tap area, the carousel's curve. No new
   crash reports.
 
+- [ ] **T007b — The last detail row has no rule.**
+  From T007's review (B1, blocking; N1, N3). `DetailRow` takes `isLast`; `WrapLayout` places
+  from the width it measured with; the comment and `tokens.md` stop claiming that VoiceOver
+  reads a row's position.
+  **Verify:** `scripts/verify.sh` green; the mutation (opacity 1 on the last row) red; the
+  Wrap layout mutations re-run.
+
 - [ ] **T008a — Buttons, chips and the glass controls.**
   Per plan §4, Q10; criteria 2 and 14. `TroveButtonStyle` replaces every spelled-out
   capsule, filled and outlined treatment; `MarketButtons.swift` is deleted. `ChoiceChip`,
@@ -389,6 +396,10 @@ No iCloud or two-device test: nothing here changes sync.
   `Trove/Assets.xcassets/AccentColor.colorset/Contents.json`, the suites named,
   `TroveUITests/TroveUITests.swift`.
   **From T004's review**: "Alphabetical" in the sort control fits a 375 pt screen at the largest size.
+  **From T007's review**: `listRowInsets` top and bottom are 0, and one `contentShape`, not two. The
+  money width is measured on the real `ItemRow` (a `¥123,456,789` item at xxxLarge), and
+  `StackingRow`'s copy of that test goes. The drag probe takes the last row up, and another
+  into last place.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the three probes' results in
   the Done note; `grep -n "025" specs/001-core-inventory/plan.md` shows the note.
 
@@ -403,6 +414,9 @@ No iCloud or two-device test: nothing here changes sync.
   `Trove/Views/Market/MarketSection.swift`, the suites named.
   **From Phase 1's review**: host the page of the seed's Leica Noctilux too, the only stock photo with a
   full credit.
+  **From T007's review**: the pager dots sit on a small capsule of `page` at 90% with a `rule`
+  outline, like the badge, so they show on any photo; `tokens.md` follows, with a render
+  test over a black and a white photo. The hosted page shows `DetailRow` stacking.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T013 — Screenshots for the person. [a `general-purpose` agent with simulator tools]**
@@ -471,6 +485,7 @@ No iCloud or two-device test: nothing here changes sync.
   for a weight it doesn't have; a category's title takes `title` once the path wraps.
   From T005: "BY CATEGORY" breaks inside the word at the largest size, which the recorder
   can't see; the total's scale factor has no guard, so the test uses a six-digit total.
+  **From T007's review**: a category path's arrow doesn't start a line, if that can be had simply.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T016 — The wishlist: list, page and form.**
@@ -504,6 +519,9 @@ No iCloud or two-device test: nothing here changes sync.
   `tokens.md`. The figures don't change height when a plan becomes covered. The Selected
   cell is one VoiceOver element, as Sold is. `ScreenFitTests` finds "Covered" drawn.
   **From Phase 1's review**: host Plans' Completed side, and take its line out of plan §11.
+  **From T007's review**: every Sell Plan row is numbered, candidates included: criterion 5 says list
+  rows, and the spec wins over the prototype. If nothing then passes no number, `RuledRow`
+  takes an `Int`. Check the stacked figures don't squeeze the name.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T018a — Settings and the import review.**
@@ -610,6 +628,7 @@ No iCloud or two-device test: nothing here changes sync.
   Any failure goes to the `sdd-implementer` as a diagnosis bundle and is logged as a
   sub-lettered task.
   Files: none; images to the scratchpad.
+  **From T007's review**: whether VoiceOver reads "row 3 of 12" itself is unchecked; nothing may claim it.
   **Verify:** the three lists in the Done note; `git worktree list` shows none from this
   pass; the full set of screenshots, light and dark, ready for the person.
 
@@ -693,3 +712,4 @@ here too.
 | T006 (`sdd-implementer`) | implementation | 74,165 (9 tool uses, 10.5 min) | Clean |
 | Phase 1 review (`skeptical-reviewer`) | implementation | 210,004 (28 tool uses, 3.3 min) | Fix and re-review: 1 blocking (the recorder misses squeezed text), T005b |
 | T007 (`sdd-implementer`) | implementation | 283,724 (61 tool uses, 53.8 min) | Clean |
+| T007 review (`skeptical-reviewer`) | implementation | (to follow) | Fix and re-review: 1 blocking (a rule under the last detail row), T007b |

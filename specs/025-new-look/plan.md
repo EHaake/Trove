@@ -251,7 +251,7 @@ and none under Reduce Motion.
   the gutter it shrinks to fit 15 pt, four digits included. At the accessibility sizes there
   is no room for a readable number there, so it moves onto its own line above the name and
   grows like everything else (R9). It is hidden from
-  VoiceOver, which already says "row 3 of 12" for a list.
+  VoiceOver, because it says nothing about the item.
 - Lists pass `Array(rows.enumerated())`, with the identity still the store row
   (`\.element.persistentModelID`, or `rowID` on Plans), so two items sharing an `id` stay
   two rows (`021`). Sort, search, chips and drags all reorder the array the numbers are
@@ -285,7 +285,8 @@ the controls, the row their height).
 
 `DetailSection` becomes the prototype's section: the small-caps label with a rule under
 it, and an optional italic word at the right, which moves under the label when it doesn't
-fit. `DetailRow` drops `isMono`: no money is shown there, and dates and serials are Inter.
+fit. A section's last
+row has no rule. `DetailRow` drops `isMono`: no money is shown there, and dates and serials are Inter.
 
 Rows say: name; one italic line with the category and "Keep 4"; the figure; and an italic
 line with the signed difference and the trend arrow.
