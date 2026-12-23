@@ -125,18 +125,11 @@ struct PurchaseFormView: View {
     private var priceAndDate: some View {
         HStack(alignment: .top, spacing: theme.metrics.rowGap) {
             LabelledField(PurchaseCopy.purchasePriceLabel) {
-                TextField("0", value: $viewModel.price, format: .moneyInput, prompt: FieldStyle.prompt("0"))
-                    .keyboardType(.decimalPad)
-                    // Without this the field's accessibility label is its
-                    // placeholder, "0" — the visible label above is a
-                    // separate `Text`, so nothing else connects the two.
-                    .accessibilityLabel(PurchaseCopy.purchasePriceLabel)
-                    .accessibilityIdentifier("purchase.sheet.price")
-                    .fieldStyle(
-                        viewModel.price?.formatted(.moneyInput) ?? "", hint: "0", symbol: "$",
-                        isInvalid: viewModel.validationErrors.contains(.priceMissing)
-                            || viewModel.validationErrors.contains(.priceNegative)
-                    )
+                MoneyField(
+                    label: PurchaseCopy.purchasePriceLabel, amount: $viewModel.price, identifier: "purchase.sheet.price",
+                    isInvalid: viewModel.validationErrors.contains(.priceMissing)
+                        || viewModel.validationErrors.contains(.priceNegative)
+                )
             }
 
             dateField
@@ -243,7 +236,7 @@ struct PurchaseFormView: View {
         label: String,
         text: Binding<String>
     ) -> some View {
-        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt))
+        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt, theme))
             .autocorrectionDisabled()
             .accessibilityLabel(label)
             .fieldStyle(text.wrappedValue, hint: prompt)

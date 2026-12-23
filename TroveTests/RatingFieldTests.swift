@@ -72,6 +72,23 @@ struct RatingFieldTests {
         _ = try await reads(number, words[number - 1])
     }
 
+    /// VoiceOver answers an activation nobody handles with a touch in the middle
+    /// of the element, and a touch there sets 3.
+    ///
+    /// Its mutations: no default action → red; one that writes a number → red;
+    /// the button trait left on → red.
+    @Test func activatingTheNumeralsSetsNothing() async throws {
+        let rating = Rating(5)
+        let screen = try AccessibleWindow(Field(rating: rating))
+        defer { screen.close() }
+
+        let elements = await screen.elements()
+        let numerals = try #require(elements.first { $0.accessibilityTraits.contains(.adjustable) })
+        #expect(numerals.accessibilityActivate(), "left to VoiceOver, which touches a numeral")
+        #expect(rating.value == 5)
+        #expect(!numerals.accessibilityTraits.contains(.button), "it is said to be a button")
+    }
+
     /// Its mutation: the adjustable action on both → red.
     @Test func fixedNumeralsAreReadAndCantBeStepped() async throws {
         let rating = Rating(2)

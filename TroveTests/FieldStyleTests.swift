@@ -14,6 +14,7 @@ struct FieldStyleTests {
     @Observable final class Form {
         var name = UITestSeed.lookLongName
         var price: Decimal?
+        var priceHint = "0"
         var height: CGFloat = 0
     }
 
@@ -22,11 +23,10 @@ struct FieldStyleTests {
 
         var body: some View {
             VStack {
-                TextField("Name", text: $form.name, prompt: FieldStyle.prompt("Leica M6"))
+                TextField("Name", text: $form.name, prompt: FieldStyle.prompt("Leica M6", .light))
                     .fieldStyle(form.name, hint: "Leica M6")
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { form.height = $0 }
-                TextField("0", value: $form.price, format: .moneyInput, prompt: FieldStyle.prompt("0"))
-                    .fieldStyle(form.price?.formatted(.moneyInput) ?? "", hint: "0", symbol: "$")
+                MoneyField(label: "Price paid", amount: $form.price, hint: form.priceHint)
             }
         }
     }
@@ -77,8 +77,73 @@ struct FieldStyleTests {
 
         let prompt = try #require(price.attributedPlaceholder)
         #expect(prompt.string == "0")
-        let ink = prompt.length > 0 ? prompt.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor : nil
-        #expect(alpha(ink) == 0, "the prompt is drawn as well as the hint")
+        #expect(try alpha(ink(of: prompt)) == 0, "the prompt is drawn as well as the hint")
+    }
+
+    /// In a money field the hint is ours at rest and the system's in focus.
+    ///
+    /// Its mutations: the prompt always clear → red; always `label` → red.
+    @Test func aMoneyFieldsPromptIsDrawnOnlyWhileItIsFocused() async throws {
+        let (window, name, price) = try await open(Form())
+        defer { window.close() }
+
+        for (field, isDrawn) in [(name, false), (price, true), (name, false)] {
+            #expect(field.becomeFirstResponder())
+            try await window.settle()
+            let prompt = try #require(price.attributedPlaceholder)
+            #expect(prompt.string == "0")
+            #expect(try alpha(ink(of: prompt)) == (isDrawn ? 1 : 0), "price focused: \(price.isFirstResponder)")
+            #expect(window.views(UITextField.self).last === price, "the focus swapped the field out")
+        }
+    }
+
+    /// The hint was drawn over a paste the amount can't be read from. What is
+    /// drawn where the text starts must be the same as with no hint at all.
+    ///
+    /// Its mutations: the drawn words hidden only once there is an amount →
+    /// red, the two pastes; the hint drawn for as long as the field is focused →
+    /// red, all three.
+    @Test(arguments: [("$1,200", nil), ("abc", nil), ("1", 1)] as [(String, Decimal?)])
+    func theHintIsNeverDrawnOverWhatIsInAMoneyField(typed: String, amount: Decimal?) async throws {
+        func start(hint: String) async throws -> (atRest: [RGB8], inUse: [RGB8]) {
+            let form = Form()
+            form.priceHint = hint
+            let (window, _, price) = try await open(form)
+            defer { window.close() }
+            let atRest = try self.start(of: price)
+            #expect(price.becomeFirstResponder())
+            try await window.settle()
+            price.insertText(typed)
+            try await window.settle()
+            try #require(form.price == amount)
+            try #require(price.text == typed)
+            return (atRest, try self.start(of: price))
+        }
+        let (hinted, blank) = (try await start(hint: "0"), try await start(hint: ""))
+        #expect(hinted.atRest != blank.atRest, "the hint isn't in what is compared")
+        #expect(Set(blank.inUse.map(\.red)).count > 1, "the text isn't in what is compared")
+        #expect(hinted.inUse == blank.inUse, "the hint is drawn over \(typed)")
+    }
+
+    private func ink(of text: NSAttributedString) throws -> UIColor? {
+        try #require(text.length > 0, "a blank prompt")
+        return text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor
+    }
+
+    /// The first 6 pt of a field: most of one figure, and short of the cursor
+    /// behind it.
+    private func start(of field: UITextField) throws -> [RGB8] {
+        let window = try #require(field.window)
+        let frame = field.convert(field.bounds, to: window).insetBy(dx: 0, dy: -4)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let bitmap = try #require(image.cgImage.flatMap(Bitmap.init))
+        return stride(from: frame.minY, to: frame.maxY, by: 1).flatMap { y in
+            (0..<6).compactMap { bitmap.pixel(at: CGPoint(x: frame.minX + CGFloat($0), y: y)) }
+        }
     }
 
     /// Its mutation: the resting text removed while the field is focused → red.

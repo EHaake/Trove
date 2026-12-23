@@ -97,18 +97,11 @@ struct SaleFormView: View {
     private var priceAndDate: some View {
         HStack(alignment: .top, spacing: theme.metrics.rowGap) {
             LabelledField(SaleCopy.salePriceLabel) {
-                TextField("0", value: $viewModel.price, format: .moneyInput, prompt: FieldStyle.prompt("0"))
-                    .keyboardType(.decimalPad)
-                    // Without this the field's accessibility label is its
-                    // placeholder, "0" — the visible label above is a
-                    // separate `Text`, so nothing else connects the two.
-                    .accessibilityLabel(SaleCopy.salePriceLabel)
-                    .accessibilityIdentifier("sale.sheet.price")
-                    .fieldStyle(
-                        viewModel.price?.formatted(.moneyInput) ?? "", hint: "0", symbol: "$",
-                        isInvalid: viewModel.validationErrors.contains(.priceMissing)
-                            || viewModel.validationErrors.contains(.priceNegative)
-                    )
+                MoneyField(
+                    label: SaleCopy.salePriceLabel, amount: $viewModel.price, identifier: "sale.sheet.price",
+                    isInvalid: viewModel.validationErrors.contains(.priceMissing)
+                        || viewModel.validationErrors.contains(.priceNegative)
+                )
             }
 
             dateField
@@ -178,7 +171,7 @@ struct SaleFormView: View {
         label: String,
         text: Binding<String>
     ) -> some View {
-        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt))
+        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt, theme))
             .autocorrectionDisabled()
             .accessibilityLabel(label)
             .fieldStyle(text.wrappedValue, hint: prompt)

@@ -9,12 +9,12 @@ import SwiftUI
 /// the same words are drawn as wrapping `Text` in the same place.
 ///
 /// Clear ink, not zero opacity: a view at zero opacity is gone for VoiceOver
-/// and the UI tests. The caller's `prompt:` is `FieldStyle.prompt(hint)`, never
+/// and the UI tests. The caller's `prompt:` is `FieldStyle.prompt(hint, theme)`, never
 /// blank, because an empty field reports its prompt as its value.
 struct FieldStyle: ViewModifier {
     let value: String
     let hint: String
-    /// A money field's, before the figure.
+    /// `MoneyField`'s, before the figure.
     var symbol: String?
     var isInvalid = false
     /// The caller's own, when it has to move the focus or know about it.
@@ -23,8 +23,8 @@ struct FieldStyle: ViewModifier {
     @FocusState private var ownFocus: Bool
     @Environment(\.theme) private var theme
 
-    static func prompt(_ hint: String) -> Text {
-        Text(verbatim: hint).foregroundStyle(.clear)
+    static func prompt(_ hint: String, _ theme: Theme) -> Text {
+        Text(verbatim: hint).foregroundStyle(theme.colors.clearInk)
     }
 
     func body(content: Content) -> some View {
@@ -44,12 +44,17 @@ struct FieldStyle: ViewModifier {
     }
 }
 
+private extension ThemeColors {
+    /// Not `.clear`: Xcode's contrast audit reads that as black, on a dark page.
+    var clearInk: Color { ink.opacity(0) }
+}
+
 extension View {
     /// - Parameters:
     ///   - value: what the field holds, as the field writes it.
     ///   - hint: what an empty field says, the same words as its `prompt:`.
-    ///     It leaves with the first key, money's too: a field with a `format:`
-    ///     hands its value on at each one, a lone "." included.
+    ///     It leaves with the first key. An amount goes in a `MoneyField`: what
+    ///     it can't read never reaches `value`, so this can't tell it from empty.
     func fieldStyle(
         _ value: String,
         hint: String,
@@ -64,6 +69,40 @@ extension View {
 /// A money field's format, and the same figure for its resting text.
 extension FormatStyle where Self == Decimal.FormatStyle {
     static var moneyInput: Decimal.FormatStyle { .number.precision(.fractionLength(0...2)) }
+}
+
+/// An amount to type in, after its currency sign.
+///
+/// Text that isn't an amount, a pasted "$1,200" say, leaves `amount` nil, so
+/// while the field is focused only the system knows whether it is empty. Then
+/// the hint is the system's to draw, and our words are hidden.
+struct MoneyField: View {
+    /// What VoiceOver calls it: a name printed above the field isn't joined to
+    /// it, and without this it is called by its hint.
+    let label: String
+    @Binding var amount: Decimal?
+    var hint = "0"
+    var symbol = "$"
+    var identifier: String?
+    var isInvalid = false
+
+    @FocusState private var isFocused: Bool
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        // Only the prompt's color follows the focus. The field is never
+        // swapped (`RestingText`).
+        TextField(
+            hint, value: $amount, format: .moneyInput,
+            prompt: Text(verbatim: hint).foregroundStyle(isFocused ? theme.colors.label : theme.colors.clearInk)
+        )
+        .keyboardType(.decimalPad)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier ?? "", isEnabled: identifier != nil)
+        .fieldStyle(
+            amount?.formatted(.moneyInput) ?? "", hint: hint, symbol: symbol, isInvalid: isInvalid, focus: $isFocused
+        )
+    }
 }
 
 // MARK: - The pieces search shares
@@ -126,14 +165,14 @@ private struct RestingText: ViewModifier {
                 .minimumScaleFactor(isMoney ? 0.5 : 1)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .opacity(isFocused && !value.isEmpty ? 0 : 1)
+                .opacity(isFocused && (isMoney || !value.isEmpty) ? 0 : 1)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             // One view whether it has the focus or not: a focused field that is
             // swapped out loses what is being typed (`001` T044).
             content
                 .focused(focus)
-                .foregroundStyle(isFocused ? theme.colors.ink : .clear)
+                .foregroundStyle(isFocused ? theme.colors.ink : theme.colors.clearInk)
                 .tint(theme.colors.brass)
         }
         .font(font)
@@ -228,15 +267,14 @@ struct FieldDate: View {
         Theme.dark.colors.page.ignoresSafeArea()
         VStack(alignment: .leading, spacing: 38) {
             LabelledField("Name") {
-                TextField("Name", text: $name, prompt: FieldStyle.prompt("Leica M6"))
+                TextField("Name", text: $name, prompt: FieldStyle.prompt("Leica M6", .dark))
                     .fieldStyle(name, hint: "Leica M6")
             }
             LabelledField("Price paid") {
-                TextField("0", value: $price, format: .moneyInput, prompt: FieldStyle.prompt("0"))
-                    .fieldStyle(price?.formatted(.moneyInput) ?? "", hint: "0", symbol: "$")
+                MoneyField(label: "Price paid", amount: $price)
             }
             LabelledField("Note") {
-                TextField("Note", text: $note, prompt: FieldStyle.prompt("Anything worth remembering"))
+                TextField("Note", text: $note, prompt: FieldStyle.prompt("Anything worth remembering", .dark))
                     .fieldStyle(note, hint: "Anything worth remembering", isInvalid: true)
             }
         }

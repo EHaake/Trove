@@ -28,7 +28,7 @@ struct SearchField: View {
                 .foregroundStyle(theme.colors.label)
                 .allowsHitTesting(false)
 
-            TextField(placeholder, text: $text, prompt: FieldStyle.prompt(placeholder))
+            TextField(placeholder, text: $text, prompt: FieldStyle.prompt(placeholder, theme))
                 // Serial numbers are case-sensitive-looking strings the user is
                 // copying off a body plate; autocapitalising the first character
                 // would fight every one of them.

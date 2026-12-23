@@ -145,7 +145,7 @@ struct CategoryPickerField: View {
     }
 
     private var textField: some View {
-        TextField(label, text: $categoryPath, prompt: FieldStyle.prompt(placeholder))
+        TextField(label, text: $categoryPath, prompt: FieldStyle.prompt(placeholder, theme))
             .textInputAutocapitalization(.words)
             .autocorrectionDisabled()
             .submitLabel(.done)

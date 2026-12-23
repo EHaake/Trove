@@ -35,13 +35,19 @@ struct RatingField: View {
                 .accessibilityIdentifier("rating.\(title.lowercased())")
 
             if isInteractive {
-                rating.accessibilityAdjustableAction { direction in
-                    switch direction {
-                    case .increment: value = Self.stepped(chosen, by: 1, count: count)
-                    case .decrement: value = Self.stepped(chosen, by: -1, count: count)
-                    @unknown default: break
+                rating
+                    .accessibilityAdjustableAction { direction in
+                        switch direction {
+                        case .increment: value = Self.stepped(chosen, by: 1, count: count)
+                        case .decrement: value = Self.stepped(chosen, by: -1, count: count)
+                        @unknown default: break
+                        }
                     }
-                }
+                    // Without one, VoiceOver answers a double tap by touching
+                    // the middle numeral, which sets it.
+                    .accessibilityAction {}
+                    // Which makes it a button, and there is nothing to press.
+                    .accessibilityRemoveTraits(.isButton)
             } else {
                 rating
             }

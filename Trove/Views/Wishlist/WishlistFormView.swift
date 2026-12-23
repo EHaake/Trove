@@ -122,7 +122,7 @@ struct WishlistFormView: View {
     private var nameField: some View {
         LabelledField("What do you want") {
             TextField(
-                "What do you want", text: $viewModel.name, prompt: FieldStyle.prompt("Summicron 35mm f/2")
+                "What do you want", text: $viewModel.name, prompt: FieldStyle.prompt("Summicron 35mm f/2", theme)
             )
             .autocorrectionDisabled()
             // A `prompt:` takes the placeholder slot and leaves the title
@@ -139,13 +139,8 @@ struct WishlistFormView: View {
     private var costField: some View {
         VStack(alignment: .leading, spacing: 14) {
             LabelledField("Estimated cost") {
-                TextField(
-                    "0", value: $viewModel.estimatedCost, format: .moneyInput, prompt: FieldStyle.prompt("0")
-                )
-                .keyboardType(.decimalPad)
-                .accessibilityLabel("Estimated cost")
-                .fieldStyle(
-                    viewModel.estimatedCost?.formatted(.moneyInput) ?? "", hint: "0",
+                MoneyField(
+                    label: "Estimated cost", amount: $viewModel.estimatedCost,
                     symbol: Currency.symbol(for: "USD"),
                     isInvalid: viewModel.validationErrors.contains(.costMissing)
                         || viewModel.validationErrors.contains(.costNegative)
@@ -195,7 +190,7 @@ struct WishlistFormView: View {
     /// documents).
     private var yearField: some View {
         LabelledField(MarketCopy.yearLabel) {
-            TextField(MarketCopy.yearLabel, text: $viewModel.yearText, prompt: FieldStyle.prompt(""))
+            TextField(MarketCopy.yearLabel, text: $viewModel.yearText, prompt: FieldStyle.prompt("", theme))
                 .keyboardType(.numberPad)
                 .accessibilityLabel(MarketCopy.yearLabel)
                 .fieldStyle(
@@ -210,7 +205,7 @@ struct WishlistFormView: View {
         LabelledField("Notes") {
             TextField(
                 "Notes", text: $viewModel.notes,
-                prompt: FieldStyle.prompt("Version, seller, condition you'd accept."), axis: .vertical
+                prompt: FieldStyle.prompt("Version, seller, condition you'd accept.", theme), axis: .vertical
             )
             .lineLimit(4...)
             .accessibilityLabel("Notes")

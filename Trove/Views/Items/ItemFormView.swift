@@ -122,16 +122,8 @@ struct ItemFormView: View {
     private var priceAndDate: some View {
         HStack(alignment: .top, spacing: theme.metrics.rowGap) {
             LabelledField("Price paid") {
-                TextField(
-                    "0", value: $viewModel.purchasePrice, format: .moneyInput, prompt: FieldStyle.prompt("0")
-                )
-                .keyboardType(.decimalPad)
-                // Without this the field's accessibility label is its
-                // placeholder, "0" — the visible "Price paid" above is
-                // a separate `Text`, so nothing connects the two.
-                .accessibilityLabel("Price paid")
-                .fieldStyle(
-                    viewModel.purchasePrice?.formatted(.moneyInput) ?? "", hint: "0", symbol: "$",
+                MoneyField(
+                    label: "Price paid", amount: $viewModel.purchasePrice,
                     isInvalid: viewModel.validationErrors.contains(.priceNegative)
                         || viewModel.validationErrors.contains(.priceMissing)
                 )
@@ -244,14 +236,8 @@ struct ItemFormView: View {
             }
 
             LabelledField("Current value") {
-                TextField(
-                    "Not yet estimated", value: $viewModel.currentValue, format: .moneyInput,
-                    prompt: FieldStyle.prompt("Not yet estimated")
-                )
-                .keyboardType(.decimalPad)
-                .accessibilityLabel("Current value")
-                .fieldStyle(
-                    viewModel.currentValue?.formatted(.moneyInput) ?? "", hint: "Not yet estimated", symbol: "$",
+                MoneyField(
+                    label: "Current value", amount: $viewModel.currentValue, hint: "Not yet estimated",
                     isInvalid: viewModel.validationErrors.contains(.currentValueNegative)
                 )
             }
@@ -360,7 +346,7 @@ struct ItemFormView: View {
         text: Binding<String>,
         isInvalid: Bool = false
     ) -> some View {
-        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt))
+        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt, theme))
             .autocorrectionDisabled()
             .accessibilityLabel(label)
             .fieldStyle(text.wrappedValue, hint: prompt, isInvalid: isInvalid)
