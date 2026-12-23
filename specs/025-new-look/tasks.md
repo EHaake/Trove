@@ -177,6 +177,14 @@ No iCloud or two-device test: nothing here changes sync.
   settles the document). The motion curve is defined; existing animations take it as
   their screens are converted. No new crash reports.
 
+- [ ] **T004c — The review's small notes.**
+  `body` stops asking for one-width digits (it draws prose, and the switch widens Inter's
+  hyphen). The value slider's median mark and the Overview ruler's lit ticks are `brass`.
+  The Sell Plan's figure headers center. The header controls' label padding is one value,
+  4.5, so they are 36.33 pt tall again (`018` Decision 17). `tokens.md` and plan §2 catch
+  up: `glassLabel`, measured growth, the median's and the wish cost's roles.
+  **Verify:** `scripts/verify.sh` green; the one-width-digit mutation re-run on `eyebrow`.
+
 - [ ] **T005 — Measuring whole screens, and example data.**
   Per plan §6 (hosted screens), §10. `ScreenHost` in `TroveTests`; `-seedLook`; the
   `TROVE_DESTINATION` override.
@@ -234,6 +242,8 @@ No iCloud or two-device test: nothing here changes sync.
   Files: `Trove/Views/Shared/{RuledRow,WrapLayout}.swift` (new),
   `Trove/Views/Shared/{DetailSection,RowThumbnail,PhotoCarousel,StockPhotoBadge,CategoryPathLabel}.swift`,
   their callers, `TroveTests/RuledRowTests.swift` (new), the three suites.
+  **From T004's review**: `RuledRowTests` shows the drawn margin number taller at the largest size
+  than at xxLarge. `PhotoCarousel`'s animation takes the one motion curve.
   **Verify:** `scripts/verify.sh` green (orchestrator re-runs); G9's mutations recorded.
 
 - [ ] **T008a — Buttons, chips and the glass controls.**
@@ -249,6 +259,10 @@ No iCloud or two-device test: nothing here changes sync.
   `Trove/Views/Market/MarketButtons.swift` (deleted), the shared views named, their
   callers, `Trove/Views/Items/SoldMark.swift`, `TroveTests/ControlSizeTests.swift` (new),
   the suites named, `TroveUITests/TroveUITests.swift`.
+  **From T004's review**: G3's scan grows to fills and backgrounds drawn in `ink`, `muted` or their
+  old names, with counted exemptions; the `SOLD` tag is drawn in `SoldMark.swift` and in
+  `SellPlanView.swift`; `SideToggle` takes the one motion curve, its 0.3 s pin re-pointed;
+  the "…" label's width and glyph scale with its height, which grows 3.7 times.
   **Verify:** `scripts/verify.sh` green; G16's mutations recorded; `grep -rn
   "marketFilledChrome\|marketOutlinedChrome" Trove` empty.
 
@@ -271,6 +285,7 @@ No iCloud or two-device test: nothing here changes sync.
   `Trove/Views/Items/{ItemFormView,SaleFormView}.swift`,
   `Trove/Views/Wishlist/{PurchaseFormView,WishlistFormView}.swift`, the suites named,
   `TroveUITests/TroveUITests.swift`.
+  **From T004's review**: `searchFieldHeight` (40) becomes a least height that grows.
   **Verify:** `scripts/verify.sh` green; G20's mutations recorded, saying which test each
   turned red; then `scripts/verify.sh ui`, since it holds every form's behavior.
 
@@ -340,6 +355,7 @@ No iCloud or two-device test: nothing here changes sync.
   `specs/001-core-inventory/plan.md`, if needed
   `Trove/Assets.xcassets/AccentColor.colorset/Contents.json`, the suites named,
   `TroveUITests/TroveUITests.swift`.
+  **From T004's review**: "Alphabetical" in the sort control fits a 375 pt screen at the largest size.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the three probes' results in
   the Done note; `grep -n "025" specs/001-core-inventory/plan.md` shows the note.
 
@@ -413,6 +429,8 @@ No iCloud or two-device test: nothing here changes sync.
   of ten characters; `DashboardWiringTests` only if it names a color.
   Files: `Trove/Views/Dashboard/{DashboardView,SoldCard,PlansCard,ValueRuler}.swift`, the
   suites named.
+  **From T004's review**: the wordmark's tracking scales; the market line stops asking the italic
+  for a weight it doesn't have; a category's title takes `title` once the path wraps.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T016 — The wishlist: list, page and form.**
@@ -442,6 +460,9 @@ No iCloud or two-device test: nothing here changes sync.
   Files: `Trove/Views/Plans/PlansView.swift`, `Trove/Views/Wishlist/SellPlanView.swift`,
   `Trove/Views/Market/SellPlanMarketLines.swift`, the suites named,
   `TroveUITests/TroveUITests.swift`.
+  **From T004's review**: the checkbox is a full circle, radius 12, its check in `onBrass`; record it in
+  `tokens.md`. The figures don't change height when a plan becomes covered. The Selected
+  cell is one VoiceOver element, as Sold is. `ScreenFitTests` finds "Covered" drawn.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T018a — Settings and the import review.**
@@ -454,6 +475,8 @@ No iCloud or two-device test: nothing here changes sync.
   Files: `Trove/Views/Settings/SettingsView.swift`,
   `Trove/Views/Shared/ImportReviewView.swift`, the suites named,
   `TroveUITests/TroveUITests.swift`.
+  **From T004's review**: `SettingsWiringTests`' check for `theme.colors.red` can't fail as written;
+  it expects exactly two uses.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T018b — The market and photo sheets.**
@@ -465,6 +488,7 @@ No iCloud or two-device test: nothing here changes sync.
   `MarketValueSliderTests` re-pointed.
   Files: `Trove/Views/Market/{MarketMatchView,MarketNoticeView,MarketFetchingView,MarketValueStepView,MarketValueSlider}.swift`,
   `Trove/Views/Photos/*`, `Trove/Views/Shared/StockPhotoCredit.swift`, the suites named.
+  **From T004's review**: the slider's label row, caption tracking and height grow with its text.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T019 — The PDF, and everything old leaves.**
@@ -483,6 +507,8 @@ No iCloud or two-device test: nothing here changes sync.
   `Config/Info.plist`, `Trove/Views/Shared/Theme/*`,
   `Trove/Views/Shared/ExtrudedPlate.swift` (deleted),
   `TroveTests/{PDFComposerTests,ExportSchemaTests,FontRegistrationTests}.swift`.
+  **From T004's review**: `grep -rnE "\.snappy|\.smooth" Trove/Views` is empty, and every
+  `.system(size:` left is explained.
   **Verify:** `scripts/verify.sh` green; mutations recorded; `grep -rnE
   "Archivo|Plex|accent(Brass|Moss)|textPrimary|monoLabel|extrudedPlate|surfaceInset" Trove
   Config` empty; then `scripts/verify.sh ui`.
@@ -614,3 +640,4 @@ here too.
 | T003 (`sdd-implementer`) | implementation | 87,195 (15 tool uses, 13.5 min) | Clean; the worktree's place under /tmp broke 14 unrelated tests, fixed by moving it |
 | T004a (`sdd-implementer`) | implementation | 229,506 (43 tool uses, 30.0 min) | Clean; two mutation batches overlapped once, thrown away and re-run |
 | T004b (`sdd-implementer`) | implementation | 327,135 (66 tool uses, 30.7 min) | Clean; two mutation batches overlapped once, re-run alone |
+| T004a+b review (`skeptical-reviewer`) | implementation | (to follow) | Signed off; five small notes done as T004c, the rest written into the tasks that own them |
