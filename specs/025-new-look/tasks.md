@@ -748,4 +748,4 @@ here too.
 | Phase 1 re-review (`skeptical-reviewer`, resumed) | implementation | 223,614 cumulative (2 tool uses, 0.4 min) | Signed off |
 | T007b (`sdd-implementer`) | implementation | 72,958 (12 tool uses, 9.8 min) | Clean |
 | T007 re-review (`skeptical-reviewer`, resumed) | implementation | 156,169 cumulative (3 tool uses, 0.3 min) | Signed off |
-| T008a (`sdd-implementer`) | implementation | (to follow) | Clean |
+| T008a (`sdd-implementer`) | implementation | 398,787 (80 tool uses, 60.1 min) | Clean |
