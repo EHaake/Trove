@@ -485,7 +485,7 @@ No iCloud or two-device test: nothing here changes sync.
   known issues 48 to 32; 17 UI tests. The full UI suite passed on Phase 2's final
   commit (48 tests).
 
-- [ ] **T012 — The item page.**
+- [x] **T012 — The item page.**
   Per plan §3–§5, R1; criteria 1, 4, 6, 8, 9, 12. Photo, title, Worth now and Paid as two
   figures over rules, Keep, Details, Market, Notes, and the sold page with its mark. The
   order stays. `MarketSection` is restyled here, since the page shows it.
@@ -504,6 +504,10 @@ No iCloud or two-device test: nothing here changes sync.
   **From T009**: at the largest size "$3,850" breaks across two lines in the Worth now cell.
   **From T010**: the Condition row spells `rawValue.capitalized`; use `Condition.title`.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
+  **Done**: Two figures over rules, Keep, Details, Market and Notes on the shared
+  sections, the sold page's mark, dots on a capsule. Order unchanged. Nineteen breaks;
+  six were green at first, the tests were tightened, and all go red. 2,164 unit tests
+  (32 known issues) and the full UI suite, 50 tests, 0 failures.
 
 - [ ] **T013 — Screenshots for the person. [a `general-purpose` agent with simulator tools]**
   Per plan §10; criterion 15's first half. One dispatch, given only this task.
@@ -604,6 +608,9 @@ No iCloud or two-device test: nothing here changes sync.
   "Someday" break inside the word and the cost is cut.
   **From T011**: never read the view model inside a row's closure (plan §3); share
   `roomForAddButton`, private to `ItemListView`; controls wrap under a wide sort label.
+  **From T012**: "Use as estimated cost" wraps beside Refresh at the default size, so the pair's
+  heights differ; the page's title takes the item page's 1.1 line height. A category path can
+  start a line with its dot at the largest size: fix it once, in the shared piece.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T017 — Plans and the Sell Plan.**
@@ -663,6 +670,7 @@ No iCloud or two-device test: nothing here changes sync.
   Files: `Trove/Views/Market/{MarketMatchView,MarketNoticeView,MarketFetchingView,MarketValueStepView,MarketValueSlider}.swift`,
   `Trove/Views/Photos/*`, `Trove/Views/Shared/StockPhotoCredit.swift`, the suites named.
   **From T004's review**: the slider's label row, caption tracking and height grow with its text.
+  **From T012**: the credit mixes Inter with an italic license, and its arrow touches "Commons".
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T019 — The PDF, and everything old leaves.**
@@ -850,3 +858,4 @@ here too.
 | T010b (`sdd-implementer`) | implementation | 176,772 (40 tool uses, 36.9 min) | Green; the clear ink on a second message |
 | Phase 2 re-review (`skeptical-reviewer`) | top | 51,991 (1 tool use, 0.9 min) | Signed off. Full UI suite to run on the final commit |
 | T011 (`sdd-implementer`) | implementation | 401,593 (107 tool uses, 71.4 min) | Green; one planned design found broken and fixed inside the task |
+| T012 (`sdd-implementer`) | implementation | 350,150 (83 tool uses, 58.4 min) | Green; no fix needed |
