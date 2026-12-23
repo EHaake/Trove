@@ -439,7 +439,7 @@ No iCloud or two-device test: nothing here changes sync.
 
 ## Phase 3 — The Items list and the item page · walkthrough: the Items list, Owned and Sold, and an item's page, finished in light and dark — the one pause
 
-- [ ] **T011 — The Items list, both sides.**
+- [x] **T011 — The Items list, both sides.**
   Per plan §3, §6, Q3, Q6, Q8; criteria 1, 4, 5, 8, 9, 12. `ItemRow`, `SoldItemRow`, the
   header and its restacking, the header inside the list at the accessibility sizes, the
   category chips, all the list's empty states, and the room under the last row (Q11). At the
@@ -477,6 +477,13 @@ No iCloud or two-device test: nothing here changes sync.
   `ItemListView` and `SoldItemRow` still mention the dial in comments.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the three probes' results in
   the Done note; `grep -n "025" specs/001-core-inventory/plan.md` shows the note.
+  **Done**: Both sides on `RuledRow` and `StackingRow`, the header inside the list at
+  the accessibility sizes, the controls under the title when they don't fit, room
+  under the last row. Probes: alert buttons are brass; swipe words are the system's
+  gray; dragging was broken as planned (7 of 8 wrong) because the row read the view
+  model, fixed and guarded (plan §3). Eighteen breaks, all red. 2,159 unit tests,
+  known issues 48 to 32; 17 UI tests. The full UI suite passed on Phase 2's final
+  commit (48 tests).
 
 - [ ] **T012 — The item page.**
   Per plan §3–§5, R1; criteria 1, 4, 6, 8, 9, 12. Photo, title, Worth now and Paid as two
@@ -494,9 +501,6 @@ No iCloud or two-device test: nothing here changes sync.
   test over a black and a white photo. The hosted page shows `DetailRow` stacking.
   **From T008a**: at the largest size "Remove match" beside "Change match…" breaks inside a
   word; the Market section's buttons stack instead.
-  **From T008b**, at the largest size: the pinned header squeezes the category chips below their
-  text's height (`ChoiceChip` can be compressed; `fixedSize` on the chip makes sure), and the +
-  button overlaps the empty state's "Add an item". Whichever of T011 and T012 owns the piece.
   **From T009**: at the largest size "$3,850" breaks across two lines in the Worth now cell.
   **From T010**: the Condition row spells `rawValue.capitalized`; use `Condition.title`.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
@@ -518,6 +522,8 @@ No iCloud or two-device test: nothing here changes sync.
   Files: none; images to the scratchpad.
   **Wording question for the person**: the Sell Plan still says "Lowest desire to keep first" and
   "rated 3 or lower on desire to keep", while the control is now headed "Keep".
+  **From T011**: at the largest size the Items list's first screen is all header; the first row
+  starts at the tab bar (Q6). Show it.
   **Verify:** the pass/fail list and the image paths in the Done note; `git status` clean
   after the 47 pt build.
 
@@ -596,6 +602,8 @@ No iCloud or two-device test: nothing here changes sync.
   **From T008a**: check the title isn't overlapped by its controls at the largest size.
   **From T010**: at the largest size the wishlist row stays side by side, so "Photography" and
   "Someday" break inside the word and the cost is cut.
+  **From T011**: never read the view model inside a row's closure (plan §3); share
+  `roomForAddButton`, private to `ItemListView`; controls wrap under a wide sort label.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T017 — Plans and the Sell Plan.**
@@ -626,6 +634,8 @@ No iCloud or two-device test: nothing here changes sync.
   **From T009**: at the largest size the Sell Plan row's text column is so narrow that
   "Headphones" breaks mid-word; the recorder can't see it, so look at the picture. The two
   "desire to keep" phrases wait for the person's answer at T013.
+  **From T011**: never read the view model inside a row's closure (plan §3). At the largest size
+  Plans' controls run off the right edge and "…" can't be reached: `WrapLayout`, no `fixedSize`.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T018a — Settings and the import review.**
@@ -678,6 +688,7 @@ No iCloud or two-device test: nothing here changes sync.
   **From Phase 2's review**: a button kind still without a caller (`.danger`, `.small`) is deleted
   here with its `ControlSizeTests` rows. `noTextColorIsAFill` misses a color inside an `if` in a
   `.background { }` block.
+  **From T011**: `SoldStateWiringTests` accepts the old or the new green name until the aliases go.
   **Verify:** `scripts/verify.sh` green; mutations recorded; `grep -rnE
   "Archivo|Plex|accent(Brass|Moss)|textPrimary|monoLabel|extrudedPlate|surfaceInset" Trove
   Config` empty; then `scripts/verify.sh ui`.
@@ -709,6 +720,8 @@ No iCloud or two-device test: nothing here changes sync.
   **From Phase 2's re-review**: the contrast audit runs in dark mode too (only that catches a
   return to `.clear`). On the item form it flags 2 to 8 other elements a screen: Cancel and Save
   in the bar, the header's glass controls, and text scrolled near a bar.
+  **From T011**: with a swipe tray open the contrast audit flags the system's gray words in light.
+  A hosted unit test never calls `makeKey()`: it took another suite's focus.
   **Verify:** `scripts/verify.sh` green; `scripts/verify.sh ui` green on the usual
   simulator and once more with `TROVE_DESTINATION` set to "Trove SE"; both counts and
   G15's mutations recorded, the pinned-header one run on "Trove SE"; `grep -rn "withKnownIssue" TroveTests/ScreenFitTests.swift`
@@ -836,3 +849,4 @@ here too.
 | Phase 2 review (`skeptical-reviewer`) | top | 213,360 (11 tool uses, 2.4 min) | One blocking finding (a pasted amount under the hint) and eight notes; T010b. Current value now turning red when negative is an improvement T008b's note left out |
 | T010b (`sdd-implementer`) | implementation | 176,772 (40 tool uses, 36.9 min) | Green; the clear ink on a second message |
 | Phase 2 re-review (`skeptical-reviewer`) | top | 51,991 (1 tool use, 0.9 min) | Signed off. Full UI suite to run on the final commit |
+| T011 (`sdd-implementer`) | implementation | 401,593 (107 tool uses, 71.4 min) | Green; one planned design found broken and fixed inside the task |

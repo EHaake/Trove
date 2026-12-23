@@ -291,6 +291,14 @@ row has no rule. `DetailRow` drops `isMono`: no money is shown there, and dates 
 Rows say: name; one italic line with the category and "Keep 4"; the figure; and an italic
 line with the signed difference and the trend arrow.
 
+**A row's closure never reads the view model (measured in T011).** Working out "is this the
+last row" from `viewModel.items.count` inside the row left 7 of 8 drags drawn in a different
+order from the saved one. Read the items once, outside the `ForEach`; `ItemListView.ownedRows`
+is the pattern, and `testADraggedRowStaysWhereItIsDropped` the guard. Every ruled list from
+here on does the same. Also measured there: an alert's default button is brass in both modes,
+so `AccentColor` stays empty; a swipe action's word is drawn by the system in gray beneath a
+colored circle, 3.34 to 1 in light, which we don't control.
+
 ## 4. Buttons, chips, fields, states
 
 `TroveButtonStyle` has five kinds: `.solid` (brass), `.outline` (1 pt rule), `.danger`
