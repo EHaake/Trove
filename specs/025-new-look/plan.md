@@ -70,10 +70,13 @@ navigation changes, with these exceptions: the words for five keep levels,
   stops matching. Pinned, the title, controls and search would fill a small iPhone's
   screen. At every other size the header stays pinned as today, and an empty state that
   doesn't fit under it scrolls by itself.
-- **Q7. The Sell Plan's "Selected" figure stops turning green when it covers the cost.** It
-  is the one place where color alone carries a meaning, and it isn't a gain. `001` called
-  the color "acceptable", not required, and forbids words that nudge. Nothing replaces it
-  here; whether something should is the person's choice, asked at the pause. Both figures stay side by side. `selectedValueMeetsCost` goes with it if nothing else reads it.
+- **Q7. The Sell Plan keeps its "covered" signal, and gains a word.** Today the selected
+  total turns green when the selection and what has already sold cover the cost, and color
+  is the only sign. It takes the redesign's `green`, and its caption starts with the word:
+  "Covered · 3 of 5 items". The caption is ordinary text, so VoiceOver reads it.
+  `selectedValueMeetsCost` and its tests stay as they are. The word states a fact and
+  urges nothing, so it keeps `001`'s rule against copy that nudges. (Changed 2026-12-22
+  after sign-off, at the project's instruction; it had removed the green.)
 - **Q8. "Un-valued" is no longer red.** Red now means a loss or a deletion. The chip and
   the Overview's callout keep their words and take brass.
 - **Q9. The appearance choice becomes three chips.** A segmented control's selected part
@@ -132,7 +135,7 @@ isn't in the project file and is edited directly.
 | `brass` | 86581A | DBA850 | main action, links, the chosen underline |
 | `onBrass` | FFFBF3 | 25221D | text on brass |
 | `tint` / `onTint` | F0DFBB / 3A280B | 4D3F27 / F7E6C4 | a chosen chip |
-| `green` | 2E6B3F | 76C892 | a gain |
+| `green` | 2E6B3F | 76C892 | a gain; the Sell Plan's covered total (Q7) |
 | `red` | A3412A | EE8D73 | a loss, a deletion, a rejected field |
 | `redFill`, `brassFill`, `neutralFill` | A3412A, 86581A, 6A6153 | the same | swipe actions |
 
@@ -329,8 +332,8 @@ guards, now looking for `red`.
 
 **Gains and losses**, audited: the Overview's gain, the item page, item and sold rows, the
 Sold card and the outcome line all carry a sign or "Gain"/"Loss" already. The trend arrows
-differ by shape and have a spoken label. The value bar is a share, not a gain. The one
-color-only use is the Sell Plan's, removed by Q7.
+differ by shape and have a spoken label. The value bar is a share, not a gain. The one color-only use is the Sell Plan's, which
+gains a word (Q7).
 
 ## 5. Ratings
 
@@ -493,7 +496,7 @@ appearance test, the taps on a condition, and `testTheAddButtonKeepsItsSizeAndPl
 **Untouched, and how criterion 12 is shown**: every view-model, model, store, sync,
 import, CSV, copy, market and photo suite, and every other UI test, the ones that type into
 a form included. A diff in one of them
-is a stop, except the two properties Q7 may delete.
+is a stop.
 
 ## 13. Guards that can fail (each with the mutation that turns it red)
 

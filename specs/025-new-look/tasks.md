@@ -103,8 +103,9 @@ No iCloud or two-device test: nothing here changes sync.
   use, to `red`, or `redFill` in a swipe. Every other swipe button on Items, the Wishlist
   and Plans takes `brassFill` or `neutralFill` here too, since the aliases would put white
   words on pale fills. `extrudedPlate` draws `raise` with a thin rule. The Sell Plan's
-  "Selected" figure stops turning green (Q7), here rather than in T017 so the person sees it
-  at the pause; `selectedValueMeetsCost` and its tests go if nothing else reads it.
+  covered total takes `green` and its caption gains "Covered" (Q7), here rather than in T017
+  so the person sees it at the pause. The caption's words come from `SellPlanViewModel`,
+  tested covered, not covered, and covered only by what has sold; mutation: the word dropped.
   Pattern: `ThemeColors` and `ThemeTests` as they are; `Contrast` and `Perceptual` in
   `TestSupport.swift`.
   Tests: `ThemeTests` pins (**G1**); new `ContrastTests` (**G2**, **G3**, **G4**);
@@ -319,8 +320,9 @@ No iCloud or two-device test: nothing here changes sync.
   Owned, scrolled to the end, filtered by a chip, with a swipe open; Items Sold; an
   owned item's page, top and bottom; a sold one's; the item form's ratings; a delete alert;
   the Sell Plan with enough selected to cover the cost. Then the Owned list and an item's
-  page at the largest text size. Then **the title at 47**: a build with that one number
-  changed, never committed, showing an item's page and the Items list. If the list's title
+  page at one large accessibility size and at the largest. Then **the title at 47**: a build with that one number
+  changed, never committed, showing the page of an item with a long name and the Items
+  list, in light and dark; the same two at 36 beside them. If the list's title
   is shortened or shrinks to fit there, say so in the caption.
   **Check**: numbers count from 1 and stay right after a sort, a search and a drag; rules
   stop short and the last row has none; tapping a numeral changes the word; nothing is cut
@@ -335,8 +337,8 @@ No iCloud or two-device test: nothing here changes sync.
   look you approved, in both modes? Pointed out to them, in plain words:
   - titles are smaller than the prototype's (36, not 47), with both shown so they can choose;
   - condition is set only in the form, not on the item's page;
-  - the Sell Plan's figure no longer turns green when the selection covers the cost, and
-    nothing replaces it yet: do they want something there?
+  - the Sell Plan's total still turns green when the selection covers the cost, and now says
+    "Covered" too;
   - "un-valued" is brass, not red;
   - Automatic, Light and Dark will be chips (the Settings screen itself comes in Phase 4);
   - at the largest text sizes a row's number sits above the name;
@@ -512,7 +514,7 @@ No iCloud or two-device test: nothing here changes sync.
   `README.md` lines and typeface credits, and the `DECISIONS.md` section: static fonts and
   why; one red; why swipe fills don't change by mode; the header at large sizes; room under
   the last row, reversing `001`; fields that stay one-line and show their whole text at rest;
-  the Sell Plan's green removed; condition's order as a table.
+  the Sell Plan's green joined by the word "Covered"; condition's order as a table.
   Then `scripts/verify.sh all`, then the pre-merge `skeptical-reviewer` sweep over
   `git diff main...HEAD`.
   Files: `specs/025-new-look/{spec,plan,main-docs-draft}.md`.
