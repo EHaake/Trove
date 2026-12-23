@@ -120,53 +120,37 @@ struct WishlistFormView: View {
     /// place the wishlist form deliberately doesn't mirror the item form,
     /// because the question really is different.
     private var nameField: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text("What do you want").monoLabel()
+        LabelledField("What do you want") {
             TextField(
-                "What do you want",
-                text: $viewModel.name,
-                prompt: Text("Summicron 35mm f/2").foregroundStyle(theme.colors.textInactive)
+                "What do you want", text: $viewModel.name, prompt: FieldStyle.prompt("Summicron 35mm f/2")
             )
-            .font(theme.typography.formInput)
-            .foregroundStyle(theme.colors.textPrimary)
-            .tint(theme.colors.accentBrass)
             .autocorrectionDisabled()
             // A `prompt:` takes the placeholder slot and leaves the title
             // unused, so without this the field is named after the example.
             .accessibilityLabel("What do you want")
-            .padding(.vertical, theme.metrics.fieldPaddingVertical)
-            .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-            .background(fieldBackground)
-            .overlay(fieldBorder(isInvalid: viewModel.validationErrors.contains(.nameMissing)))
+            .fieldStyle(
+                viewModel.name, hint: "Summicron 35mm f/2",
+                isInvalid: viewModel.validationErrors.contains(.nameMissing)
+            )
         }
     }
 
-    /// The cost gets the hero treatment Design gives it — this is the number
-    /// the whole screen is about — with the quick-picks beneath.
+    /// The cost, with the quick-picks beneath.
     private var costField: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text("Estimated cost").monoLabel()
-
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: Currency.symbol(for: "USD"))
-                    .font(theme.typography.monoValue)
-                    .foregroundStyle(theme.colors.textQuiet)
+        VStack(alignment: .leading, spacing: 14) {
+            LabelledField("Estimated cost") {
                 TextField(
-                    "0",
-                    value: $viewModel.estimatedCost,
-                    format: .number.precision(.fractionLength(0...2))
+                    "0", value: $viewModel.estimatedCost, format: .moneyInput, prompt: FieldStyle.prompt("0")
                 )
-                .font(theme.typography.heroFigureSecondary)
-                .foregroundStyle(theme.colors.accentBrass)
-                .tint(theme.colors.accentBrass)
                 .keyboardType(.decimalPad)
                 .accessibilityLabel("Estimated cost")
+                .fieldStyle(
+                    viewModel.estimatedCost?.formatted(.moneyInput) ?? "", hint: "0",
+                    symbol: Currency.symbol(for: "USD"),
+                    isInvalid: viewModel.validationErrors.contains(.costMissing)
+                        || viewModel.validationErrors.contains(.costNegative)
+                )
             }
-            .padding(.vertical, theme.metrics.fieldPaddingVertical)
-            .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-            .background(fieldBackground)
-            .overlay(fieldBorder(isInvalid: viewModel.validationErrors.contains(.costMissing)
-                || viewModel.validationErrors.contains(.costNegative)))
 
             presets
         }
@@ -201,8 +185,7 @@ struct WishlistFormView: View {
             .padding(.vertical, theme.metrics.fieldPaddingVertical)
             .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(fieldBackground)
-            .overlay(fieldBorder(isInvalid: false))
+            .background(PlateSurface())
         }
     }
 
@@ -224,44 +207,27 @@ struct WishlistFormView: View {
     /// accessibility label, hence the explicit one (the same trap `nameField`
     /// documents).
     private var yearField: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text(MarketCopy.yearLabel).monoLabel()
-            TextField(
-                MarketCopy.yearLabel,
-                text: $viewModel.yearText,
-                prompt: Text(verbatim: "")
-            )
-            .font(theme.typography.monoMeta)
-            .foregroundStyle(theme.colors.textPrimary)
-            .tint(theme.colors.accentBrass)
-            .keyboardType(.numberPad)
-            .accessibilityLabel(MarketCopy.yearLabel)
-            .padding(.vertical, theme.metrics.fieldPaddingVertical)
-            .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-            .background(fieldBackground)
-            .overlay(fieldBorder(isInvalid: viewModel.validationErrors.contains(.yearInvalid)))
+        LabelledField(MarketCopy.yearLabel) {
+            TextField(MarketCopy.yearLabel, text: $viewModel.yearText, prompt: FieldStyle.prompt(""))
+                .keyboardType(.numberPad)
+                .accessibilityLabel(MarketCopy.yearLabel)
+                .fieldStyle(
+                    viewModel.yearText, hint: "",
+                    isInvalid: viewModel.validationErrors.contains(.yearInvalid)
+                )
         }
     }
 
+    /// The one field that grows as it is typed into, and has no other limit.
     private var notesField: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text("Notes").monoLabel()
+        LabelledField("Notes") {
             TextField(
-                "Notes",
-                text: $viewModel.notes,
-                prompt: Text("Version, seller, condition you'd accept.")
-                    .foregroundStyle(theme.colors.textInactive),
-                axis: .vertical
+                "Notes", text: $viewModel.notes,
+                prompt: FieldStyle.prompt("Version, seller, condition you'd accept."), axis: .vertical
             )
-            .lineLimit(4...8)
-            .font(theme.typography.body)
-            .foregroundStyle(theme.colors.textPrimary)
-            .tint(theme.colors.accentBrass)
+            .lineLimit(4...)
             .accessibilityLabel("Notes")
-            .padding(.vertical, theme.metrics.fieldPaddingVertical)
-            .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-            .background(fieldBackground)
-            .overlay(fieldBorder(isInvalid: false))
+            .fieldStyle(viewModel.notes, hint: "Version, seller, condition you'd accept.")
         }
     }
 
@@ -278,9 +244,7 @@ struct WishlistFormView: View {
             .buttonStyle(TroveButtonStyle(.solid))
             .padding(.horizontal, theme.metrics.screenGutter)
 
-            Text(saveCaption)
-                .monoLabel(color: validationSummary == nil ? theme.colors.textQuiet : theme.colors.red)
-                .padding(.bottom, 4)
+            SaveCaption(text: saveCaption, isRejected: validationSummary != nil)
         }
         .padding(.top, 10)
         .background(theme.colors.background)
@@ -315,24 +279,6 @@ struct WishlistFormView: View {
 
     private func save() {
         if viewModel.save() { dismiss() }
-    }
-
-    // MARK: - Shared chrome
-
-    /// Every field is a card, so every field is a plate (`010`'s review
-    /// extended the treatment past list rows and detail cards). The border
-    /// stays a *validity* signal rather than the separator the plate's bevel
-    /// now handles — `fieldBorder` draws nothing but red when invalid.
-    private var fieldBackground: some View {
-        PlateSurface()
-    }
-
-    @ViewBuilder
-    private func fieldBorder(isInvalid: Bool) -> some View {
-        if isInvalid {
-            RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                .strokeBorder(theme.colors.red, lineWidth: theme.metrics.hairline)
-        }
     }
 }
 

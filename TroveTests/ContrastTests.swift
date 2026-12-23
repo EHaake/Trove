@@ -105,6 +105,7 @@ struct ContrastTests {
             // The photo placeholders.
             "Trove/Views/Shared/RowThumbnail.swift": ["soft": 1],
             "Trove/Views/Shared/PhotoCarousel.swift": ["soft": 2],
+            "Trove/Views/Shared/PhotoPickerField.swift": ["soft": 1],
         ]
         let ground = try Regex(#"\bcolors\.(soft|tint|redFill|brassFill|neutralFill)\b"#, as: (Substring, Substring).self)
             .wordBoundaryKind(.simple)

@@ -16,7 +16,7 @@ struct CategoryPickerField: View {
     var placeholder: String = "Photography/Cameras"
     let suggestions: [String]
     @Binding var categoryPath: String
-    /// Draws the same red border the other required fields use when a save
+    /// Draws the same red rule the other required fields use when a save
     /// was rejected. Without it a form can name category as missing while the
     /// field itself looks perfectly fine.
     var isInvalid: Bool = false
@@ -58,9 +58,7 @@ struct CategoryPickerField: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text(label).monoLabel()
-
+        LabelledField(label) {
             // A set value reads back as a breadcrumb; typing gets the real
             // field, slashes and all. Tapping the read-out returns to editing.
             if showsReadOut {
@@ -79,6 +77,7 @@ struct CategoryPickerField: View {
                             chip(path).id(path)
                         }
                     }
+                    .padding(.top, 4)
                     // Editing an existing item opens with its category already
                     // set, and alphabetically that chip is often off to the
                     // right — where a single row hides it and wrapping didn't.
@@ -135,13 +134,9 @@ struct CategoryPickerField: View {
             isEditingPath = true
         } label: {
             CategoryPathLabel(path: categoryPath)
-                .font(theme.typography.formInput)
-                .foregroundStyle(theme.colors.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, theme.metrics.fieldPaddingVertical)
-                .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-                .background(PlateSurface())
-                .overlay(stateBorder)
+                .font(theme.typography.input)
+                .foregroundStyle(theme.colors.ink)
+                .fieldLine(isInvalid: isInvalid)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -150,48 +145,16 @@ struct CategoryPickerField: View {
     }
 
     private var textField: some View {
-        TextField(
-            label,
-            text: $categoryPath,
-            prompt: Text(placeholder).foregroundStyle(theme.colors.textInactive)
-        )
-        .focused($isFocused)
-        .font(theme.typography.formInput)
-        .foregroundStyle(theme.colors.textPrimary)
-        .tint(theme.colors.accentBrass)
-        .textInputAutocapitalization(.words)
-        .autocorrectionDisabled()
-        .submitLabel(.done)
-        // The `prompt:` above takes the placeholder slot, which leaves the
-        // field with no accessibility label — VoiceOver would read the example
-        // path as though it were the field's name. The read-out already sets
-        // its own; this is the editing half.
-        .accessibilityLabel(label)
-        .padding(.vertical, theme.metrics.fieldPaddingVertical)
-        .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-        .background(PlateSurface())
-        .overlay(stateBorder)
-    }
-
-    /// Focus wins over the invalid state — once the user is fixing the field,
-    /// telling them it's still wrong is noise.
-    ///
-    /// `nil` in the resting state since `010`: the plate's bevel does the
-    /// separating every other field's does, so a border here would say
-    /// "something is going on with this field" when nothing is. What's left
-    /// is state — brass for focus, red for invalid — matching the rule the
-    /// two form screens' own fields follow.
-    private var borderColor: Color? {
-        if isFocused { return theme.colors.accentBrass }
-        return isInvalid ? theme.colors.red : nil
-    }
-
-    @ViewBuilder
-    private var stateBorder: some View {
-        if let borderColor {
-            RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                .strokeBorder(borderColor, lineWidth: theme.metrics.hairline)
-        }
+        TextField(label, text: $categoryPath, prompt: FieldStyle.prompt(placeholder))
+            .textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
+            .submitLabel(.done)
+            // The `prompt:` above takes the placeholder slot, which leaves the
+            // field with no accessibility label — VoiceOver would read the example
+            // path as though it were the field's name. The read-out already sets
+            // its own; this is the editing half.
+            .accessibilityLabel(label)
+            .fieldStyle(categoryPath, hint: placeholder, isInvalid: isInvalid, focus: $isFocused)
     }
 
     private func chip(_ path: String) -> some View {

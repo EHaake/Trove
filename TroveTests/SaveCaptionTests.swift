@@ -47,7 +47,7 @@ struct SaveCaptionTests {
     }
 
     /// Fits on one line under the save button in small caps, inside the screen
-    /// gutters on the narrowest device this ships to. The caption has no
+    /// gutters it draws itself, on the narrowest device this ships to. The caption has no
     /// `lineLimit`, so overflowing wraps and silently changes the save bar's
     /// height rather than truncating — invisible in a test run, obvious only on
     /// a device.
@@ -55,8 +55,8 @@ struct SaveCaptionTests {
     func everyCaptionFitsOnOneLine(noun: String) throws {
         for mode: StorageMode in [.cloudKit, .localOnly, .ephemeral] {
             let caption = SaveCaption.text(for: mode, noun: noun)
-            let width = try #require(renderBitmap(Text(caption).eyebrow().fixedSize())).width
-            #expect(CGFloat(width) <= 375 - 2 * ThemeMetrics.standard.gutter, "\(caption.uppercased()) — \(width)pt wide")
+            let width = try #require(renderBitmap(SaveCaption(text: caption, isRejected: false).fixedSize())).width
+            #expect(width <= 375, "\(caption.uppercased()) — \(width)pt wide")
         }
     }
 }

@@ -111,111 +111,51 @@ struct ItemFormView: View {
     // MARK: - Required fields
 
     private var nameField: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text("Name").monoLabel()
-            TextField(
-                "Name",
-                text: $viewModel.name,
-                prompt: Text("Leica M6").foregroundStyle(theme.colors.textInactive)
+        LabelledField("Name") {
+            plainTextField(
+                "Leica M6", label: "Name", text: $viewModel.name,
+                isInvalid: viewModel.validationErrors.contains(.nameMissing)
             )
-            .font(theme.typography.formInput)
-            .foregroundStyle(theme.colors.textPrimary)
-            .tint(theme.colors.accentBrass)
-            .autocorrectionDisabled()
-            // Supplying a `prompt:` replaces the title as the placeholder and
-            // leaves the field with no accessibility label at all — VoiceOver
-            // reads the sample value, "Leica M6", as if it were the field's
-            // name. The visible "Name" above is a separate `Text`.
-            .accessibilityLabel("Name")
-            .padding(.vertical, theme.metrics.fieldPaddingVertical)
-            .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-            .background(fieldBackground)
-            .overlay(fieldBorder(isInvalid: viewModel.validationErrors.contains(.nameMissing)))
         }
     }
 
     private var priceAndDate: some View {
-        HStack(alignment: .top, spacing: theme.metrics.listRowGap) {
-            VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-                Text("Price paid").monoLabel()
-                HStack(spacing: 6) {
-                    Text("$")
-                        .font(theme.typography.monoValue)
-                        .foregroundStyle(theme.colors.textQuiet)
-                    TextField(
-                        "0",
-                        value: $viewModel.purchasePrice,
-                        format: .number.precision(.fractionLength(0...2))
-                    )
-                        .font(theme.typography.monoValue)
-                        .foregroundStyle(theme.colors.textPrimary)
-                        .tint(theme.colors.accentBrass)
-                        .keyboardType(.decimalPad)
-                        // Without this the field's accessibility label is its
-                        // placeholder, "0" — the visible "Price paid" above is
-                        // a separate `Text`, so nothing connects the two.
-                        .accessibilityLabel("Price paid")
-                }
-                .padding(.vertical, theme.metrics.fieldPaddingVertical)
-                .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-                // Both boxes stretch to the taller of the two: a `TextField`
-                // sits a couple of points taller than the plain `Text` the
-                // date field draws, and side-by-side cards of different
-                // heights read as a mistake.
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .background(fieldBackground)
-                .overlay(fieldBorder(isInvalid: viewModel.validationErrors.contains(.priceNegative)
-                    || viewModel.validationErrors.contains(.priceMissing)))
+        HStack(alignment: .top, spacing: theme.metrics.rowGap) {
+            LabelledField("Price paid") {
+                TextField(
+                    "0", value: $viewModel.purchasePrice, format: .moneyInput, prompt: FieldStyle.prompt("0")
+                )
+                .keyboardType(.decimalPad)
+                // Without this the field's accessibility label is its
+                // placeholder, "0" — the visible "Price paid" above is
+                // a separate `Text`, so nothing connects the two.
+                .accessibilityLabel("Price paid")
+                .fieldStyle(
+                    viewModel.purchasePrice?.formatted(.moneyInput) ?? "", hint: "0", symbol: "$",
+                    isInvalid: viewModel.validationErrors.contains(.priceNegative)
+                        || viewModel.validationErrors.contains(.priceMissing)
+                )
             }
 
             dateField
         }
-        // The row takes its natural height from the taller field; the two
-        // boxes above then fill it, so they finish level.
+        // The row takes its height from the taller field and both fill it, so
+        // their rules are level.
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// A plain button wearing the same chrome as every other field, with the
+    /// A plain button on the same line as every other field, with the
     /// real picker in a popover behind it. A native `.compact` DatePicker
     /// brings its own grey chip, which reads as a system control dropped into
     /// the middle of the form.
     ///
-    /// Two digits each, locale-ordered: Design's "14/03/19" is that format in
-    /// a day-first locale, and this renders "03/14/19" in a month-first one —
-    /// same compactness, right order for whoever's reading it.
+    /// `FieldDate` draws it.
     private var dateField: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text("Date bought").monoLabel()
-
+        LabelledField("Date bought") {
             Button {
                 showsDatePicker = true
             } label: {
-                HStack(spacing: 8) {
-                    Text(
-                        viewModel.purchaseDate,
-                        format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits)
-                    )
-                    .font(theme.typography.monoValue)
-                    .foregroundStyle(theme.colors.textPrimary)
-
-                    Spacer(minLength: 0)
-
-                    // The mock drew a bare square outline here, which reads
-                    // as an empty checkbox rather than "opens a calendar"
-                    // (`010` review). A calendar glyph instead — the same
-                    // SF-symbol utility mark the search field's magnifier
-                    // and the sell-plan arrow already use; the brief's
-                    // custom-mark rule covers the signature elements, not
-                    // every affordance.
-                    Image(systemName: "calendar")
-                        .font(.system(size: 15, weight: .regular))
-                        .foregroundStyle(theme.colors.textLabel)
-                }
-                .padding(.vertical, theme.metrics.fieldPaddingVertical)
-                .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .background(fieldBackground)
-                .overlay(fieldBorder(isInvalid: false))
+                FieldDate(date: viewModel.purchaseDate)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Date bought")
@@ -324,22 +264,17 @@ struct ItemFormView: View {
                 findPhotoAction
             }
 
-            labelledField("Current value") {
-                HStack(spacing: 6) {
-                    Text("$")
-                        .font(theme.typography.monoValue)
-                        .foregroundStyle(theme.colors.textQuiet)
-                    TextField(
-                        "Not yet estimated",
-                        value: $viewModel.currentValue,
-                        format: .number.precision(.fractionLength(0...2))
-                    )
-                    .font(theme.typography.monoValue)
-                    .foregroundStyle(theme.colors.textPrimary)
-                    .tint(theme.colors.accentBrass)
-                    .keyboardType(.decimalPad)
-                    .accessibilityLabel("Current value")
-                }
+            LabelledField("Current value") {
+                TextField(
+                    "Not yet estimated", value: $viewModel.currentValue, format: .moneyInput,
+                    prompt: FieldStyle.prompt("Not yet estimated")
+                )
+                .keyboardType(.decimalPad)
+                .accessibilityLabel("Current value")
+                .fieldStyle(
+                    viewModel.currentValue?.formatted(.moneyInput) ?? "", hint: "Not yet estimated", symbol: "$",
+                    isInvalid: viewModel.validationErrors.contains(.currentValueNegative)
+                )
             }
 
             // 020 (plan §6): bought new or used, directly above the condition
@@ -349,29 +284,27 @@ struct ItemFormView: View {
 
             ConditionField(label: "Condition", selection: $viewModel.condition)
 
-            labelledField("Condition notes") {
+            LabelledField("Condition notes") {
                 plainTextField("Any specifics", label: "Condition notes", text: $viewModel.conditionNotes)
             }
-            labelledField("Serial number") {
-                plainTextField("If it has one", label: "Serial number",
-                               text: $viewModel.serialNumber, isMono: true)
+            LabelledField("Serial number") {
+                plainTextField("If it has one", label: "Serial number", text: $viewModel.serialNumber)
             }
             // 002 Amendment A: optional, four digits, no prompt — the spec
             // gives this field a label and nothing else, and an invented
             // sample year would read as a default.
-            labelledField(
-                MarketCopy.yearLabel,
-                isInvalid: viewModel.validationErrors.contains(.yearInvalid)
-            ) {
-                plainTextField("", label: MarketCopy.yearLabel,
-                               text: $viewModel.yearText, isMono: true)
-                    .keyboardType(.numberPad)
+            LabelledField(MarketCopy.yearLabel) {
+                plainTextField(
+                    "", label: MarketCopy.yearLabel, text: $viewModel.yearText,
+                    isInvalid: viewModel.validationErrors.contains(.yearInvalid)
+                )
+                .keyboardType(.numberPad)
             }
-            labelledField("Bought from") {
+            LabelledField("Bought from") {
                 plainTextField("Reverb, a shop, a person", label: "Bought from",
                                text: $viewModel.purchaseLocation)
             }
-            labelledField("Notes") {
+            LabelledField("Notes") {
                 plainTextField("Anything worth remembering", label: "Notes", text: $viewModel.notes)
             }
         }
@@ -391,9 +324,7 @@ struct ItemFormView: View {
             .buttonStyle(TroveButtonStyle(.solid))
             .padding(.horizontal, theme.metrics.screenGutter)
 
-            Text(saveCaption)
-                .monoLabel(color: validationSummary == nil ? theme.colors.textQuiet : theme.colors.red)
-                .padding(.bottom, 4)
+            SaveCaption(text: saveCaption, isRejected: validationSummary != nil)
         }
         .padding(.top, 10)
         .background(theme.colors.background)
@@ -431,41 +362,7 @@ struct ItemFormView: View {
         if viewModel.save() { dismiss() }
     }
 
-    // MARK: - Shared field chrome
-
-    /// Every field is a card, so every field is a plate (`010`'s review
-    /// extended the treatment past list rows and detail cards). The border
-    /// stays a *validity* signal rather than the separator the plate's bevel
-    /// now handles — `fieldBorder` draws nothing but red when invalid.
-    private var fieldBackground: some View {
-        PlateSurface()
-    }
-
-    @ViewBuilder
-    private func fieldBorder(isInvalid: Bool) -> some View {
-        if isInvalid {
-            RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                .strokeBorder(theme.colors.red, lineWidth: theme.metrics.hairline)
-        }
-    }
-
-    /// - Parameter isInvalid: defaults to `false` because most optional
-    ///   fields can't be wrong; the year can (002 Amendment A), and it wears
-    ///   the same red border the required fields above use.
-    private func labelledField<Content: View>(
-        _ label: String,
-        isInvalid: Bool = false,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text(label).monoLabel()
-            content()
-                .padding(.vertical, theme.metrics.fieldPaddingVertical)
-                .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-                .background(fieldBackground)
-                .overlay(fieldBorder(isInvalid: isInvalid))
-        }
-    }
+    // MARK: - The plain fields
 
     /// - Parameters:
     ///   - label: what the field *is*, for VoiceOver. Separate from the prompt
@@ -476,18 +373,12 @@ struct ItemFormView: View {
         _ prompt: String,
         label: String,
         text: Binding<String>,
-        isMono: Bool = false
+        isInvalid: Bool = false
     ) -> some View {
-        TextField(
-            prompt,
-            text: text,
-            prompt: Text(prompt).foregroundStyle(theme.colors.textInactive)
-        )
-        .font(isMono ? theme.typography.monoMeta : theme.typography.body)
-        .foregroundStyle(theme.colors.textPrimary)
-        .tint(theme.colors.accentBrass)
-        .autocorrectionDisabled()
-        .accessibilityLabel(label)
+        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt))
+            .autocorrectionDisabled()
+            .accessibilityLabel(label)
+            .fieldStyle(text.wrappedValue, hint: prompt, isInvalid: isInvalid)
     }
 }
 

@@ -53,24 +53,36 @@ struct EmptyStateView: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(spacing: theme.metrics.cardPadding) {
+        // Centered as it always was, and scrolling only when that is too tall:
+        // the largest text sizes, or a keyboard over a small phone.
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var content: some View {
+        VStack(spacing: 16) {
             markView
-                .foregroundStyle(theme.colors.textInactive)
+                .foregroundStyle(theme.colors.label)
                 .padding(.bottom, 4)
 
             Text(headline)
-                .font(theme.typography.emptyStateTitle)
-                .foregroundStyle(theme.colors.textPrimary)
+                .font(theme.typography.heading)
+                .foregroundStyle(theme.colors.ink)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             if let detail {
                 Text(detail)
                     .font(theme.typography.body)
-                    .foregroundStyle(theme.colors.textQuiet)
+                    .foregroundStyle(theme.colors.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     // Long enough to read as a sentence, short enough not to
-                    // run the full width of the screen at the centre of it.
+                    // run the full width of the screen at the center of it.
                     .frame(maxWidth: 300)
             }
 
@@ -78,12 +90,11 @@ struct EmptyStateView: View {
                 button(action).padding(.top, 4)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, theme.metrics.screenGutter)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, theme.metrics.gutter)
         // Sits a little above true centre: optically centred beats
         // mathematically centred when there's a tab bar weighting the bottom.
         .padding(.bottom, theme.metrics.emptyStateFoot)
-        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder

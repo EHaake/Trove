@@ -30,23 +30,24 @@ struct PhotoPickerField: View {
     private var orderedPhotos: [Photo] { PhotoSelection.inDisplayOrder(photos) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(label).monoLabel()
+                Text(label).eyebrow()
                 Spacer()
                 if !photos.isEmpty {
-                    Text("\(photos.count)").monoLabel(color: theme.colors.textQuiet)
+                    Text("\(photos.count)").eyebrow()
                 }
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: theme.metrics.listRowGap) {
+                HStack(spacing: RemovePhotoButton.tileGap) {
                     ForEach(orderedPhotos, id: \.id, content: thumbnail)
                     addTile
                 }
-                // Room for the remove buttons, which sit proud of the tiles.
-                .padding(.top, 6)
-                .padding(.trailing, 6)
+                // Room for the remove buttons, which sit proud of the tiles: a
+                // scroll view catches no tap outside its frame.
+                .padding(.top, RemovePhotoButton.overhang)
+                .padding(.trailing, RemovePhotoButton.tileGap)
             }
 
             statusLine
@@ -83,13 +84,13 @@ struct PhotoPickerField: View {
     private var statusLine: some View {
         if isLoading {
             Text("Adding photos…")
-                .font(theme.typography.secondary)
-                .foregroundStyle(theme.colors.textQuiet)
+                .font(theme.typography.note)
+                .foregroundStyle(theme.colors.muted)
         } else if unreadableCount > 0 {
             Text(unreadableCount == 1
                  ? "One photo couldn't be read."
                  : "\(unreadableCount) photos couldn't be read.")
-                .font(theme.typography.secondary)
+                .font(theme.typography.note)
                 .foregroundStyle(theme.colors.red)
         }
     }
@@ -104,38 +105,17 @@ struct PhotoPickerField: View {
                 } else {
                     // A photo whose data won't decode still occupies its slot,
                     // so the strip doesn't silently renumber around it.
-                    theme.colors.surfaceInset
+                    theme.colors.soft
                 }
             }
             .frame(width: thumbnailSize.width, height: thumbnailSize.height)
             .clipShape(RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius))
-            .overlay(
-                RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius)
-                    .strokeBorder(theme.colors.divider, lineWidth: theme.metrics.hairline)
-            )
 
-            removeButton(for: photo)
-                .offset(x: 6, y: -6)
+            RemovePhotoButton { photos = PhotoSelection.removing(photo, from: photos) }
+                .offset(x: RemovePhotoButton.tileGap, y: -RemovePhotoButton.overhang)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Photo \(photo.sortOrder + 1) of \(photos.count)")
-    }
-
-    private func removeButton(for photo: Photo) -> some View {
-        Button {
-            photos = PhotoSelection.removing(photo, from: photos)
-        } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(theme.colors.textPrimary)
-                .frame(width: 18, height: 18)
-                .background(Circle().fill(theme.colors.background))
-                .overlay(
-                    Circle().strokeBorder(theme.colors.divider, lineWidth: theme.metrics.hairline)
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Remove photo")
     }
 
     private var addTile: some View {
@@ -145,8 +125,8 @@ struct PhotoPickerField: View {
         // `Sendable` colours and lengths instead — the alternative is
         // annotating around a shared component, which is a bigger change than
         // the problem.
-        let plusColor = theme.colors.textLabel
-        let borderColor = theme.colors.divider
+        let plusColor = theme.colors.label
+        let borderColor = theme.colors.rule
         let radius = theme.metrics.thumbnailRadius
         let hairline = theme.metrics.hairline
 
@@ -200,13 +180,46 @@ struct PhotoPickerField: View {
     }
 }
 
+/// The × on a photo's corner: 18 pt drawn, 44 to a tap.
+///
+/// The rest of its area lies over the photo, which nothing else answers a tap
+/// on, and ends where the next tile starts.
+struct RemovePhotoButton: View {
+    /// Between two tiles.
+    static let tileGap: CGFloat = 10
+    /// How far the circle rises above the photo, and past its trailing edge.
+    static let overhang: CGFloat = 6
+
+    let action: () -> Void
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(theme.colors.ink)
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(theme.colors.page))
+                .overlay(
+                    Circle().strokeBorder(theme.colors.rule, lineWidth: theme.metrics.hairline)
+                )
+                .padding(.trailing, Self.tileGap - Self.overhang)
+                .frame(width: TroveButtonStyle.tapHeight, height: TroveButtonStyle.tapHeight, alignment: .topTrailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Remove photo")
+    }
+}
+
 #Preview {
     @Previewable @State var photos: [Photo] = []
 
     return ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         PhotoPickerField(photos: $photos)
-            .padding(Theme.dark.metrics.screenGutter)
+            .padding(Theme.dark.metrics.gutter)
     }
     .environment(\.theme, .dark)
 }

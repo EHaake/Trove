@@ -82,7 +82,7 @@ struct SaleFormView: View {
     }
 
     /// Confirming validates first. An invalid sheet stays open with the red
-    /// border on the price and no message — the Design pass's invalid state,
+    /// rule under the price and no message — the Design pass's invalid state,
     /// and the only one reachable here, since the picker's bound means a
     /// future date can't be chosen in the first place.
     private func record() {
@@ -93,38 +93,22 @@ struct SaleFormView: View {
     // MARK: - Fields
 
     /// Sale price and Sold on, paired on one row, `ItemFormView.priceAndDate`'s
-    /// layout down to the equal-height trick: a `TextField` sits a couple of
-    /// points taller than the date button's plain `Text`, and two side-by-side
-    /// cards of different heights read as a mistake.
+    /// layout down to the equal heights, which keep the two rules level.
     private var priceAndDate: some View {
-        HStack(alignment: .top, spacing: theme.metrics.listRowGap) {
-            VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-                Text(SaleCopy.salePriceLabel).monoLabel()
-                HStack(spacing: 6) {
-                    Text("$")
-                        .font(theme.typography.monoValue)
-                        .foregroundStyle(theme.colors.textQuiet)
-                    TextField(
-                        "0",
-                        value: $viewModel.price,
-                        format: .number.precision(.fractionLength(0...2))
-                    )
-                    .font(theme.typography.monoValue)
-                    .foregroundStyle(theme.colors.textPrimary)
-                    .tint(theme.colors.accentBrass)
+        HStack(alignment: .top, spacing: theme.metrics.rowGap) {
+            LabelledField(SaleCopy.salePriceLabel) {
+                TextField("0", value: $viewModel.price, format: .moneyInput, prompt: FieldStyle.prompt("0"))
                     .keyboardType(.decimalPad)
                     // Without this the field's accessibility label is its
                     // placeholder, "0" — the visible label above is a
                     // separate `Text`, so nothing else connects the two.
                     .accessibilityLabel(SaleCopy.salePriceLabel)
                     .accessibilityIdentifier("sale.sheet.price")
-                }
-                .padding(.vertical, theme.metrics.fieldPaddingVertical)
-                .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .background(fieldBackground)
-                .overlay(fieldBorder(isInvalid: viewModel.validationErrors.contains(.priceMissing)
-                    || viewModel.validationErrors.contains(.priceNegative)))
+                    .fieldStyle(
+                        viewModel.price?.formatted(.moneyInput) ?? "", hint: "0", symbol: "$",
+                        isInvalid: viewModel.validationErrors.contains(.priceMissing)
+                            || viewModel.validationErrors.contains(.priceNegative)
+                    )
             }
 
             dateField
@@ -133,38 +117,18 @@ struct SaleFormView: View {
     }
 
     /// The item form's date field with a ceiling on it: the button wears the
-    /// same chrome as every other field, and the popover behind it holds the
+    /// same line as every other field, and the popover behind it holds the
     /// real picker, bounded at `viewModel.latestDate` so no future day is
     /// selectable (spec P2). Read from the view model on each pass rather than
     /// captured, so a sheet left open across midnight isn't stale.
     ///
     /// Two digits each, locale-ordered, exactly as the purchase date reads.
     private var dateField: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text(SaleCopy.soldOnLabel).monoLabel()
-
+        LabelledField(SaleCopy.soldOnLabel) {
             Button {
                 showsDatePicker = true
             } label: {
-                HStack(spacing: 8) {
-                    Text(
-                        viewModel.date,
-                        format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits)
-                    )
-                    .font(theme.typography.monoValue)
-                    .foregroundStyle(theme.colors.textPrimary)
-
-                    Spacer(minLength: 0)
-
-                    Image(systemName: "calendar")
-                        .font(.system(size: 15, weight: .regular))
-                        .foregroundStyle(theme.colors.textLabel)
-                }
-                .padding(.vertical, theme.metrics.fieldPaddingVertical)
-                .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .background(fieldBackground)
-                .overlay(fieldBorder(isInvalid: false))
+                FieldDate(date: viewModel.date)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(SaleCopy.soldOnLabel)
@@ -193,47 +157,18 @@ struct SaleFormView: View {
     }
 
     private var soldAtField: some View {
-        labelledField(SaleCopy.soldAtLabel) {
+        LabelledField(SaleCopy.soldAtLabel) {
             plainTextField(SaleCopy.soldAtPlaceholder, label: SaleCopy.soldAtLabel, text: $viewModel.location)
         }
     }
 
     private var noteField: some View {
-        labelledField(SaleCopy.noteLabel) {
+        LabelledField(SaleCopy.noteLabel) {
             plainTextField(SaleCopy.notePlaceholder, label: SaleCopy.noteLabel, text: $viewModel.note)
         }
     }
 
-    // MARK: - Shared field chrome
-
-    /// `ItemFormView`'s chrome, field for field: every field is a card, so
-    /// every field is a plate, and the border stays a *validity* signal rather
-    /// than a separator — it draws nothing but red when invalid.
-    private var fieldBackground: some View {
-        PlateSurface()
-    }
-
-    @ViewBuilder
-    private func fieldBorder(isInvalid: Bool) -> some View {
-        if isInvalid {
-            RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                .strokeBorder(theme.colors.red, lineWidth: theme.metrics.hairline)
-        }
-    }
-
-    private func labelledField<Content: View>(
-        _ label: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text(label).monoLabel()
-            content()
-                .padding(.vertical, theme.metrics.fieldPaddingVertical)
-                .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-                .background(fieldBackground)
-                .overlay(fieldBorder(isInvalid: false))
-        }
-    }
+    // MARK: - The plain fields
 
     /// - Parameter label: what the field *is*, for VoiceOver. Separate from
     ///   the prompt on purpose: "eBay, Reverb, a friend…" is a hint, and it's
@@ -243,16 +178,10 @@ struct SaleFormView: View {
         label: String,
         text: Binding<String>
     ) -> some View {
-        TextField(
-            prompt,
-            text: text,
-            prompt: Text(prompt).foregroundStyle(theme.colors.textInactive)
-        )
-        .font(theme.typography.body)
-        .foregroundStyle(theme.colors.textPrimary)
-        .tint(theme.colors.accentBrass)
-        .autocorrectionDisabled()
-        .accessibilityLabel(label)
+        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt))
+            .autocorrectionDisabled()
+            .accessibilityLabel(label)
+            .fieldStyle(text.wrappedValue, hint: prompt)
     }
 }
 

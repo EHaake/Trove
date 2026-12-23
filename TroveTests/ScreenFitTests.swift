@@ -90,7 +90,8 @@ struct ScreenHostTests {
 /// off. Its mutations: `lineLimit(1)` on a name that wraps → red; the Overview's
 /// Spent and Gain without their scale factor → red; a row's `lineLimit(1)`
 /// removed → red, as fixed; a screen drawn over an empty store → red; a sheet's
-/// content held at the default size → red, every sheet.
+/// content held at the default size → red, every sheet. G20: `lineLimit(1)` on
+/// `FieldStyle`'s resting text → red, the item form with the long name.
 @Suite("Screen fit", .serialized)
 struct ScreenFitTests {
     @Test(arguments: HostedScreen.allCases)
@@ -143,7 +144,7 @@ enum HostedScreen: CaseIterable {
     case overview, overviewOfACategory, overviewWithAskingPrices, overviewEmpty
     case items, itemsSold, itemsWithAskingPrices, itemsEmpty
     case itemPage, itemPageUnvalued, itemPageSold, itemPageWithAskingPrice
-    case itemForm, itemFormNew, saleSheet, purchaseSheet
+    case itemForm, itemFormLongName, itemFormNew, saleSheet, purchaseSheet
     case wishlist, wishlistEmpty, wantedPage, wantedForm
     case plans, plansEmpty, sellPlan, sellPlanCompleted, sellPlanWithAskingPrices
     case settings, importReview
@@ -161,7 +162,7 @@ enum HostedScreen: CaseIterable {
         case .overviewWithAskingPrices: ["TROVE", "Market · $2,170 · 3 of 4 items", "Music"]
         case .overviewEmpty: ["TROVE", "Nothing tracked yet", "Add an item"]
         case .items:
-            ["Items", longName, "Hasselblad 500C/M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
+            ["Items", "Search name or serial", longName, "Hasselblad 500C/M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
              "Rega Planar 3", "Leica Noctilux-M 50mm f/0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued"]
         case .itemsSold: ["Items", "Fender Blues Junior IV", "$600", "Canon EOS R6", "$1,450"]
         case .itemsWithAskingPrices: ["Items", "Telecaster", "Blues Junior", "Squier Classic Vibe", "NT1-A"]
@@ -170,14 +171,21 @@ enum HostedScreen: CaseIterable {
         case .itemPageUnvalued: ["Olympus OM-1", "Not yet valued", "$180"]
         case .itemPageSold: ["Fender Blues Junior IV", "Gain $150 vs paid", "Sold with the cover and the footswitch."]
         case .itemPageWithAskingPrice: ["Telecaster", "$600", "$1,400", "$1,120–$1,680", "Remove match"]
-        case .itemForm: ["NAME", "PRICE PAID", "NOTES", "Save changes"]
-        case .itemFormNew: ["NAME", "PRICE PAID", "More details", "Save item"]
-        case .saleSheet: ["SALE PRICE", "SOLD ON", "NOTE", "Mark as sold"]
-        case .purchaseSheet: ["PURCHASE PRICE", "CONDITION", "BOUGHT FROM", "Mark as bought"]
-        case .wishlist: ["Wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120"]
+        case .itemForm:
+            ["NAME", "Hasselblad 500C/M", "PRICE PAID", "2,950", "3,850", "A camera fair, from its second owner", "Save changes"]
+        // An empty field's hint is drawn as a text of its own, so this one has
+        // the longest name over the longest hints.
+        case .itemFormLongName:
+            [longName, "1,450", "1,650", "Any specifics", "If it has one", "Reverb, a shop, a person", "Anything worth remembering"]
+        case .itemFormNew: ["NAME", "Leica M6", "Photography/Cameras", "PRICE PAID", "0", "More details", "Save item"]
+        case .saleSheet: ["SALE PRICE", "1,650", "SOLD ON", SaleCopy.soldAtPlaceholder, "NOTE", SaleCopy.notePlaceholder, "Mark as sold"]
+        case .purchaseSheet: ["PURCHASE PRICE", "3,100", "CONDITION", "BOUGHT FROM", PurchaseCopy.boughtFromPlaceholder, "Mark as bought"]
+        case .wishlist: ["Wishlist", "Search wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120"]
         case .wishlistEmpty: ["Wishlist", "Nothing on the list yet", "Add something you want"]
         case .wantedPage: ["Leica M6", "$3,100", "View your sell plan", "3 items set aside"]
-        case .wantedForm: ["WHAT DO YOU WANT", "ESTIMATED COST", "NOTES", "Save changes"]
+        case .wantedForm:
+            ["WHAT DO YOU WANT", "Leica M6", "ESTIMATED COST", "3,100", "NOTES",
+             "A 0.72 finder, and a service record if there is one. No engraving.", "Save changes"]
         case .plans: ["Plans", "Leica M6", "3 items set aside"]
         case .plansEmpty: ["Plans", "Nothing on your wishlist"]
         case .sellPlan:
@@ -347,8 +355,8 @@ extension HostedScreen {
         case .itemPageSold: return try itemPage("Fender Blues Junior IV")
         case .itemPageWithAskingPrice: return try itemPage("Telecaster")
 
-        case .itemForm:
-            let edited = try item("Hasselblad 500C/M")
+        case .itemForm, .itemFormLongName:
+            let edited = try item(self == .itemForm ? "Hasselblad 500C/M" : UITestSeed.lookLongName)
             return try sheet(NavigationStack { ItemFormView(modelContext: context, editing: edited) })
         case .itemFormNew:
             return try sheet(NavigationStack { ItemFormView(modelContext: context) })

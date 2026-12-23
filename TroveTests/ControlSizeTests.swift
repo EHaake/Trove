@@ -103,6 +103,14 @@ struct ControlSizeTests {
         #expect(reached.height >= 44 - step, "a chip in the scrolling row answers over \(reached.height) pt")
     }
 
+    /// The × on a form's photo, whose area holds still inside the photo strip:
+    /// 18 pt drawn, 44 to a tap. Its mutation: `contentShape` removed → red.
+    @Test func theRemovePhotoButtonAnswersOver44Points() async throws {
+        let (_, reached) = try await measure(RemovePhotoButton {}, at: .large)
+        print("The remove-photo button answers over \(reached)")
+        #expect(reached.width >= 44 - step && reached.height >= 44 - step, "it answers over \(reached)")
+    }
+
     /// Its mutations: a disabled button drawn as an enabled one → red; the
     /// chosen chip on `soft` → red; `.danger`'s outline in `rule` → red;
     /// `.solid` on `ink` → red.

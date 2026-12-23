@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The list screens' search box, per `design/screens/Trove Item List.png`: a
-/// filled field sitting under the header and above the category chips, inside
+/// line sitting under the header and above the category chips, inside
 /// the fixed block so it stays reachable while the rows scroll.
 ///
 /// Design's placeholder reads "Search name, brand, serial". There is no brand
@@ -17,32 +17,29 @@ struct SearchField: View {
 
     @Environment(\.theme) private var theme
     @FocusState private var isFocused: Bool
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 15
 
     var body: some View {
-        HStack(spacing: 8) {
+        // On the text's own line, so the marks stay beside the first one when
+        // a long query wraps.
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(theme.colors.textQuiet)
+                .font(.system(size: iconSize, weight: .medium))
+                .foregroundStyle(theme.colors.label)
+                .allowsHitTesting(false)
 
-            TextField(
-                placeholder,
-                text: $text,
-                prompt: Text(placeholder).foregroundStyle(theme.colors.textInactive)
-            )
-            .focused($isFocused)
-            .font(theme.typography.body)
-            .foregroundStyle(theme.colors.textPrimary)
-            .tint(theme.colors.accentBrass)
-            // Serial numbers are case-sensitive-looking strings the user is
-            // copying off a body plate; autocapitalising the first character
-            // would fight every one of them.
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .submitLabel(.search)
-            // The placeholder covers an empty field, and then disappears the
-            // moment anything is typed — leaving a field announcing its
-            // contents with no name attached.
-            .accessibilityLabel(placeholder)
+            TextField(placeholder, text: $text, prompt: FieldStyle.prompt(placeholder))
+                // Serial numbers are case-sensitive-looking strings the user is
+                // copying off a body plate; autocapitalising the first character
+                // would fight every one of them.
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                // The placeholder covers an empty field, and then disappears the
+                // moment anything is typed — leaving a field announcing its
+                // contents with no name attached.
+                .accessibilityLabel(placeholder)
+                .restingText(text, hint: placeholder, focus: $isFocused)
 
             // Not in the mock, which only ever drew the empty state. Getting
             // back to the full list otherwise means holding backspace.
@@ -52,20 +49,19 @@ struct SearchField: View {
                     isFocused = false
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 15))
-                        .foregroundStyle(theme.colors.textQuiet)
+                        .font(.system(size: iconSize))
+                        .foregroundStyle(theme.colors.label)
+                        .frame(width: TroveButtonStyle.tapHeight, height: TroveButtonStyle.tapHeight, alignment: .trailing)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // The area takes no height from the line.
+                .padding(.vertical, -TroveButtonStyle.tapHeight / 2)
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-        .frame(height: theme.metrics.searchFieldHeight)
-        .extrudedPlate()
-        .contentShape(Rectangle())
-        // The field is 40pt tall and the glyphs inside it are small, so the
-        // whole box takes the tap rather than just the text baseline.
-        .onTapGesture { isFocused = true }
+        .fieldLine(isFocused: isFocused, minHeight: theme.metrics.searchFieldHeight)
+        .focusOnTap($isFocused)
     }
 }
 

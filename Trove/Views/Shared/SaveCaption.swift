@@ -18,7 +18,23 @@ extension EnvironmentValues {
 /// whole of v1's development and became false the moment T002 turned sync on
 /// — the kind of sentence that goes stale silently, because nothing about a
 /// hardcoded string knows the store underneath it changed.
-enum SaveCaption {
+///
+/// A rejected save puts what is missing in the same place, in red.
+struct SaveCaption: View {
+    let text: String
+    let isRejected: Bool
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Text(text)
+            .eyebrow(color: isRejected ? theme.colors.red : nil)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, theme.metrics.gutter)
+            .padding(.bottom, 4)
+    }
+
     /// - Parameter noun: "library" or "wishlist" — the two screens keep their
     ///   own word for the collection, as they do everywhere else.
     ///

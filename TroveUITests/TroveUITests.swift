@@ -89,6 +89,97 @@ final class TroveUITests: XCTestCase {
         )
     }
 
+    /// `025` G20: Return in the name field ends typing and adds nothing to the
+    /// name.
+    ///
+    /// Written and passed on the forms as they were before `025` changed them,
+    /// and not edited since, so it says that part of typing is what it was. The
+    /// field's own value is read as well as the row, because saving trims the
+    /// name.
+    ///
+    /// Its mutation: the name field given `axis: .vertical` → red.
+    @MainActor
+    func testReturnEndsTheNameAndAddsNothingToIt() {
+        let app = launchApp()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+
+        app.buttons["Items"].tap()
+        let addButton = app.buttons["Add item"]
+        XCTAssertTrue(addButton.waitForExistence(timeout: 5))
+        addButton.tap()
+
+        let name = "Rolleiflex \(UUID().uuidString.prefix(6))"
+        let nameField = app.textFields["Name"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5), "The add-item sheet didn't present")
+        nameField.tap()
+        nameField.typeText(name)
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "typing a name must bring the keyboard up")
+
+        nameField.typeText("\n")
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "Return must put the keyboard away")
+        XCTAssertEqual(nameField.value as? String, name, "Return must add nothing to the name")
+
+        let categoryField = app.textFields["Category"]
+        categoryField.tap()
+        categoryField.typeText("Photography/Cameras")
+        let priceField = app.textFields["Price paid"]
+        priceField.tap()
+        priceField.typeText("1850")
+        app.buttons["Save item"].tap()
+        XCTAssertTrue(app.buttons["Save item"].waitForNonExistence(timeout: 5), "the item wasn't saved")
+
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5), "no row is named exactly \"\(name)\"")
+        let broken = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "\n"))
+        XCTAssertEqual(broken.count, 0, "a line break reached the list")
+    }
+
+    /// `025` Q12: a long name at rest is drawn over several lines, and the field
+    /// under them is one. A tap on any of those lines focuses it, nothing under
+    /// it moves, and typing goes on from the end. The category's read-out hands
+    /// the focus to its field in the same way.
+    ///
+    /// Its mutations: `focusOnTap` removed → red, the name; the category's own
+    /// focus not passed to `fieldStyle` → red, the category.
+    @MainActor
+    func testATapAnywhereOnARestingFieldFocusesIt() {
+        let app = launchApp()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+
+        app.buttons["Items"].tap()
+        let addButton = app.buttons["Add item"]
+        XCTAssertTrue(addButton.waitForExistence(timeout: 5))
+        addButton.tap()
+
+        let name = "Fender American Vintage II 1975 Telecaster Deluxe HH"
+        let nameField = app.textFields["Name"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5), "The add-item sheet didn't present")
+        nameField.tap()
+        nameField.typeText(name)
+        let keyboard = app.keyboards.firstMatch
+        nameField.typeText("\n")
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "Return must put the keyboard away")
+
+        let categoryField = app.textFields["Category"]
+        let atRest = categoryField.frame.minY
+        nameField.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 1))
+            .withOffset(CGVector(dx: 0, dy: 10))
+            .tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "a tap on the name's second line must focus the field")
+        XCTAssertEqual(categoryField.frame.minY, atRest, accuracy: 0.5, "a tap on the name must move nothing")
+        nameField.typeText("!")
+        XCTAssertEqual(nameField.value as? String, name + "!")
+
+        categoryField.tap()
+        categoryField.typeText("Music/Amps\n")
+        let readOut = app.buttons["Category, Music, Amps"]
+        XCTAssertTrue(readOut.waitForExistence(timeout: 5), "a set category reads back as its path")
+        readOut.tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "a tap on the read-out must focus the field")
+        categoryField.typeText("s")
+        XCTAssertEqual(categoryField.value as? String, "Music/Ampss")
+    }
+
     /// Every text field on both forms is named.
     ///
     /// Supplying a `prompt:` to a SwiftUI `TextField` moves the title into the
