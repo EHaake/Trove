@@ -149,7 +149,7 @@ No iCloud or two-device test: nothing here changes sync.
   that adds an owner of soft or tint adds its count in ContrastTests. No new crash
   reports.
 
-- [ ] **T004b — Type, sizes and growth. `review: per-task`, together with T004a.**
+- [x] **T004b — Type, sizes and growth. `review: per-task`, together with T004a.**
   Per plan §2, §7; criteria 9, 10. `ThemeTypography` and `ThemeMetrics` rewritten to the
   plan's tables, old role and metric names mapped to new ones until T019; the scaled
   tracking for `eyebrow`; the one animation curve. `addButtonBottom` gives the + button its
@@ -164,6 +164,18 @@ No iCloud or two-device test: nothing here changes sync.
   build names, `TroveUITests/TroveUITests.swift`.
   **Verify:** `scripts/verify.sh` green (orchestrator re-runs); G6's mutations recorded;
   the + button's UI test green, run by its own XCTest selector.
+  **Done**: every role grows (body 2.9 times at the largest size, total 1.7). Sixteen
+  mutations, each alone, each red. 2,120 tests in 265 suites, 0 failures, re-run by
+  the orchestrator; the + button's UI test passes with the gutter at 26 and the bottom
+  at 24. Until converted: a category's Overview title is heading (T015 gives it title
+  once the path wraps); Paid is rowFigure (T012: Paid and Worth now are stat in ink);
+  dates and serials draw in the serif until DetailRow and the fields change (T007,
+  T008b); the Sell Plan's three-figure card wraps 'ESTIMATED COST' left-aligned
+  (T017). Only body, eyebrow and button ask Inter for one-width digits, because that
+  switch also widens its hyphen. G5's 'only those' half still allows the six old faces
+  the PDF uses, until T019. Header controls are 35.33 pt tall, not 36.33 (T008a
+  settles the document). The motion curve is defined; existing animations take it as
+  their screens are converted. No new crash reports.
 
 - [ ] **T005 — Measuring whole screens, and example data.**
   Per plan §6 (hosted screens), §10. `ScreenHost` in `TroveTests`; `-seedLook`; the
@@ -601,3 +613,4 @@ here too.
 | T002 (`sdd-implementer`) | implementation | 173,045 (21 tool uses, 4.8 min) | Clean; a few sizes the plan leaves open, settled before the tasks that need them |
 | T003 (`sdd-implementer`) | implementation | 87,195 (15 tool uses, 13.5 min) | Clean; the worktree's place under /tmp broke 14 unrelated tests, fixed by moving it |
 | T004a (`sdd-implementer`) | implementation | 229,506 (43 tool uses, 30.0 min) | Clean; two mutation batches overlapped once, thrown away and re-run |
+| T004b (`sdd-implementer`) | implementation | (to follow) | Clean; two mutation batches overlapped once, re-run alone |
