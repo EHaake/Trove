@@ -190,6 +190,8 @@ nonisolated struct DrawnText: Sendable, Equatable {
     /// Whether any of it can't be read: cut and ended in "…", squeezed to no
     /// width by its neighbor, or wider than the phone.
     let isShortened: Bool
+    /// How many lines it took. Money takes one.
+    let lineCount: Int
     /// The tallest line, in points.
     let lineHeight: CGFloat
 }
@@ -225,6 +227,7 @@ private nonisolated struct TextRecorder: TextRenderer {
             DrawnText(
                 string: string,
                 isShortened: layout.isTruncated || isSqueezedOut || isWiderThanThePhone,
+                lineCount: layout.count,
                 lineHeight: layout.map { $0.typographicBounds.ascent + $0.typographicBounds.descent }.max() ?? 0
             ),
             in: pass

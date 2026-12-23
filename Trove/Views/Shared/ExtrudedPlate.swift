@@ -27,25 +27,9 @@ struct ExtrudedPlate: ViewModifier {
     }
 }
 
-/// The plate's ground alone — no corner radius, no outline.
-///
-/// For cells that sit *inside* a plate rather than being one: the item
-/// detail's WORTH NOW / PAID pair is two cells split by a hairline seam,
-/// clipped and outlined once as a unit.
-struct PlateBevel: ViewModifier {
-    @Environment(\.theme) private var theme
-
-    func body(content: Content) -> some View {
-        content.background { theme.colors.raise }
-    }
-}
-
 extension View {
     /// The card/row background — see `PlateSurface`.
     func extrudedPlate() -> some View { modifier(ExtrudedPlate()) }
-
-    /// The plate's ground without its radius or outline — see `PlateBevel`.
-    func plateBevel() -> some View { modifier(PlateBevel()) }
 }
 
 #Preview {

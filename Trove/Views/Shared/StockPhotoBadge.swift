@@ -11,9 +11,9 @@ import SwiftUI
 /// - `.mark` — a tiny glyph-only corner square, for list-row thumbnails where
 ///   the capsule would swamp the slot (the approved list-row artboard).
 ///
-/// Both carry their own near-opaque ground, `page` at 90 % with a thin `rule`
-/// outline, so they hold over both a light and a dark image. Placement over
-/// the photo belongs to the caller; the mark itself is all this view draws.
+/// Both sit on a `PhotoGround`, so they hold over both a light and a dark
+/// image. Placement over the photo belongs to the caller; the mark itself is
+/// all this view draws.
 ///
 /// The full label reads `StockPhotoCopy.badge` ("Stock photo") in small caps;
 /// the casing is style, the stored string is unchanged. Its VoiceOver label is
@@ -41,7 +41,7 @@ struct StockPhotoBadge: View {
             Text(StockPhotoCopy.badge).eyebrow(color: theme.colors.ink)
         }
         .padding(EdgeInsets(top: 5, leading: 8, bottom: 5, trailing: 9))
-        .background { ground(Capsule()) }
+        .background { PhotoGround(shape: Capsule()) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(StockPhotoCopy.badgeAccessibilityLabel)
     }
@@ -53,7 +53,7 @@ struct StockPhotoBadge: View {
     private var markBadge: some View {
         glyph(size: 10)
             .frame(width: 16, height: 16)
-            .background { ground(RoundedRectangle(cornerRadius: 3)) }
+            .background { PhotoGround(shape: RoundedRectangle(cornerRadius: 3)) }
             .accessibilityHidden(true)
     }
 
@@ -62,8 +62,16 @@ struct StockPhotoBadge: View {
             .font(.system(size: size, weight: .regular))
             .foregroundStyle(theme.colors.ink)
     }
+}
 
-    private func ground(_ shape: some InsettableShape) -> some View {
+/// What anything drawn over a photo sits on, so it shows on a light one and on
+/// a dark one: these badges and the pager's dots.
+struct PhotoGround<S: InsettableShape>: View {
+    let shape: S
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
         shape
             .fill(theme.colors.page.opacity(0.9))
             .strokeBorder(theme.colors.rule, lineWidth: theme.metrics.hairline)

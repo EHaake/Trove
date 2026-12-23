@@ -2,21 +2,19 @@ import SwiftUI
 
 /// What a sold item's page says about its sale, under the title block —
 /// below the photo and above the paid/value stats (`014` Decision 6; it sat
-/// first in the scroll content through `006`). `006` plan §5 has the rest;
-/// the artboards are `design/elements/006-mark-as-sold/DetailSoldGain` and
-/// `DetailSoldLoss`: the SOLD tag, the outcome beside it, the sale line
-/// beneath, and the sale's note under that when there is one (`006` spec
-/// Decision 11).
+/// first in the scroll content through `006`). `006` plan §5 and
+/// `design/tokens.md`'s "Mark as sold" have the rest: the SOLD tag, the
+/// outcome beside it, the sale line beneath, and the sale's note under that
+/// when there is one (`006` spec Decision 11).
 ///
-/// Unplated, so the mark reads as a stamp on the page rather than another
-/// card: the page below it is the familiar one, read-only.
+/// It has no heading, so it reads as a stamp on the page rather than another
+/// section: the page below it is the familiar one, read-only.
 ///
 /// Every word comes from `SaleCopy` — the same `pageOutcome` and `saleLine`
 /// the Sold-side row reads, so a row and the page can't drift apart. The
 /// *colour* is not `SaleCopy`'s business (it is a `Trove/Models/` file and
 /// names none): the rule is `SaleOutcome.isLoss`, which this view maps to
-/// `red` / `accentMossText` exactly as `ItemRow` maps its delta —
-/// so a sale at cost is green, the way a zero delta already is.
+/// `red` / `green` as `SoldItemRow` does. A sale at cost takes neither.
 ///
 /// One element to VoiceOver (criterion 16): "Sold", the outcome and the sale
 /// line arrive as one announcement rather than three stops.
@@ -28,24 +26,22 @@ struct SoldMark: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Centred, not baselined: the artboard sets the small caps tag
-            // against a 15pt figure, and a shared baseline hangs the tag low.
-            HStack(alignment: .center, spacing: 10) {
+            // Under the tag when the two don't fit on one line.
+            WrapLayout(spacing: 10) {
                 Text(SaleCopy.soldMark).soldTag()
                 Text(SaleCopy.pageOutcome(deltaCents: outcome.deltaCents))
-                    .font(theme.typography.monoValue)
+                    .font(theme.typography.rowFigure)
                     .foregroundStyle(outcomeColor)
             }
 
             Text(saleLine)
-                .font(theme.typography.monoMeta)
-                .foregroundStyle(theme.colors.textBody)
+                .font(theme.typography.italic)
+                .foregroundStyle(theme.colors.muted)
 
             if let note = sale.note, !note.isEmpty {
                 Text(note)
-                    .font(theme.typography.secondary)
-                    .foregroundStyle(theme.colors.textQuiet)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(theme.typography.note)
+                    .foregroundStyle(theme.colors.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,8 +52,8 @@ struct SoldMark: View {
     /// The green/red rule, from the model's `isLoss` rather than from the
     /// sign of a figure re-derived here.
     private var outcomeColor: Color {
-        guard outcome.deltaCents != 0 else { return theme.colors.textBody }
-        return outcome.isLoss ? theme.colors.red : theme.colors.accentMossText
+        guard outcome.deltaCents != 0 else { return theme.colors.muted }
+        return outcome.isLoss ? theme.colors.red : theme.colors.green
     }
 
     /// "Sep 12, 2026 · $1,200 · eBay" with the price lifted — the Design
@@ -73,7 +69,7 @@ struct SoldMark: View {
         let parts = line.components(separatedBy: SaleCopy.separator)
             .map { $0.trimmingCharacters(in: .whitespaces) }
         guard parts.count > 1, let price = attributed.range(of: parts[1]) else { return attributed }
-        attributed[price].foregroundColor = theme.colors.textPrimary
+        attributed[price].foregroundColor = theme.colors.ink
         return attributed
     }
 }
@@ -117,7 +113,7 @@ private struct SoldTag: ViewModifier {
     }
     .padding(24)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background(Theme.dark.colors.background)
+    .background(Theme.dark.colors.page)
     .environment(\.theme, .dark)
     .preferredColorScheme(.dark)
 }

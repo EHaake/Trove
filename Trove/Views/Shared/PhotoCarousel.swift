@@ -164,9 +164,9 @@ struct PhotoCarousel: View {
         )
     }
 
-    /// One dot per photo, brass on the current one, unscrimmed on the
-    /// photo's surface — since T038's review this is the hero's only
-    /// position indicator.
+    /// One dot per photo, brass on the current one, on a ground of their own
+    /// so they show on any photo. Since `010` T038's review this is the hero's
+    /// only position indicator.
     private var dots: some View {
         HStack(spacing: 6) {
             ForEach(photos.indices, id: \.self) { index in
@@ -177,6 +177,8 @@ struct PhotoCarousel: View {
                     .frame(width: 6, height: 6)
             }
         }
+        .padding(EdgeInsets(top: 6, leading: 9, bottom: 6, trailing: 9))
+        .background { PhotoGround(shape: Capsule()) }
         .padding(.bottom, 10)
         // The combined element's accessibility value announces the
         // position; the dots repeat it visually.

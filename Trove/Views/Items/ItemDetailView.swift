@@ -1,9 +1,9 @@
 import SwiftData
 import SwiftUI
 
-/// A single item, per `design/screens/Trove Item Detail.png`: photos, what
-/// it's worth against what it cost, how much its owner wants to keep it, then
-/// the remaining fields.
+/// A single item (`design/tokens.md`, "Item detail"): photos, what it's worth
+/// against what it cost, how much its owner wants to keep it, then the
+/// remaining fields.
 struct ItemDetailView: View {
     @State private var viewModel: ItemDetailViewModel
     @State private var selectedPhotoIndex = 0
@@ -16,6 +16,7 @@ struct ItemDetailView: View {
     @State private var matchDetent: PresentationDetent = .medium
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
@@ -25,7 +26,7 @@ struct ItemDetailView: View {
 
     var body: some View {
         ZStack {
-            theme.colors.background.ignoresSafeArea()
+            theme.colors.page.ignoresSafeArea()
 
             if let item = viewModel.item {
                 content(for: item)
@@ -268,27 +269,35 @@ struct ItemDetailView: View {
     /// something can be scanned against (`SoldStateWiringTests`) instead of
     /// a rule assembled from four places.
     private func content(for item: Item) -> some View {
-        ScrollView {
+        // The photo and what names it are one block: closer than two sections.
+        let headGap: CGFloat = 22
+
+        return ScrollView {
             VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
                 if viewModel.isSold {
-                    photoHero
-                    titleBlock(for: item)
+                    VStack(alignment: .leading, spacing: headGap) {
+                        photoHero
+                        titleBlock(for: item)
 
-                    if let sale = viewModel.sale, let outcome = viewModel.saleOutcome {
-                        SoldMark(sale: sale, outcome: outcome)
+                        if let sale = viewModel.sale, let outcome = viewModel.saleOutcome {
+                            SoldMark(sale: sale, outcome: outcome)
+                        }
                     }
 
                     statPair(for: item)
                     keepSection(for: item, isInteractive: false)
                     details(for: item)
                 } else {
-                    photoHero
+                    VStack(alignment: .leading, spacing: headGap) {
+                        photoHero
 
-                    if viewModel.canFindPhoto {
-                        findPhotoAction
+                        if viewModel.canFindPhoto {
+                            findPhotoAction
+                        }
+
+                        titleBlock(for: item)
                     }
 
-                    titleBlock(for: item)
                     statPair(for: item)
                     keepSection(for: item, isInteractive: true)
                     details(for: item)
@@ -299,7 +308,7 @@ struct ItemDetailView: View {
                     DetailSection(title: "Notes") { DetailProse(text: notes) }
                 }
             }
-            .padding(.horizontal, theme.metrics.screenGutter)
+            .padding(.horizontal, theme.metrics.gutter)
             .padding(.bottom, theme.metrics.sectionGap)
         }
     }
@@ -312,66 +321,59 @@ struct ItemDetailView: View {
     }
 
     private func titleBlock(for item: Item) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(item.categorySegments.joined(separator: " · ")).monoLabel()
+        VStack(alignment: .leading, spacing: 8) {
+            Text(item.categorySegments.joined(separator: " · ")).eyebrow()
             Text(item.name)
-                .font(theme.typography.heroFigureSecondary)
-                .foregroundStyle(theme.colors.textPrimary)
+                .font(theme.typography.title)
+                // The face's own spacing is loose for a name on two lines.
+                .lineHeight(.multiple(factor: 1.1))
+                .foregroundStyle(theme.colors.ink)
         }
     }
 
     // MARK: - Value
 
-    /// WORTH NOW and PAID as two cells split by a hairline seam,
-    /// clipped and outlined once as a unit — `tokens.md`'s "Item detail" stat
-    /// pair. The seam is the container's own colour showing through the gap,
-    /// which is why the cells carry no radius of their own.
+    /// Worth now and Paid as two figures, each under its label and a rule
+    /// (`design/tokens.md`, "Item detail").
     private func statPair(for item: Item) -> some View {
-        HStack(spacing: theme.metrics.hairline) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Worth now").monoLabel()
+        StackingRow(alignment: .top, spacing: 18) {
+            DetailSection(title: "Worth now") {
                 if let worth = item.currentValueCents {
-                    Text(worth.formattedAsWholeCurrency(currencyCode: item.currencyCode))
-                        .font(theme.typography.heroFigureSecondary)
-                        .foregroundStyle(theme.colors.accentBrass)
+                    figure(worth, in: item.currencyCode)
                 } else {
-                    // Design drew only the valued case, but a value is optional
-                    // at creation, so most items pass through this one.
-                    Text("Not yet valued")
-                        .font(theme.typography.body)
-                        .foregroundStyle(theme.colors.textQuiet)
-                        .padding(.vertical, 6)
+                    // A value is optional at creation, so most items start here.
+                    // The words stand on the line the figure beside them does.
+                    ZStack(alignment: .leadingFirstTextBaseline) {
+                        figure(0, in: item.currencyCode).hidden()
+                        Text("Not yet valued")
+                            .font(theme.typography.italic)
+                            .foregroundStyle(theme.colors.muted)
+                    }
                 }
             }
-            .padding(.horizontal, theme.metrics.cardPadding)
-            .padding(.vertical, 15)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .plateBevel()
 
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Paid").monoLabel()
-                Text(item.purchasePriceCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))
-                    .font(theme.typography.monoValue)
-                    .foregroundStyle(theme.colors.textPrimary)
+            DetailSection(title: "Paid") {
+                VStack(alignment: .leading, spacing: 4) {
+                    figure(item.purchasePriceCents, in: item.currencyCode)
 
-                if let delta = item.valueDeltaCents {
-                    Text(deltaSummary(delta: delta, paid: item.purchasePriceCents))
-                        .font(theme.typography.monoMeta)
-                        .foregroundStyle(delta < 0 ? theme.colors.red : theme.colors.accentMossText)
+                    if let delta = item.valueDeltaCents {
+                        Text(deltaSummary(delta: delta, paid: item.purchasePriceCents))
+                            .font(theme.typography.italic)
+                            .foregroundStyle(delta < 0 ? theme.colors.red : theme.colors.green)
+                    }
                 }
             }
-            .padding(.horizontal, theme.metrics.cardPadding)
-            .padding(.vertical, 15)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .plateBevel()
+            // Under the other figure it needs more room than a stacked row gives.
+            .padding(.top, typeSize.isAccessibilitySize ? 16 : 0)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .background(theme.colors.divider)
-        .clipShape(RoundedRectangle(cornerRadius: theme.metrics.cardRadius))
-        .overlay {
-            RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                .strokeBorder(theme.colors.rule, lineWidth: theme.metrics.hairline)
-        }
+    }
+
+    private func figure(_ cents: Int, in currencyCode: String) -> some View {
+        Text(cents.formattedAsWholeCurrency(currencyCode: currencyCode))
+            .font(theme.typography.stat)
+            .foregroundStyle(theme.colors.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
     }
 
     /// Design's "+$550 · +19%". The percentage is skipped when the item was
@@ -425,17 +427,11 @@ struct ItemDetailView: View {
 
     // MARK: - Remaining fields
 
-    /// Label left, value right, hairline under each row — `tokens.md`'s item
-    /// detail table.
-    ///
-    /// Money and dates stay out of here deliberately: the stat pair above
-    /// already carries them, and the refreshed mock's duplicate rows would
-    /// have the screen state the same figure twice. Notes moved out to their
-    /// own section, which is what the mock does with them.
+    /// No money in here: the two figures above already say it.
     @ViewBuilder
     private func details(for item: Item) -> some View {
         let rows: [(label: String, value: String)] = [
-            ("Condition", item.condition.rawValue.capitalized),
+            ("Condition", item.condition.title),
             ("Condition notes", item.conditionNotes ?? ""),
             (
                 NewOrUsedCopy.detailDateRowLabel(bought: item.bought),
@@ -492,11 +488,11 @@ struct ItemDetailView: View {
         VStack(spacing: 8) {
             Text("This item is gone")
                 .font(theme.typography.rowTitle)
-                .foregroundStyle(theme.colors.textPrimary)
+                .foregroundStyle(theme.colors.ink)
             Text("It was deleted somewhere else.")
                 .font(theme.typography.body)
-                .foregroundStyle(theme.colors.textQuiet)
+                .foregroundStyle(theme.colors.muted)
         }
-        .padding(theme.metrics.screenGutter)
+        .padding(theme.metrics.gutter)
     }
 }

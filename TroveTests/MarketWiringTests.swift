@@ -488,14 +488,14 @@ struct MarketLinkRenderTests {
     @Test func theLinkIsDrawnInTheBrassTheDesignGivesIt() throws {
         let ink = try linkInk()
         #expect(
-            Perceptual.distance(ink, colors.accentBrass) < tolerance,
-            "the link is not accentBrass — measured \(ink), ΔE \(Perceptual.distance(ink, colors.accentBrass))"
+            Perceptual.distance(ink, colors.brass) < tolerance,
+            "the link is not brass — measured \(ink), ΔE \(Perceptual.distance(ink, colors.brass))"
         )
         // The mutation this is really watching for: brass swapped to the
         // ink the readings are set in, which no scan would notice.
         #expect(
-            Perceptual.distance(ink, colors.accentBrass) < Perceptual.distance(ink, colors.textPrimary),
-            "the link read closer to textPrimary than to brass — measured \(ink)"
+            Perceptual.distance(ink, colors.brass) < Perceptual.distance(ink, colors.ink),
+            "the link read closer to ink than to brass — measured \(ink)"
         )
     }
 

@@ -450,11 +450,11 @@ On a sold item the sold mark sits under the title.
 | Property | Value |
 |---|---|
 | Photo | `240` tall, radius 12, no outline; with no photo, a `108` tall `soft` frame saying "No photos" in `onSoft` |
-| Pager dots | `6` circles, `6` gap; the current one `brass`, the rest `ink` at 45%. No caption: the dots carry the position, and VoiceOver reads it from the element's accessibility value |
+| Pager dots | `6` circles, `6` gap; the current one `brass`, the rest `ink` at 45%, on a small capsule `10` from the photo's bottom edge: the badge's ground, `page` at 90% with a thin `rule` outline, so they show on any photo. No caption: the dots carry the position, and VoiceOver reads it from the element's accessibility value |
 | Adding photos | on the edit form only (`PhotoPickerField`), whose strip of tiles is also where one is removed. The detail screens are read-only |
-| Eyebrow and title | `eyebrow` in `label`, then `title` in `ink`, wrapping |
-| Worth now and Paid | two `stat` figures in `ink` over rules, side by side; stacked at the accessibility sizes |
-| Difference | a signed supporting line, `green` or `red`: "+$550 · +19%" |
+| Eyebrow and title | `eyebrow` in `label`, then `title` in `ink`, wrapping, with lines `1.1` of the type apart; `22` under the photo |
+| Worth now and Paid | two `stat` figures in `ink`, side by side and `18` apart, each a `DetailSection`: its label, a rule, then the figure. Stacked at the accessibility sizes. With no value, "Not yet valued" in `italic`, on the other figure's baseline |
+| Difference | under Paid, a signed supporting line, `green` or `red`: "+$550 · +19%" |
 | Keep | `RatingField`, headed "Keep", with the hint in italic beneath |
 | Details and Notes | `DetailSection` with `DetailRow`s, and `note` for the notes |
 
@@ -491,6 +491,7 @@ button). A section like the others, headed "Market".
 | Link | "View on Reverb" with `arrow.up.right`, a text button in `brass`, `44` tall to a tap; visually distinct from the buttons that act in place |
 | Failure line | `red`, with its sentence, between the link and the actions; the reading beneath unchanged |
 | Button rule | `.solid` = writes the person's data (the adopt action only, "Use as my value" or "Use as estimated cost"); `.outline` = fetches (Refresh, Find on Reverb…); `.text` = manages the match, `red` for Remove match |
+| At the accessibility sizes | everything side by side stacks: the median and its count (without the dot), the spread and its age, Refresh and the solid button, Change match… and Remove match |
 | Solid button | fills the row; disabled while a refresh is running |
 | Outline button | hugs its label, and fills the row when no solid button sits beside it |
 | Refresh within the hour | disabled; the age line above says why, and VoiceOver gets `MarketCopy.refreshWithinHourHint` |
