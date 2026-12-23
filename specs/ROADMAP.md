@@ -555,7 +555,9 @@ actually useful once the app is in daily use.
   two-device pass (`specs/SYNC-CHECKS.md` 3.15 to 3.17); and the CloudKit schema has
   to be deployed to Production before the first TestFlight build (6.1). Refused
   saves in the wishlist form and wishlist deletes were fixed afterwards in
-  `fix/refused-save-relationships`.
+  `fix/refused-save-relationships`,
+  except one rare case (`DECISIONS.md`). The functions that don't roll back a refused
+  save are still for a `fix/` branch.
 - **`017-dynamic-type`** — the iOS text-size setting, which Trove ignores
   completely. Recorded as a follow-up in `003`'s Decision 11 on 2026-09-07
   and never given a number; it is given one here so it stops aging inside

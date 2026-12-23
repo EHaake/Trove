@@ -393,7 +393,9 @@ read-only query the step prints:
 - **One case still stops the app** (measured the same day). The load comes too late if
   the wishlist entry already has an unsaved change and its photos weren't loaded before
   it. Ticking or unticking an item on a sell plan leaves one when its save is refused,
-  since that isn't rolled back. If a photo is then added in the entry's form and that
+  since that isn't rolled back.
+  Any other change to the entry left unsaved does the same; reordering the wishlist
+  leaves one too, but wasn't tried. If a photo is then added in the entry's form and that
   save is refused too, the next rollback stops the app. A save that succeeds in between
   clears it.
 - **A refused delete.** Rolling back an unsaved delete stopped the app on any item with
