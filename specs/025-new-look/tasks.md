@@ -928,4 +928,4 @@ here too.
 | T012b (`sdd-implementer`) | implementation | 253,615 (55 tool uses, 43.8 min) | Green |
 | Phase 3 re-review (`skeptical-reviewer`) | top | 62,306 (2 tool uses, 1.4 min) | Signed off, on condition that the full UI suite passes on the final commit |
 | T013 (`general-purpose`, two rounds) | implementation | 195,267 then 282,006 cumulative (119 and 89 tool uses, 13.6 min) | No failures |
-| T013a (`sdd-implementer`) | implementation | TOK013A | Green; asked for at the checkpoint, grew twice |
+| T013a (`sdd-implementer`) | implementation | 233,885 (53 tool uses, 44.2 min) | Green; asked for at the checkpoint, grew twice |
