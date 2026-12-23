@@ -653,4 +653,4 @@ here too.
 | T004a (`sdd-implementer`) | implementation | 229,506 (43 tool uses, 30.0 min) | Clean; two mutation batches overlapped once, thrown away and re-run |
 | T004b (`sdd-implementer`) | implementation | 327,135 (66 tool uses, 30.7 min) | Clean; two mutation batches overlapped once, re-run alone |
 | T004a+b review (`skeptical-reviewer`) | implementation | 282,900 (49 tool uses, 3.8 min) | Signed off; five small notes done as T004c, the rest written into the tasks that own them |
-| T005 (`sdd-implementer`) | implementation | (to follow) | Clean |
+| T005 (`sdd-implementer`) | implementation | 286,838 (45 tool uses, 38.1 min) | Clean |
