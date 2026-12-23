@@ -297,7 +297,7 @@ No iCloud or two-device test: nothing here changes sync.
   checks which row a page marks last (T012 looks). 2,147 tests in 272 suites, 0
   failures. No new crash reports.
 
-- [ ] **T008a — Buttons, chips and the glass controls.**
+- [x] **T008a — Buttons, chips and the glass controls.**
   Per plan §4, Q10; criteria 2 and 14. `TroveButtonStyle` replaces every spelled-out
   capsule, filled and outlined treatment; `MarketButtons.swift` is deleted. `ChoiceChip`,
   `TrendArrow` and the `SOLD` tag take the new look. `AddButton`, `SideToggle`, `SortMenu`
@@ -316,6 +316,14 @@ No iCloud or two-device test: nothing here changes sync.
   the "…" label's width and glyph scale with its height, which grows 3.7 times.
   **Verify:** `scripts/verify.sh` green; G16's mutations recorded; `grep -rn
   "marketFilledChrome\|marketOutlinedChrome" Trove` empty.
+  **Done**: five kinds of button in one style; no outline or fill is spelled out
+  elsewhere. The tap areas are asked of a real window point by point; the UI test taps
+  away from the words. 20 or so mutations, each red; the UI test was rewritten twice,
+  because the system forgives a near miss. Outline buttons' words are ink, as in the
+  prototype. The wish form's price presets are chips that wrap. The un-valued chip is
+  an unchosen chip with brass words (Q8). The sort bars grow more gently than their
+  label, or 'Alphabetical' would pass the screen's edge. 2,152 tests in 273 suites, 0
+  failures, 52 known issues. No new crash reports.
 
 - [ ] **T008b — Fields, search and empty states.**
   Per plan §4, Q12; criteria 8, 9, 12. `FieldStyle`, with its resting text, for every field
@@ -337,6 +345,7 @@ No iCloud or two-device test: nothing here changes sync.
   `Trove/Views/Wishlist/{PurchaseFormView,WishlistFormView}.swift`, the suites named,
   `TroveUITests/TroveUITests.swift`.
   **From T004's review**: `searchFieldHeight` (40) becomes a least height that grows.
+  **From T008a**: the photo picker's remove button is 18 pt; its tap area is 44.
   **Verify:** `scripts/verify.sh` green; G20's mutations recorded, saying which test each
   turned red; then `scripts/verify.sh ui`, since it holds every form's behavior.
 
@@ -374,6 +383,7 @@ No iCloud or two-device test: nothing here changes sync.
   `TroveTests/ConditionGradeTests.swift` (new), `ItemFormViewModelTests` only if a new test
   is added there, `{ConditionFieldLayoutTests,DesireGaugeTests}.swift` (deleted), the
   wiring suites, `TroveUITests/TroveUITests.swift`.
+  **From T008a**: the Condition row's own scroll view answers over 38 pt; it goes with the row.
   **Verify:** `scripts/verify.sh` green; mutations recorded; then `scripts/verify.sh ui`.
 
   **Phase 2 closes here — review, then run on.**
@@ -411,6 +421,9 @@ No iCloud or two-device test: nothing here changes sync.
   money width is measured on the real `ItemRow` (a `¥123,456,789` item at xxxLarge), and
   `StackingRow`'s copy of that test goes. The drag probe takes the last row up, and another
   into last place.
+  **From T008a**: the "…" and the glyphs now grow, so at xxxLarge the title "Items" is cut, and
+  on the empty list at the largest size the controls overlap it, which the recorder can't see.
+  Look at the picture, not only the test.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the three probes' results in
   the Done note; `grep -n "025" specs/001-core-inventory/plan.md` shows the note.
 
@@ -428,6 +441,8 @@ No iCloud or two-device test: nothing here changes sync.
   **From T007's review**: the pager dots sit on a small capsule of `page` at 90% with a `rule`
   outline, like the badge, so they show on any photo; `tokens.md` follows, with a render
   test over a black and a white photo. The hosted page shows `DetailRow` stacking.
+  **From T008a**: at the largest size "Remove match" beside "Change match…" breaks inside a
+  word; the Market section's buttons stack instead.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T013 — Screenshots for the person. [a `general-purpose` agent with simulator tools]**
@@ -509,6 +524,7 @@ No iCloud or two-device test: nothing here changes sync.
   Files: `Trove/Views/Wishlist/{WishlistView,WishlistDetailView,WishlistFormView}.swift`,
   the suites named, `TroveUITests/TroveUITests.swift`.
   **From T007's review**: the page's last detail row, whichever fields are empty, has no rule.
+  **From T008a**: check the title isn't overlapped by its controls at the largest size.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T017 — Plans and the Sell Plan.**
@@ -534,6 +550,8 @@ No iCloud or two-device test: nothing here changes sync.
   **From T007's review**: every Sell Plan row is numbered, candidates included: criterion 5 says list
   rows, and the spec wins over the prototype. If nothing then passes no number, `RuledRow`
   takes an `Int`. Check the stacked figures don't squeeze the name.
+  **From T008a**: at xxxLarge a sold row's date and "$1,400 on Reverb" are cut, and so is the
+  title "Plans". "Mark as sold…" still has its own drawing.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T018a — Settings and the import review.**
@@ -729,4 +747,5 @@ here too.
 | T005b (`sdd-implementer`) | implementation | 109,672 (20 tool uses, 15.6 min) | Clean |
 | Phase 1 re-review (`skeptical-reviewer`, resumed) | implementation | 223,614 cumulative (2 tool uses, 0.4 min) | Signed off |
 | T007b (`sdd-implementer`) | implementation | 72,958 (12 tool uses, 9.8 min) | Clean |
-| T007 re-review (`skeptical-reviewer`, resumed) | implementation | (to follow) | Signed off |
+| T007 re-review (`skeptical-reviewer`, resumed) | implementation | 156,169 cumulative (3 tool uses, 0.3 min) | Signed off |
+| T008a (`sdd-implementer`) | implementation | (to follow) | Clean |
