@@ -98,7 +98,7 @@ struct ItemDetailScreenTests {
     @Test func atTheLargestSizeNothingSharesALineItNeeds() async throws {
         let wholeLines: [HostedScreen: [String]] = [
             .itemPageWithAskingPrice: ["$600", "$900", "$1,400", "$1,120–$1,680", "12 listed", "as of just now", "Refresh", "Remove match"],
-            .itemPage: ["$3,850", "$2,950", "+900 · +31%", "Serial number", "UP 1 348 221", "Dec 10, 2023"],
+            .itemPage: ["$3,850", "$2,950", "+$900 · +31%", "Serial number", "UP 1 348 221", "Dec 10, 2023"],
         ]
         for (screen, texts) in wholeLines {
             let host = try await screen.host()
@@ -117,7 +117,7 @@ struct ItemDetailScreenTests {
     ///
     /// Its mutations: either section left as separate elements → red, that one.
     @Test(arguments: [
-        (HostedScreen.itemPage, ["Worth now, $3,850", "Paid, $2,950, +900 · +31%"]),
+        (HostedScreen.itemPage, ["Worth now, $3,850", "Paid, $2,950, +$900 · +31%"]),
         (.itemPageUnvalued, ["Worth now, Not yet valued", "Paid, $180"]),
     ])
     func eachFigureIsSpokenWithItsLabel(on screen: HostedScreen, expected: [String]) async throws {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A row in a list: its content, a rule that stops short of the right edge,
-/// and its number in the margin (`025` plan §3).
+/// and its number in the margin (`025` plan §3), two digits at least.
 ///
 /// Its leading edge is the screen's gutter. The number hangs to the left of
 /// that edge, so whatever holds the row has to leave the gutter empty and not
@@ -55,7 +55,7 @@ struct RuledRow<Content: View>: View {
 
     /// Hidden from VoiceOver, because it says nothing about the item.
     private func numeral(_ number: Int) -> some View {
-        Text(verbatim: "\(number)")
+        Text(verbatim: number < 10 ? "0\(number)" : "\(number)")
             .font(theme.typography.marginNumber)
             .foregroundStyle(theme.colors.brass)
             .accessibilityHidden(true)

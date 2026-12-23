@@ -1,27 +1,28 @@
 import SwiftUI
 
 /// A section of a screen: its label over a rule, then its content (`010`,
-/// redrawn by `025` plan §3).
+/// redrawn by `025` plan §14 D6).
 ///
 /// Shared by both detail screens and Settings, so they can't drift apart on
 /// the shape they all draw. The space above a section is the screen's.
-struct DetailSection<Content: View>: View {
-    let title: String
-    /// An italic word at the label's right, under it when the two don't fit on
-    /// one line.
-    var aside: String?
-    @ViewBuilder let content: Content
+struct DetailSection<Aside: View, Content: View>: View {
+    private let title: String
+    private let aside: Aside?
+    private let content: Content
 
     @Environment(\.theme) private var theme
+
+    /// - Parameter aside: what stands at the right, centered on the rule, which
+    ///   stops short of it. Under the label when the two don't fit on one line.
+    init(title: String, @ViewBuilder content: () -> Content, @ViewBuilder aside: () -> Aside) {
+        self.title = title
+        self.aside = aside()
+        self.content = content()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.metrics.sectionRuleGap) {
             heading
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 8)
-                .overlay(alignment: .bottom) {
-                    theme.colors.rule.frame(height: theme.metrics.hairline)
-                }
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -32,25 +33,65 @@ struct DetailSection<Content: View>: View {
         let label = Text(title).eyebrow()
 
         if let aside {
-            let word = Text(aside)
-                .font(theme.typography.italic)
-                .foregroundStyle(theme.colors.muted)
-
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    label
-                    Spacer(minLength: 0)
-                    word
+                HStack(alignment: .sectionRule, spacing: 14) {
+                    ruled(label)
+                    aside
+                        .fixedSize()
+                        // It may hang over the content's gap, and past that
+                        // pushes the content down.
+                        .padding(.vertical, -10)
+                        .alignmentGuide(.sectionRule) { $0[VerticalAlignment.center] }
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                ruled(VStack(alignment: .leading, spacing: 4) {
                     label
-                    word
-                }
+                    aside
+                })
             }
         } else {
-            label
+            ruled(label)
         }
     }
+
+    private func ruled(_ view: some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            view
+            theme.colors.rule
+                .frame(height: theme.metrics.hairline)
+                .alignmentGuide(.sectionRule) { $0[VerticalAlignment.center] }
+        }
+    }
+}
+
+extension DetailSection where Aside == SectionWord {
+    /// A section with an italic word at the right, or nothing there.
+    init(title: String, aside word: String? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        aside = word.map(SectionWord.init)
+        self.content = content()
+    }
+}
+
+/// The italic word at the right of a section's rule.
+struct SectionWord: View {
+    let text: String
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Text(text)
+            .font(theme.typography.italic)
+            .foregroundStyle(theme.colors.muted)
+    }
+}
+
+private extension VerticalAlignment {
+    /// The middle of a section's rule.
+    enum SectionRule: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+    }
+
+    static let sectionRule = VerticalAlignment(SectionRule.self)
 }
 
 /// One row of a detail screen's field table: label left, value right, a rule
@@ -81,7 +122,7 @@ struct DetailRow: View {
         }
         .font(theme.typography.body)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, theme.metrics.rowPadding)
+        .padding(.vertical, 11)
         .overlay(alignment: .bottom) {
             theme.colors.rule
                 .frame(height: theme.metrics.hairline)

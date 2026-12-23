@@ -11,9 +11,10 @@ import Testing
 /// read from its first part; the name asked before the path; no plurals, or none in `ies`; the
 /// audio exception off; the computer exception off; a general word never
 /// leaving the choice to the name; the name matched against the whole table
-/// there; a general word ranked with or above the specific ones; the
-/// longest not first; the last not before the first; accents kept; a model never
-/// skipped beside other gear.
+/// there; a general word ranked with or above the specific ones; a
+/// category's longest phrase before its last; a name's last before its longest;
+/// the first not after the last; accents kept; a model never skipped beside
+/// other gear.
 @Suite("Gear drawing")
 struct GearDrawingTests {
     @Test(arguments: [
@@ -42,6 +43,7 @@ struct GearDrawingTests {
         ("Photography/Mirrorless", "Leica M6", .slr),
         ("Cameras/Compacts", "Leica M6", .compact),
         ("Cameras/Point and shoot", "Olympus", .compact),
+        ("Cameras/Point & Shoot", "Olympus", .compact),
         // A model in the path, alone and beside something that isn't a camera.
         ("Cameras/Leica M", "Something", .range),
         ("Leica M", "Something", .range),
@@ -52,6 +54,7 @@ struct GearDrawingTests {
         // What goes with a camera.
         ("Photography/Lenses", "Leica Noctilux-M 50mm", .lens),
         ("Photography/Camera Lenses", "Nikkor 50mm", .lens),
+        ("Photography/Leica M Lenses", "Summicron 50mm", .lens),
         ("Photography/Camera Bags", "Billingham Hadley", .bag),
         ("Photography/Pouches", "Peak Design", .bag),
         ("Photography/Tripods", "Gitzo", .tripod),
@@ -71,6 +74,8 @@ struct GearDrawingTests {
         ("Music/Ukuleles", "Kala", .strat),
         ("Music/Electric Guitar Amps", "Fender Blues Junior", .amp),
         ("Music/Guitar pedals", "Klon Centaur", .pedal),
+        ("Music/Bass guitar pedals", "Darkglass", .pedal),
+        ("Music/Bass guitar cases", "Gator", .case),
         ("Music/Keyboard cases", "Gator", .case),
         ("Music/Bagpipes", "Great Highland", .case),
 
@@ -81,8 +86,11 @@ struct GearDrawingTests {
         ("Audiophile/Amplifiers", "Naim Nait", .hifi),
         ("Hi-Fi/Amps", "Naim Nait", .hifi),
         ("Audio/Guitar amps", "Vox AC15C1", .amp),
+        ("Audio/Guitar amplifiers", "Vox AC15C1", .amp),
         ("Audio", "Quad amplifier", .hifi),
         ("Audio/Preamps", "Naim", .hifi),
+        ("Audio/Preamplifiers", "Naim", .hifi),
+        ("Integrated amplifiers", "Naim Nait", .hifi),
         ("Studio/Preamps", "Neve 1073", .hifi),
         ("Audio/Monitors", "Genelec 8030", .speaker),
         ("Desk/Monitors", "Dell U2720Q", .display),
@@ -105,6 +113,7 @@ struct GearDrawingTests {
         // No category that says anything, so the name does.
         ("Photography", "Leica M6", .range),
         ("Photography", "Nikon camera", .slr),
+        ("Photography", "Contax G2 with 45mm lens", .range),
         ("Photography/Photography", "Tele-Elmarit lens", .lens),
         ("", "Rega turntable", .turntable),
         ("", "", .case),
@@ -146,40 +155,29 @@ struct GearDrawingIsNeverDataTests {
         #expect(try await images(in: ItemExportRecord(item: item), from: container) == 1, "a photo isn't found either")
     }
 
-    /// VoiceOver finds the row and the page, and no picture on either.
+    /// VoiceOver finds the page, and no picture on it. A row can't be tested so:
+    /// it is one element, and an image in it that isn't hidden is still none.
     ///
-    /// Its mutation: the drawing's `accessibilityHidden` removed → red, on the
-    /// page. A row stays green, because a mask's image is no element either way.
-    @Test func aRowAndAPageHaveNoImageElement() async throws {
+    /// Its mutation: the drawing's `accessibilityHidden` removed → red.
+    @Test func aPageHasNoImageElement() async throws {
         let container = try makeInMemoryContainer()
         let item = Item(name: "Leica M6", categoryPath: "Photography/Cameras", purchasePriceCents: 295_000)
         container.mainContext.insert(item)
-
-        let list = try ScreenHost(over: container, height: 812) {
-            NavigationStack { ItemListView(modelContext: container.mainContext) }
-        }
-        defer { list.close() }
-        _ = try await list.texts(awaiting: ["Leica M6"])
-        // The search field's own glyph.
-        expectNoPicture(in: await list.elements(), of: "the list", besides: ["Search"])
-
         let page = try ScreenHost(over: container, height: 812) {
             NavigationStack { ItemDetailView(modelContext: container.mainContext, itemID: item.id) }
         }
         defer { page.close() }
         _ = try await page.texts(awaiting: ["Leica M6"])
-        expectNoPicture(in: await page.elements(), of: "the page")
-    }
 
-    private func expectNoPicture(in elements: [NSObject], of screen: String, besides known: [String] = []) {
+        let elements = await page.elements()
         let labels = elements.map { $0.accessibilityLabel ?? "" }
-        #expect(labels.contains { $0.contains("Leica M6") }, "\(screen) wasn't found: \(labels)")
+        #expect(labels.contains { $0.contains("Leica M6") }, "the page wasn't found: \(labels)")
         // A symbol with an action is a control, not a picture.
         let pictures = elements
             .filter { $0.accessibilityTraits.contains(.image) && !$0.accessibilityTraits.contains(.button) }
             .map { $0.accessibilityLabel ?? "" }
-        #expect(pictures == known, "\(screen) has the pictures \(pictures)")
-        #expect(!labels.contains { $0.localizedCaseInsensitiveContains("range") || $0.contains("photos") }, "\(screen) says \(labels)")
+        #expect(pictures.isEmpty, "the page has the pictures \(pictures)")
+        #expect(!labels.contains { $0.localizedCaseInsensitiveContains("range") || $0.contains("photos") }, "the page says \(labels)")
     }
 
     /// How many images the item's PDF pages draw.

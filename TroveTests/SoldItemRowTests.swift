@@ -1,31 +1,17 @@
-import CoreGraphics
 import Foundation
-import SwiftUI
 import Testing
 @testable import Trove
 
-/// T015. What a Sold-side row says and what colour it says it in — criterion
-/// 7's "each row making unmistakable whether it sold at a gain or at a loss
-/// and by how much", which is two claims, not one.
+/// T015. What a Sold-side row says — criterion 7's "each row making unmistakable
+/// whether it sold at a gain or at a loss and by how much". It says it in words
+/// alone: that it takes no color is `GainOrLossTests`' to guard.
 ///
 /// The words are read off the row's own composed lines rather than off
 /// `SaleCopy` directly, so a row that started composing its own wording fails
-/// here; the colour is measured on a render, the `SellPlanMarketLines` /
-/// `TrendArrow` instrument, because no source scan can tell a green pixel from
-/// a red one.
+/// here.
 @Suite("Sold item row")
 @MainActor
 struct SoldItemRowTests {
-    private let colors = ThemeColors.dark
-
-    /// Full-strength token ink against 8-bit rounding and the anti-aliasing a
-    /// glyph's stem carries — the tolerance the other render suites measure
-    /// palette tokens with.
-    private let tolerance = 0.02
-
-    /// Wide enough that neither the price nor the outcome truncates.
-    private let rowWidth: CGFloat = 360
-
     // MARK: - What the row says (Decision 11)
 
     /// A sale under what was paid reads the loss and its amount, in words.
@@ -89,36 +75,7 @@ struct SoldItemRowTests {
         #expect(row.outcomeText == nil)
     }
 
-    // MARK: - What colour it says it in (plan Q11)
-
-    /// The colour repeats the word and never replaces it: red for a loss,
-    /// green for a gain.
-    ///
-    /// **Mutation:** invert the `isLoss` arm of `outcomeColor` → the loss row
-    /// paints green and the gain row red → both halves red.
-    @Test func aLossPaintsRedAndAGainPaintsGreen() throws {
-        let loss = try pixels(of: sold(paid: 69_000, price: 54_000))
-        let gain = try pixels(of: sold(paid: 85_000, price: 120_000))
-
-        print("SoldItemRow ink — loss: red \(closest(loss, colors.red)), green \(closest(loss, colors.green)); gain: red \(closest(gain, colors.red)), green \(closest(gain, colors.green))")
-
-        #expect(contains(loss, colors.red), "a loss row draws no red text")
-        #expect(!contains(loss, colors.green), "a loss row draws the gain tone")
-        #expect(contains(gain, colors.green), "a gain row draws no green text")
-        #expect(!contains(gain, colors.red), "a gain row draws the loss tone")
-    }
-
-    /// The control for the pair above: a sale at cost wears neither tone, so
-    /// the two expectations there are reading the outcome rather than some
-    /// other ink the row happens to carry.
-    @Test func anAtCostRowPaintsNeitherTone() throws {
-        let atCost = try pixels(of: sold(paid: 66_000, price: 66_000))
-
-        #expect(!contains(atCost, colors.red), "a row that sold at cost draws the loss tone")
-        #expect(!contains(atCost, colors.green), "a row that sold at cost draws the gain tone")
-    }
-
-    // MARK: - Fixtures and instruments
+    // MARK: - Fixtures
 
     private func sold(
         paid: Int,
@@ -144,31 +101,5 @@ struct SoldItemRowTests {
         components.day = day
         components.hour = 12
         return Calendar.current.date(from: components) ?? Date(timeIntervalSince1970: 0)
-    }
-
-    private func pixels(of item: Item) throws -> Bitmap {
-        let image = try #require(
-            renderBitmap(SoldItemRow(item: item).frame(width: rowWidth)),
-            "ImageRenderer produced nothing to sample."
-        )
-        return try #require(Bitmap(image), "Couldn't read the rendered pixels.")
-    }
-
-    private func contains(_ bitmap: Bitmap, _ color: Color) -> Bool {
-        closest(bitmap, color) < tolerance
-    }
-
-    /// The nearest any pixel comes to a token, printed by the colour test so a
-    /// threshold that stopped finding anything shows as a number rather than
-    /// as a silent pass.
-    private func closest(_ bitmap: Bitmap, _ color: Color) -> Double {
-        var best = Double.greatestFiniteMagnitude
-        for y in 0..<bitmap.height {
-            for x in 0..<bitmap.width {
-                guard let pixel = bitmap.pixel(at: CGPoint(x: x, y: y)) else { continue }
-                best = min(best, Perceptual.distance(pixel, color))
-            }
-        }
-        return best
     }
 }

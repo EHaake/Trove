@@ -19,20 +19,20 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
         for index in path.indices.reversed() {
             // "Lenses/Leica M" holds lenses for a Leica M, not the camera.
             let namesOtherGear = path.indices.contains { other in
-                guard other != index, let found = bestMatch(in: path[other], from: phrases) else { return false }
+                guard other != index, let found = lastNamed(in: path[other], from: phrases) else { return false }
                 return !cameras.contains(found.drawing)
             }
             let candidates = namesOtherGear ? phrases.filter { !$0.isModel } : phrases
-            guard let found = bestMatch(in: path[index], from: candidates) else { continue }
+            guard let found = lastNamed(in: path[index], from: candidates) else { continue }
 
             if found.isGeneral {
                 let family = cameras.contains(found.drawing) ? cameras : guitars
                 let variants = phrases.filter { family.contains($0.drawing) }
-                if let variant = bestMatch(in: name, from: variants) { return variant.drawing }
+                if let variant = longest(in: name, from: variants) { return variant.drawing }
             }
             return drawing(for: found, under: path)
         }
-        return bestMatch(in: name, from: phrases).map { drawing(for: $0, under: path) } ?? .case
+        return longest(in: name, from: phrases).map { drawing(for: $0, under: path) } ?? .case
     }
 
     // MARK: - Words
@@ -66,18 +66,26 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
             || (singular.hasSuffix("y") && word == singular.dropLast() + "ies")
     }
 
-    /// A specific phrase beats a general one, then the longest wins, then the
-    /// one nearest the end: English puts the thing last, so "Camera Bags" is a
-    /// bag.
-    private static func bestMatch(in words: [String], from phrases: [Phrase]) -> Phrase? {
-        phrases
-            .compactMap { phrase in end(of: phrase.words, in: words).map { (phrase: phrase, end: $0) } }
-            .max { rank($0.phrase, $0.end) < rank($1.phrase, $1.end) }?
-            .phrase
+    /// The match in a category: a specific phrase beats a general one, then the
+    /// one nearest the end wins, then the longest. English puts the thing last,
+    /// so "Leica M Lenses" are lenses.
+    private static func lastNamed(in words: [String], from phrases: [Phrase]) -> Phrase? {
+        best(in: words, from: phrases) { ($0.isGeneral ? 0 : 1, $1, $0.words.count) }
     }
 
-    private static func rank(_ phrase: Phrase, _ end: Int) -> (Int, Int, Int) {
-        (phrase.isGeneral ? 0 : 1, phrase.words.count, end)
+    /// The match in a name, where the longest comes before the nearest: a name
+    /// lists its extras last, as "Contax G2 with 45mm lens" does.
+    private static func longest(in words: [String], from phrases: [Phrase]) -> Phrase? {
+        best(in: words, from: phrases) { ($0.isGeneral ? 0 : 1, $0.words.count, $1) }
+    }
+
+    private static func best(
+        in words: [String], from phrases: [Phrase], by rank: (Phrase, _ end: Int) -> (Int, Int, Int)
+    ) -> Phrase? {
+        phrases
+            .compactMap { phrase in end(of: phrase.words, in: words).map { (phrase: phrase, rank: rank(phrase, $0)) } }
+            .max { $0.rank < $1.rank }?
+            .phrase
     }
 
     /// Two kinds of word mean another thing beside others: an amp and a monitor
@@ -124,6 +132,7 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
         ("medium format", .slr), ("large format", .slr), ("film body", .slr),
         ("rangefinder", .range),
         ("compact", .compact), ("compact camera", .compact), ("point and shoot", .compact),
+        ("point shoot", .compact),
         ("instant camera", .compact),
         ("lens", .lens), ("camera lens", .lens), ("filter", .lens), ("teleconverter", .lens), ("extender", .lens),
         ("tripod", .tripod), ("monopod", .tripod), ("light stand", .tripod), ("mic stand", .tripod),
@@ -136,7 +145,7 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
         ("jazzmaster", .strat), ("ukulele", .strat),
         ("les paul", .lespaul), ("single cut", .lespaul), ("sg", .lespaul),
         ("amp", .amp), ("amplifier", .amp), ("combo", .amp), ("amp head", .amp), ("guitar amp", .amp),
-        ("bass amp", .amp),
+        ("guitar amplifier", .amp), ("bass amp", .amp), ("bass amplifier", .amp),
         ("pedal", .pedal), ("stompbox", .pedal), ("effect", .pedal), ("pedalboard", .pedal),
         ("keyboard", .keyboard), ("synth", .keyboard), ("synthesizer", .keyboard), ("piano", .keyboard),
         ("organ", .keyboard),
@@ -148,7 +157,9 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
         ("speaker", .speaker), ("loudspeaker", .speaker), ("subwoofer", .speaker), ("studio monitor", .speaker),
         ("cabinet", .speaker), ("cab", .speaker),
         ("hi fi", .hifi), ("hifi", .hifi), ("stereo", .hifi), ("receiver", .hifi), ("preamp", .hifi),
-        ("phono stage", .hifi), ("power amp", .hifi), ("integrated amp", .hifi), ("headphone amp", .hifi),
+        ("preamplifier", .hifi), ("phono stage", .hifi), ("power amp", .hifi), ("power amplifier", .hifi),
+        ("integrated amp", .hifi), ("integrated amplifier", .hifi), ("headphone amp", .hifi),
+        ("headphone amplifier", .hifi),
         ("dac", .hifi), ("streamer", .hifi), ("cd player", .hifi), ("tuner", .hifi), ("tape deck", .hifi),
         ("cassette deck", .hifi),
 

@@ -8,7 +8,7 @@ import Testing
 /// `TrendArrowRenderTests` instrument: render, sample, measure.
 ///
 /// Three claims a source scan cannot reach. The market line draws its arrow
-/// in the green tone and draws *nothing* without a trend. The reason line
+/// and draws *nothing* without a trend. The reason line
 /// **wraps rather than truncates** — criterion 11's testable substance, since
 /// this app's type doesn't scale with the system size setting and a
 /// `.accessibility5` override would measure nothing (plan Q10). And the row's
@@ -38,23 +38,16 @@ struct SellPlanMarketLinesRenderTests {
 
     // MARK: - The market line's ink
 
-    /// The whole line is sampled rather than the brightest pixel: unlike a
-    /// bare `TrendArrow`, this view also draws `textQuiet` type, so "the
-    /// furthest pixel from black" is the figure, not the arrow.
-    @Test func aRisingMarketLineDrawsTheArrowInTheMossTextTone() throws {
-        let bitmap = try pixels(of: SellPlanMarketLine(medianCents: 140_000, trend: .up))
-        #expect(
-            contains(bitmap, colors.accentMossText),
-            "no pixel of the rising market line is accentMossText — the arrow isn't drawn, or isn't that tone"
-        )
-    }
-
-    /// The negative half, and the reason the positive one above is needed as
-    /// its control: a market line with no trend must draw neither tone.
-    @Test func aMarketLineWithNoTrendDrawsNeitherArrowTone() throws {
-        let bitmap = try pixels(of: SellPlanMarketLine(medianCents: 140_000, trend: nil))
-        #expect(!contains(bitmap, colors.accentMossText), "a trendless market line drew the rising tone")
-        #expect(!contains(bitmap, colors.red), "a trendless market line drew the falling tone")
+    /// The arrow takes room beside the words and no color of its own (`025`
+    /// T013c). With no trend there is nothing to tell apart from the words.
+    ///
+    /// Its mutations: the arrow gone from the line → red; the arrow back in
+    /// green → red.
+    @Test func aRisingMarketLineDrawsTheArrowInNoColorOfItsOwn() throws {
+        let rising = try pixels(of: SellPlanMarketLine(medianCents: 140_000, trend: .up))
+        let trendless = try pixels(of: SellPlanMarketLine(medianCents: 140_000, trend: nil))
+        #expect(rising.width > trendless.width + 6, "\(rising.width) pt wide with an arrow, \(trendless.width) without")
+        #expect(!contains(rising, colors.green) && !contains(rising, colors.red), "the rising arrow has a color")
     }
 
     // MARK: - The reason line wraps rather than truncating

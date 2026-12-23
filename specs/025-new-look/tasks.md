@@ -646,7 +646,7 @@ once, and the screens not converted only have to work and pass.
   unused `side` is gone. The row half of G24 can't go red, since a masked image is
   never a VoiceOver element. All other breaks red. 2,182 tests, 38 known issues.
 
-- [ ] **T013c — The shared section, ratings, row pieces and header controls. `review: per-task`.**
+- [x] **T013c — The shared section, ratings, row pieces and header controls. `review: per-task`.**
   Per plan §14 D4's `SortMenu` and `OverflowMenu`, D6; criteria 4, 5, 7, 8, 9, 14.
   `DetailSection`'s short rule and its right side; `RatingField`'s grid; two-digit numbers;
   `KeepLine`; `ItemRow` and `SoldItemRow`, their second lines muted, with `TrendArrow`; the
@@ -679,6 +679,14 @@ once, and the screens not converted only have to work and pass.
   and the middle sentence of `SerifRole.rise`'s.
   **Verify:** `scripts/verify.sh` green; mutations recorded; `grep -rnE
   "glassEffect|buttonStyle\(\.glass" Trove` finds `AddButton.swift` alone and, until T013d, `SideToggle.swift`.
+  **Done**: beside the prototype at 390 pt, the tile, the rules and the row height are
+  the same and text is within 1 pt; the money is 2 pt narrower (the static face) and a
+  two-line name sits on 18 pt lines, not 19.2. The review's items came first. Of 38
+  breaks 35 are red. The row half of G24 is deleted: a row is one combined element, so
+  an unhidden image can't show. `contentShape` off a system menu stays green, because
+  the system answers over the whole frame; the 44 pt frame off is the real break. The
+  page's difference reads '+$900 · +31%' until T013e. 2,174 tests, 38 known issues,
+  run twice; eight UI tests.
 
 - [ ] **T013d — The Items list.**
   Per plan §14 D4, D5; criteria 5, 8, 9, 12, 14. **First** `SideTabs` and `HeaderBar`, new. Then one
@@ -1163,3 +1171,4 @@ here too.
 | T013b1 (`sdd-implementer`) | implementation | 156,447 (32 tool uses, 18 min) | Green; no fix needed |
 | T013b2 (`sdd-implementer`) | implementation | 271,056 (57 tool uses, 47 min) | Green; one planned snippet needed a modifier |
 | T013b1 and T013b2 review (`skeptical-reviewer`) | top | 149,857 (31 tool uses, 2.6 min) | Signed off, eleven notes; into T013c, T013h and the plan |
+| T013c (`sdd-implementer`) | implementation | 426,255 (92 tool uses, 54 min) | Green; no fix needed |

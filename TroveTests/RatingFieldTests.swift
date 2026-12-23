@@ -43,7 +43,8 @@ struct RatingFieldTests {
 
     /// Its mutations: the word read once, from the first value → red; no
     /// `accessibilityValue` → red; `.increment` and `.decrement` the wrong way
-    /// round → red; stepping from the stored value → red, from 99.
+    /// round → red; stepping from the stored value → red, from 99; the grid as
+    /// wide as the page → red, the frame.
     @Test(arguments: [(1, [1, 1, 1, 1, 1]), (5, [-1, -1, -1, -1, -1]), (99, [-1, 1, 1])])
     func voiceOverReadsTheNumberTheScaleAndTheWordAndStepsThem(from start: Int, by changes: [Int]) async throws {
         let rating = Rating(start)
@@ -55,6 +56,9 @@ struct RatingFieldTests {
             let numerals = elements.filter { $0.accessibilityTraits.contains(.adjustable) }
             try #require(numerals.count == 1, "\(numerals.count) adjustable elements")
             #expect(numerals[0].accessibilityLabel == "Keep")
+            // A tap is placed by its share of this frame.
+            let frame = numerals[0].accessibilityFrame
+            #expect(abs(frame.minX + 14) < 1 && abs(frame.width - 306) < 1, "the numerals' frame is \(frame)")
             #expect(numerals[0].accessibilityValue == "\(number) of 5, \(word)")
             #expect(elements.contains { $0.accessibilityLabel == word }, "the heading doesn't say \(word)")
             #expect(elements.count == 3, "a numeral is an element of its own: \(elements.map(\.accessibilityLabel))")
@@ -105,23 +109,25 @@ struct RatingFieldTests {
     // MARK: - What is drawn
 
     /// The chosen numeral is underlined in brass, 22 × 2, in the middle of its
-    /// share of the width, and it alone is `ink`.
+    /// share of a grid 306 wide from 14 left of the label (G28), 50 tall, and it
+    /// alone is `ink`.
     ///
-    /// Its mutations: the underline under every numeral → red; the chosen one
+    /// Its mutations: equal shares of the whole width → red; the underline under every numeral → red; the chosen one
     /// in `label` → red; numerals as wide as their digits → red.
     @Test(arguments: [5, 6], [ContrastTests.Palette.light, .dark])
     func theChosenNumeralIsInkOverABrassLine(count: Int, palette: ContrastTests.Palette) throws {
         let theme: Theme = palette == .light ? .light : .dark
-        let share = Self.room / CGFloat(count)
+        let share = 306 / CGFloat(count)
         for number in 1...count {
             let field = try draw(number, of: count, theme, .large)
             let line = try #require(field.box(of: theme.colors.brass), "\(number) has no line under it")
             #expect(abs(line.width - 22) < 1 && abs(line.height - 2) < 0.5, "the line is \(line)")
-            #expect(abs(line.midX - share * (CGFloat(number) - 0.5)) < 0.7, "\(number)'s line is centered on \(line.midX)")
+            #expect(abs(line.midX - (share * (CGFloat(number) - 0.5) - 14)) < 0.7, "\(number)'s line is centered on \(line.midX)")
+            #expect(abs(field.size.height - line.maxY - 4) < 0.5, "the line is \(line) in \(field.size)")
 
             let ink = try #require(field.box(of: theme.colors.ink, below: Self.headingHeight), "\(number) isn't in ink")
             #expect(
-                ink.minX >= share * CGFloat(number - 1) && ink.maxX <= share * CGFloat(number) && ink.maxY < line.minY,
+                ink.minX >= share * CGFloat(number - 1) - 14 && ink.maxX <= share * CGFloat(number) - 14 && ink.maxY < line.minY,
                 "\(number) is drawn at \(ink)"
             )
         }
@@ -135,7 +141,7 @@ struct RatingFieldTests {
             try #require(try draw($0, of: 5, .light, .accessibility5).box(of: colors.brass))
         }
         #expect(Set(largest[0...2].map(\.minY)).count == 1 && Set(largest[3...4].map(\.minY)).count == 1, "\(largest)")
-        #expect(abs(largest[0].midX - Self.room / 6) < 0.7, "the first line isn't thirds: \(largest)")
+        #expect(abs(largest[0].midX - (306 / 6 - 14)) < 0.7, "the first line isn't thirds: \(largest)")
         #expect(largest[3].minX == largest[0].minX && largest[4].minX == largest[1].minX, "\(largest)")
 
         let digit = try Drawing(Text(verbatim: "4").font(ThemeTypography.standard.numeral), .light, .accessibility5).size.height
@@ -158,7 +164,8 @@ struct RatingFieldTests {
     /// The rows are one element each, so the rating has to survive in the
     /// sentence VoiceOver reads for the row.
     ///
-    /// Its mutations: `KeepLine` without its label → red, both; the line gone
+    /// Its mutations: `KeepLine` without its label → red, both; the path's last
+    /// two parts → red, both; the line gone
     /// from `SellPlanRow` → red, that one.
     @Test func aRowSaysTheRatingWithItsScaleAndItsWord() async throws {
         let item = Item(
@@ -175,7 +182,8 @@ struct RatingFieldTests {
             let screen = try AccessibleWindow(row)
             defer { screen.close() }
             let label = await screen.elements().compactMap(\.accessibilityLabel).first { $0.contains("Hasselblad") }
-            #expect(label?.contains("Cameras, Medium format, Keep 4 of 5, Keeping") == true, "the row says \(label ?? "nothing")")
+            #expect(label?.contains("Medium format, Keep 4 of 5, Keeping") == true, "the row says \(label ?? "nothing")")
+            #expect(label?.contains("Cameras") == false, "the row says \(label ?? "nothing")")
         }
     }
 

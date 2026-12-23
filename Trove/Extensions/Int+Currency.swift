@@ -69,20 +69,10 @@ nonisolated extension Int {
         (abs(self) / 100).formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_US")))
     }
 
-    /// A signed whole amount *with* the symbol — the dashboard's GAIN reads
-    /// "+$1,515", where an item row's delta reads "+550 vs paid". Different
-    /// enough to need both, close enough to be worth saying why.
+    /// A signed difference, as every gain or loss is written: "+$1,515",
+    /// "−$150". A real minus sign rather than a hyphen.
     func formattedAsSignedWholeCurrency(currencyCode: String) -> String {
         let magnitude = abs(self).formattedAsWholeCurrency(currencyCode: currencyCode)
-        return "\(self < 0 ? "−" : "+")\(magnitude)"
-    }
-
-    /// A signed whole-dollar difference with no currency symbol, as Design
-    /// writes it beside a value: "+550 vs paid", "−150 vs paid". Uses a real
-    /// minus sign rather than a hyphen.
-    var formattedAsSignedWholeAmount: String {
-        let whole = abs(self) / 100
-        let magnitude = whole.formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_US")))
         return "\(self < 0 ? "−" : "+")\(magnitude)"
     }
 }

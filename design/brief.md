@@ -29,8 +29,7 @@ a physical material or instrument: no metallic gradients, no wood or
 leather grain, no fake screws or stitching.
 
 **One exception, from `018`: the system's Liquid Glass**, on the
-system's own controls and on the four controls of Trove's that wear it —
-Sort By, the "…", the side toggle on a list screen's top row, and the
+system's own controls and on the one control of Trove's that wears it, the
 add button floating over the rows — never on content. It is the
 platform's functional layer rather than a material Trove renders, and it
 goes only where Apple puts it; *System controls, Trove content* below is
@@ -187,27 +186,21 @@ it never separates from its coverage.
 system's menu, and every control that opens one is the system's control;
 what those controls say and what the pages hold stay Trove's. Sort By,
 the lists', Plans' and the Dashboard's "…", the Dashboard's category
-order, the detail screens' "…" and the tab bar wear the same system
-glass, and every menu is the same system menu, so a "…" in a header, a "…" in a bar and the tab bar wear
-and open one language. Two designs for a selection window is the
-inconsistency this rule exists to stop (`018` Decision 12), and no later
-spec brings a second one back.
+order and the detail screens' "…" all open the same system menu. Two
+designs for a selection window is the inconsistency this rule exists to
+stop (`018` Decision 12), and no later spec brings a second one back.
 
 Glass goes where Apple puts it: on the functional layer that floats over
 content, never on content itself, used sparingly, and never glass on
-glass. So four of Trove's own controls wear it, all on a list screen's
-top row or floating over its rows: **Sort By**, a glass capsule sized to
-its text; the **"…"**, a glass circle, as the one in an item's detail
-is; the **side toggle** between them (Owned / Sold, Active / Completed),
-a glass capsule showing the current side that shows the other when
-tapped; and the **add button**, prominent glass tinted `brass`, its plus
-in `onBrass`. The three on the top row read in `ink`, the one-color label
-the guidelines ask for on glass, except the toggle's primary side, Owned
-or Active, which reads `brass` so it is plain which side is primary. The
-add button's brass fill says it is the screen's one prominent action.
-Their words keep Trove's voice and type, Inter: the system's segmented
-control, which takes no font or color from the app, was tried for the
-toggle and retired for exactly that (`018` Decision 19).
+glass. So one of Trove's own controls wears it: the **add button**, prominent
+glass tinted `brass`, its plus in `onBrass`, which floats over a list's rows
+and is the screen's one prominent action. Until `025` the header's controls
+wore it too. They stand on the page and float over nothing, and as capsules
+they looked like another app's beside the serif titles, so **Sort By** is now
+its order's name with a small chevron and the **"…"** three dots, both plain
+and in `ink`. The **side toggle** (Owned / Sold, Active / Completed) keeps its
+capsule until it becomes two underlined words. The system's own bars, the tab
+bar among them, keep the system's glass.
 
 **One exception, from `025`: the appearance choice in Settings.**
 Automatic, Light and Dark are three of Trove's own chips rather than the

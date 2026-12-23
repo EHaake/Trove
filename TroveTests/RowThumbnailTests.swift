@@ -138,6 +138,39 @@ struct RowThumbnailTests {
         let ownedAtMark = try pixel(of: ownedImage, x: mark.x, y: mark.y)
         #expect(ownedAtMark.red + ownedAtMark.green + ownedAtMark.blue > 600,
                 "Expected the bright leading image (no mark); got \(ownedAtMark)")
+        #expect(
+            try difference(between: stockImage, and: ownedImage) == CGRect(x: 4, y: 4, width: 16, height: 16),
+            "the mark isn't 16 pt, 4 from the corner"
+        )
+    }
+
+    // MARK: - The rows
+
+    enum Row: CaseIterable { case item, sold, wish }
+
+    /// Each row chooses its drawing from its own category and its own name: a
+    /// lens and two kinds of camera, told apart by the category and then by the
+    /// name.
+    ///
+    /// Its mutations: `.case` in a row → red, that row; the name left out of a
+    /// row's choice → red, that row.
+    @Test(arguments: Row.allCases)
+    func aRowDrawsItsOwnKindOfGear(row: Row) throws {
+        func tile(_ path: String, _ name: String) throws -> CGImage {
+            let drawn: CGImage
+            switch row {
+            case .item: drawn = try render(ItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323))
+            case .sold: drawn = try render(SoldItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323))
+            case .wish: drawn = try render(WishlistRow(item: WishlistItem(name: name, categoryPath: path)).frame(width: 323))
+            }
+            // A wish still stands on a card, inside its padding.
+            return try #require(drawn.cropping(to: CGRect(x: row == .wish ? 12 : 0, y: 12, width: 56, height: 42)))
+        }
+        let lens = try tile("Photography/Lenses", "Summicron")
+        let slr = try tile("Photography/Cameras", "Nikon F3")
+        let range = try tile("Photography/Cameras", "Leica M6")
+        #expect(try difference(between: lens, and: slr) != nil, "a lens and a camera are drawn alike")
+        #expect(try difference(between: slr, and: range) != nil, "a Nikon F3 and a Leica M6 are drawn alike")
     }
 }
 
@@ -228,6 +261,23 @@ private func withPixels(
         let offset = (y * width + x) * 4
         return (Int(bytes[offset]), Int(bytes[offset + 1]), Int(bytes[offset + 2]))
     }
+}
+
+/// Around every pixel that differs between two images of one size, or nil.
+private func difference(between first: CGImage, and second: CGImage) throws -> CGRect? {
+    try #require(first.width == second.width && first.height == second.height)
+    var box: CGRect?
+    try withPixels(of: first) { width, height, one in
+        try withPixels(of: second) { _, _, other in
+            for y in 0..<height {
+                for x in 0..<width where one(x, y) != other(x, y) {
+                    let here = CGRect(x: x, y: y, width: 1, height: 1)
+                    box = box?.union(here) ?? here
+                }
+            }
+        }
+    }
+    return box
 }
 
 /// The location and brightness of the darkest pixel in the image.

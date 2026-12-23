@@ -23,7 +23,7 @@ struct ItemRow: View {
             StackingRow(spacing: theme.metrics.rowGap) {
                 RowThumbnail(photos: item.photos ?? [], drawing: .matching(categoryPath: item.categoryPath, name: item.name))
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 1) {
                     Text(item.name)
                         .font(theme.typography.rowTitle)
                         .foregroundStyle(theme.colors.ink)
@@ -45,10 +45,10 @@ struct ItemRow: View {
     }
 
     private var worth: some View {
-        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 0) {
             if let currentValueCents = item.currentValueCents {
                 Text(currentValueCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))
-                    .font(theme.typography.rowFigure)
+                    .serif(.rowFigure)
                     .foregroundStyle(theme.colors.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -67,17 +67,16 @@ struct ItemRow: View {
     private var difference: some View {
         Group {
             if let delta = item.valueDeltaCents {
-                Text("\(delta.formattedAsSignedWholeAmount) vs paid")
-                    .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: delta)))
+                Text("\(delta.formattedAsSignedWholeCurrency(currencyCode: item.currencyCode)) vs paid")
             } else {
                 // Most items start here: a value is optional at creation.
                 // Saying so plainly beats showing $0, which would read as
                 // worthless.
                 Text("Not yet valued")
-                    .foregroundStyle(theme.colors.muted)
             }
         }
         .font(theme.typography.rowItalic)
+        .foregroundStyle(theme.colors.muted)
     }
 }
 

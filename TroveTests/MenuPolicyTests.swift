@@ -151,16 +151,16 @@ struct MenuPolicyTests {
         #expect(offenders.isEmpty, "a view floats a surface of its own (criteria 9 and 10): \(offenders)")
     }
 
-    /// G12c (P8, Q5; since T009a four files — `SideToggle.swift` joined,
-    /// Decision 19). Every `.glass`, `.glassProminent`, `.glassEffect(` and
-    /// `GlassEffectContainer` in a screen sits in `SortMenu.swift`,
-    /// `OverflowMenu.swift`, `SideToggle.swift` or `AddButton.swift`, and
-    /// each of the four has exactly one.
+    /// G12c (P8, Q5). Every `.glass`, `.glassProminent`, `.glassEffect(` and
+    /// `GlassEffectContainer` in a screen sits in `AddButton.swift`, the one
+    /// control that floats over content (`025` plan §14 D4), or, until `025`
+    /// T013d, in `SideToggle.swift`, and each has exactly one.
     ///
-    /// Mutation (T011): `.glassEffect()` on `PlansCard` → red.
-    @Test func glassIsOnlyOnTheHeaderBadgesAndTheAddButton() throws {
+    /// Mutations: `.glassEffect()` on `PlansCard` → red; `.buttonStyle(.glass)`
+    /// back on `SortMenu` → red (`025` T013c).
+    @Test func glassIsOnlyOnTheAddButton() throws {
         let glass = try Regex(#"(?:\.glass(?:Prominent|Effect)?|GlassEffectContainer)(?![A-Za-z0-9_])"#)
-        let allowed: Set<String> = ["SortMenu.swift", "OverflowMenu.swift", "SideToggle.swift", "AddButton.swift"]
+        let allowed: Set<String> = ["SideToggle.swift", "AddButton.swift"]
         var counts: [String: Int] = [:]
         var offenders: [String] = []
         for file in try screenFiles() {
@@ -172,7 +172,7 @@ struct MenuPolicyTests {
                 offenders.append("\(file) (\(uses))")
             }
         }
-        #expect(offenders.isEmpty, "glass outside the header's controls and the add button (P8): \(offenders)")
+        #expect(offenders.isEmpty, "glass on something other than the add button (P8): \(offenders)")
         for name in allowed.sorted() {
             #expect(counts[name] == 1, "\(name) carries \(counts[name].map(String.init) ?? "no file, so no") glass uses, expected exactly 1")
         }

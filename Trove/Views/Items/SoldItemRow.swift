@@ -9,10 +9,8 @@ import SwiftUI
 /// the sale was recorded.
 ///
 /// The words are `SaleCopy`'s — `rowOutcome` is the string the sold page shows
-/// too, so a row and the page cannot drift (Decision 11). The *colour* is not
-/// `SaleCopy`'s business: it is `GainOrLoss`'s, as on `SoldMark`, and
-/// the words carry the meaning on their own — the colour only repeats them
-/// (Decision 10).
+/// too, so a row and the page cannot drift (Decision 11). They carry the meaning
+/// on their own: a row takes no gain or loss color (`025` plan §14 D6).
 ///
 /// One element to VoiceOver (criterion 16): name, sold date, price and outcome
 /// arrive as one announcement rather than four stops.
@@ -66,14 +64,14 @@ struct SoldItemRow: View {
                     isSold: true
                 )
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 1) {
                     Text(item.name)
                         .font(theme.typography.rowTitle)
                         .foregroundStyle(theme.colors.ink)
 
                     if let dateLine {
                         Text(dateLine)
-                            .font(theme.typography.rowItalic)
+                            .font(theme.typography.italic)
                             .foregroundStyle(theme.colors.muted)
                     }
                 }
@@ -93,23 +91,23 @@ struct SoldItemRow: View {
     /// The price over the outcome in words, "vs paid" measured against the
     /// sale rather than against today.
     private var proceeds: some View {
-        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 0) {
             if let priceText {
                 Text(priceText)
-                    .font(theme.typography.rowFigure)
+                    .serif(.rowFigure)
                     .foregroundStyle(theme.colors.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
             }
 
-            if let outcome, let outcomeText {
+            if let outcomeText {
                 // The money comes before the name. The words don't: at the
                 // largest ordinary size their one line left the name too little
                 // for "Sennheiser", which broke inside the word.
                 ShareOfWidth(share: typeSize.isAccessibilitySize ? 1 : 0.5) {
                     Text(outcomeText)
                         .font(theme.typography.rowItalic)
-                        .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: outcome.deltaCents)))
+                        .foregroundStyle(theme.colors.muted)
                         .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                 }
             }

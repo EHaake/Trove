@@ -4,12 +4,9 @@ import SwiftUI
 /// stored statics (`009` Q14's finding).
 enum SortMenuCopy {
     static let header = "Sort by"
-    /// The badges' label type — Sort By's label, and the line box that sets
-    /// the "…" glyph row's height in `OverflowMenu`, so the two capsules are
-    /// one height (`018` G1). One source, so the two can't drift.
+    /// `SideToggle`'s label and the padding around it, which `025` T013d deletes
+    /// with it.
     static let labelFont = ThemeTypography.standard.glassLabel
-    /// Above and below the label on all three header controls, so they are
-    /// 36.33 pt tall, between the system's two sizes (`018` Decision 17).
     static let labelPadding: CGFloat = 4.5
     /// P3: what the REORDER tag became — the manual-order row's subtitle,
     /// drawn by the system under the row's title whether or not it is the
@@ -17,37 +14,15 @@ enum SortMenuCopy {
     static let reorderSubtitle = "Drag rows to reorder"
 }
 
-/// 018: Sort By — a Liquid Glass button opening the system menu, one row
-/// per option under one "Sort by" header, the current option checked (spec
-/// "Sort By", plan §1).
+/// Sort By: the current order's name with a small chevron, plain on the page,
+/// opening the system menu with one row per option under one "Sort by" header,
+/// the current one checked (`018` plan §1; drawn plain since `025` plan §14
+/// D4).
 ///
-/// Replaced the bespoke sort badge and its dropdown screen by screen. One per side on a
-/// two-sided screen, each over its side's own options and selection, so the
-/// label is always the selection of the menu it opens. Generic over
-/// `Hashable` rather than `Identifiable` so the header's render test can
+/// One per side on a two-sided screen, each over its side's own options and
+/// selection, so the label is always the selection of the menu it opens.
+/// Generic over `Hashable` rather than `Identifiable` so a render test can
 /// build one over bare strings (plan Q1).
-///
-/// **Its label is in `ink`** (`025` Q10; the system's label colour until
-/// then), set as the button's tint directly after the glass style, which
-/// overrides the root brass tint. The glyph's bars are colour views rather
-/// than shapes: a shape under the tint draws dimmed on the device, a colour
-/// view at full strength. `HeaderControlsWiringTests` (G2) pins the tint's
-/// place and that this file names no other colour.
-///
-/// **Its width follows its label** (spec Decision 18, withdrawing P4): the
-/// capsule is sized to the current option's text, and the glass style's own
-/// horizontal padding gives the glyph and the text equal insets (12.33 pt
-/// left, 13.33 pt right on iOS 27.0) with no padding of the app's own. The
-/// price is recorded, not hidden: on iOS 26.5 a menu-driven relabel from a
-/// narrow option to a wider one leaves the capsule at the old width for
-/// 1.54–1.78 s as T009 timed it (first seen at T002 as Date → Market ↓: 41 pt
-/// under a 54 pt label), then it snaps to the right width in one frame, and
-/// on 26.5 Light the capsule also leaves a stale shadow; wide to narrow
-/// morphs correctly, and iOS 27.0 is clean. Resetting the menu's identity on each
-/// selection removes that, but it replaces the system's menu-to-button morph
-/// with a crossfade on both runtimes; the person kept the morph — it is the
-/// standard iOS behaviour, and a menu button that looks standard should
-/// behave so — and accepted the 26.5 transient, which T009 films and times.
 struct SortMenu<Option: Hashable>: View {
     let options: [Option]
     let selection: Option
@@ -55,7 +30,7 @@ struct SortMenu<Option: Hashable>: View {
     /// The option whose row carries "Drag rows to reorder" — nil where the
     /// list has no manual order (Items' Sold side, both Plans sides).
     var manualOrder: Option? = nil
-    /// What the capsule calls the selection, where it must be shorter than
+    /// What the control calls the selection, where it must be shorter than
     /// the menu row's name — nil, the row's `label`, everywhere but Plans'
     /// Active side, whose "Wishlist order" left the page title too little
     /// room (`018` spec Decision 23). The menu rows keep `label`.
@@ -63,9 +38,8 @@ struct SortMenu<Option: Hashable>: View {
     let select: (Option) -> Void
 
     @Environment(\.theme) private var theme
-    /// The bars grow on a gentler curve than the label: at its own rate
-    /// "Alphabetical" would be wider than a 375 pt phone at the largest size.
-    @ScaledMetric(relativeTo: .title2) private var barScale: CGFloat = 1
+    /// On the word's own curve.
+    @ScaledMetric(relativeTo: .subheadline) private var chevronSize: CGFloat = 10
 
     var body: some View {
         Menu {
@@ -83,37 +57,16 @@ struct SortMenu<Option: Hashable>: View {
                 }
             }
         } label: {
-            HStack(spacing: 8) {
-                // The three-bar sort glyph at the bespoke sort badge's token widths.
-                VStack(alignment: .leading, spacing: 2.5 * barScale) {
-                    bar(width: 10)
-                    bar(width: 7)
-                    bar(width: 4)
-                }
-                // Sized to the selection's text (Decision 18), in its short
-                // form where the screen gives one (Decision 23).
+            HStack(spacing: 6) {
                 Text((badgeLabel ?? label)(selection))
-                    .font(SortMenuCopy.labelFont)
+                    .font(theme.typography.body)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: chevronSize, weight: .medium))
             }
-            // Q6 as overtaken by spec Decision 17.
-            .padding(.vertical, SortMenuCopy.labelPadding)
+            .foregroundStyle(theme.colors.ink)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.glass)
-        // Decision 17: the glass style paints the label with the tint, so the
-        // label's `ink`, not the root tint's brass, is set here.
-        .tint(theme.colors.ink)
-        // Q6 as overtaken by spec Decision 17: the system's regular control
-        // size with the label's padding above — the capsule the person chose
-        // from rendered candidates. The badge row, not the Items title's line
-        // box, sets the header's height, equally on both sides
-        // (`ItemListHeaderLayoutTests`).
-        .controlSize(.regular)
-    }
-
-    /// A colour view rather than a shape, so it draws at full
-    /// strength with the text rather than dimmed (Decision 17).
-    private func bar(width: CGFloat) -> some View {
-        theme.colors.ink
-            .frame(width: width * barScale, height: 1.5 * barScale)
+        .buttonStyle(.plain)
     }
 }

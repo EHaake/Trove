@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A rating as a row of numerals, the chosen one underlined, with what it means
-/// in words at the right of the heading (`025` plan §5).
+/// in words at the right of the heading (`025` plan §5 and §14 D6).
 ///
 /// VoiceOver gets the numerals as one adjustable element, so a UI test finds
 /// them by `rating.<title>` and taps a numeral by its position.
@@ -29,28 +29,36 @@ struct RatingField: View {
     var body: some View {
         DetailSection(title: title, aside: word(chosen)) {
             let rating = numerals
+                // The same width for five grades and six. A tap is found by its
+                // share of this frame.
+                .frame(width: 306)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(title)
                 .accessibilityValue("\(chosen) of \(count), \(word(chosen))")
                 .accessibilityIdentifier("rating.\(title.lowercased())")
 
-            if isInteractive {
-                rating
-                    .accessibilityAdjustableAction { direction in
-                        switch direction {
-                        case .increment: value = Self.stepped(chosen, by: 1, count: count)
-                        case .decrement: value = Self.stepped(chosen, by: -1, count: count)
-                        @unknown default: break
+            Group {
+                if isInteractive {
+                    rating
+                        .accessibilityAdjustableAction { direction in
+                            switch direction {
+                            case .increment: value = Self.stepped(chosen, by: 1, count: count)
+                            case .decrement: value = Self.stepped(chosen, by: -1, count: count)
+                            @unknown default: break
+                            }
                         }
-                    }
-                    // Without one, VoiceOver answers a double tap by touching
-                    // the middle numeral, which sets it.
-                    .accessibilityAction {}
-                    // Which makes it a button, and there is nothing to press.
-                    .accessibilityRemoveTraits(.isButton)
-            } else {
-                rating
+                        // Without one, VoiceOver answers a double tap by touching
+                        // the middle numeral, which sets it.
+                        .accessibilityAction {}
+                        // Which makes it a button, and there is nothing to press.
+                        .accessibilityRemoveTraits(.isButton)
+                } else {
+                    rating
+                }
             }
+            // The first numeral stands in the middle of its share, so the
+            // grid starts in the gutter for it to line up with the label.
+            .padding(EdgeInsets(top: -6, leading: -14, bottom: 0, trailing: 0))
         }
     }
 
@@ -72,7 +80,7 @@ struct RatingField: View {
         return Text(verbatim: "\(number)")
             .font(theme.typography.numeral)
             .foregroundStyle(isChosen ? theme.colors.ink : theme.colors.label)
-            .padding(.vertical, 8)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 50)
             .overlay(alignment: .bottom) {
                 theme.colors.brass
@@ -87,8 +95,8 @@ struct RatingField: View {
 /// An owned item's supporting line in a row: its category, then its keep
 /// rating.
 ///
-/// The path is cut to its last two segments, which say the most. The item's own
-/// page shows all of it.
+/// The path is cut to its last part, which says the most. The item's own page
+/// shows all of it.
 struct KeepLine: View {
     let item: Item
 
@@ -96,11 +104,11 @@ struct KeepLine: View {
 
     var body: some View {
         let level = DesireLevel(clamping: item.desireToKeep)
-        let category = CategoryPathHelper.trailingSegments(of: item.categoryPath)
+        let category = CategoryPathHelper.trailingSegments(of: item.categoryPath, limit: 1)
 
         // The number never starts a line without its word.
-        Text((category + ["Keep\u{00A0}\(level.rawValue)"]).joined(separator: " · "))
-            .font(theme.typography.rowItalic)
+        Text((category + ["Keep\u{00A0}\(level.rawValue)"]).joined(separator: ", "))
+            .font(theme.typography.italic)
             .foregroundStyle(theme.colors.muted)
             .accessibilityLabel(
                 (category + ["Keep \(level.rawValue) of \(DesireLevel.allCases.count)", level.summary])

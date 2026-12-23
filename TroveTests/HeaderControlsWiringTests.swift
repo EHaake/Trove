@@ -16,14 +16,8 @@ struct HeaderControlsWiringTests {
     private let toggleCall = #"(?:^|[^A-Za-z0-9_])Toggle\s*\("#
 
     /// G2: `SortMenu` is a system `Menu` holding one "Sort by" section of
-    /// `Toggle` rows built by a `ForEach`, drawn in the glass button style,
-    /// and its label is in `ink` (`025` Q10; the system's label colour until
-    /// then). The glass style paints its label with the
-    /// button's tint and ignores the label's own foreground, so the colour is
-    /// the tint, set directly after the glass style — overriding
-    /// the root brass tint — and the file sets no foreground style, which the
-    /// style would ignore (the device showed it staying brass). The file
-    /// names no other colour.
+    /// `Toggle` rows built by a `ForEach`. It is drawn plain since `025` T013c;
+    /// `MenuPolicyTests` keeps glass off it.
     ///
     /// **This checks spelling only.** It pins how the menu is composed, not
     /// what iOS draws from it. The checkmark on the current row and the
@@ -31,17 +25,8 @@ struct HeaderControlsWiringTests {
     /// header and the rows are checked by `assertMarketSortRows`, and
     /// criterion 11 is checked on the device (plan Q8).
     ///
-    /// Mutations (T001): the `Toggle` rows replaced by `Button` rows → red
-    /// (the toggle leg); `.foregroundStyle(theme.colors.accentBrass)` on the
-    /// label → red (the no-colour leg). T004a: the label's
-    /// `.foregroundStyle(.primary)` removed → red (the system-colour leg, as
-    /// it was then). T004b: the tint removed → red (the tint leg).
-    ///
-    /// Since T006a (spec Decision 18) it also holds the two badges' shapes:
-    /// `OverflowMenu`'s glass button carries the circle border shape directly
-    /// after the glass style, and `SortMenu` sets no border shape. Mutation:
-    /// the shape removed from `OverflowMenu` → red (the circle leg).
-    @Test func theSortMenuIsASystemMenuOfToggleRowsUnderOneHeaderInGlassWithNoColourOfItsOwn() throws {
+    /// Its mutation (T001): the `Toggle` rows replaced by `Button` rows → red.
+    @Test func theSortMenuIsASystemMenuOfToggleRowsUnderOneHeader() throws {
         let code = try SourceScan.production("Trove/Views/Shared/SortMenu.swift")
         let anchor = "struct SortMenu<Option: Hashable>: View"
         try #require(code.contains(anchor), "SortMenu.swift no longer declares `\(anchor)`")
@@ -59,35 +44,6 @@ struct HeaderControlsWiringTests {
         #expect(
             row.contains(try Regex(toggleCall)),
             "Sort By's rows are no longer `Toggle`s, so nothing draws the current sort checked: \(row)"
-        )
-        #expect(body.contains(".buttonStyle(.glass)"), "Sort By's badge isn't a glass button: \(body)")
-        let labels = SourceScan.closureBodies(after: "} label:", in: body)
-        try #require(labels.count == 1, "Sort By's `Menu` opens \(labels.count) label closures, expected exactly 1: \(body)")
-        #expect(
-            body.contains(try Regex(#"\.buttonStyle\(\.glass\)\s*\.tint\(theme\.colors\.ink\)"#)),
-            "Sort By's glass button isn't tinted `ink` directly after `.buttonStyle(.glass)`, so the root brass tint colours its label again (spec Decision 17): \(body)"
-        )
-        #expect(
-            !code.contains(".foregroundStyle("),
-            "SortMenu.swift sets a foreground style — the glass style ignores it and paints the label with the tint (spec Decision 17)"
-        )
-        #expect(
-            code.ranges(of: "theme.colors.").count == code.ranges(of: "theme.colors.ink").count,
-            "SortMenu.swift names a colour other than `ink`"
-        )
-
-        // Spec Decision 18: the "…" beside it is a glass circle, and Sort By
-        // stays the capsule sized to its text.
-        let overflow = try SourceScan.production("Trove/Views/Shared/OverflowMenu.swift")
-        let overflowAnchor = "struct OverflowMenu<Content: View>: View"
-        try #require(overflow.contains(overflowAnchor), "OverflowMenu.swift no longer declares `\(overflowAnchor)`")
-        #expect(
-            overflow.contains(try Regex(#"\.buttonStyle\(\.glass\)\s*\.buttonBorderShape\(\.circle\)"#)),
-            "the \"…\" isn't a glass circle — `.buttonBorderShape(.circle)` no longer follows its `.buttonStyle(.glass)` (spec Decision 18)"
-        )
-        #expect(
-            !code.contains(".buttonBorderShape("),
-            "SortMenu.swift sets a border shape — Sort By is the glass capsule sized to its text, not a circle (spec Decision 18)"
         )
     }
 
@@ -170,17 +126,13 @@ struct HeaderControlsWiringTests {
     /// control is inert, and it is spoken "Working" rather than "More
     /// actions" — and each list feeds it the view model's busy state. No UI
     /// test can hold an export mid-run, so the branch is read from the body.
-    /// It is drawn like the sort badge beside it: the glass style with
-    /// `ink` set as the tint directly after it (spec Decision
-    /// 17) — since T006a after the circle border shape that follows the
-    /// glass style (spec Decision 18) — and no hint, since a menu's button announces itself (criterion
-    /// 11).
+    /// It carries no hint, since a menu's button announces itself (criterion 11).
     ///
     /// **This checks spelling only**, as G2 does: the spinner on screen is
     /// the device pass's to see.
     ///
     /// Mutations (T005): `.disabled(isBusy)` removed → red; `isBusy: false`
-    /// on the Items list → red; the tint removed → red.
+    /// on the Items list → red.
     @Test func theOverflowMenuShowsTheSpinnerAndIsInertWhileBusyAndEachListFeedsIt() throws {
         let code = try SourceScan.production("Trove/Views/Shared/OverflowMenu.swift")
         let anchor = "struct OverflowMenu<Content: View>: View"
@@ -201,15 +153,6 @@ struct HeaderControlsWiringTests {
             "the \"…\" isn't spoken \"Working\" while busy and \"More actions\" otherwise: \(body)"
         )
         #expect(!code.contains(".accessibilityHint("), "the \"…\" carries a hint — the system menu announces itself (criterion 11)")
-        #expect(
-            body.contains(try Regex(#"\.buttonStyle\(\.glass\)\s*\.buttonBorderShape\(\.circle\)\s*\.tint\(theme\.colors\.ink\)"#)),
-            "the \"…\"'s glass button isn't tinted `ink` directly after `.buttonStyle(.glass)` and its circle border shape, so the root brass tint colours its glyph (spec Decision 17): \(body)"
-        )
-        #expect(
-            code.ranges(of: "theme.colors.").count == code.ranges(of: "theme.colors.ink").count,
-            "OverflowMenu.swift names a colour other than `ink`"
-        )
-
         for path in ["Trove/Views/Items/ItemListView.swift", "Trove/Views/Wishlist/WishlistView.swift"] {
             let screen = try SourceScan.production(path)
             let calls = SourceScan.argumentLists(of: "OverflowMenu", in: screen)

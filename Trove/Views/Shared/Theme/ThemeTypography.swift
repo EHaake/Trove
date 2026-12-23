@@ -135,10 +135,9 @@ struct SerifRole {
     /// its own at the left, and would stand inside the gutter.
     var hang: CGFloat = 0
 
-    /// How far the letters move up in their line. SwiftUI puts the baseline of
-    /// a line with a set height one type size under its top, so in a tight one
-    /// the letters hang out at the bottom. The prototype centers them: half the
-    /// line and half of Source Serif's ascent less its descent, 1.036 and 0.335.
+    /// How far the letters move up in their line. SwiftUI sets a tight line's
+    /// letters too low. The prototype centers them: half the line and half of
+    /// Source Serif's ascent less its descent, 1.036 and 0.335.
     var rise: CGFloat { 1 - (lineHeight / 2 + (1.036 - 0.335) / 2) }
 
     static let total = SerifRole(font: \.total, size: 58, growsLike: .largeTitle, tracking: -0.03, lineHeight: 1, hang: 2)
@@ -185,12 +184,10 @@ extension View {
 
 // MARK: - Interim aliases (025)
 
-/// The names the screens not yet converted still use, each drawing a new
-/// role. `025` T019 deletes this extension, so the compiler proves no use is
-/// left. New code never names one.
+/// The old names, until `025` T019 deletes them. New code never names one.
 extension ThemeTypography {
-    /// A category's Overview takes `title` once its path can wrap. At
-    /// `titleLong`'s size today, "Music, Guitars, Electric" breaks in the middle of a word.
+    /// Not `title` until a category's path can wrap, or a long one breaks inside
+    /// a word.
     var screenTitle: Font { heading }
     var listTitle: Font { titleLong }
     var heroFigureDashboard: Font { total }

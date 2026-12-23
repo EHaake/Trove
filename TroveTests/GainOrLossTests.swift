@@ -4,7 +4,7 @@ import Testing
 @testable import Trove
 
 /// A gain, a loss, or neither, and the color each place draws it in (`025`
-/// T013a).
+/// T013a). A row draws it in none.
 @Suite("Gain, loss or neither", .serialized)
 struct GainOrLossTests {
     /// Its mutations: `==` 0 read as a gain, or as a loss → red.
@@ -15,7 +15,7 @@ struct GainOrLossTests {
 
     /// Every place that colors a difference.
     enum Place: CaseIterable {
-        case itemRow, itemPage, soldRow, soldMark, soldTotals, overviewGain, overviewSoldCard
+        case itemPage, soldMark, soldTotals, overviewGain, overviewSoldCard
 
         /// How far down the screen the difference can be. Below the Sold side's
         /// totals its rows say the same thing again.
@@ -25,7 +25,7 @@ struct GainOrLossTests {
     /// The color as drawn: where a gain draws green, a loss draws red and a zero
     /// draws `muted`, and none of them another's color or a figure's.
     ///
-    /// Its mutations: a zero mapped to green, or to `ink` → red, all seven; each place back on
+    /// Its mutations: a zero mapped to green, or to `ink` → red, all five; each place back on
     /// its own `< 0 ? red : green` → red, that one.
     @Test(arguments: Place.allCases, [UIUserInterfaceStyle.light, .dark])
     func eachPlaceDrawsAZeroInNeitherColor(place: Place, mode: UIUserInterfaceStyle) async throws {
@@ -43,6 +43,30 @@ struct GainOrLossTests {
         }
     }
 
+    /// G31: a row says a gain or a loss in words, with its sign, and draws the
+    /// line in `muted`, its trend arrow too.
+    ///
+    /// Its mutation: either row's line back on the color rule → red, that row's
+    /// gain and loss, both modes.
+    @Test(arguments: [false, true], [ContrastTests.Palette.light, .dark])
+    func aRowDrawsNoGreenAndNoRed(isSold: Bool, palette: ContrastTests.Palette) throws {
+        let theme: Theme = palette == .light ? .light : .dark
+        for deltaCents in [20_000, -20_000] {
+            let item = Item(name: "Contax T2", purchasePriceCents: 120_000 - deltaCents, currentValueCents: 120_000)
+            item.sale = isSold ? Sale(date: Date(timeIntervalSince1970: 1_780_000_000), priceCents: 120_000, location: nil, note: nil) : nil
+            let row = Group {
+                if isSold { SoldItemRow(item: item) } else { ItemRow(item: item, trend: deltaCents > 0 ? .up : .down) }
+            }
+            // Past the drawing, whose shading has colors of its own.
+            let words = CGRect(x: 60, y: 0, width: 263, height: 66)
+            let drawing = try Drawing(row.frame(width: 323), theme, .large)
+            let drawn = [theme.colors.green, theme.colors.red].filter { drawing.box(of: $0, in: words) != nil }
+            #expect(drawn.isEmpty, "\(deltaCents) cents draws \(drawn)")
+            let line = try #require(drawing.box(of: theme.colors.muted, in: CGRect(x: 180, y: 36, width: 143, height: 24)))
+            #expect(line.maxX > 318, "nothing muted under the price: \(line)")
+        }
+    }
+
     /// One place on a phone, showing this difference. Only what was paid
     /// changes, so everything else on the screen stays where it is.
     private func picture(of place: Place, deltaCents: Int, _ mode: UIUserInterfaceStyle) async throws -> Drawing {
@@ -52,9 +76,9 @@ struct GainOrLossTests {
         let item = Item(name: "Contax T2", categoryPath: "Photography/Cameras", purchasePriceCents: worth - deltaCents)
         context.insert(item)
         switch place {
-        case .itemRow, .itemPage, .overviewGain:
+        case .itemPage, .overviewGain:
             item.setCurrentValue(worth, at: item.updatedAt)
-        case .soldRow, .soldMark, .soldTotals, .overviewSoldCard:
+        case .soldMark, .soldTotals, .overviewSoldCard:
             item.sale = Sale(date: Date(timeIntervalSince1970: 1_780_000_000), priceCents: worth, location: nil, note: nil)
         }
         // Owned and not valued, so the Overview has a page to draw the card on.
@@ -66,9 +90,7 @@ struct GainOrLossTests {
         let host = try ScreenHost(over: container, router: router, height: 812) {
             NavigationStack {
                 switch place {
-                case .itemRow: ItemRow(item: item).atTheTop()
                 case .itemPage, .soldMark: ItemDetailView(modelContext: context, itemID: item.id)
-                case .soldRow: SoldItemRow(item: item).atTheTop()
                 case .soldTotals: ItemListView(modelContext: context)
                 case .overviewGain, .overviewSoldCard: DashboardView(modelContext: context)
                 }
@@ -86,19 +108,11 @@ struct GainOrLossTests {
         let sign = deltaCents < 0 ? "\u{2212}" : "+"
         let amount = abs(deltaCents) / 100
         return switch place {
-        case .itemRow: "\(sign)\(amount) vs paid"
-        case .itemPage: deltaCents > 0 ? "+200 · +20%" : deltaCents < 0 ? "\u{2212}200 · \u{2212}14%" : "+0 · +0%"
-        case .soldRow, .soldMark: deltaCents > 0 ? "Gain $200 vs paid" : deltaCents < 0 ? "Loss $200 vs paid" : "At cost"
+        case .itemPage: deltaCents > 0 ? "+$200 · +20%" : deltaCents < 0 ? "\u{2212}$200 · \u{2212}14%" : "+$0 · +0%"
+        case .soldMark: deltaCents > 0 ? "Gain $200 vs paid" : deltaCents < 0 ? "Loss $200 vs paid" : "At cost"
         case .soldTotals: "1 SOLD · $1,200 · \(sign)$\(amount) VS PAID"
         case .overviewGain: "\(sign)$\(amount)"
         case .overviewSoldCard: "\(sign)$\(amount) vs paid"
         }
-    }
-}
-
-private extension View {
-    /// Centered, a row moves when another suite's keyboard comes up.
-    func atTheTop() -> some View {
-        padding(ThemeMetrics.standard.gutter).frame(maxHeight: .infinity, alignment: .top)
     }
 }

@@ -165,8 +165,8 @@ enum HostedScreen: CaseIterable {
         case .items:
             ["Items", "Search name or serial", longName, "Hasselblad 500C/M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
              "Rega Planar 3", "Leica Noctilux-M 50mm f/0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued",
-             "Cameras · Medium format · Keep\u{00A0}5", "Audio · Headphones · Keep\u{00A0}1", "+1,500 vs paid", "−749 vs paid", "1", "7"]
-        case .itemsSold: ["Items", "Fender Blues Junior IV", "$600", "Sold Apr 28, 2026", "Gain $150 vs paid", "Canon EOS R6", "$1,450", "1", "2"]
+             "Medium format, Keep\u{00A0}5", "Headphones, Keep\u{00A0}1", "+$1,500 vs paid", "−$749 vs paid", "01", "07"]
+        case .itemsSold: ["Items", "Fender Blues Junior IV", "$600", "Sold Apr 28, 2026", "Gain $150 vs paid", "Canon EOS R6", "$1,450", "01", "02"]
         case .itemsWithAskingPrices: ["Items", "Telecaster", "Blues Junior", "Squier Classic Vibe", "NT1-A"]
         case .itemsEmpty: ["Items", "No gear yet", "Add an item"]
         case .itemsNoMatch: ["Items", "All", "No matches for \u{201C}nikon\u{201D}", "Clear search"]
@@ -175,11 +175,11 @@ enum HostedScreen: CaseIterable {
         case .itemsNoneSold: ["Items", "0 SOLD · $0", SaleCopy.nothingSoldHeadline, SaleCopy.nothingSoldDetail]
         case .itemsAllSold: ["Items", SaleCopy.everythingSoldHeadline, SaleCopy.everythingSoldDetail]
         case .itemsSyncing: ["Items", "Catching up with iCloud"]
-        case .itemPage: ["Hasselblad 500C/M", "WORTH NOW", "$3,850", "PAID", "$2,950", "+900 · +31%", "KEEP", "Never selling", "1", "5", "Never offered up. This one stays.",
+        case .itemPage: ["Hasselblad 500C/M", "WORTH NOW", "$3,850", "PAID", "$2,950", "+$900 · +31%", "KEEP", "Never selling", "1", "5", "Never offered up. This one stays.",
                           "UP 1 348 221", "A camera fair, from its second owner"]
         case .itemPageUnvalued: ["Olympus OM-1", "Not yet valued", "$180", "On the fence", "Won't appear in a sell plan until it has a value."]
         case .itemPageSold: ["Fender Blues Junior IV", "SOLD", "Gain $150 vs paid", "Apr 28, 2026 · $600 · Reverb", "Not yet valued", "$450", "KEEP", "Leaning sell", "2", "Sold with the cover and the footswitch."]
-        case .itemPageWithAskingPrice: ["Telecaster", "$600", "−300 · −33%", "$1,400", "12 listed", "$1,120–$1,680", "View on Reverb", "Use as my value", "Change match…", "Remove match"]
+        case .itemPageWithAskingPrice: ["Telecaster", "$600", "−$300 · −33%", "$1,400", "12 listed", "$1,120–$1,680", "View on Reverb", "Use as my value", "Change match…", "Remove match"]
         case .itemPageRefreshDue: ["Telecaster", "A refresh is due.", "as of 40 days ago", "View on Reverb", "Refresh", "Change match…", "Remove match"]
         // The symbol at the end of the credit is a character of its own.
         case .itemPageStockPhoto: ["Leica Noctilux-M 50mm f/0.95 ASPH.", "STOCK PHOTO", "Photo: An Example Photographer · CC BY 4.0 · Wikimedia Commons\u{FFFC}",
@@ -205,7 +205,7 @@ enum HostedScreen: CaseIterable {
         case .plans: ["Plans", "Leica M6", "3 items set aside"]
         case .plansEmpty: ["Plans", "Nothing on your wishlist"]
         case .sellPlan:
-            ["Leica M6", "$3,100", "$3,330", "LOWEST KEEP FIRST", longName, "Guitars · Electric · Keep\u{00A0}2", "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"]
+            ["Leica M6", "$3,100", "$3,330", "LOWEST KEEP FIRST", longName, "Electric, Keep\u{00A0}2", "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"]
         case .sellPlanCompleted: ["Contax T2", "Fender Blues Junior IV", "$600"]
         case .sellPlanWithAskingPrices: ["Summicron 35mm f/2", "Telecaster", "$1,400 on Reverb", "NT1-A"]
         case .sellPlanOfKeepers: ["Leica M6", "Everything's a keeper", "Sell plans draw from gear you've rated Keep 3 or lower. Nothing is, right now."]

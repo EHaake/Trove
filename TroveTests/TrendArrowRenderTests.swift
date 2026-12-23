@@ -4,60 +4,25 @@ import SwiftUI
 import Testing
 @testable import Trove
 
-/// The trend arrow in pixels (spec criterion 13, Decision 8): green up, red
-/// down, and — the half that can only be checked by measuring — *nothing at
-/// all* for a flat or absent trend.
-///
-/// The desire-dial instrument again: render, sample, measure. A token swapped
-/// for a neighbouring accent leaves every source scan green, and "the flat
-/// case draws `EmptyView`" is a claim about layout, not about a branch: the
-/// arrow could take the row's space while drawing no ink and no assertion
-/// over the source would notice.
+/// The trend arrow in pixels: `muted` in both directions and both modes, told
+/// apart by its shape, and nothing at all for a flat or absent trend.
 @Suite("TrendArrow render")
 struct TrendArrowRenderTests {
-    private let colors = ThemeColors.dark
+    /// Its mutations: the arrows back in green and red → red, all four; both
+    /// pointing up → red, the falling ones.
+    @Test(arguments: [MarketTrend.up, .down], [ContrastTests.Palette.light, .dark])
+    func anArrowIsMutedAndPointsItsWay(trend: MarketTrend, palette: ContrastTests.Palette) throws {
+        let theme: Theme = palette == .light ? .light : .dark
+        // Large enough to tell its edges.
+        let arrow = try Drawing(TrendArrow(trend: trend).padding(4), theme, .accessibility5)
+        let ink = try #require(arrow.box(of: theme.colors.muted), "a \(trend) arrow draws no muted ink")
+        #expect(arrow.box(of: theme.colors.green) == nil && arrow.box(of: theme.colors.red) == nil)
 
-    /// The rendered ink is the token itself at full strength, so the
-    /// tolerance only has to cover 8-bit rounding — nothing like the 0.06
-    /// perceptual floor the ramps are held to, which is a "these two must
-    /// look different" distance rather than "this is that colour".
-    private let tolerance = 0.02
-
-    @Test func aRisingTrendDrawsInGreen() throws {
-        let ink = try ink(of: .up)
-        #expect(
-            Perceptual.distance(ink, colors.green) < tolerance,
-            "a rising arrow is green — measured \(ink), ΔE \(Perceptual.distance(ink, colors.green))"
-        )
-        #expect(
-            Perceptual.distance(ink, colors.green) < Perceptual.distance(ink, colors.red),
-            "a rising arrow read closer to the falling tone — measured \(ink)"
-        )
-    }
-
-    @Test func aFallingTrendDrawsInRed() throws {
-        let ink = try ink(of: .down)
-        #expect(
-            Perceptual.distance(ink, colors.red) < tolerance,
-            "a falling arrow is red — measured \(ink), ΔE \(Perceptual.distance(ink, colors.red))"
-        )
-        #expect(
-            Perceptual.distance(ink, colors.red) < Perceptual.distance(ink, colors.green),
-            "a falling arrow read closer to the rising tone — measured \(ink)"
-        )
-    }
-
-    /// The two tones are also the row's own delta colours, which is the
-    /// point: the arrow says the same thing in the same voice. What it must
-    /// *not* be is the brass the figure itself is set in.
-    @Test func neitherArrowIsTheBrassTheFiguresWear() throws {
-        for trend in [MarketTrend.up, .down] {
-            let ink = try ink(of: trend)
-            #expect(
-                Perceptual.distance(ink, colors.brass) > tolerance,
-                "\(trend) drew in brass — measured \(ink)"
-            )
+        func width(atY y: CGFloat) -> CGFloat {
+            arrow.box(of: theme.colors.muted, in: CGRect(x: 0, y: y, width: arrow.size.width, height: 1))?.width ?? 0
         }
+        let top = width(atY: ink.minY + 2), bottom = width(atY: ink.maxY - 3)
+        #expect(trend == .up ? top < bottom : top > bottom, "a \(trend) arrow is \(top) wide at the top, \(bottom) at the bottom")
     }
 
     /// Measured positively, so "flat draws nothing" is falsifiable: the host
@@ -74,114 +39,8 @@ struct TrendArrowRenderTests {
         #expect(withRise > bare, "the control failed: even a rising arrow took no room, so this measures nothing")
     }
 
-    // MARK: - Helpers
-
-    /// The arrow's own ink: the sampled pixel furthest from the transparent
-    /// black the renderer composites onto, which is the fill at full
-    /// strength — every other pixel is an antialiased fraction of it.
-    private func ink(of trend: MarketTrend) throws -> RGB8 {
-        let image = try #require(renderBitmap(TrendArrow(trend: trend)), "ImageRenderer produced nothing to sample.")
-        let bitmap = try #require(Bitmap(image), "Couldn't read the rendered pixels.")
-        let backdrop = RGB8(red: 0, green: 0, blue: 0)
-
-        var brightest: RGB8?
-        var distance = 0.0
-        for y in 0..<bitmap.height {
-            for x in 0..<bitmap.width {
-                guard let pixel = bitmap.pixel(at: CGPoint(x: x, y: y)) else { continue }
-                let reach = Perceptual.distance(pixel, backdrop)
-                if reach > distance {
-                    distance = reach
-                    brightest = pixel
-                }
-            }
-        }
-
-        return try #require(brightest, "the \(trend) arrow drew no ink at all")
-    }
-
     private func width(of view: some View) throws -> Int {
         try #require(renderBitmap(view), "ImageRenderer produced nothing to measure.").width
-    }
-}
-
-/// The trend arrow re-earned on the **light** palette (spec `004`, criterion
-/// 8): the same green-up / red-down tones, drawn from `ThemeColors.light`'s
-/// text-safe lifts and rendered with `theme: .light`, each legible on the
-/// light ground. Mirrors `TrendArrowRenderTests`; the dark suite is untouched.
-@Suite("Light TrendArrow render")
-struct LightTrendArrowRenderTests {
-    private let colors = ThemeColors.light
-    private let tolerance = 0.02
-
-    @Test func aRisingTrendDrawsInGreen() throws {
-        let ink = try ink(of: .up)
-        #expect(
-            Perceptual.distance(ink, colors.green) < tolerance,
-            "a rising arrow is light green — measured \(ink), ΔE \(Perceptual.distance(ink, colors.green))"
-        )
-        #expect(
-            Perceptual.distance(ink, colors.green) < Perceptual.distance(ink, colors.red),
-            "a rising arrow read closer to the falling tone — measured \(ink)"
-        )
-    }
-
-    @Test func aFallingTrendDrawsInRed() throws {
-        let ink = try ink(of: .down)
-        #expect(
-            Perceptual.distance(ink, colors.red) < tolerance,
-            "a falling arrow is light red — measured \(ink), ΔE \(Perceptual.distance(ink, colors.red))"
-        )
-        #expect(
-            Perceptual.distance(ink, colors.red) < Perceptual.distance(ink, colors.green),
-            "a falling arrow read closer to the rising tone — measured \(ink)"
-        )
-    }
-
-    @Test func neitherArrowIsTheBrassTheFiguresWear() throws {
-        for trend in [MarketTrend.up, .down] {
-            let ink = try ink(of: trend)
-            #expect(
-                Perceptual.distance(ink, colors.brass) > tolerance,
-                "\(trend) drew in light brass — measured \(ink)"
-            )
-        }
-    }
-
-    /// The half criterion 8 states directly: the ink stays legible on the
-    /// light ground — well clear of the near-white `raise`.
-    @Test func eachArrowStaysLegibleOnTheLightGround() throws {
-        for trend in [MarketTrend.up, .down] {
-            let ink = try ink(of: trend)
-            let separation = Perceptual.distance(ink, colors.raise)
-            #expect(
-                separation > 0.06,
-                "\(trend) arrow \(ink) is only \(separation) from the light `raise`"
-            )
-        }
-    }
-
-    /// The arrow's own ink: the sampled pixel furthest from the transparent
-    /// black the renderer composites onto — the fill at full strength.
-    private func ink(of trend: MarketTrend) throws -> RGB8 {
-        let image = try #require(renderBitmap(TrendArrow(trend: trend), theme: .light), "ImageRenderer produced nothing to sample.")
-        let bitmap = try #require(Bitmap(image), "Couldn't read the rendered pixels.")
-        let backdrop = RGB8(red: 0, green: 0, blue: 0)
-
-        var brightest: RGB8?
-        var distance = 0.0
-        for y in 0..<bitmap.height {
-            for x in 0..<bitmap.width {
-                guard let pixel = bitmap.pixel(at: CGPoint(x: x, y: y)) else { continue }
-                let reach = Perceptual.distance(pixel, backdrop)
-                if reach > distance {
-                    distance = reach
-                    brightest = pixel
-                }
-            }
-        }
-
-        return try #require(brightest, "the \(trend) arrow drew no ink at all")
     }
 }
 
@@ -194,19 +53,20 @@ struct LightTrendArrowRenderTests {
 /// leaving the parameter at its default.
 @Suite("TrendArrow wiring")
 struct TrendArrowWiringTests {
-    /// Read from the drawn row: both items' own words have no green in them, so
-    /// the green is the arrow's.
+    /// Read from the drawn row: a trend moves the words beside it.
     ///
     /// Its mutations: the arrow only beside a value → red, the unvalued row; the
     /// arrow gone → red, both.
     @Test(arguments: [54_000, nil])
     func theItemRowDrawsTheArrowWithAndWithoutAValue(valueCents: Int?) throws {
-        let item = Item(name: "Fender Blues Junior IV", purchasePriceCents: 69_000, currentValueCents: valueCents)
-        func green(_ trend: MarketTrend?) throws -> CGRect? {
-            try Drawing(ItemRow(item: item, trend: trend).frame(width: 323), .light, .large).box(of: ThemeColors.light.green)
+        let item = Item(name: "Contax T2", purchasePriceCents: 69_000, currentValueCents: valueCents)
+        func words(_ trend: MarketTrend?) throws -> CGFloat {
+            let row = try Drawing(ItemRow(item: item, trend: trend).frame(width: 323), .light, .large)
+            // The line under the price, right of the name.
+            return try #require(row.box(of: ThemeColors.light.muted, in: CGRect(x: 200, y: 20, width: 123, height: 40))).minX
         }
-        #expect(try green(.up) != nil, "no rising arrow in the row")
-        #expect(try green(nil) == nil, "a row with no trend draws green")
+        #expect(try words(.up) < words(nil) - 9, "no rising arrow in the row")
+        #expect(try words(.flat) == words(nil), "a flat trend draws something")
     }
 
     @Test func theWantedRowDrawsOneArrowAfterTheCost() throws {

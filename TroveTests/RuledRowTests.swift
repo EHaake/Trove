@@ -84,10 +84,11 @@ struct RuledRowTests {
         #expect(ink.height > atXXLarge.height * 1.5, "\(ink.height) pt tall, and \(atXXLarge.height) at xxLarge")
     }
 
-    /// The number shrinks and is never cut, in a real list. Its mutation: the
-    /// margin's `minimumScaleFactor` removed → red.
+    /// The number has two digits at least, shrinks and is never cut, in a real
+    /// list (G29). Its mutations: the margin's `minimumScaleFactor` removed →
+    /// red; the plain number → red.
     @Test func inAListEveryNumberIsDrawnWhole() async throws {
-        let numbers = [1, 12, 1284]
+        let numbers = [1, 12, 1284], drawn = ["01", "12", "1284"]
         let host = try ScreenHost(over: makeInMemoryContainer()) {
             List(numbers, id: \.self) { number in
                 RuledRow(number: number, isLast: number == 1284) { Text("Contax T2") }
@@ -99,8 +100,8 @@ struct RuledRowTests {
 
         for size in HostedScreen.sizes {
             host.set(size)
-            let texts = try await host.texts(awaiting: numbers.map(String.init))
-            #expect(Set(numbers.map(String.init)).isSubset(of: texts.map(\.string)), "\(size): \(texts.map(\.string))")
+            let texts = try await host.texts(awaiting: drawn)
+            #expect(texts.map(\.string).filter { $0.allSatisfy(\.isNumber) } == drawn, "\(size)")
             #expect(texts.filter(\.isShortened).isEmpty, "\(size): shortened")
         }
     }
@@ -237,33 +238,70 @@ struct WrapLayoutTests {
 
 @Suite("Detail section")
 struct DetailSectionTests {
-    /// Its mutations: the heading's rule removed → red; the italic word always
-    /// beside the label → red, at the largest size; always under it → red, at
-    /// the default.
+    /// G27: the rule stops 14 short of what stands at the right, which is
+    /// centered on it and moves nothing.
+    ///
+    /// Its mutations: the rule at full width → red; the word on the label's
+    /// baseline → red.
+    @Test(arguments: Look.allCases)
+    fileprivate func theRuleStopsShortOfWhatStandsBesideIt(look: Look) throws {
+        let mark = Color(red: 0, green: 0, blue: 1), body = Color(red: 1, green: 0, blue: 1)
+        let plain = try Drawing(
+            DetailSection(title: "Sold for") { body.frame(height: 20) }.frame(width: room), look.theme, .large
+        )
+        let beside = try Drawing(
+            DetailSection(title: "Sold for") { body.frame(height: 20) } aside: { mark.frame(width: 60, height: 20) }
+                .frame(width: room),
+            look.theme, .large
+        )
+        let whole = try #require(plain.box(of: look.theme.colors.rule, below: 15), "the heading has no rule")
+        #expect(whole.minX == 0 && whole.maxX == room, "with nothing beside it the rule is \(whole)")
+
+        let rule = try #require(beside.box(of: look.theme.colors.rule, below: 15))
+        let right = try #require(beside.box(of: mark))
+        #expect(rule.minX == 0 && abs(rule.maxX - (room - 60 - 14)) < 0.5, "the rule is \(rule)")
+        #expect(right.maxX == room && abs(right.midY - rule.midY) < 0.5, "\(right) beside the rule at \(rule)")
+
+        let content = try #require(beside.box(of: body))
+        #expect(rule.minY == whole.minY && content == plain.box(of: body), "it moved the rule or the content")
+        #expect(abs(content.minY - rule.maxY - 14) < 0.5, "the content is \(content.minY - rule.maxY) under the rule")
+    }
+
+    /// A word goes on the rule while both fit on one line, and under the label
+    /// when they don't.
+    ///
+    /// Its mutations: the word always beside the label → red, at the largest
+    /// size; always under it → red, at the default; the word without
+    /// `fixedSize` → red, "Leaning sell" on two lines.
     @Test(arguments: Look.allCases)
     fileprivate func theItalicWordGoesUnderTheLabelWhenItDoesntFit(look: Look) throws {
-        func heading(_ aside: String?, _ size: DynamicTypeSize) throws -> Drawing {
+        func section(_ title: String, _ word: String?, _ size: DynamicTypeSize) throws -> Drawing {
             try Drawing(
-                DetailSection(title: "Condition", aside: aside) { Color.clear.frame(height: 1) }.frame(width: room),
-                look.theme, size
+                DetailSection(title: title, aside: word) { Color.clear.frame(height: 1) }.frame(width: room), look.theme, size
             )
         }
-        let plain = try heading(nil, .large)
-        let rule = try #require(plain.box(of: look.theme.colors.rule), "the heading has no rule")
-        #expect(rule.minX == 0 && rule.maxX == room, "the rule is \(rule)")
+        func alone(_ word: String, _ size: DynamicTypeSize) throws -> CGSize {
+            try Drawing(Text(word).font(look.theme.typography.italic), look.theme, size).size
+        }
+        func rule(of drawing: Drawing, under label: CGFloat, short width: CGFloat) -> CGRect? {
+            drawing.box(of: look.theme.colors.rule, in: CGRect(x: 0, y: label, width: room - width, height: 16))
+        }
+        for (title, word, size) in [("Condition", "Excellent", DynamicTypeSize.large), ("Keep", "Leaning sell", .accessibility5)] {
+            let label = try section(title, nil, size).size.height - 14 - 1 - 9
+            let width = try alone(word, size).width
+            let line = try #require(rule(of: section(title, word, size), under: label, short: width))
+            #expect(abs(line.maxX - (room - width - 14)) < 1, "\(word), \(size): the rule ends at \(line.maxX), the word is \(width)")
+        }
 
-        let beside = try heading("Excellent", .large)
-        let ink = try #require(beside.ink(on: look.theme.colors.page, from: 0, to: room, above: 12))
-        #expect(ink.maxX > room - 3, "the word ends at \(ink.maxX) of \(room)")
-        #expect(beside.size.height < plain.size.height + 8, "\(beside.size) pt with the word, \(plain.size) without")
-
-        let largest = try heading("Excellent", .accessibility5)
-        let label = try heading(nil, .accessibility5)
-        let word = try Drawing(Text("Excellent").font(look.theme.typography.italic), look.theme, .accessibility5)
+        let largest = try section("Condition", "Excellent", .accessibility5)
+        let label = try section("Condition", nil, .accessibility5)
+        let word = try alone("Excellent", .accessibility5)
         #expect(
-            abs(largest.size.height - (label.size.height + 4 + word.size.height)) < 1,
-            "\(largest.size) pt with the word, \(label.size) without, and the word \(word.size)"
+            abs(largest.size.height - (label.size.height + 4 + word.height)) < 1,
+            "\(largest.size) pt with the word, \(label.size) without, and the word \(word)"
         )
+        let line = try #require(largest.box(of: look.theme.colors.rule, below: largest.size.height - 17))
+        #expect(line.maxX == room, "the rule over the content ends at \(line.maxX)")
     }
 
     /// Its mutations: the rule at full width → red; the last row's opacity 1 →

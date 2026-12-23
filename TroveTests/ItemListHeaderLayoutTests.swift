@@ -4,148 +4,22 @@ import SwiftUI
 import Testing
 @testable import Trove
 
-/// G38 — spec criterion 3 as a height rather than as a sentence: the Items
-/// header is one meta line tall whatever that line says and whatever the
-/// sort badge beside it is called, so the list under it sits at the same
-/// point on both sides.
+/// G38 — spec criterion 3 as a height rather than as a sentence: a list's header
+/// is one meta line tall whatever that line says and whatever the sort beside
+/// its title is called, so the list under it sits at the same point on both
+/// sides. A source scan can't see a wrap; the render can.
 ///
-/// `006` Decision 13 made the meta slot unconditional, and the device pass at
-/// T010 measured that necessary and not sufficient: the Sold summary still
-/// wrapped, because the slot's *width* ended where the sort badge began, and
-/// the badge only arrived on the Sold side with `014` (plan Q18). A source
-/// scan cannot see a wrap, and the device pass that found it costs a person's
-/// afternoon; the render can, off-device, in a second.
+/// **The control row is measured on its own and stood in for.** `ImageRenderer`
+/// draws a menu as a placeholder of its size, and in a `VStack` with any sibling
+/// a glass one kills the test process (`018` T001). So `badgeRowSize` measures
+/// the row alone, and the header is rendered with a clear box of that size in
+/// the trailing slot. What the menus look like is `ControlSizeTests`' and the UI
+/// suite's to guard.
 ///
-/// Every case measures the real ingredients — `SortMenu` and `OverflowMenu`
-/// (the bespoke "…" badge until `018` T005) as the trailing row, a `.monoLabel()` line as the meta, the copy composed
-/// by `SaleCopy` rather than typed out here — at the width the header is laid
-/// out in on the device criterion 3 was measured on.
-///
-/// **Since `018` the badge row is measured on its own and stood in for.**
-/// `ImageRenderer` can't render a glass `Menu` in place: in a `VStack` with
-/// any sibling (which `ItemsListHeader` is) it kills the test process with
-/// `precondition failure: invalid type ID: 0`, at every control size and
-/// under `.fixedSize()`, `.compositingGroup()` or `.drawingGroup()` (T001's
-/// probes). The row *does* render alone in its `HStack`, so
-/// `badgeRowSize(sortLabel:)` measures it there, and the header is rendered
-/// with a clear box of that size in the trailing slot. Nothing asserts that
-/// the box matches the row it was measured from — that could only pass. Each case differs from
-/// the baseline in something the *production* view controls; a case that
-/// could only be reddened by editing this file guards nothing (T010a's
-/// review found one and it was deleted).
-///
-/// Its mutations, all run at T010a: put the meta line back inside the leading
-/// `VStack` beside the badges and every line long enough to wrap goes red;
-/// render the baseline at width 200 instead and **all** of them go red, which
-/// is what proves the instrument can see a wrap at all rather than only
-/// agreeing with itself; fatten the bespoke "…" badge's vertical padding and the
-/// empty-trailing case alone goes red, which is what made the 30 pt proviso
-/// a measurement instead of a claim. T001 (`018`) re-ran all three
-/// on the stand-in, and added a fourth: `SortMenu` at `.controlSize(.large)`
-/// turned the proviso red, since its 45 pt badge is taller than the title's
-/// line box.
-///
-/// **Since `018` T004a the badge row sets the header's height** (spec
-/// Decision 16, plan Q6's pre-authorised rewrite): the person found the
-/// 28 pt capsule squashed, `SortMenu` went to `.large`, and the proviso case
-/// now pins the new relationship — header = badge row + 6 + one meta line on
-/// both sides, and the header with no badges shorter than that. Its
-/// mutations, run at T004a: the meta line back beside the badges → red;
-/// `SortMenu` back at `.regular` → the rewritten proviso red.
-///
-/// **Re-measured at `018` T004b** (spec Decision 17): `SortMenu` at
-/// `.regular` with 4 pt of vertical padding on its label. The badge renders
-/// 95 × 37 on the Owned side — 95 wide under every one of its seven
-/// selections — and 102 × 37 on the Sold side; the badge row 145 × 37 on
-/// the Owned side (under "Market ↓") and 152 × 37 on the Sold side (under
-/// "Date sold"), the bespoke "…" badge 42 × 30 beside it; the header 57 pt on both
-/// sides against 53 pt with no badges, the meta line 14 pt — so 37 + 6 + 14
-/// still holds and the badge row still sets the height. Its mutation: the
-/// label's padding removed → the badge row falls to the "…" badge's 30 pt,
-/// the header to 53 pt on both sides, level with the no-badge header, and
-/// all three proviso expectations go red.
-///
-/// **At `018` T005** the row composes `OverflowMenu`, and `SortMenu` renders
-/// over the side's real options set to the case's selection rather than as
-/// a one-option menu, so the row is as wide as it ships. The badge row
-/// renders 145 × 37 on the Owned side (under "Market ↓") and 152 × 37 on the
-/// Sold side, `OverflowMenu` 42 × 36 beside it; the header 57 pt on both
-/// sides against 53 pt with no badges. The Owned sort badge renders 95 × 37,
-/// the Sold 102 × 37 — 36 against 37 at 1×, a third of a point rounded
-/// apart. `theTwoBadgesRenderAtOneHeight` (since T009a
-/// `theThreeBadgesRenderAtOneHeight`) therefore measures at 3×, where the
-/// "…" and both sort badges render 109 px tall, exactly equal.
-///
-/// **Re-measured at `018` T006a** (spec Decision 18): Sort By sized to its
-/// text, the "…" a glass circle on a 22 pt glyph row. The badge row renders
-/// 146 × 37 on the Sold side (under "Date sold") and, on the Owned side, from
-/// 113 × 37 under "Date" to 139 × 37 under "Market ↓"/"Market ↑" — so the
-/// widest-label proviso case still measures the Owned side under "Market ↓".
-/// The header is 57 pt on both sides and under every Owned label, against
-/// 53 pt with no badges, the meta line 14 pt: 37 + 6 + 14 still holds. At 3×
-/// the "…" renders 108 × 109 px, the Owned sort badge (under "Custom")
-/// 245 × 109 and the Sold 305 × 109. The case that held Sort By at one width
-/// for every selection is retired with P4.
-///
-/// **At `018` T009a** (spec Decision 19) the side toggle joins the row,
-/// leading Sort By, and its own row under the header goes: the badge row
-/// is toggle, sort, "…" as `ItemListView` composes it, and the header's
-/// relation — badge row + 6 + one meta line, on both sides and under every
-/// Owned label — is re-measured with the toggle in it. The three controls
-/// render at one height at 3×, the toggle on every side of both screens.
-///
-/// **At `018` T009b** (spec Decision 20) the screens' row becomes Sort By,
-/// toggle, "…"; this suite still renders toggle, sort, "…" (see
-/// `badgeRowSize` for why), which is the same size. Heights unchanged: the
-/// badge row 228 × 37 on the Sold side (under "Date sold") and on the Owned
-/// side from 200 × 37 under "Date" to 226 × 37 under "Market ↓"/"Market ↑";
-/// the header 57 pt on both sides and under every Owned label, 53 pt with
-/// no badges, the meta line 14 pt. At 3× the "…" 108 × 109 px, the toggles
-/// 237 (Owned), 221 (Sold), 255 (Active) and 315 (Completed) × 109 px.
-///
-/// **At `018` T009d** (spec Decision 21) the toggle is the wider side's
-/// width on both sides: at 3× Owned and Sold 237 × 109 px, Active and
-/// Completed 315 × 109 px. The Sold badge row widens to 233 × 37 under
-/// "Date sold"; the Owned rows are unchanged (to 226 × 37 under
-/// "Market ↓"). Heights unchanged: the header 57 pt on both sides and under
-/// every Owned label, 53 pt with no badges, the meta line 14 pt, every
-/// badge 109 px tall at 3×.
-///
-/// **At `018` T009e** (spec Decision 22) the title's baseline sits on the
-/// controls' bottom edge (`TitleRowLayout`) and the meta line midway between
-/// the title row and what follows (`MetaLineSpacing`): the header is the
-/// badge row + 15 + one meta line — 66 pt on both sides and under every
-/// Owned label, 55 pt with no badges (the row falls to the title's baseline),
-/// the meta line 14 pt. G38's 6 is now `MetaLineSpacing.split(before:)`
-/// over the `sectionGap` a search field follows. The new cases below render
-/// at 3×, exact; see each for its measurements and mutations.
-///
-/// **At `018` T009f** (spec Decision 23) the list screens' title is
-/// `listTitle`, 34 pt, drawn by `ListTitle` and centred on the controls. Its
-/// line box is 37 pt, level with the badge row: the header is still 66 pt on
-/// both sides and under every Owned label, and with no badges it is now
-/// 66 pt too (the title's 37 pt line box in the row's place) where it was
-/// 55 — so the proviso is the measured equality rather than "shorter". The
-/// search field stays at 81 pt, Plans' first card at 52 pt. The title
-/// shrinks to fit rather than truncating where a narrower phone leaves it
-/// less room; the last two cases measure both widths.
-///
-/// **Re-measured at `025` T004b**: the title is Source Serif at 36 pt, the
-/// controls' labels Inter, the gutter 26 and the gap over a search field 38.
-/// The badge row is 36 pt tall and at most 228 wide on Items (each control
-/// 106 px at 3×), the title's line box 50 pt, the meta line 14. The header is 72 pt on both sides and under
-/// every Owned label (36 + 22 + 14), and 86 with no badges (50 + 22 + 14).
-/// The search field starts at 280 px at 3×, Plans' first card at 153 px.
-///
-/// **Re-measured at `025` T004c**: the controls' label padding is 4.5, so
-/// each control is 109 px at 3× (36.33 pt) and the badge row 37 pt. The
-/// header is 73 pt on both sides and under every Owned label (37 + 22 + 14),
-/// still 86 with no badges. The search field starts at 283 px at 3×, Plans'
-/// first card at 156 px.
-///
-/// **At `025` T008a** the labels are `ink` and the glyphs and the "…" grow
-/// with them, so the three controls are one height at the largest text size
-/// too. Nothing moves at the default size.
+/// The control row sets the header's height: the row, the meta line's share of
+/// the gap under the header, and one meta line. Since `025` T013c the row is
+/// 44 pt tall, the height of Sort By and the "…", and `SideToggle`'s capsule is
+/// shorter; T013d replaces it, and takes Items out of this suite.
 @Suite("Items header layout")
 @MainActor
 struct ItemListHeaderLayoutTests {
@@ -314,90 +188,36 @@ struct ItemListHeaderLayoutTests {
         )
     }
 
-    /// The two badges render at one height (`018` plan §11, G1): `OverflowMenu`
-    /// copies `SortMenu`'s control size and label padding (spec Decisions 16
-    /// and 17), and its glyph row is one hidden line of the sort badge's label
-    /// type (`SortMenuCopy.labelFont`), so the "…" beside Sort By is the same
-    /// capsule height on both sides. Measured at 3× with exact equality, each
-    /// rendered alone, against both sides' sort badges: at 1× a third of a
-    /// point rounds away or up by accident, and a 14 pt glyph row (the height
-    /// the bespoke "…" badge used) is exactly that third short.
+    /// Sort By and the "…" are one height, 44 pt, whatever the sort is called
+    /// (`018` G1, `025` plan §14 D4).
     ///
-    /// Its mutations (T005): the glyph row back at `.frame(height: 14)` → red;
-    /// `OverflowMenu` at `.controlSize(.small)` → red; the hidden line's font
-    /// at size 12 → red. Since T006a the "…" is a glass circle (spec Decision
-    /// 18) with a 22 pt glyph row; it renders here 108 × 109 px against both
-    /// sort badges' 109 px. **The glyph row's width is untested off-device**:
-    /// `ImageRenderer` draws the circle as width × the label's height, not at
-    /// its diameter, so the row back at 18 pt wide renders 96 × 109 px and
-    /// stays green, where the device draws a 32.67 pt circle. The circle's
-    /// 36.67 × 36.33 is the device pass's to check (T009 films the header,
-    /// T013 measures the circle); this test carries no tolerance (T005's
-    /// decision review).
-    ///
-    /// Since T009a (spec Decision 19) the side toggle is the row's third
-    /// control, rendered on every side of both screens against the "…": its
-    /// glyph and word stand in one hidden line of the same label type. Its
-    /// mutation (T009a): the toggle's line box removed → red.
-    @Test func theThreeBadgesRenderAtOneHeight() throws {
-        let toggles = [
-            ("Owned", renderAt3x(SideToggle(side: ItemListViewModel.Side.owned, select: { _ in }))),
-            ("Sold", renderAt3x(SideToggle(side: ItemListViewModel.Side.sold, select: { _ in }))),
-            ("Active", renderAt3x(SideToggle(side: PlansViewModel.Side.active, select: { _ in }))),
-            ("Completed", renderAt3x(SideToggle(side: PlansViewModel.Side.completed, select: { _ in }))),
+    /// Its mutation: either one's 44 pt frame removed → red.
+    @Test func sortAndTheOverflowMenuAreOneHeight() throws {
+        let menus = [
+            ("\"…\"", renderAt3x(OverflowMenu { Button("Settings") {} })),
+            ("Owned sort", renderAt3x(SortMenu(options: ItemListViewModel.SortOrder.allCases, selection: .custom, label: \.label) { _ in })),
+            ("Sold sort", renderAt3x(SortMenu(options: ItemListViewModel.SoldSortOrder.allCases, selection: .soldDate, label: \.label) { _ in })),
         ]
-        let overflow = try #require(
-            renderAt3x(OverflowMenu { Button("Settings") {} }),
-            "ImageRenderer produced nothing to measure for the \"…\" badge."
-        )
-        let owned = try #require(
-            renderAt3x(SortMenu(options: ItemListViewModel.SortOrder.allCases, selection: .custom, label: \.label) { _ in }),
-            "ImageRenderer produced nothing to measure for the Owned side's sort badge."
-        )
-        let sold = try #require(
-            renderAt3x(SortMenu(options: ItemListViewModel.SoldSortOrder.allCases, selection: .soldDate, label: \.label) { _ in }),
-            "ImageRenderer produced nothing to measure for the Sold side's sort badge."
-        )
-        print("Badge sizes at 3× — \"…\": \(overflow.width) × \(overflow.height) px, Owned sort: \(owned.width) × \(owned.height) px, Sold sort: \(sold.width) × \(sold.height) px")
-        #expect(
-            overflow.height == owned.height,
-            "the \"…\" renders \(overflow.height) px tall at 3× beside the Owned side's \(owned.height) px sort badge — the two badges are no longer one height"
-        )
-        #expect(
-            overflow.height == sold.height,
-            "the \"…\" renders \(overflow.height) px tall at 3× beside the Sold side's \(sold.height) px sort badge — the two badges are no longer one height"
-        )
-        for (side, image) in toggles {
-            let toggle = try #require(image, "ImageRenderer produced nothing to measure for the \(side) toggle.")
-            print("Side toggle at 3× — \(side): \(toggle.width) × \(toggle.height) px")
-            #expect(
-                toggle.height == overflow.height,
-                "the \(side) toggle renders \(toggle.height) px tall at 3× beside the \"…\"'s \(overflow.height) px — the three controls are no longer one height"
-            )
+        for (name, image) in menus {
+            let height = try #require(image, "ImageRenderer produced nothing to measure for the \(name).").height
+            #expect(height == 44 * 3, "the \(name) is \(height) px tall at 3×")
         }
     }
 
-    /// The three controls are one height at the largest text size too, the "…"
-    /// is still a circle there, and the longest sort label fits a 375 pt phone
-    /// (`025` T008a).
+    /// At the largest text size the longest sort label and the toggle each fit a
+    /// 375 pt phone, and the sort has grown (`025` T008a).
     ///
-    /// Its mutations: the "…"'s width a fixed 22 → red, the circle;
-    /// `labelFont` at a fixed size → red, the growth; the sort bars on the
-    /// label's own curve → red, the fit.
-    @Test func theThreeControlsStillMatchAtTheLargestTextSize() throws {
+    /// Its mutations: the word at a fixed size → red, the growth; a gap of 60
+    /// before the chevron → red, the fit.
+    @Test func eachControlFitsAPhoneAtTheLargestTextSize() throws {
         let largest = DynamicTypeSize.accessibility5
         let toggle = try #require(renderAt3x(SideToggle(side: PlansViewModel.Side.completed, select: { _ in }), size: largest))
-        let overflow = try #require(renderAt3x(OverflowMenu { Button("Settings") {} }, size: largest))
         let options = WishlistViewModel.SortOrder.allCases
         let longest = try #require(options.max { $0.label.count < $1.label.count })
         let sort = try #require(renderAt3x(SortMenu(options: options, selection: longest, label: \.label) { _ in }, size: largest))
-        let normal = try #require(renderAt3x(OverflowMenu { Button("Settings") {} }))
-        print("Controls at \(largest), 3× — toggle \(toggle.width) × \(toggle.height), sort under \"\(longest.label)\" \(sort.width) × \(sort.height), \"…\" \(overflow.width) × \(overflow.height) px")
+        print("Controls at \(largest), 3× — toggle \(toggle.width) × \(toggle.height), sort under \"\(longest.label)\" \(sort.width) × \(sort.height) px")
 
-        #expect(overflow.height > normal.height * 3 / 2, "the \"…\" is \(overflow.height) px tall against \(normal.height) at the default size")
-        #expect(toggle.height == overflow.height, "the toggle is \(toggle.height) px tall beside the \"…\"'s \(overflow.height)")
-        #expect(sort.height == overflow.height, "Sort By is \(sort.height) px tall beside the \"…\"'s \(overflow.height)")
-        #expect(abs(overflow.width - overflow.height) <= 6, "the \"…\" is \(overflow.width) × \(overflow.height) px, no longer a circle")
+        #expect(sort.height > 44 * 3, "Sort By is \(sort.height) px tall, no taller than at the default size")
         for (name, image) in [("the toggle", toggle), ("Sort By under \"\(longest.label)\"", sort)] {
             #expect(image.width <= Int(narrowContentWidth * 3), "\(name) is \(image.width / 3) pt wide on a phone with \(narrowContentWidth)")
         }

@@ -116,8 +116,8 @@ never subset or renamed inside.
 | `stat` | Subhead | 23 | title2 | a figure in a pair |
 | `rowFigure` | Subhead | 19 | title3 | a row's money |
 | `moneyInput` | Subhead | 19 | title3 | a money field |
-| `italic` | It | 14.5 | subheadline | supporting lines |
-| `rowItalic` | It | 13 | footnote | a row's supporting line |
+| `italic` | It | 14.5 | subheadline | supporting lines, the one under a row's name included |
+| `rowItalic` | It | 13 | footnote | the line under a row's money |
 | `rowTitle` | Inter Medium | 15 | subheadline | names in rows |
 | `button` | Inter Medium | 15 | subheadline | buttons |
 | `textButton` | Inter Medium | 14.5 | subheadline | text buttons, links |
@@ -128,7 +128,7 @@ never subset or renamed inside.
 | `input` | Inter Regular | 17 | body | text fields |
 | `eyebrow` | Inter SemiBold | 11 | title2 | small caps: all capitals, tracked 0.115 em |
 | `marginNumber` | It | 11 | caption2 | the number beside a row |
-| `glassLabel` | Inter Medium | 11 | caption2 | the glass header controls' labels |
+| `glassLabel` | Inter Medium | 11 | caption2 | the side toggle's label |
 
 - **Every role follows the iPhone's text-size setting**, through one
   builder over `Font.custom(_:size:relativeTo:)`. The largest figures grow
@@ -152,7 +152,7 @@ never subset or renamed inside.
 - **Names wrap without a limit**, at every size.
 - **The system's own text keeps the system's font**: menus, alerts,
   navigation titles, tab labels. Trove's fonts are for what Trove draws,
-  the glass header buttons' labels included.
+  the header controls' labels included.
 
 ## Metrics
 
@@ -162,7 +162,7 @@ never subset or renamed inside.
 | Row padding | 12 above and below |
 | Row least height | 66 |
 | Row gap, thumbnail to text | 13 |
-| Section gap | 38, with 14 under a section's rule |
+| Section gap | 38, with 8 above a section's rule and 14 under it |
 | Row rule | stops 100 short of the trailing edge |
 | Detail rule | 62% of the width |
 | Rule and outline weight | 1; `.danger`'s outline 1.5 |
@@ -193,11 +193,12 @@ There are no cards. `RuledRow` draws every list row.
 | Content | starts at the gutter, level with the title |
 | Rule | 1 pt `rule` on the bottom edge, from the content's leading edge to 100 short of its trailing edge |
 | Last row | its rule has opacity 0. It is never removed: a row whose structure changes while a drag settles redraws in the old order (`001` T029b) |
-| Number | `marginNumber` in `brass`, right-aligned in 15 pt, 21 to the left of the content. An overlay, so it never pushes the content; it shrinks to fit, four digits included |
+| Number | `marginNumber` in `brass`, two digits at least (01, 12, 1284), right-aligned in 15 pt, 21 to the left of the content. An overlay, so it never pushes the content; it shrinks to fit, four digits included |
 | What it counts | the whole list as shown, after the sort, the search and the category chip |
 | At the accessibility sizes | the number takes its own line above the name, and the thumbnail sits above the name too |
 | VoiceOver | the number is hidden, because it says nothing about the item |
-| Text | the name (`rowTitle`); one italic line (`rowItalic`) with the category and "Keep 4"; the figure (`rowFigure`); an italic line with the signed difference and the trend arrow |
+| Text | the name (`rowTitle`); 1 under it one line in `italic`, "Cameras, Keep 4": the last part of the category and the rating; the figure (`rowFigure`); under it, in `rowItalic`, the signed difference in the item's currency, "+$900 vs paid", and the trend arrow |
+| Color | the name and the figure in `ink`, everything under them `muted`. A row draws no green and no red: the sign and the words say which. A gain or a loss has its color on the item's page, a sold page, the Sold totals and the Overview |
 
 **Room under the last row.** On Items and the Wishlist the scroll content
 ends with 56 + `addButtonBottom` + 12 under it, so the + button never
@@ -214,13 +215,15 @@ chips keep their sideways scroll.
 
 ### Sections and detail rows
 
-`DetailSection` is an `eyebrow` label in `label` with a rule under it, 38
-above the section and 14 between the rule and the content. It can carry
-one italic word at the right, which moves under the label when it doesn't
-fit.
+`DetailSection` is an `eyebrow` label in `label`, 8 over a rule, with 14
+between the rule and the content and 38 above the section. A word in
+`italic`, or the `SOLD` tag, can stand at the right: it is centered on the
+rule, which stops 14 short of it. When the two don't fit on one line it goes
+under the label, and the rule takes the full width.
 
 `DetailRow` puts the label in `muted` at the left and the value in `ink`
-at the right, with a rule 62% wide beneath; a section's last row has none.
+at the right, 11 above and below them and a rule 62% wide
+beneath; a section's last row has none.
 Both are Inter; no money is shown there.
 
 ### Buttons
@@ -291,7 +294,7 @@ A drawing is chosen as a view draws. It is never stored or exported.
 | Property | Value |
 |---|---|
 | Header | `DetailSection`'s, with the meaning in italic at the right |
-| Numerals | `numeral`, equal widths, 50 tall; the chosen one `ink`, the others `label` |
+| Numerals | `numeral`, equal shares of a grid `306` wide that starts 14 left of the gutter, 50 tall, `8` under the rule; the chosen one `ink`, the others `label`. Six grades share the same 306 as five |
 | Underline | 22 × 2 `brass` under the chosen numeral |
 | At the accessibility sizes | three to a line |
 | VoiceOver | one adjustable element: "Keep, 4 of 5, Keeping" |
@@ -314,7 +317,7 @@ a value." instead.
 **Condition** (`Condition.grade`): 1 Broken, 2 Fair, 3 Good, 4 Very Good,
 5 Excellent, 6 New.
 
-**In a row** a keep rating is the text "Keep 4", spoken "Keep 4 of 5,
+**In a row** a keep rating is the text "Keep 4", after a comma, spoken "Keep 4 of 5,
 Keeping". The sort order is still called Desire.
 
 **The wishlist** has three chips, Someday, Soon and Next, each spoken with
@@ -358,10 +361,10 @@ system's, colored by the app's `brass` tint. The rule is in `brief.md`,
 *System controls, Trove content*. One exception: the appearance choice in
 Settings is three chips, because the system's switch can't be tinted.
 
-### Sort picker (`010`) — a system menu since `018`
+### Sort picker (`010`) — a system menu since `018`, plain since `025`
 
-Same component on Items, the Wishlist and Plans: a Liquid Glass button
-showing the current selection and opening the system menu (`SortMenu`),
+Same component on Items, the Wishlist and Plans: the current selection's name
+and a small chevron, plain on the page, opening the system menu (`SortMenu`):
 one "Sort by" header over checkmark rows, the current option checked, and
 the manual order's row carrying the subtitle "Drag rows to reorder". The
 system draws the menu, so what is recorded here is only what stays Trove's.
@@ -369,29 +372,25 @@ system draws the menu, so what is recorded here is only what stays Trove's.
 | Property | Value |
 |---|---|
 | Opens | the system menu; Trove supplies only its "Sort by" header, its rows and the one subtitle |
-| Surface | `.buttonStyle(.glass)` at `.controlSize(.regular)` — a glass capsule; no border and no fill of Trove's (`018` Decision 17) |
-| Label color | `ink`, as the button's tint, which overrides the root `brass` tint |
-| Label text | Inter (`SortMenuCopy.labelFont`), the current option's name, left-aligned `8` after the glyph |
-| Label padding | `4.5` above and below; none horizontally of Trove's own — the glass style's insets (12.33 pt left, 13.33 pt right on iOS 27.0) |
-| Height | **36.33 pt** at the default text size — between the system's two control sizes (Decision 17); the "…" and the side toggle render at the same height (`ItemListHeaderLayoutTests`, G1) |
-| Width | the current option's text (Decision 18). On iOS 26.5 a narrow-to-wide relabel holds the old width for 1.54–1.78 s, then snaps right, and on 26.5 Light leaves a stale shadow — both accepted, recorded flaws (Decision 18, and Decision 19's pause); iOS 27.0 is clean |
-| Sort glyph | three bars, widths `10`/`7`/`4`, `1.5` tall, `2.5` gap, drawn as `ink` views (a shape under the tint drew dimmed on the device). They and the side toggle's symbols grow on `title2`'s gentler curve, or "Alphabetical" would not fit a 375 pt phone at the largest size |
-| Short label (Plans) | on Plans' Active side the capsule reads **Wishlist** under the "Wishlist order" sort, the menu row keeping "Wishlist order", so the title keeps its room (`018` Decision 23) |
+| Surface | none: no glass, no fill, no outline |
+| Label | the current option's name in `body`, in `ink`, then SF `chevron.down` at `10` medium, `6` after it. Both grow with the text |
+| Tap area | the label's width, `44` tall at least |
+| Short label (Plans) | on Plans' Active side the label reads **Wishlist** under the "Wishlist order" sort, the menu row keeping "Wishlist order", so the title keeps its room (`018` Decision 23) |
 
-### Export badge and menu (`011`) — the "…", a system menu since `018`
+### Export badge and menu (`011`) — the "…", a system menu since `018`, plain since `025`
 
 The "…" overflow control, right of the other header controls on Items,
 the Wishlist and Plans, and at the root Dashboard's top-right. It shows
-regardless of collection size since `012`. It is a Liquid Glass circle
+regardless of collection size since `012`. It is three plain dots
 opening the system menu the screen writes (`OverflowMenu`); the system
 draws the menu, its group breaks, its disabled rows and its submenus.
 
 | Property | Value |
 |---|---|
 | Opens | the screen's system menu. **Items**: Export as CSV and Export as PDF, each a submenu of Owned items · Sold items · Owned and sold (`014` Decision 7), each row disabled with nothing under the on-screen narrowing, and a plain disabled row when no scope has any; then Import; then Settings — three groups. **Wishlist**: "Export as CSV…" and "Export as PDF…" as rows that export directly, Import, Settings. **Dashboard** and **Plans**: Settings alone |
-| Surface | `.buttonStyle(.glass)`, `.buttonBorderShape(.circle)`, `.controlSize(.regular)` — a glass circle, as the "…" in an item's detail is (`018` Decision 18) |
-| Size | **36.67 × 36.33 pt** at the default text size, the sort capsule's height: the glyph row is one hidden line of `SortMenuCopy.labelFont` in a `22`-wide frame with Sort By's `4.5` padding, and a glass circle's diameter is its label's width + 14.67. The width and the glyph grow with the label, so the three controls match at every text size |
-| Glyph | SF `ellipsis`, `15` semibold, tinted `ink` as on Sort By |
+| Surface | none, as Sort By |
+| Tap area | 44 × 44 at every text size |
+| Glyph | SF `ellipsis` at `15.5`, in `ink`: 14 wide, as the prototype's 22 pt glyph draws it. It grows on `largeTitle`'s curve, so it stays inside its area |
 | Busy state | the glyph swaps to a small `ProgressView`; the whole control disabled, spoken "Working" |
 | Accessibility | "More actions", no hint: a menu's button announces itself as a pop-up button (`018` criterion 11). Sort By and the Dashboard order control carry no hint either |
 | Dashboard order control (`013` A, P12; `018` Decision 12) | the "By value" label — `eyebrow` in `label`, no pill and **no glass** (it sits in the body, not on the top row — `018` Decision 13) — opening the system menu: `Section("Order by")` over `Toggle` checkmark rows, the current order checked |
@@ -428,7 +427,7 @@ under it.
 
 | Property | Value |
 |---|---|
-| Shape | a glass capsule in the header's control row, styled as Sort By, showing the **current** side as an SF Symbol and its word; a tap shows the other side and opens no menu (`018` Decision 19). Items: `shippingbox` Owned, `tag` Sold. Plans: `clock` Active, `checkmark.circle` Completed. Symbols `11` semibold |
+| Shape | a glass capsule in the header's control row, showing the **current** side as an SF Symbol and its word; a tap shows the other side and opens no menu (`018` Decision 19). Items: `shippingbox` Owned, `tag` Sold. Plans: `clock` Active, `checkmark.circle` Completed. Symbols `11` semibold |
 | Color | `brass` while the first side shows (Owned, Active), `ink` while the other does — the row's own `foregroundStyle`, not a tint (Decision 20) |
 | Width | one for both sides, the wider side's — **79 pt** on Items, **105 pt** on Plans as `018` measured them — the shorter side centered, so the capsule never resizes (Decision 21) |
 | Motion | the glass press, and the showing icon and word blur-replaced (`.blurReplace`) — never both words legible at once, never clipped (Decision 21) |
@@ -484,7 +483,7 @@ On a sold item the sold mark sits under the title.
 | Adding photos | on the edit form only (`PhotoPickerField`), whose strip of tiles is also where one is removed. The detail screens are read-only |
 | Eyebrow and title | `eyebrow` in `label`, then `titleLong` in `ink`, wrapping, with lines `1.1` of the type apart; `22` under the photo |
 | Worth now and Paid | two `stat` figures in `ink`, side by side and `18` apart, each a `DetailSection`: its label, a rule, then the figure. Stacked at the accessibility sizes. With no value, "Not yet valued" in `italic`, on the other figure's baseline |
-| Difference | under Paid, a signed supporting line, `green` or `red`: "+900 · +31%" |
+| Difference | under Paid, a signed supporting line, `green` or `red`: "+$900 · +31%" |
 | Keep | `RatingField`, headed "Keep", with the hint in italic beneath |
 | Details and Notes | `DetailSection` with `DetailRow`s, and `note` for the notes |
 
@@ -568,16 +567,16 @@ the trend is flat or not yet known.
 
 | Property | Value |
 |---|---|
-| Rising | `arrowtriangle.up.fill` in `green` |
-| Falling | `arrowtriangle.down.fill` in `red` |
+| Rising | `arrowtriangle.up.fill` in `muted` |
+| Falling | `arrowtriangle.down.fill` in `muted` |
 | Size | `9` |
 | Flat or unknown | draws nothing, takes no width |
 | Accessibility label | "trending up" / "trending down" — `MarketCopy.trendUp` / `.trendDown`, joined into the row's combined label |
 | Placement, owned row | last on the line with the signed difference |
 | Placement, wanted row | after the estimated cost, so the cost's own label reads first |
 
-They are the two colors the owned row's difference already wears: one
-voice for "up" and one for "down" on the same line.
+It is `muted` like the line it stands in. Only rows draw it, and a row takes
+no gain or loss color: the shape says which way, and the label says it aloud.
 
 ### Stock photos (`005`)
 
@@ -619,7 +618,7 @@ one.
 
 | Property | Value |
 |---|---|
-| Mark | `16 × 16`, `4` from the thumbnail's top and leading edges, radius `3`; the badge's ground and outline, with its glyph centered in `ink` |
+| Mark | `16 × 16` on the 56 × 42 thumbnail, `4` from its top and leading edges, radius `3`; the badge's ground and outline, with its glyph centered in `ink` |
 
 ### Mark as sold (`006`)
 

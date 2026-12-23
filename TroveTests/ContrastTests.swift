@@ -135,15 +135,12 @@ struct ContrastTests {
     /// `Capsule().fill(theme.colors.textPrimary)`,
     /// `.background { theme.colors.muted }` and
     /// `theme.colors.textBody.frame(height: 4)` in `SettingsView` → red, with
-    /// all four counted; one more `ink` ground in `SortMenu` → red; `.solid`
+    /// all four counted; `.solid`
     /// or the `SOLD` tag on `ink` → red.
     @Test func noTextColorIsAFill() throws {
         let exemptions = [
             // The dots over a photo, at 45%.
             "Trove/Views/Shared/PhotoCarousel.swift": 1,
-            // On glass a tint colors the label, and the glyph's bars are views.
-            "Trove/Views/Shared/SortMenu.swift": 2,
-            "Trove/Views/Shared/OverflowMenu.swift": 1,
         ]
         let color = #"colors\.(?:ink|muted|textPrimary|textBody|textLabelSecondary)\b"#
         let faded = #"(?:\.opacity\([^()]*\))?"#

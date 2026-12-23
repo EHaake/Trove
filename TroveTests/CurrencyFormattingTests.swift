@@ -51,25 +51,15 @@ struct WholeCurrencyFormattingTests {
     }
 }
 
+/// Its mutations: the figure written in dollars whatever its code → red, the
+/// other three; a hyphen for the minus → red.
 @Suite("Int+Currency signed differences")
 struct SignedAmountFormattingTests {
-    /// Design's own form: no currency symbol, no cents, beside the value it
-    /// refers to — "+550 vs paid".
-    @Test func signsTheDifferenceWithoutACurrencySymbol() {
-        #expect(55_000.formattedAsSignedWholeAmount == "+550")
-        #expect(53_000.formattedAsSignedWholeAmount == "+530")
-    }
-
-    /// A real minus sign, not a hyphen — it aligns with the digits in mono.
-    @Test func usesAProperMinusSignForLosses() {
-        #expect((-15_000).formattedAsSignedWholeAmount == "−150")
-    }
-
-    @Test func groupsLargeDifferences() {
-        #expect(1_250_000.formattedAsSignedWholeAmount == "+12,500")
-    }
-
-    @Test func showsBreakingEvenAsPlusZero() {
-        #expect(0.formattedAsSignedWholeAmount == "+0")
+    @Test(arguments: [
+        (55_000, "USD", "+$550"), (-15_000, "USD", "\u{2212}$150"), (1_250_000, "USD", "+$12,500"), (0, "USD", "+$0"),
+        (90_000, "EUR", "+€900"), (-74_900, "GBP", "\u{2212}£749"), (12_345_600, "JPY", "+¥123,456"),
+    ])
+    func aDifferenceHasItsSignAndItsOwnSymbol(cents: Int, currencyCode: String, expected: String) {
+        #expect(cents.formattedAsSignedWholeCurrency(currencyCode: currencyCode) == expected)
     }
 }

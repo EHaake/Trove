@@ -90,6 +90,30 @@ struct ControlSizeTests {
         }
     }
 
+    /// The header's two menus are words and dots on the page, with no shape to
+    /// aim at (G34). `ImageRenderer` can't draw a menu, so they aren't in
+    /// `Control`.
+    ///
+    /// Its mutation: either one's 44 pt frame removed → red, that one. Without
+    /// its `contentShape` a menu stays green: the system answers over a menu's
+    /// whole frame.
+    @Test(arguments: [false, true], [DynamicTypeSize.large, .accessibility5])
+    func aHeaderMenuAnswersOver44Points(isSort: Bool, at size: DynamicTypeSize) async throws {
+        let (drawn, reached) = try await measure(
+            Group {
+                if isSort {
+                    SortMenu(options: ["Date", "Value"], selection: "Date", label: { $0 }) { _ in }
+                } else {
+                    OverflowMenu { Button("Settings") {} }
+                }
+            },
+            at: size
+        )
+        print("\(isSort ? "Sort" : "The \"…\"") at \(size): drawn \(drawn), reached \(reached)")
+        #expect(reached.width >= 44 - step && reached.height >= 44 - step, "it answers over \(reached)")
+        #expect(reached.insetBy(dx: -step, dy: -step).contains(drawn), "it is laid out at \(drawn) and answers only over \(reached)")
+    }
+
     /// A scroll view catches nothing outside its own frame, so the chips' row
     /// has to hold the reach above and below them. Its mutation: `ChipScroll`'s
     /// padding inside the scroll at 0 → red.

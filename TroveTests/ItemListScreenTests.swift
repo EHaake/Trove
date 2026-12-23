@@ -80,7 +80,7 @@ struct ItemListScreenTests {
         let host = try ScreenHost(over: makeInMemoryContainer()) {
             VStack {
                 if isSold { SoldItemRow(item: item) } else { ItemRow(item: item) }
-                Text(figure).font(ThemeTypography.standard.rowFigure)
+                Text(figure).serif(.rowFigure)
             }
             .padding(.horizontal, ThemeMetrics.standard.gutter)
         }

@@ -361,7 +361,7 @@ struct ItemDetailView: View {
                     figure(item.purchasePriceCents, in: item.currencyCode)
 
                     if let delta = item.valueDeltaCents {
-                        Text(deltaSummary(delta: delta, paid: item.purchasePriceCents))
+                        Text(deltaSummary(delta: delta, of: item))
                             .font(theme.typography.italic)
                             .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: delta)))
                     }
@@ -381,10 +381,11 @@ struct ItemDetailView: View {
             .minimumScaleFactor(0.5)
     }
 
-    /// "+900 · +31%". The percentage is skipped when the item was
+    /// "+$900 · +31%". The percentage is skipped when the item was
     /// free, since everything is an infinite gain over nothing.
-    private func deltaSummary(delta: Int, paid: Int) -> String {
-        let amount = "\(delta.formattedAsSignedWholeAmount)"
+    private func deltaSummary(delta: Int, of item: Item) -> String {
+        let paid = item.purchasePriceCents
+        let amount = delta.formattedAsSignedWholeCurrency(currencyCode: item.currencyCode)
         guard paid > 0 else { return "\(amount) vs paid" }
         let percent = (Double(delta) / Double(paid) * 100).rounded()
         return "\(amount) · \(delta < 0 ? "−" : "+")\(abs(Int(percent)))%"
