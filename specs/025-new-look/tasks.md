@@ -325,7 +325,7 @@ No iCloud or two-device test: nothing here changes sync.
   label, or 'Alphabetical' would pass the screen's edge. 2,152 tests in 273 suites, 0
   failures, 52 known issues. No new crash reports.
 
-- [ ] **T008b — Fields, search and empty states.**
+- [x] **T008b — Fields, search and empty states.**
   Per plan §4, Q12; criteria 8, 9, 12. `FieldStyle`, with its resting text, for every field
   on the four forms and sheets, `CategoryPickerField` and `SearchField`; `SaveCaption`,
   `PhotoPickerField`; `EmptyStateView`, which scrolls when it doesn't fit under a pinned
@@ -348,6 +348,14 @@ No iCloud or two-device test: nothing here changes sync.
   **From T008a**: the photo picker's remove button is 18 pt; its tap area is 44.
   **Verify:** `scripts/verify.sh` green; G20's mutations recorded, saying which test each
   turned red; then `scripts/verify.sh ui`, since it holds every form's behavior.
+  **Done**: Every form field, the search field and the empty states are on the new
+  line. The resting text wraps, and one field stays in the tree throughout; G20's
+  return test was written on the old code and is unedited. Eighteen breaks, every one
+  caught; swapping the field on focus can only hang (it held the simulator for six
+  hours overnight), so the test's comment warns against it and mutation scripts now
+  have a time limit. Open for the Phase 2 review: a pasted amount the field can't read
+  shows under the '0' hint until the field is left. 2,160 unit tests, 47 UI tests, 0
+  failures.
 
 - [ ] **T009 — The keep numerals; the dial goes.**
   Per plan §5; criteria 6, 7. `RatingField`; `DesireLevel.summary`'s five phrases; the
@@ -443,6 +451,9 @@ No iCloud or two-device test: nothing here changes sync.
   test over a black and a white photo. The hosted page shows `DetailRow` stacking.
   **From T008a**: at the largest size "Remove match" beside "Change match…" breaks inside a
   word; the Market section's buttons stack instead.
+  **From T008b**, at the largest size: the pinned header squeezes the category chips below their
+  text's height (`ChoiceChip` can be compressed; `fixedSize` on the chip makes sure), and the +
+  button overlaps the empty state's "Add an item". Whichever of T011 and T012 owns the piece.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T013 — Screenshots for the person. [a `general-purpose` agent with simulator tools]**
@@ -495,6 +506,10 @@ No iCloud or two-device test: nothing here changes sync.
   **From Phase 1's review**: the × on a form's photo tile asks nothing and isn't red. If the photo
   stays until Save, `tokens.md` says so ("Taking a photo off a form doesn't ask: nothing is
   deleted until Save"); if it goes at once, stop and report.
+  **From T008b**, at the largest size: price and date don't stack yet (the date breaks over three
+  lines), the save bar takes a third of a small phone, the sale sheet's navigation title
+  disappears and the wishlist form's ends in "…". The gap between label and content is 10 on
+  fields but still 8 on the condition, Bought and Looking for chips.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T015 — The Overview.**
@@ -749,3 +764,4 @@ here too.
 | T007b (`sdd-implementer`) | implementation | 72,958 (12 tool uses, 9.8 min) | Clean |
 | T007 re-review (`skeptical-reviewer`, resumed) | implementation | 156,169 cumulative (3 tool uses, 0.3 min) | Signed off |
 | T008a (`sdd-implementer`) | implementation | 398,787 (80 tool uses, 60.1 min) | Clean |
+| T008b (`sdd-implementer`) | implementation | about 340,000 (77+ tool uses; 24,604 s wall, most of it one hung mutation) | Green; two gaps closed on a second message |
