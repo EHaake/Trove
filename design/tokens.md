@@ -60,8 +60,7 @@ a loss.
 | Third | `#DDC08E` | `#6E5730` |
 | The rest | `label` | `label` |
 
-The second and third are starting values. Neighbors must stay at least
-the tested minimum distance apart, and the steps are adjusted until they do.
+Neighbors must stay at least the tested minimum distance apart.
 
 ### Contrast
 
@@ -125,10 +124,11 @@ never subset or renamed inside.
 | `input` | Inter Regular | 17 | body | text fields |
 | `eyebrow` | Inter SemiBold | 11 | title2 | small caps: all capitals, tracked 0.115 em |
 | `marginNumber` | It | 11 | caption2 | the number beside a row |
+| `glassLabel` | Inter Medium | 11 | caption2 | the glass header controls' labels |
 
 - **Every role follows the iPhone's text-size setting**, through one
   builder over `Font.custom(_:size:relativeTo:)`. The largest figures grow
-  about 1.8 times at the largest size, where body text grows about 3.1.
+  about 1.7 times at the largest size, where body text grows about 2.9.
   `eyebrow` grows on a gentler curve because tracked capitals are wide, and
   its tracking scales with it.
 - **Money stays on one line.** `total`, `figure`, `stat` and `rowFigure`
@@ -340,7 +340,7 @@ system draws the menu, so what is recorded here is only what stays Trove's.
 | Surface | `.buttonStyle(.glass)` at `.controlSize(.regular)` — a glass capsule; no border and no fill of Trove's (`018` Decision 17) |
 | Label color | `ink`, as the button's tint, which overrides the root `brass` tint |
 | Label text | Inter (`SortMenuCopy.labelFont`), the current option's name, left-aligned `8` after the glyph |
-| Label padding | `4` above and below; none horizontally of Trove's own — the glass style's insets (12.33 pt left, 13.33 pt right on iOS 27.0) |
+| Label padding | `4.5` above and below; none horizontally of Trove's own — the glass style's insets (12.33 pt left, 13.33 pt right on iOS 27.0) |
 | Height | **36.33 pt** at the default text size — between the system's two control sizes (Decision 17); the "…" and the side toggle render at the same height (`ItemListHeaderLayoutTests`, G1) |
 | Width | the current option's text (Decision 18). On iOS 26.5 a narrow-to-wide relabel holds the old width for 1.54–1.78 s, then snaps right, and on 26.5 Light leaves a stale shadow — both accepted, recorded flaws (Decision 18, and Decision 19's pause); iOS 27.0 is clean |
 | Sort glyph | three bars, widths `10`/`7`/`4`, `1.5` tall, `2.5` gap, drawn as `ink` views (a shape under the tint drew dimmed on the device) |
@@ -358,7 +358,7 @@ draws the menu, its group breaks, its disabled rows and its submenus.
 |---|---|
 | Opens | the screen's system menu. **Items**: Export as CSV and Export as PDF, each a submenu of Owned items · Sold items · Owned and sold (`014` Decision 7), each row disabled with nothing under the on-screen narrowing, and a plain disabled row when no scope has any; then Import; then Settings — three groups. **Wishlist**: "Export as CSV…" and "Export as PDF…" as rows that export directly, Import, Settings. **Dashboard** and **Plans**: Settings alone |
 | Surface | `.buttonStyle(.glass)`, `.buttonBorderShape(.circle)`, `.controlSize(.regular)` — a glass circle, as the "…" in an item's detail is (`018` Decision 18) |
-| Size | **36.67 × 36.33 pt** at the default text size, the sort capsule's height: the glyph row is one hidden line of `SortMenuCopy.labelFont` in a `22`-wide frame with Sort By's `4` padding, and a glass circle's diameter is its label's width + 14.67 |
+| Size | **36.67 × 36.33 pt** at the default text size, the sort capsule's height: the glyph row is one hidden line of `SortMenuCopy.labelFont` in a `22`-wide frame with Sort By's `4.5` padding, and a glass circle's diameter is its label's width + 14.67 |
 | Glyph | SF `ellipsis`, `15` semibold, tinted `ink` as on Sort By |
 | Busy state | the glyph swaps to a small `ProgressView`; the whole control disabled, spoken "Working" |
 | Accessibility | "More actions", no hint: a menu's button announces itself as a pop-up button (`018` criterion 11). Sort By and the Dashboard order control carry no hint either |
@@ -464,7 +464,7 @@ and owned items are picked into it from there.
 | Property | Value |
 |---|---|
 | Eyebrow and title | as the item page's ("Wanted · …") |
-| Estimated cost | the page's main figure, in the serif and `ink`, with "Your estimate · Added …" in italic beneath |
+| Estimated cost | the page's main figure, `figure` in `ink`, with "Your estimate · Added …" in italic beneath |
 | How much it's wanted | the three chips |
 | Details and Notes | as the item page's; rows Category and Added only. The cost is already the page's main figure and isn't repeated |
 | Sell Plan button | "Find items to sell", with "Browse your lowest desire-to-keep items" beneath — accurate today, since `SellPlanViewModel` ranks lowest first. The whole shape is the button |
@@ -483,7 +483,7 @@ button). A section like the others, headed "Market".
 |---|---|
 | Source line | "On Reverb · {title} · {year}", a supporting line in `muted`; wraps |
 | All-years line | the same, `4` under the source line; drawn only over a **current** figure, never over a withheld one |
-| Median | money in the serif, `ink`, a size below Worth now and Paid. Never brass: it is an asking price, not the person's value |
+| Median | `rowFigure` in `ink`, a size below Worth now and Paid. Never brass: it is an asking price, not the person's value |
 | Count | after the median, `muted`, on its baseline |
 | Reading row | the spread at the left, its age at the right; a withheld or stale reading puts its sentence on the left. A withheld sentence takes its own line with the age beneath |
 | Link | "View on Reverb" with `arrow.up.right`, a text button in `brass`, `44` tall to a tap; visually distinct from the buttons that act in place |

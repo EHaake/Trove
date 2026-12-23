@@ -81,11 +81,10 @@ extension ThemeTypography {
     /// tracked capitals are wide.
     ///
     /// Source Serif's digits are one width already. Inter's are only when
-    /// asked, and three Inter roles ask: `body` for the dates on a detail
-    /// page, `eyebrow` for the dates and totals down a list, and `button` for
-    /// the amount that changes under the market slider. The others don't,
-    /// because the same switch widens Inter's hyphen, which shows in a name
-    /// like "NT1-A".
+    /// asked, and two Inter roles ask: `eyebrow` for the dates and totals down
+    /// a list, and `button` for the amount that changes under the market
+    /// slider. The others don't, because the same switch widens Inter's
+    /// hyphen, which shows in prose and in a name like "NT1-A".
     static let standard = ThemeTypography(
         total: font(.serifDisplay, size: 58, relativeTo: .largeTitle),
         title: font(.serifDisplay, size: 36, relativeTo: .largeTitle),
@@ -102,7 +101,7 @@ extension ThemeTypography {
         button: font(.sansMedium, size: 15, relativeTo: .subheadline).monospacedDigit(),
         buttonSmall: font(.sansMedium, size: 13.5, relativeTo: .footnote),
         textButton: font(.sansMedium, size: 14.5, relativeTo: .subheadline),
-        body: font(.sansRegular, size: 15, relativeTo: .subheadline).monospacedDigit(),
+        body: font(.sansRegular, size: 15, relativeTo: .subheadline),
         chip: font(.sansRegular, size: 14, relativeTo: .subheadline),
         note: font(.sansRegular, size: 14.5, relativeTo: .subheadline),
         input: font(.sansRegular, size: 17, relativeTo: .body),

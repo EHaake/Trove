@@ -18,7 +18,7 @@ import SwiftUI
 /// such as the primary style against the tint, so on the label it would not
 /// hold (an explicit colour would), and the colour has to arrive that way,
 /// overriding the root brass tint — then the system's regular control size,
-/// with 4 pt of padding above and below the label. The glyph row is one
+/// with `SortMenuCopy.labelPadding` above and below the label. The glyph row is one
 /// hidden line of the sort badge's label type (`SortMenuCopy.labelFont`), so
 /// the two badges render at one height (`ItemListHeaderLayoutTests`, G1). Never a theme colour; `ThemeTests`
 /// lets exactly the one tint line through.
@@ -65,7 +65,7 @@ struct OverflowMenu<Content: View>: View {
                     }
                 }
                 // `SortMenu`'s label padding (Decision 17).
-                .padding(.vertical, 4)
+                .padding(.vertical, SortMenuCopy.labelPadding)
         }
         .buttonStyle(.glass)
         // Decision 18: a full circle, as the "…" in an item's detail is.

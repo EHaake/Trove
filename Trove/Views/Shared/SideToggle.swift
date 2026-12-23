@@ -12,7 +12,7 @@ import SwiftUI
 ///
 /// **Styled as `OverflowMenu` is, minus the circle, and brass on the primary
 /// side**: the glass button style at the system's regular control size, with
-/// 4 pt of padding above and below the label. The showing row is the app's
+/// `SortMenuCopy.labelPadding` above and below the label. The showing row is the app's
 /// brass while the leading side shows (Owned, Active) and the system's
 /// primary label colour while the trailing side shows (Sold, Completed) —
 /// spec Decision 20, the one header control that carries the app's colour,
@@ -103,7 +103,7 @@ struct SideToggle<Side: Hashable>: View {
                 .animation(.smooth(duration: 0.3), value: side)
             }
             // `SortMenu`'s label padding (Decision 17).
-            .padding(.vertical, 4)
+            .padding(.vertical, SortMenuCopy.labelPadding)
         }
         .buttonStyle(.glass)
         .controlSize(.regular)

@@ -406,7 +406,9 @@ struct SellPlanView: View {
         caption: String
     ) -> some View {
         VStack(spacing: 6) {
-            Text(header).monoLabel()
+            Text(header)
+                .monoLabel()
+                .multilineTextAlignment(.center)
             Text(figure)
                 .font(theme.typography.heroFigureSecondary)
                 .foregroundStyle(color)

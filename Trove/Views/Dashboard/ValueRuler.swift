@@ -32,7 +32,7 @@ struct ValueRuler: View {
                 let isLit = index < litCount
 
                 Capsule()
-                    .fill(color(isLit: isLit, isMajor: isMajor))
+                    .fill(color(isLit: isLit))
                     .frame(
                         width: theme.metrics.rulerTickWidth,
                         height: height(isLit: isLit, isMajor: isMajor)
@@ -45,9 +45,8 @@ struct ValueRuler: View {
         .accessibilityValue("\(Int((min(max(fraction, 0), 1)) * 100))% of items have a value")
     }
 
-    private func color(isLit: Bool, isMajor: Bool) -> Color {
-        guard isLit else { return theme.colors.divider }
-        return isMajor ? theme.colors.accentBrass : theme.colors.accentBrassDim
+    private func color(isLit: Bool) -> Color {
+        isLit ? theme.colors.brass : theme.colors.divider
     }
 
     private func height(isLit: Bool, isMajor: Bool) -> CGFloat {

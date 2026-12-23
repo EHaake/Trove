@@ -139,7 +139,7 @@ struct MarketValueSlider: View {
     private func markShape(_ mark: Mark) -> some View {
         let markWidth = mark.isMedian ? Self.medianMarkWidth : Self.endMarkWidth
         return Rectangle()
-            .fill(mark.isMedian ? theme.colors.accentBrassDim : theme.colors.divider)
+            .fill(mark.isMedian ? theme.colors.brass : theme.colors.divider)
             .frame(width: markWidth, height: mark.isMedian ? Self.medianMarkHeight : Self.endMarkHeight)
             .offset(x: mark.x - markWidth / 2, y: mark.isMedian ? Self.medianMarkTop : Self.endMarkTop)
     }

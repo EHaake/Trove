@@ -112,7 +112,7 @@ final class SellPlanViewModel {
     var selectedCount: Int { selectedIDs.count }
 
     /// Whether the selection reaches the estimate — for the quiet colour cue
-    /// spec.md permits, and nothing else.
+    /// spec.md permits, and the word beside it.
     ///
     /// A boolean rather than a figure, deliberately. The spec allows "one tone
     /// once selected value meets or exceeds the cost, another when it doesn't"

@@ -136,6 +136,12 @@ import Testing
 /// 106 px at 3×), the title's line box 50 pt, the meta line 14. The header is 72 pt on both sides and under
 /// every Owned label (36 + 22 + 14), and 86 with no badges (50 + 22 + 14).
 /// The search field starts at 280 px at 3×, Plans' first card at 153 px.
+///
+/// **Re-measured at `025` T004c**: the controls' label padding is 4.5, so
+/// each control is 109 px at 3× (36.33 pt) and the badge row 37 pt. The
+/// header is 73 pt on both sides and under every Owned label (37 + 22 + 14),
+/// still 86 with no badges. The search field starts at 283 px at 3×, Plans'
+/// first card at 156 px.
 @Suite("Items header layout")
 @MainActor
 struct ItemListHeaderLayoutTests {
@@ -522,8 +528,8 @@ struct ItemListHeaderLayoutTests {
     /// 3× with the title's line box painted behind it. Exact, no tolerance.
     ///
     /// Two stand-ins. The Sold side's measured badge row is the shipped
-    /// case, and the row must be its height: 108 px, the controls on rows
-    /// 0…107. But the title's line box is 50 pt, so it covers that row
+    /// case, and the row must be its height: 111 px, the controls on rows
+    /// 0…110. But the title's line box is 50 pt, so it covers that row
     /// wherever it is placed and top, centre and bottom draw the same pixels.
     /// A stand-in 8 pt taller than the title's own line box separates them.
     ///

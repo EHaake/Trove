@@ -8,6 +8,9 @@ enum SortMenuCopy {
     /// the "…" glyph row's height in `OverflowMenu`, so the two capsules are
     /// one height (`018` G1). One source, so the two can't drift.
     static let labelFont = ThemeTypography.standard.glassLabel
+    /// Above and below the label on all three header controls, so they are
+    /// 36.33 pt tall, between the system's two sizes (`018` Decision 17).
+    static let labelPadding: CGFloat = 4.5
     /// P3: what the REORDER tag became — the manual-order row's subtitle,
     /// drawn by the system under the row's title whether or not it is the
     /// selected sort.
@@ -93,9 +96,8 @@ struct SortMenu<Option: Hashable>: View {
                 Text((badgeLabel ?? label)(selection))
                     .font(SortMenuCopy.labelFont)
             }
-            // Q6 as overtaken by spec Decision 17: 4 pt above and below the
-            // label, so the capsule sits between the system's two sizes.
-            .padding(.vertical, 4)
+            // Q6 as overtaken by spec Decision 17.
+            .padding(.vertical, SortMenuCopy.labelPadding)
         }
         .buttonStyle(.glass)
         // Decision 17: the glass style paints the label with the tint, so the

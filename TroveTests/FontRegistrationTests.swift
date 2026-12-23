@@ -63,16 +63,16 @@ struct FontRegistrationTests {
 
     /// Money and dates line up under each other only if every digit is one
     /// width. Source Serif's already are, so every role that shows money is;
-    /// Inter's are only when a role asks, and three do.
+    /// Inter's are only when a role asks, and two do.
     ///
-    /// Its mutation: `.monospacedDigit()` removed from `body` → red.
+    /// Its mutation: `.monospacedDigit()` removed from `eyebrow` → red.
     @Test func theDigitsOfTheNumberRolesAreOneWidth() throws {
         let type = ThemeTypography.standard
         let roles = [
             ("total", type.total), ("figure", type.figure), ("stat", type.stat),
             ("rowFigure", type.rowFigure), ("moneyInput", type.moneyInput),
             ("rowItalic", type.rowItalic), ("marginNumber", type.marginNumber),
-            ("body", type.body), ("eyebrow", type.eyebrow), ("button", type.button),
+            ("eyebrow", type.eyebrow), ("button", type.button),
         ]
         for (role, font) in roles {
             let widths = try (0...9).map { digit in
