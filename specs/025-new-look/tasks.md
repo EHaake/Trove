@@ -613,4 +613,4 @@ here too.
 | T002 (`sdd-implementer`) | implementation | 173,045 (21 tool uses, 4.8 min) | Clean; a few sizes the plan leaves open, settled before the tasks that need them |
 | T003 (`sdd-implementer`) | implementation | 87,195 (15 tool uses, 13.5 min) | Clean; the worktree's place under /tmp broke 14 unrelated tests, fixed by moving it |
 | T004a (`sdd-implementer`) | implementation | 229,506 (43 tool uses, 30.0 min) | Clean; two mutation batches overlapped once, thrown away and re-run |
-| T004b (`sdd-implementer`) | implementation | (to follow) | Clean; two mutation batches overlapped once, re-run alone |
+| T004b (`sdd-implementer`) | implementation | 327,135 (66 tool uses, 30.7 min) | Clean; two mutation batches overlapped once, re-run alone |
