@@ -285,12 +285,17 @@ No iCloud or two-device test: nothing here changes sync.
   the number hidden from VoiceOver, the row's tap area, the carousel's curve. No new
   crash reports.
 
-- [ ] **T007b — The last detail row has no rule.**
+- [x] **T007b — The last detail row has no rule.**
   From T007's review (B1, blocking; N1, N3). `DetailRow` takes `isLast`; `WrapLayout` places
   from the width it measured with; the comment and `tokens.md` stop claiming that VoiceOver
   reads a row's position.
   **Verify:** `scripts/verify.sh` green; the mutation (opacity 1 on the last row) red; the
   Wrap layout mutations re-run.
+  **Done**: the last row's rule at opacity 1 goes red in both modes; the five Wrap
+  layout mutations are red again. No test guards the width WrapLayout places from:
+  putting the old line back stays green, since the fault was never seen. No test
+  checks which row a page marks last (T012 looks). 2,147 tests in 272 suites, 0
+  failures. No new crash reports.
 
 - [ ] **T008a — Buttons, chips and the glass controls.**
   Per plan §4, Q10; criteria 2 and 14. `TroveButtonStyle` replaces every spelled-out
@@ -721,4 +726,5 @@ here too.
 | T007 (`sdd-implementer`) | implementation | 283,724 (61 tool uses, 53.8 min) | Clean |
 | T007 review (`skeptical-reviewer`) | implementation | 142,616 (25 tool uses, 2.3 min) | Fix and re-review: 1 blocking (a rule under the last detail row), T007b |
 | T005b (`sdd-implementer`) | implementation | 109,672 (20 tool uses, 15.6 min) | Clean |
-| Phase 1 re-review (`skeptical-reviewer`, resumed) | implementation | (to follow) | Signed off |
+| Phase 1 re-review (`skeptical-reviewer`, resumed) | implementation | 223,614 cumulative (2 tool uses, 0.4 min) | Signed off |
+| T007b (`sdd-implementer`) | implementation | (to follow) | Clean |
