@@ -569,6 +569,9 @@ No iCloud or two-device test: nothing here changes sync.
      or loss is drawn (rows, the item page, sold rows and mark, the Sold totals, the Overview),
      decided in one place, with a test. The words stay as they are.
   2. The Sell Plan's "Lowest desire to keep first" becomes "Lowest Keep first".
+  3. Added: the Sell Plan's empty state says "rated Keep 3 or lower"; the sort "Desire" becomes
+     "Keep" on Items and "How soon" on the Wishlist, saved choices still read. The CSV column,
+     the messages naming it and the PDF's label stay.
   No other screen is restyled here.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that read either.
 

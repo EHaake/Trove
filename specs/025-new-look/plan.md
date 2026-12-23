@@ -396,6 +396,9 @@ tappable or adjustable, as the dial is there now. Identifiers `rating.keep` and
 Sell Plans stays under it, in italic. "Tap or drag" goes, as does "Tap to set" on the
 wishlist. In a row, "Keep 4" is spoken "Keep 4 of 5, Keeping". The sort order is still
 called Desire and the exports' columns keep their names, so files and habits carry over.
+*Amended at the checkpoint (2026-12-23, the project's coordinator)*: the sort is now called
+"Keep" on Items and "How soon" on the Wishlist. Only the words change; the saved choice keeps
+its stored value. The exports' columns, the messages that name them and the PDF's label stay.
 
 **Condition** gains `grade` (Broken 1 … New 6), `init?(grade:)` and `title`. This is the
 reverse of the enum's declared order, so it is written out as a table, not taken from
