@@ -137,7 +137,7 @@ isn't in the project file and is edited directly.
 | `onBrass` | FFFBF3 | 25221D | text on brass |
 | `tint` / `onTint` | F0DFBB / 3A280B | 4D3F27 / F7E6C4 | a chosen chip |
 | `green` | 2E6B3F | 76C892 | a gain; the Sell Plan's covered total (Q7) |
-| `red` | A3412A | EE8D73 | a loss, a deletion, a rejected field |
+| `red` | A3412A | EE8D73 | a loss, a deletion, a rejected field, something that failed |
 | `redFill`, `brassFill`, `neutralFill` | A3412A, 86581A, 6A6153 | the same | swipe actions |
 
 **Swipe actions** have white labels drawn by the system, and white on Dusk's brass or red

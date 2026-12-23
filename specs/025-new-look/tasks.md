@@ -617,6 +617,7 @@ No iCloud or two-device test: nothing here changes sync.
   and empty state from plan §6's list; nothing cut off, no dark block in light mode, no
   card, dial or gauge.
   **(b) Largest text**, on "Trove SE": the same list, for overlap and for reaching the end.
+  No name or label runs a letter or two to a line.
   Then with an item's page open, and again with the Items list open, change the size with
   `simctl ui <id> content_size` and see it update without a restart. Drag a row, swipe one,
   and check the numbers. At the size just below the accessibility ones (xxxLarge), the three
@@ -719,4 +720,5 @@ here too.
 | Phase 1 review (`skeptical-reviewer`) | implementation | 210,004 (28 tool uses, 3.3 min) | Fix and re-review: 1 blocking (the recorder misses squeezed text), T005b |
 | T007 (`sdd-implementer`) | implementation | 283,724 (61 tool uses, 53.8 min) | Clean |
 | T007 review (`skeptical-reviewer`) | implementation | 142,616 (25 tool uses, 2.3 min) | Fix and re-review: 1 blocking (a rule under the last detail row), T007b |
-| T005b (`sdd-implementer`) | implementation | (to follow) | Clean |
+| T005b (`sdd-implementer`) | implementation | 109,672 (20 tool uses, 15.6 min) | Clean |
+| Phase 1 re-review (`skeptical-reviewer`, resumed) | implementation | (to follow) | Signed off |
