@@ -217,7 +217,7 @@ No iCloud or two-device test: nothing here changes sync.
   the total fits (T015). The seed refuses an on-disk or syncing store. 2,125 tests in
   267 suites, 0 failures; the suite takes 53 s instead of 25. No new crash reports.
 
-- [ ] **T006 — Automatic, and the launch color.**
+- [x] **T006 — Automatic, and the launch color.**
   Per plan §8; criterion 11. The name, the fallback, the comments that say runs start from
   Dark, and `UILaunchScreen` with `LaunchBackground`. If the built app's plist doesn't
   carry that entry, drop the launch part and amend §8. The picker itself changes in T018a,
@@ -234,6 +234,11 @@ No iCloud or two-device test: nothing here changes sync.
   `TroveUITests/TroveUITests.swift`.
   **Verify:** `scripts/verify.sh` green; mutations recorded; `plutil -p` on the built
   app's `Info.plist` shows the launch color.
+  **Done**: the launch color reaches the built app. A saved choice survives, its key
+  and words typed as literals; five mutation runs red. No other UI test relied on a
+  dark start. 2,131 tests in 268 suites, 0 failures; the renamed UI test passes.
+  LaunchBackground repeats the page token's two values, with no test tying them.
+  README still says System and 'Dark by default' (T022). No new crash reports.
 
   **Phase 1 closes here — review, then run on.**
 
@@ -490,7 +495,8 @@ No iCloud or two-device test: nothing here changes sync.
   `Trove/Views/Shared/ImportReviewView.swift`, the suites named,
   `TroveUITests/TroveUITests.swift`.
   **From T004's review**: `SettingsWiringTests`' check for `theme.colors.red` can't fail as written;
-  it expects exactly two uses.
+  it expects exactly two uses. From T006: its list of words the
+  view may not type gains "Automatic"; the UI test finds the picker as a segmented control.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T018b — The market and photo sheets.**
@@ -656,4 +662,5 @@ here too.
 | T004b (`sdd-implementer`) | implementation | 327,135 (66 tool uses, 30.7 min) | Clean; two mutation batches overlapped once, re-run alone |
 | T004a+b review (`skeptical-reviewer`) | implementation | 282,900 (49 tool uses, 3.8 min) | Signed off; five small notes done as T004c, the rest written into the tasks that own them |
 | T005 (`sdd-implementer`) | implementation | 286,838 (45 tool uses, 38.1 min) | Clean |
-| T004c (`sdd-implementer`) | implementation | (to follow) | Clean |
+| T004c (`sdd-implementer`) | implementation | 121,373 (16 tool uses, 5.4 min) | Clean |
+| T006 (`sdd-implementer`) | implementation | (to follow) | Clean |
