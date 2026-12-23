@@ -51,6 +51,15 @@ struct ThemeColors: Sendable {
     /// steps of it. Every later category takes `label`. Green and red stay out,
     /// because they mean a gain and a loss.
     let categorySwatches: [Color]
+
+    /// The one place a gain or a loss gets its color. Breaking even is neither.
+    func color(for difference: GainOrLoss) -> Color {
+        switch difference {
+        case .gain: green
+        case .loss: red
+        case .neither: muted
+        }
+    }
 }
 
 extension ThemeColors {

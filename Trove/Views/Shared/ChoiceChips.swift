@@ -148,6 +148,6 @@ struct DesireToOwnChips: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Desire to own")
+        .accessibilityLabel("How much you want it")
     }
 }

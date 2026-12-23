@@ -10,8 +10,7 @@ import SwiftUI
 ///
 /// The words are `SaleCopy`'s — `rowOutcome` is the string the sold page shows
 /// too, so a row and the page cannot drift (Decision 11). The *colour* is not
-/// `SaleCopy`'s business: the rule is `SaleOutcome.isLoss`, which this view
-/// maps to `red` / `green` exactly as `SoldMark` does, and
+/// `SaleCopy`'s business: it is `GainOrLoss`'s, as on `SoldMark`, and
 /// the words carry the meaning on their own — the colour only repeats them
 /// (Decision 10).
 ///
@@ -99,26 +98,18 @@ struct SoldItemRow: View {
                     .minimumScaleFactor(0.5)
             }
 
-            if let outcomeText {
+            if let outcome, let outcomeText {
                 // The money comes before the name. The words don't: at the
                 // largest ordinary size their one line left the name too little
                 // for "Sennheiser", which broke inside the word.
                 ShareOfWidth(share: typeSize.isAccessibilitySize ? 1 : 0.5) {
                     Text(outcomeText)
                         .font(theme.typography.rowItalic)
-                        .foregroundStyle(outcomeColor)
+                        .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: outcome.deltaCents)))
                         .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                 }
             }
         }
-    }
-
-    /// The green/red rule from the model's `isLoss`, not from the sign of a
-    /// figure re-derived here. A sale at exactly what was paid is neither, so
-    /// it takes the row's quiet tone and lets the word "At cost" say it.
-    private var outcomeColor: Color {
-        guard let outcome, outcome.deltaCents != 0 else { return theme.colors.muted }
-        return outcome.isLoss ? theme.colors.red : theme.colors.green
     }
 }
 

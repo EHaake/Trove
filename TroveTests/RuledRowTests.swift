@@ -305,7 +305,11 @@ struct Drawing {
                 .environment(\.dynamicTypeSize, typeSize)
         )
         renderer.scale = Self.scale
-        let image = try #require(renderer.cgImage, "ImageRenderer produced nothing to measure.")
+        try self.init(#require(renderer.cgImage, "ImageRenderer produced nothing to measure."))
+    }
+
+    /// A picture taken at 3× somewhere else, as `ScreenHost`'s is.
+    init(_ image: CGImage) throws {
         bitmap = try #require(Bitmap(image))
         size = CGSize(width: CGFloat(image.width) / Self.scale, height: CGFloat(image.height) / Self.scale)
     }
@@ -318,6 +322,12 @@ struct Drawing {
     @MainActor
     func box(of color: Color, within tolerance: Double = 0.02, below minY: CGFloat = 0) -> CGRect? {
         box(below: minY) { Perceptual.distance($0, color) < tolerance }
+    }
+
+    /// Around every pixel of one color inside a part of the drawing.
+    @MainActor
+    func box(of color: Color, in part: CGRect) -> CGRect? {
+        box(from: part.minX, to: part.maxX, below: part.minY, above: part.maxY) { Perceptual.distance($0, color) < 0.02 }
     }
 
     /// Around everything between two edges that isn't the ground.

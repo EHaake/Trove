@@ -361,7 +361,7 @@ struct ItemDetailView: View {
                     if let delta = item.valueDeltaCents {
                         Text(deltaSummary(delta: delta, paid: item.purchasePriceCents))
                             .font(theme.typography.italic)
-                            .foregroundStyle(delta < 0 ? theme.colors.red : theme.colors.green)
+                            .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: delta)))
                     }
                 }
             }

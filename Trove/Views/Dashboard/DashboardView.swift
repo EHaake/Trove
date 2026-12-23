@@ -295,9 +295,7 @@ struct DashboardView: View {
             figure(
                 label: "Gain",
                 value: viewModel.valueDeltaCents.formattedAsSignedWholeCurrency(currencyCode: "USD"),
-                color: viewModel.valueDeltaCents < 0
-                    ? theme.colors.red
-                    : theme.colors.accentMossText,
+                color: theme.colors.color(for: GainOrLoss(deltaCents: viewModel.valueDeltaCents)),
                 trailingGlyph: viewModel.valueDeltaCents == 0
                     ? nil
                     : (viewModel.valueDeltaCents < 0 ? "arrowtriangle.down.fill" : "arrowtriangle.up.fill")

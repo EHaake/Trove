@@ -58,13 +58,13 @@ final class ItemListViewModel {
             // "Market", never "value", is what the figure is called.
             case .marketFigure: MarketCopy.sortDescending
             case .marketFigureAscending: MarketCopy.sortAscending
-            case .desireToKeep: "Desire"
+            case .desireToKeep: "Keep"
             }
         }
     }
 
     /// What the Sold side's Sort By offers (014, plan Q4). Eight cases in
-    /// menu order, and no Custom, Market or Desire: a sold item has no
+    /// menu order, and no Custom, Market or Keep: a sold item has no
     /// manual order, its market figures are cleared on the device (006
     /// Decision 7), and its desire rating no longer applies.
     ///

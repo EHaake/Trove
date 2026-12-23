@@ -570,7 +570,7 @@ No iCloud or two-device test: nothing here changes sync.
      decided in one place, with a test. The words stay as they are.
   2. The Sell Plan's "Lowest desire to keep first" becomes "Lowest Keep first".
   3. Added: the Sell Plan's empty state says "rated Keep 3 or lower"; the sort "Desire" becomes
-     "Keep" on Items and "How soon" on the Wishlist, saved choices still read. The CSV column,
+     "Keep" on Items and "How soon" on the Wishlist. The CSV column,
      the messages naming it and the PDF's label stay.
   No other screen is restyled here.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that read either.
@@ -658,6 +658,7 @@ No iCloud or two-device test: nothing here changes sync.
   heights differ; the page's title takes the item page's 1.1 line height. A category path can
   start a line with its dot at the largest size: fix it once, in the shared piece.
   **From T012b**: read `canReorder` once too, and change its spelling in `ReorderWiringTests`.
+  **From T013a**: at the largest size "How soon" and "Alphabetical" wrap inside the sort button.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T017 — Plans and the Sell Plan.**
@@ -748,6 +749,7 @@ No iCloud or two-device test: nothing here changes sync.
   here with its `ControlSizeTests` rows. `noTextColorIsAFill` misses a color inside an `if` in a
   `.background { }` block.
   **From T011**: `SoldStateWiringTests` accepts the old or the new green name until the aliases go.
+  **From T013a**: `isLoss` on `SaleOutcome` and `SaleTotals` is used only by tests now.
   **Verify:** `scripts/verify.sh` green; mutations recorded; `grep -rnE
   "Archivo|Plex|accent(Brass|Moss)|textPrimary|monoLabel|extrudedPlate|surfaceInset" Trove
   Config` empty; then `scripts/verify.sh ui`.
@@ -783,6 +785,8 @@ No iCloud or two-device test: nothing here changes sync.
   A hosted unit test never calls `makeKey()`: it took another suite's focus.
   **From Phase 3's re-review**: at the accessibility sizes, does the Overview's Sold card open
   Items part-way down after scrolling? Measure; if so, scroll to the top on arrival.
+  **From T013a**: on Trove Look 2 the unit tests that read spoken elements get nothing back, though
+  they pass on the usual simulator: accessibility is probably off there. Run units on the usual one.
   **Verify:** `scripts/verify.sh` green; `scripts/verify.sh ui` green on the usual
   simulator and once more with `TROVE_DESTINATION` set to "Trove SE"; both counts and
   G15's mutations recorded, the pinned-header one run on "Trove SE"; `grep -rn "withKnownIssue" TroveTests/ScreenFitTests.swift`

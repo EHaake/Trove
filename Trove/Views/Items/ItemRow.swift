@@ -68,7 +68,7 @@ struct ItemRow: View {
         Group {
             if let delta = item.valueDeltaCents {
                 Text("\(delta.formattedAsSignedWholeAmount) vs paid")
-                    .foregroundStyle(delta < 0 ? theme.colors.red : theme.colors.green)
+                    .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: delta)))
             } else {
                 // Most items start here: a value is optional at creation.
                 // Saying so plainly beats showing $0, which would read as

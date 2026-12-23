@@ -443,7 +443,7 @@ struct SellPlanView: View {
         HStack {
             Text("Sell candidates").monoLabel()
             Spacer()
-            Text("Lowest desire to keep first").monoLabel(color: theme.colors.textQuiet)
+            Text("Lowest Keep first").monoLabel(color: theme.colors.textQuiet)
         }
     }
 
@@ -614,7 +614,7 @@ struct SellPlanView: View {
             EmptyStateView(
                 mark: .system("lock"),
                 headline: "Everything's a keeper",
-                detail: "Sell plans draw from gear you've rated 3 or lower on desire to keep. Nothing is, right now."
+                detail: "Sell plans draw from gear you've rated Keep 3 or lower. Nothing is, right now."
             )
 
         case .nothingValued:

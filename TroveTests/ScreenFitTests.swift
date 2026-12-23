@@ -146,8 +146,8 @@ enum HostedScreen: CaseIterable {
     case itemsNoMatch, itemsNoneInCategory, itemsAllValued, itemsNoneSold, itemsAllSold, itemsSyncing
     case itemPage, itemPageUnvalued, itemPageSold, itemPageWithAskingPrice, itemPageRefreshDue, itemPageStockPhoto, itemPageLongName
     case itemForm, itemFormLongName, itemFormNew, saleSheet, purchaseSheet
-    case wishlist, wishlistEmpty, wantedPage, wantedForm
-    case plans, plansEmpty, sellPlan, sellPlanCompleted, sellPlanWithAskingPrices
+    case wishlist, wishlistByHowSoon, wishlistEmpty, wantedPage, wantedForm
+    case plans, plansEmpty, sellPlan, sellPlanCompleted, sellPlanWithAskingPrices, sellPlanOfKeepers
     case settings, importReview
     case marketNotice, marketSearch, marketFetching, marketValue
     case photoNotice, photoSearch
@@ -196,6 +196,7 @@ enum HostedScreen: CaseIterable {
         case .purchaseSheet: ["PURCHASE PRICE", "3,100", "CONDITION", "Excellent", "1", "6", "BOUGHT FROM", PurchaseCopy.boughtFromPlaceholder, "Mark as bought"]
         case .wishlist: ["Wishlist", "Search wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120",
              "Photography · Cameras · Next", "Photography · Lenses · Soon", "Music · Amps · Someday"]
+        case .wishlistByHowSoon: ["Wishlist", "How soon", "Leica M6", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120"]
         case .wishlistEmpty: ["Wishlist", "Nothing on the list yet", "Add something you want"]
         case .wantedPage: ["Leica M6", "$3,100", "HOW MUCH YOU WANT IT", "Someday", "Soon", "Next", "View your sell plan", "3 items set aside"]
         case .wantedForm:
@@ -204,9 +205,10 @@ enum HostedScreen: CaseIterable {
         case .plans: ["Plans", "Leica M6", "3 items set aside"]
         case .plansEmpty: ["Plans", "Nothing on your wishlist"]
         case .sellPlan:
-            ["Leica M6", "$3,100", "$3,330", longName, "Guitars · Electric · Keep\u{00A0}2", "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"]
+            ["Leica M6", "$3,100", "$3,330", "LOWEST KEEP FIRST", longName, "Guitars · Electric · Keep\u{00A0}2", "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"]
         case .sellPlanCompleted: ["Contax T2", "Fender Blues Junior IV", "$600"]
         case .sellPlanWithAskingPrices: ["Summicron 35mm f/2", "Telecaster", "$1,400 on Reverb", "NT1-A"]
+        case .sellPlanOfKeepers: ["Leica M6", "Everything's a keeper", "Sell plans draw from gear you've rated Keep 3 or lower. Nothing is, right now."]
         case .settings: ["Trove", "Export All as CSV…", "Delete All Items…", "Privacy policy"]
         case .importReview: [longName, "Now $1,700", "Minolta CLE", "Row 7 — no name", "Not used: Shelf."]
         case .marketNotice: ["Continue", "Not now", "See the privacy policy"]
@@ -249,7 +251,7 @@ enum HostedScreen: CaseIterable {
         case .overviewOfACategory:
             [KnownIssue("a category's name and value share one line", ["Cameras", "Medium format"], at: largest),
              KnownIssue("the Sold card's outcome is held to one line", ["−$1,049 vs paid"], at: largest)]
-        case .wishlist:
+        case .wishlist, .wishlistByHowSoon:
             [KnownIssue(name, ["Nikon NIKKOR Z 70-200mm f/2.8 VR S"], at: all),
              KnownIssue(name, ["Leica M6", "Roland JC-120"], at: largest),
              KnownIssue("a row holds its notes to one line", ["A 0.72 finder, and a service record if there is one. No engraving."], at: all),
@@ -298,6 +300,10 @@ extension HostedScreen {
             try ItemSaleStore.markSold(
                 item, sale: Sale(date: Self.now, priceCents: 60_000, location: nil, note: nil), toward: nil, at: Self.now, in: context
             )
+        case .sellPlanOfKeepers:
+            context.insert(Item(name: "Contax T2", purchasePriceCents: 80_000, currentValueCents: 120_000, desireToKeep: 5))
+            context.insert(WishlistItem(name: "Leica M6", estimatedCostCents: 310_000))
+            try context.save()
         case .overviewWithAskingPrices, .itemsWithAskingPrices, .itemsAllValued, .itemPageWithAskingPrice, .sellPlanWithAskingPrices:
             try UITestSeed.sellPlan(into: context, now: .now)
         // Past the thirty days a figure is shown for.
@@ -374,13 +380,18 @@ extension HostedScreen {
             ))
 
         case .wishlist, .wishlistEmpty: return try page(WishlistView(modelContext: context))
+        case .wishlistByHowSoon:
+            let host = try page(WishlistView(modelContext: context))
+            _ = try await host.texts(awaiting: ["Custom"])
+            try await host.choose("How soon")
+            return host
         case .wantedPage: return try page(WishlistDetailView(modelContext: context, itemID: wanted("Leica M6").id))
         case .wantedForm:
             let edited = try wanted("Leica M6")
             return try sheet(NavigationStack { WishlistFormView(modelContext: context, editing: edited) })
 
         case .plans, .plansEmpty: return try page(PlansView(modelContext: context))
-        case .sellPlan: return try sellPlan("Leica M6")
+        case .sellPlan, .sellPlanOfKeepers: return try sellPlan("Leica M6")
         case .sellPlanCompleted: return try sellPlan("Contax T2")
         case .sellPlanWithAskingPrices: return try sellPlan("Summicron 35mm f/2")
 

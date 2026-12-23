@@ -8,8 +8,7 @@ import Foundation
 ///
 /// Strings only. This is a `Trove/Models/` file, so it imports no SwiftUI and
 /// names no colour (plan Q11): the *rule* behind the colour is
-/// `SaleOutcome.isLoss`, and each view maps that to `red` /
-/// `accentMossText` itself.
+/// `GainOrLoss`, and `ThemeColors.color(for:)` maps that to a colour.
 ///
 /// The outcome line is one form on a row and on the page alike, settled by
 /// the Design pass (spec Decision 11): "Gain $350 vs paid" / "Loss $150 vs

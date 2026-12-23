@@ -343,7 +343,7 @@ struct WishlistDetailViewModelTests {
         #expect(viewModel.hasSellPlan == false)
         #expect(viewModel.sellPlanSummary == nil)
         #expect(viewModel.sellPlanEntryTitle == "Create a sell plan")
-        #expect(viewModel.sellPlanEntrySubtitle == "Browse your lowest desire-to-keep items")
+        #expect(viewModel.sellPlanEntrySubtitle == "Browse your lowest Keep items")
     }
 
     /// A plan with 2 set aside **and** 1 sold toward it reads the set-aside
@@ -427,7 +427,7 @@ struct WishlistDetailViewModelTests {
 
         #expect(viewModel.hasSellPlan == false)
         #expect(viewModel.sellPlanEntryTitle == "Create a sell plan")
-        #expect(viewModel.sellPlanEntrySubtitle == "Browse your lowest desire-to-keep items")
+        #expect(viewModel.sellPlanEntrySubtitle == "Browse your lowest Keep items")
 
         #expect(viewModel.openSellPlan())
 

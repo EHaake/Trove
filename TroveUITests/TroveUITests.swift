@@ -2453,7 +2453,7 @@ final class TroveUITests: XCTestCase {
         app.buttons["Items"].tap()
         assertSortMenu(
             in: app, badge: "sortOptions.items", screen: "Items' Owned side",
-            options: ["Custom", "Date", "Value \u{2193}", "Value \u{2191}", "Market \u{2193}", "Market \u{2191}", "Desire"],
+            options: ["Custom", "Date", "Value \u{2193}", "Value \u{2191}", "Market \u{2193}", "Market \u{2191}", "Keep"],
             current: "Date", manualOrder: "Custom"
         )
         let itemsSwitch = element(in: app, identifiedBy: "items.sideSwitch")
@@ -2468,7 +2468,7 @@ final class TroveUITests: XCTestCase {
         app.buttons["Wishlist"].tap()
         assertSortMenu(
             in: app, badge: "sortOptions.wishlist", screen: "the Wishlist",
-            options: ["Custom", "Cost \u{2191}", "Cost \u{2193}", "Market \u{2193}", "Market \u{2191}", "Desire", "Alphabetical"],
+            options: ["Custom", "Cost \u{2191}", "Cost \u{2193}", "Market \u{2193}", "Market \u{2191}", "How soon", "Alphabetical"],
             current: "Custom", manualOrder: "Custom"
         )
 

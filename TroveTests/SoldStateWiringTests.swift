@@ -273,9 +273,10 @@ struct SoldStateWiringTests {
 
     // MARK: - Colour (plan Q11)
 
-    /// Every surface that shows an outcome maps the model's `isLoss` to the
-    /// theme's red/green text tokens, and none of them re-derives the rule
-    /// from the sign of a figure of its own or names a colour literal.
+    /// Every surface that shows an outcome takes its colour from the theme's one
+    /// answer for a `GainOrLoss` (`025` T013a), and none of them picks red or
+    /// green for it itself or names a colour literal. What is actually drawn is
+    /// `GainOrLossTests`' business.
     ///
     /// Every surface on the list now exists — the Sold mark, the Sold side's
     /// row, the Dashboard's card and the Sold side's summary line — so none
@@ -284,7 +285,7 @@ struct SoldStateWiringTests {
     /// over, and the `#require` below is the second lock: it records what was
     /// actually scanned, so a skip arm put back here fails rather than
     /// quietly covering nothing.
-    @Test func everySoldSurfaceMapsIsLossToTheRustAndMossTokens() throws {
+    @Test func everySoldSurfaceTakesItsColourFromTheOneRule() throws {
         let surfaces = [
             "Trove/Views/Items/SoldMark.swift",
             "Trove/Views/Items/SoldItemRow.swift",
@@ -297,16 +298,14 @@ struct SoldStateWiringTests {
             let code = try SourceScan.production(path)
             scanned.append(path)
 
-            #expect(code.contains("isLoss"), "\(path) shows an outcome without reading the model's isLoss rule")
-            #expect(
-                code.contains("theme.colors.red"),
-                "\(path) doesn't paint a loss with the red text token"
-            )
-            #expect(
-                // The old name until the last of these screens is converted (`025` T019).
-                code.contains("theme.colors.green") || code.contains("theme.colors.accentMossText"),
-                "\(path) doesn't paint a gain with the green text token"
-            )
+            #expect(code.contains("theme.colors.color("), "\(path) shows an outcome without asking the one colour rule")
+            for token in ["theme.colors.red", "theme.colors.green", "theme.colors.accentMossText"] {
+                // `redFill`, the Delete swipe's ground, isn't the text's red.
+                #expect(
+                    code.replacingOccurrences(of: "theme.colors.redFill", with: "").contains(token) == false,
+                    "\(path) picks \(token) itself"
+                )
+            }
             #expect(
                 !code.contains("Color(hex:"),
                 "\(path) names a colour literal instead of a theme token"

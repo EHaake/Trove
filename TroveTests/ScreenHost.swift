@@ -122,6 +122,30 @@ final class ScreenHost {
         field.insertText(text)
     }
 
+    /// Picks a row of one of the screen's menus, as a tap would. A menu has no
+    /// rows until it is opened.
+    func choose(_ title: String) async throws {
+        func row(_ title: String, in element: UIMenuElement) -> UIAction? {
+            if let action = element as? UIAction { return action.title == title ? action : nil }
+            return (element as? UIMenu)?.children.lazy.compactMap { row(title, in: $0) }.first
+        }
+        for button in Self.menuButtons(in: window) {
+            button.performPrimaryAction()
+            defer { button.contextMenuInteraction?.dismissMenu() }
+            for _ in 0..<50 {
+                if let menu = button.menu, let chosen = row(title, in: menu) {
+                    return chosen.performWithSender(nil, target: nil)
+                }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+        }
+        Issue.record("no menu has a row \"\(title)\"")
+    }
+
+    private static func menuButtons(in view: UIView) -> [UIButton] {
+        ((view as? UIButton).map { $0.menu == nil ? [] : [$0] } ?? []) + view.subviews.flatMap(menuButtons(in:))
+    }
+
     var textField: UITextField? { Self.textField(in: window) }
 
     private static func textField(in view: UIView) -> UITextField? {

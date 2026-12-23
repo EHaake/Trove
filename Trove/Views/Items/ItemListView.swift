@@ -621,23 +621,21 @@ struct ItemListView: View {
         }
     }
 
-    /// The sold summary with its realised part in green or red — the Design
+    /// The sold summary with its realised part in a gain or loss color — the Design
     /// pass's one emphasis in this line, applied the way `SoldMark` lifts the
     /// price inside `SaleCopy.saleLine`: to the composed string's third
     /// component, rather than by formatting a second copy of the figure here
     /// where it could drift from the one the Dashboard card shows.
     ///
-    /// The sign is read off the totals through `SaleTotals.isLoss` — the one
-    /// home for the rule over a sum of sales, which the Dashboard's card
-    /// reads too, rather than a `< 0` spelled out again in a view.
+    /// The color is `GainOrLoss`'s, as in the Dashboard's card.
     private func soldMeta(_ line: String) -> AttributedString {
         var attributed = AttributedString(line)
         let parts = line.components(separatedBy: SaleCopy.separator)
             .map { $0.trimmingCharacters(in: .whitespaces) }
         guard parts.count > 2, let realised = attributed.range(of: parts[2]) else { return attributed }
-        attributed[realised].foregroundColor = viewModel.soldTotals.isLoss
-            ? theme.colors.red
-            : theme.colors.green
+        attributed[realised].foregroundColor = theme.colors.color(
+            for: GainOrLoss(deltaCents: viewModel.soldTotals.realisedDeltaCents)
+        )
         return attributed
     }
 

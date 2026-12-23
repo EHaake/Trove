@@ -13,8 +13,8 @@ import SwiftUI
 /// Every word comes from `SaleCopy` — the same `pageOutcome` and `saleLine`
 /// the Sold-side row reads, so a row and the page can't drift apart. The
 /// *colour* is not `SaleCopy`'s business (it is a `Trove/Models/` file and
-/// names none): the rule is `SaleOutcome.isLoss`, which this view maps to
-/// `red` / `green` as `SoldItemRow` does. A sale at cost takes neither.
+/// names none): it is `GainOrLoss`'s, as on every other gain or loss. A sale
+/// at cost takes neither.
 ///
 /// One element to VoiceOver (criterion 16): "Sold", the outcome and the sale
 /// line arrive as one announcement rather than three stops.
@@ -31,7 +31,7 @@ struct SoldMark: View {
                 Text(SaleCopy.soldMark).soldTag()
                 Text(SaleCopy.pageOutcome(deltaCents: outcome.deltaCents))
                     .font(theme.typography.rowFigure)
-                    .foregroundStyle(outcomeColor)
+                    .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: outcome.deltaCents)))
             }
 
             Text(saleLine)
@@ -47,13 +47,6 @@ struct SoldMark: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("sold.mark")
-    }
-
-    /// The green/red rule, from the model's `isLoss` rather than from the
-    /// sign of a figure re-derived here.
-    private var outcomeColor: Color {
-        guard outcome.deltaCents != 0 else { return theme.colors.muted }
-        return outcome.isLoss ? theme.colors.red : theme.colors.green
     }
 
     /// "Sep 12, 2026 · $1,200 · eBay" with the price lifted — the Design
