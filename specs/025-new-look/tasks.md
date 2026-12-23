@@ -715,6 +715,10 @@ once, and the screens not converted only have to work and pass.
   in view while typing as the results shrink.
   **From the sign-off**: the empty state's least height stops at 0. `SearchField`'s header
   comment about the fixed block stops being true here.
+  **From T013c and its review**: sort's touch area starts at its word, so the bar adds 12
+  inside it. Nothing guards that sort and "…" are `ink` (the root tint is brass): add it to
+  the bar's pixel test. At the largest size Plans' controls run off the screen and hide "…":
+  check the tabs under the title cure it.
   **Verify:** `scripts/verify.sh` green; the UI tests that open Items or Plans green, by name;
   mutations recorded.
 
@@ -737,6 +741,7 @@ once, and the screens not converted only have to work and pass.
   **If only the third step passes**, go on, and put it on the pause's list.
   **From the sign-off**: the small title's `.principal` view reads the scroll flags
   itself, as `HeaderBar` does.
+  **From T013c**: `DetailSection(title:) { … } aside: { … }` is there for the `SOLD` tag.
   **Verify:** `scripts/verify.sh` green; the UI tests that open an item, by name; mutations
   recorded.
 
@@ -1172,3 +1177,4 @@ here too.
 | T013b2 (`sdd-implementer`) | implementation | 271,056 (57 tool uses, 47 min) | Green; one planned snippet needed a modifier |
 | T013b1 and T013b2 review (`skeptical-reviewer`) | top | 149,857 (31 tool uses, 2.6 min) | Signed off, eleven notes; into T013c, T013h and the plan |
 | T013c (`sdd-implementer`) | implementation | 426,255 (92 tool uses, 54 min) | Green; no fix needed |
+| T013c review (`skeptical-reviewer`) | top | see the commit | Signed off, five notes; into T013d, T013e and the plan |
