@@ -303,7 +303,8 @@ struct SoldStateWiringTests {
                 "\(path) doesn't paint a loss with the red text token"
             )
             #expect(
-                code.contains("theme.colors.accentMossText"),
+                // The old name until the last of these screens is converted (`025` T019).
+                code.contains("theme.colors.green") || code.contains("theme.colors.accentMossText"),
                 "\(path) doesn't paint a gain with the green text token"
             )
             #expect(

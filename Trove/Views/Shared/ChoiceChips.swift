@@ -37,6 +37,8 @@ private struct ChipStyle: ButtonStyle {
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .frame(minHeight: theme.metrics.chipHeight)
+            // Never shorter than its words, however little room the screen has.
+            .fixedSize(horizontal: false, vertical: true)
             .background {
                 if isSelected {
                     shape.fill(theme.colors.tint)

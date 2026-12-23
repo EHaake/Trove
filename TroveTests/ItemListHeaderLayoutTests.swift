@@ -670,7 +670,7 @@ struct ItemListHeaderLayoutTests {
 
         let cases: [(String, String, String, CGSize, CGFloat)] = [
             ("Items over a search field", "Items", soldLine, itemsRow, metrics.sectionGap),
-            ("Items with nothing to narrow", "Items", soldLine, itemsRow, metrics.listRowGap),
+            ("Items with nothing to narrow", "Items", soldLine, itemsRow, MetaLineSpacing.overNothing),
             ("the Wishlist over a search field", "Wishlist", "4 wanted · $4,740", wishlistRow, metrics.sectionGap),
             ("the Wishlist with nothing to narrow", "Wishlist", "0 wanted · $0", wishlistEmptyRow, metrics.listRowGap),
         ]
@@ -834,6 +834,64 @@ struct ItemListHeaderLayoutTests {
                     "Plans beside its widest row (\(row.width) pt) at 375 pt is drawn at its full \(alone.line.height) pt — it didn't shrink, so this case can't see the scale engage"
                 )
             }
+        }
+    }
+
+    // MARK: - Controls that don't fit beside the title (`025` plan §3)
+
+    /// Three controls that leave the title less than its smallest scale go under
+    /// it, from the leading edge, and wrap there. Down to that point the title
+    /// keeps the row and isn't cut.
+    ///
+    /// Its mutations: never stacked → red; stacked at the title's full width
+    /// instead of its smallest → red, "beside"; the controls placed away from
+    /// the leading edge → red.
+    @Test func controlsThatDontFitGoUnderTheTitleAndWrap() throws {
+        let title = Probe.titleBox.colour.frame(width: 100, height: 50)
+        func row(controls width: CGFloat) throws -> (title: CGRect, controls: CGRect, size: CGSize) {
+            let drawing = try Drawing(
+                TitleRowLayout {
+                    title
+                    WrapLayout(spacing: 8) {
+                        ForEach(0..<3, id: \.self) { _ in Probe.controls.colour.frame(width: width, height: 36) }
+                    }
+                }
+                .frame(width: narrowContentWidth),
+                .light, .large
+            )
+            return (
+                try #require(drawing.box(of: Probe.titleBox.colour)), try #require(drawing.box(of: Probe.controls.colour)),
+                drawing.size
+            )
+        }
+        // 323 less the 8 pt gap leaves a 100 pt title its smallest 70 beside
+        // 245 pt of controls: three of 76 and two gaps are 244.
+        let beside = try row(controls: 76)
+        #expect(beside.size.height == 36 && beside.controls.maxX == narrowContentWidth, "beside: \(beside)")
+
+        let under = try row(controls: 78)
+        #expect(under.title.minY == 0 && under.controls.minX == 0, "under: \(under)")
+        #expect(under.controls.minY == under.title.maxY + 8 && under.controls.height == 36, "under: \(under)")
+
+        let wrapped = try row(controls: 150)
+        #expect(wrapped.controls.minX == 0 && wrapped.controls.maxX == 308, "wrapped: \(wrapped)")
+        #expect(wrapped.controls.height == 36 * 2 + 8 && wrapped.size.height == wrapped.controls.maxY, "wrapped: \(wrapped)")
+    }
+
+    /// The title's own words at every width of controls, on both sides of the
+    /// point where they go under it. Its mutation: `TitleRowLayout` stacking at
+    /// 0.6 of the title's width → red.
+    @Test(arguments: ["Items", "Wishlist", "Plans"])
+    func theTitleIsNeverCutHoweverWideTheControls(title: String) throws {
+        for width in stride(from: CGFloat(150), through: 315, by: 1) {
+            let drawn = try drawnTitle(
+                TitleRowLayout {
+                    ListTitle(title)
+                    Probe.controls.colour.frame(width: width, height: 37)
+                }
+                .frame(width: narrowContentWidth)
+            )
+            #expect(!drawn.line.truncated && drawn.line.glyphs == title.count, "\(title) beside \(width) pt: \(drawn.line)")
         }
     }
 

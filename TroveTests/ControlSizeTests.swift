@@ -103,6 +103,27 @@ struct ControlSizeTests {
         #expect(reached.height >= 44 - step, "a chip in the scrolling row answers over \(reached.height) pt")
     }
 
+    /// A header with too little room pressed the chips flatter than their words.
+    /// Its mutation: `fixedSize` removed from `ChipStyle` → red.
+    @Test func aChipShortOfRoomKeepsTheHeightOfItsWords() async throws {
+        func height(in room: CGFloat) async throws -> CGFloat {
+            var height: CGFloat = 0
+            let host = try ScreenHost(over: makeInMemoryContainer()) {
+                ChoiceChip(title: "Headphones", isSelected: false) {}
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .frame(height: room)
+            }
+            defer { host.close() }
+            host.set(.accessibility5)
+            _ = try await host.texts(awaiting: ["Headphones"])
+            return height
+        }
+        let whole = try await height(in: 400)
+        let pressed = try await height(in: 40)
+        #expect(whole > 50, "\(whole) pt tall is less than its words")
+        #expect(pressed == whole, "\(whole) pt with room, \(pressed) without")
+    }
+
     /// The × on a form's photo, whose area holds still inside the photo strip:
     /// 18 pt drawn, 44 to a tap. Its mutation: `contentShape` removed → red.
     @Test func theRemovePhotoButtonAnswersOver44Points() async throws {

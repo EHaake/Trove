@@ -11,7 +11,8 @@ import UIKit
 /// The screen sits in a `UIHostingController` in a window of its own, inside
 /// the app's own `ThemedRoot` and environment, over whatever store it is given.
 /// The window is tall enough to draw every row of a `List`, so a test reads a
-/// whole screen without scrolling.
+/// whole screen without scrolling. A test that looks at a `picture` gives it a
+/// phone's height.
 ///
 /// What it can't see:
 /// - **Text a system control draws itself**: a text field's own text and its
@@ -28,7 +29,6 @@ import UIKit
 @MainActor
 final class ScreenHost {
     nonisolated static let width: CGFloat = 375
-    private static let height: CGFloat = 9_000
 
     private struct NeverSettled: Error {}
 
@@ -40,6 +40,7 @@ final class ScreenHost {
         over container: ModelContainer,
         router: AppRouter = AppRouter(),
         inSheet: Bool = false,
+        height: CGFloat = 9_000,
         @ViewBuilder content: () -> some View
     ) throws {
         let scene = try #require(
@@ -49,7 +50,7 @@ final class ScreenHost {
         let appearanceStore = try Self.automaticAppearance()
 
         window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: Self.width, height: Self.height)
+        window.frame = CGRect(x: 0, y: 0, width: Self.width, height: height)
         window.rootViewController = UIHostingController(rootView: Root(
             model: model,
             log: log,
@@ -105,6 +106,33 @@ final class ScreenHost {
         }
         guard !previous.isEmpty else { throw NeverSettled() }
         return previous
+    }
+
+    /// Types into the screen's first text field, focusing it if it isn't.
+    func type(_ text: String) throws {
+        let field = try #require(textField, "the screen has no text field")
+        // Without making the window key, which takes the focus from a field in
+        // another suite's.
+        if !field.isFirstResponder {
+            try #require(field.becomeFirstResponder(), "the field took no focus")
+        }
+        field.insertText(text)
+    }
+
+    var textField: UITextField? { Self.textField(in: window) }
+
+    private static func textField(in view: UIView) -> UITextField? {
+        (view as? UITextField) ?? view.subviews.lazy.compactMap(textField(in:)).first
+    }
+
+    /// The window as drawn, at 3×.
+    func picture() throws -> CGImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        return try #require(image.cgImage)
     }
 
     private func drawAgain() async -> [DrawnText] {

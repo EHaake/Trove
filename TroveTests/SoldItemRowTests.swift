@@ -96,15 +96,15 @@ struct SoldItemRowTests {
     ///
     /// **Mutation:** invert the `isLoss` arm of `outcomeColor` → the loss row
     /// paints green and the gain row red → both halves red.
-    @Test func aLossPaintsRustAndAGainPaintsMoss() throws {
+    @Test func aLossPaintsRedAndAGainPaintsGreen() throws {
         let loss = try pixels(of: sold(paid: 69_000, price: 54_000))
         let gain = try pixels(of: sold(paid: 85_000, price: 120_000))
 
-        print("SoldItemRow ink — loss: red \(closest(loss, colors.red)), green \(closest(loss, colors.accentMossText)); gain: red \(closest(gain, colors.red)), green \(closest(gain, colors.accentMossText))")
+        print("SoldItemRow ink — loss: red \(closest(loss, colors.red)), green \(closest(loss, colors.green)); gain: red \(closest(gain, colors.red)), green \(closest(gain, colors.green))")
 
         #expect(contains(loss, colors.red), "a loss row draws no red text")
-        #expect(!contains(loss, colors.accentMossText), "a loss row draws the gain tone")
-        #expect(contains(gain, colors.accentMossText), "a gain row draws no green text")
+        #expect(!contains(loss, colors.green), "a loss row draws the gain tone")
+        #expect(contains(gain, colors.green), "a gain row draws no green text")
         #expect(!contains(gain, colors.red), "a gain row draws the loss tone")
     }
 
@@ -115,7 +115,7 @@ struct SoldItemRowTests {
         let atCost = try pixels(of: sold(paid: 66_000, price: 66_000))
 
         #expect(!contains(atCost, colors.red), "a row that sold at cost draws the loss tone")
-        #expect(!contains(atCost, colors.accentMossText), "a row that sold at cost draws the gain tone")
+        #expect(!contains(atCost, colors.green), "a row that sold at cost draws the gain tone")
     }
 
     // MARK: - Fixtures and instruments

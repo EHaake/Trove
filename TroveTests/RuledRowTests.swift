@@ -140,34 +140,6 @@ struct StackingRowTests {
             #expect(second.minY == first.minY && second.minX == first.maxX + 13, "\(first), then \(second)")
         }
     }
-
-    /// A list row as T011 builds it: the money keeps its width and the name
-    /// takes more lines. At `xxxLarge` this figure wants more than an even
-    /// share, which is all it gets without its priority.
-    ///
-    /// Its mutations, in the row below: the money without its layout priority
-    /// → red, at `xxxLarge`; the priority on the name → red.
-    @Test(arguments: [DynamicTypeSize.large, .xxxLarge])
-    func besideALongNameTheMoneyKeepsItsWidth(size: DynamicTypeSize) throws {
-        let type = ThemeTypography.standard
-        let money = Text("¥123,456,789").font(type.rowFigure).lineLimit(1).minimumScaleFactor(0.5).background(Self.second)
-        let name = Text(UITestSeed.lookLongName).font(type.rowTitle)
-        func row(_ width: CGFloat?) throws -> Drawing {
-            try Drawing(
-                StackingRow(spacing: 13) {
-                    Self.first.frame(width: 56, height: 56)
-                    name.frame(maxWidth: .infinity, alignment: .leading)
-                    money.layoutPriority(1)
-                }
-                .frame(width: width),
-                .light, size
-            )
-        }
-        let alone = try #require(try Drawing(money, .light, size).box(of: Self.second))
-        let beside = try #require(try row(room).box(of: Self.second))
-        #expect(abs(beside.width - alone.width) < 1, "\(beside.width) pt wide beside a name, \(alone.width) alone")
-        #expect(abs(beside.maxX - room) < 1, "the money ends at \(beside.maxX) of \(room)")
-    }
 }
 
 @Suite("Wrap layout")

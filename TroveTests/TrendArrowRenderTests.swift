@@ -23,26 +23,26 @@ struct TrendArrowRenderTests {
     /// look different" distance rather than "this is that colour".
     private let tolerance = 0.02
 
-    @Test func aRisingTrendDrawsInTheMossTextTone() throws {
+    @Test func aRisingTrendDrawsInGreen() throws {
         let ink = try ink(of: .up)
         #expect(
-            Perceptual.distance(ink, colors.accentMossText) < tolerance,
-            "a rising arrow is accentMossText — measured \(ink), ΔE \(Perceptual.distance(ink, colors.accentMossText))"
+            Perceptual.distance(ink, colors.green) < tolerance,
+            "a rising arrow is green — measured \(ink), ΔE \(Perceptual.distance(ink, colors.green))"
         )
         #expect(
-            Perceptual.distance(ink, colors.accentMossText) < Perceptual.distance(ink, colors.red),
+            Perceptual.distance(ink, colors.green) < Perceptual.distance(ink, colors.red),
             "a rising arrow read closer to the falling tone — measured \(ink)"
         )
     }
 
-    @Test func aFallingTrendDrawsInTheRustTextTone() throws {
+    @Test func aFallingTrendDrawsInRed() throws {
         let ink = try ink(of: .down)
         #expect(
             Perceptual.distance(ink, colors.red) < tolerance,
             "a falling arrow is red — measured \(ink), ΔE \(Perceptual.distance(ink, colors.red))"
         )
         #expect(
-            Perceptual.distance(ink, colors.red) < Perceptual.distance(ink, colors.accentMossText),
+            Perceptual.distance(ink, colors.red) < Perceptual.distance(ink, colors.green),
             "a falling arrow read closer to the rising tone — measured \(ink)"
         )
     }
@@ -54,8 +54,8 @@ struct TrendArrowRenderTests {
         for trend in [MarketTrend.up, .down] {
             let ink = try ink(of: trend)
             #expect(
-                Perceptual.distance(ink, colors.accentBrass) > tolerance,
-                "\(trend) drew in accentBrass — measured \(ink)"
+                Perceptual.distance(ink, colors.brass) > tolerance,
+                "\(trend) drew in brass — measured \(ink)"
             )
         }
     }
@@ -114,26 +114,26 @@ struct LightTrendArrowRenderTests {
     private let colors = ThemeColors.light
     private let tolerance = 0.02
 
-    @Test func aRisingTrendDrawsInTheMossTextTone() throws {
+    @Test func aRisingTrendDrawsInGreen() throws {
         let ink = try ink(of: .up)
         #expect(
-            Perceptual.distance(ink, colors.accentMossText) < tolerance,
-            "a rising arrow is light accentMossText — measured \(ink), ΔE \(Perceptual.distance(ink, colors.accentMossText))"
+            Perceptual.distance(ink, colors.green) < tolerance,
+            "a rising arrow is light green — measured \(ink), ΔE \(Perceptual.distance(ink, colors.green))"
         )
         #expect(
-            Perceptual.distance(ink, colors.accentMossText) < Perceptual.distance(ink, colors.red),
+            Perceptual.distance(ink, colors.green) < Perceptual.distance(ink, colors.red),
             "a rising arrow read closer to the falling tone — measured \(ink)"
         )
     }
 
-    @Test func aFallingTrendDrawsInTheRustTextTone() throws {
+    @Test func aFallingTrendDrawsInRed() throws {
         let ink = try ink(of: .down)
         #expect(
             Perceptual.distance(ink, colors.red) < tolerance,
             "a falling arrow is light red — measured \(ink), ΔE \(Perceptual.distance(ink, colors.red))"
         )
         #expect(
-            Perceptual.distance(ink, colors.red) < Perceptual.distance(ink, colors.accentMossText),
+            Perceptual.distance(ink, colors.red) < Perceptual.distance(ink, colors.green),
             "a falling arrow read closer to the rising tone — measured \(ink)"
         )
     }
@@ -142,21 +142,21 @@ struct LightTrendArrowRenderTests {
         for trend in [MarketTrend.up, .down] {
             let ink = try ink(of: trend)
             #expect(
-                Perceptual.distance(ink, colors.accentBrass) > tolerance,
-                "\(trend) drew in light accentBrass — measured \(ink)"
+                Perceptual.distance(ink, colors.brass) > tolerance,
+                "\(trend) drew in light brass — measured \(ink)"
             )
         }
     }
 
     /// The half criterion 8 states directly: the ink stays legible on the
-    /// light ground — well clear of the near-white `surface` it sits on.
+    /// light ground — well clear of the near-white `raise`.
     @Test func eachArrowStaysLegibleOnTheLightGround() throws {
         for trend in [MarketTrend.up, .down] {
             let ink = try ink(of: trend)
-            let separation = Perceptual.distance(ink, colors.surface)
+            let separation = Perceptual.distance(ink, colors.raise)
             #expect(
                 separation > 0.06,
-                "\(trend) arrow \(ink) is only \(separation) from the light surface"
+                "\(trend) arrow \(ink) is only \(separation) from the light `raise`"
             )
         }
     }
@@ -188,21 +188,25 @@ struct LightTrendArrowRenderTests {
 /// Where the arrow is drawn — the half the render tests can't see, since a
 /// row that never composes a `TrendArrow` renders perfectly well.
 ///
-/// Both branches of the item row's value line carry it (the trend describes
-/// the market, not the person's own figure, so "Not yet valued" gets one
-/// too), the wanted row carries exactly one and carries it *after* the cost,
+/// The item row carries it whether or not the item is valued (the trend
+/// describes the market, not the person's own figure), the wanted row carries exactly one and carries it *after* the cost,
 /// and both lists hand their view model's trend to the row rather than
 /// leaving the parameter at its default.
 @Suite("TrendArrow wiring")
 struct TrendArrowWiringTests {
-    @Test func bothBranchesOfTheItemRowsValueLineDrawTheArrow() throws {
-        let code = try SourceScan.production("Trove/Views/Items/ItemRow.swift")
-        let valueLine = try body(of: "private var valueLine: some View {", in: code)
-
-        #expect(
-            valueLine.ranges(of: "TrendArrow(trend:").count == 2,
-            "the value line draws \(valueLine.ranges(of: "TrendArrow(trend:").count) arrows — one per branch is two"
-        )
+    /// Read from the drawn row: both items' own words have no green in them, so
+    /// the green is the arrow's.
+    ///
+    /// Its mutations: the arrow only beside a value → red, the unvalued row; the
+    /// arrow gone → red, both.
+    @Test(arguments: [54_000, nil])
+    func theItemRowDrawsTheArrowWithAndWithoutAValue(valueCents: Int?) throws {
+        let item = Item(name: "Fender Blues Junior IV", purchasePriceCents: 69_000, currentValueCents: valueCents)
+        func green(_ trend: MarketTrend?) throws -> CGRect? {
+            try Drawing(ItemRow(item: item, trend: trend).frame(width: 323), .light, .large).box(of: ThemeColors.light.green)
+        }
+        #expect(try green(.up) != nil, "no rising arrow in the row")
+        #expect(try green(nil) == nil, "a row with no trend draws green")
     }
 
     @Test func theWantedRowDrawsOneArrowAfterTheCost() throws {
@@ -227,23 +231,5 @@ struct TrendArrowWiringTests {
             code.contains("trend: viewModel.trend(for:"),
             "\(file): the row is built without a trend, so every arrow would be the parameter's nil default"
         )
-    }
-
-    /// `valueLine`'s own body, brace-matched — a scan over the whole file
-    /// would be satisfied by the preview, or by one branch drawing two.
-    private func body(of declaration: String, in code: String) throws -> String {
-        let start = try #require(code.range(of: declaration), "\(declaration) is gone")
-        var depth = 1
-        var index = start.upperBound
-        while index < code.endIndex {
-            if code[index] == "{" { depth += 1 }
-            if code[index] == "}" {
-                depth -= 1
-                if depth == 0 { return String(code[start.upperBound..<index]) }
-            }
-            index = code.index(after: index)
-        }
-        Issue.record("\(declaration) never closes")
-        return ""
     }
 }

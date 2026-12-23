@@ -373,6 +373,13 @@ to enable. This is a deliberate reversal of an earlier T043 attempt that
 added scroll margin specifically to avoid the overlap — don't reintroduce
 it.
 
+*Superseded by `025-new-look` (its plan, Q11), 2026-12-23, for the lists
+with a + button only — Items (both sides) and the Wishlist: their content
+now ends with room under the last row, so it can scroll clear of the
+button. The button used to hide the keep dial; `025`'s rows have no dial,
+and put the item's money there instead. Rows still pass under the glass
+while they scroll, which is the effect this paragraph protects.*
+
 **Tab bar tint and icons were never specified — a gap, not a deviation.**
 Found at T044: the tab bar ships with the system default blue selection
 tint and three placeholder SF Symbols against an otherwise entirely

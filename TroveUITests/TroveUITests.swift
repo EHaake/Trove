@@ -2666,6 +2666,83 @@ final class TroveUITests: XCTestCase {
         }
     }
 
+    /// `025` Q11, G19: scrolled to its end, each side's last row is wholly above
+    /// the + button, which floats where the row's money is.
+    ///
+    /// Its mutation: the list without its bottom content margin → red, the
+    /// Owned side at both sizes.
+    @MainActor
+    func testTheLastRowScrollsClearOfTheAddButton() {
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        for (name, size) in [("default", []), ("largest", largest)] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-seedLook"] + size
+            app.launch()
+            app.buttons["Items"].tap()
+            let add = app.buttons["Add item"]
+            XCTAssertTrue(add.waitForExistence(timeout: 5))
+
+            for (side, last) in [("Owned", "Leica Noctilux"), ("Sold", "Canon EOS R6")] {
+                if side == "Sold" {
+                    let toggle = element(in: app, identifiedBy: "items.sideSwitch")
+                    // The header scrolls with the rows at the largest size.
+                    for _ in 0..<12 where !toggle.isHittable { app.swipeDown(velocity: .fast) }
+                    showSide("Sold", on: toggle)
+                }
+                let row = app.descendants(matching: .any)
+                    .matching(NSPredicate(format: "label CONTAINS %@", last)).firstMatch
+                scrollUntilFound(row, in: app, attempts: 12)
+                for _ in 0..<4 { app.swipeUp(velocity: .fast) }
+                XCTAssertTrue(row.exists, "\(side), \(name): the last row isn't on screen")
+                print("T011 \(side), \(name): last row \(row.frame), + \(add.frame)")
+                XCTAssertLessThanOrEqual(
+                    row.frame.maxY, add.frame.minY,
+                    "\(side), \(name): the last row ends at \(row.frame.maxY), under the + button's \(add.frame.minY)"
+                )
+            }
+            app.terminate()
+        }
+    }
+
+    /// A row stays where it is dropped (`001` T029b, `025` T011): the last taken
+    /// to the top, one taken into last place, the first taken to the end. Their
+    /// numbers, and which is last, change while the drop settles.
+    ///
+    /// Its mutation: the owned rows reading `viewModel.items.count` for
+    /// themselves → red.
+    @MainActor
+    func testADraggedRowStaysWhereItIsDropped() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedSellPlan"]
+        app.launch()
+        app.buttons["Items"].tap()
+        let badge = app.buttons["sortOptions.items"]
+        XCTAssertTrue(badge.waitForExistence(timeout: 5))
+        badge.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Custom'")).firstMatch.tap()
+        waitForLabel(badge, "Sort by Custom")
+
+        func row(_ name: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
+        }
+        func shown() -> [String] {
+            ["Telecaster", "Blues Junior", "Squier Classic Vibe", "NT1-A"].sorted { row($0).frame.minY < row($1).frame.minY }
+        }
+        var order = shown()
+        XCTAssertEqual(order, ["Telecaster", "Blues Junior", "Squier Classic Vibe", "NT1-A"])
+
+        for (from, to) in [(3, 0), (1, 3), (0, 3)] {
+            let start = row(order[from]).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let end = row(order[to]).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to < from ? 0.1 : 0.9))
+            start.press(forDuration: 1, thenDragTo: end, withVelocity: 250, thenHoldForDuration: 0.5)
+            order.insert(order.remove(at: from), at: to)
+
+            // Settled, and not only passing through the right order.
+            RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+            XCTAssertEqual(shown(), order, "after row \(from + 1) was dropped at \(to + 1)")
+        }
+    }
+
     /// Criterion 14: an Active row's leading swipe offers **Mark as bought…**
     /// (matched alone, never `OR "Buy"` — `015`'s close-out lesson), opening
     /// the purchase sheet seeded from the estimate; Cancel changes nothing,

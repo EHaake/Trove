@@ -318,7 +318,7 @@ struct ItemListSidesWiringTests {
     /// Mutation (T009b): the toggle and the sort control swapped → red.
     @Test func theControlRowIsSortThenToggleThenOverflow() throws {
         let header = try body(of: "private var header: some View")
-        let rows = SourceScan.closureBodies(after: "HStack(spacing: 8)", in: header)
+        let rows = SourceScan.closureBodies(after: "WrapLayout(spacing: 8)", in: header)
         try #require(rows.count == 1, "the header composes \(rows.count) control rows, expected exactly 1: \(header)")
         let row = try #require(rows.first)
 
@@ -335,21 +335,26 @@ struct ItemListSidesWiringTests {
     }
 
     /// Plan §4: the switch lives in the standing header, so it is on screen
-    /// over an empty Owned side exactly as it is over rows.
+    /// over an empty Owned side exactly as it is over rows. The empty state is
+    /// spelled twice since `025`: in the list that holds the whole screen at the
+    /// accessibility sizes, and in the rows' place at every other.
     ///
     /// Mutation (018 T007): the `SidePicker(` call moved into the empty-state
     /// branch → red. Re-run on `SideToggle` at T009a → red.
     @Test func theSwitchStandsOutsideTheEmptyState() throws {
-        let branches = try body(of: "if let reason = viewModel.emptyReason")
+        let branches = SourceScan.closureBodies(after: "if let reason = viewModel.emptyReason", in: try code())
+        try #require(branches.count == 2, "the screen shows its empty state from \(branches.count) places, expected 2")
 
-        #expect(
-            !branches.contains("SideToggle("),
-            "the switch is composed inside the empty-state branch, so an emptied side would lose it"
-        )
-        #expect(
-            branches.contains("emptyState(reason)"),
-            "the empty-state branch no longer shows the empty state — wrong span?"
-        )
+        for branch in branches {
+            #expect(
+                !branch.contains("SideToggle(") && !branch.contains("header"),
+                "the switch is composed inside an empty-state branch, so an emptied side would lose it"
+            )
+            #expect(
+                branch.contains("emptyState(reason)"),
+                "an empty-state branch no longer shows the empty state — wrong span?"
+            )
+        }
     }
 
     /// The Dashboard's Sold card lands here, and the side carries no
@@ -420,8 +425,8 @@ struct ItemListSidesWiringTests {
             "a branch of the meta line is conditional, so one side's header can lose its slot and move the switch: \(meta)"
         )
         #expect(
-            meta.ranges(of: ".monoLabel()").count == 2,
-            "the meta line draws \(meta.ranges(of: ".monoLabel()").count) mono lines, expected one per side — the two slots have to be the same height"
+            meta.ranges(of: ".eyebrow()").count == 2,
+            "the meta line draws \(meta.ranges(of: ".eyebrow()").count) small-caps lines, expected one per side — the two slots have to be the same height"
         )
     }
 

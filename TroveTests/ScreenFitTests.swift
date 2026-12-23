@@ -143,6 +143,7 @@ struct ScreenFitTests {
 enum HostedScreen: CaseIterable {
     case overview, overviewOfACategory, overviewWithAskingPrices, overviewEmpty
     case items, itemsSold, itemsWithAskingPrices, itemsEmpty
+    case itemsNoMatch, itemsNoneInCategory, itemsAllValued, itemsNoneSold, itemsAllSold, itemsSyncing
     case itemPage, itemPageUnvalued, itemPageSold, itemPageWithAskingPrice
     case itemForm, itemFormLongName, itemFormNew, saleSheet, purchaseSheet
     case wishlist, wishlistEmpty, wantedPage, wantedForm
@@ -164,10 +165,16 @@ enum HostedScreen: CaseIterable {
         case .items:
             ["Items", "Search name or serial", longName, "Hasselblad 500C/M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
              "Rega Planar 3", "Leica Noctilux-M 50mm f/0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued",
-             "Cameras · Medium format · Keep\u{00A0}5", "Audio · Headphones · Keep\u{00A0}1"]
-        case .itemsSold: ["Items", "Fender Blues Junior IV", "$600", "Canon EOS R6", "$1,450"]
+             "Cameras · Medium format · Keep\u{00A0}5", "Audio · Headphones · Keep\u{00A0}1", "+1,500 vs paid", "−749 vs paid", "1", "7"]
+        case .itemsSold: ["Items", "Fender Blues Junior IV", "$600", "Sold Apr 28, 2026", "Gain $150 vs paid", "Canon EOS R6", "$1,450", "1", "2"]
         case .itemsWithAskingPrices: ["Items", "Telecaster", "Blues Junior", "Squier Classic Vibe", "NT1-A"]
         case .itemsEmpty: ["Items", "No gear yet", "Add an item"]
+        case .itemsNoMatch: ["Items", "All", "No matches for \u{201C}nikon\u{201D}", "Clear search"]
+        case .itemsNoneInCategory: ["Items", "All", "Nothing in this category", "Show all items"]
+        case .itemsAllValued: ["Items", "Not yet valued", "Everything has a value"]
+        case .itemsNoneSold: ["Items", "0 SOLD · $0", SaleCopy.nothingSoldHeadline, SaleCopy.nothingSoldDetail]
+        case .itemsAllSold: ["Items", SaleCopy.everythingSoldHeadline, SaleCopy.everythingSoldDetail]
+        case .itemsSyncing: ["Items", "Catching up with iCloud"]
         case .itemPage: ["Hasselblad 500C/M", "$3,850", "KEEP", "Never selling", "1", "5", "Never offered up. This one stays.",
                           "UP 1 348 221", "A camera fair, from its second owner"]
         case .itemPageUnvalued: ["Olympus OM-1", "Not yet valued", "$180", "On the fence", "Won't appear in a sell plan until it has a value."]
@@ -227,13 +234,9 @@ enum HostedScreen: CaseIterable {
         let all = Self.sizes
         let grown: [DynamicTypeSize] = [.xxxLarge, .accessibility5]
         let largest: [DynamicTypeSize] = [.accessibility5]
-        let xxxLarge: [DynamicTypeSize] = [.xxxLarge]
 
         let name = "a row holds its name to one line"
         let category = "a row holds its category to one line"
-        let line = "a row holds its last line to one line, beside the number"
-        let title = "the title shares its row with the controls and shrinks only so far"
-        let noTitle = "the title shares its row with the controls, which leave it no width"
 
         return switch self {
         case .overview:
@@ -241,33 +244,13 @@ enum HostedScreen: CaseIterable {
         case .overviewOfACategory:
             [KnownIssue("a category's name and value share one line", ["Cameras", "Medium format"], at: largest),
              KnownIssue("the Sold card's outcome is held to one line", ["−$1,049 vs paid"], at: largest)]
-        case .items:
-            [KnownIssue(name, [longName, "Leica Noctilux-M 50mm f/0.95 ASPH."], at: all),
-             KnownIssue(name, ["Hasselblad 500C/M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3"], at: largest),
-             KnownIssue(line, ["+0 vs paid", "+81 vs paid", "+200 vs paid", "+900 vs paid", "+1,500 vs paid", "−749 vs paid"], at: largest),
-             KnownIssue(title, ["Items"], at: xxxLarge),
-             KnownIssue(noTitle, ["Items"], at: largest)]
-        case .itemsSold:
-            [KnownIssue(name, ["Canon EOS R6", "Fender Blues Junior IV"], at: largest),
-             KnownIssue("a sold row holds its date to one line", ["SOLD APR 28, 2026", "SOLD MAR 14, 2026"], at: largest),
-             KnownIssue("a sold row holds its outcome to one line", ["Gain $150 vs paid", "Loss $1,049 vs paid"], at: largest),
-             KnownIssue(noTitle, ["Items"], at: largest)]
-        case .itemsWithAskingPrices:
-            [KnownIssue(name, ["Blues Junior", "Squier Classic Vibe"], at: largest),
-             KnownIssue(line, ["+100 vs paid", "−60 vs paid", "−70 vs paid", "−300 vs paid"], at: largest),
-             KnownIssue(title, ["Items"], at: xxxLarge),
-             KnownIssue(noTitle, ["Items"], at: largest)]
         case .wishlist:
             [KnownIssue(name, ["Nikon NIKKOR Z 70-200mm f/2.8 VR S"], at: all),
              KnownIssue(name, ["Leica M6", "Roland JC-120"], at: largest),
              KnownIssue("a row holds its notes to one line", ["A 0.72 finder, and a service record if there is one. No engraving."], at: all),
              KnownIssue("a row holds its cost to one line, beside the name", ["$2,299", "$3,100"], at: largest)]
         case .plans:
-            [KnownIssue(category, ["PHOTOGRAPHY · CAMERAS"], at: largest),
-             KnownIssue(title, ["Plans"], at: xxxLarge),
-             KnownIssue(noTitle, ["Plans"], at: largest)]
-        case .plansEmpty:
-            [KnownIssue(noTitle, ["Plans"], at: largest)]
+            [KnownIssue(category, ["PHOTOGRAPHY · CAMERAS"], at: largest)]
         case .sellPlan:
             [KnownIssue(name, [longName], at: all),
              KnownIssue(name, ["Sennheiser HD 800 S"], at: grown),
@@ -303,8 +286,14 @@ extension HostedScreen {
         let router = AppRouter()
 
         switch self {
-        case .overviewEmpty, .itemsEmpty, .wishlistEmpty, .plansEmpty: break
-        case .overviewWithAskingPrices, .itemsWithAskingPrices, .itemPageWithAskingPrice, .sellPlanWithAskingPrices:
+        case .overviewEmpty, .itemsEmpty, .itemsNoneSold, .itemsSyncing, .wishlistEmpty, .plansEmpty: break
+        case .itemsAllSold:
+            let item = Item(name: "Fender Blues Junior IV", purchasePriceCents: 45_000)
+            context.insert(item)
+            try ItemSaleStore.markSold(
+                item, sale: Sale(date: Self.now, priceCents: 60_000, location: nil, note: nil), toward: nil, at: Self.now, in: context
+            )
+        case .overviewWithAskingPrices, .itemsWithAskingPrices, .itemsAllValued, .itemPageWithAskingPrice, .sellPlanWithAskingPrices:
             try UITestSeed.sellPlan(into: context, now: .now)
         default: try UITestSeed.look(into: context, now: Self.now)
         }
@@ -333,11 +322,26 @@ extension HostedScreen {
             return try page(DashboardView(modelContext: context))
         case .overviewOfACategory:
             return try page(DashboardView(modelContext: context, scope: "Photography/Cameras"))
-        case .items, .itemsWithAskingPrices, .itemsEmpty:
+        case .items, .itemsWithAskingPrices, .itemsEmpty, .itemsAllSold:
             return try page(ItemListView(modelContext: context))
-        case .itemsSold:
+        case .itemsSold, .itemsNoneSold:
             router.showSoldItems()
             return try page(ItemListView(modelContext: context))
+        case .itemsNoneInCategory:
+            router.showItems(inCategory: "Music/Basses")
+            return try page(ItemListView(modelContext: context))
+        case .itemsAllValued:
+            router.showUnvaluedItems()
+            return try page(ItemListView(modelContext: context))
+        case .itemsNoMatch:
+            let host = try page(ItemListView(modelContext: context))
+            _ = try await host.texts(awaiting: ["Items"])
+            try host.type("nikon")
+            host.textField?.resignFirstResponder()
+            return host
+        // Not heard from iCloud yet, as on a first launch.
+        case .itemsSyncing:
+            return try page(ItemListView(modelContext: context, syncMonitor: SyncMonitor(mode: .cloudKit)))
 
         case .itemPage: return try itemPage("Hasselblad 500C/M")
         case .itemPageUnvalued: return try itemPage("Olympus OM-1")

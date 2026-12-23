@@ -21,8 +21,8 @@ import SwiftUI
 struct ItemsListHeader<Meta: View, Trailing: View>: View {
     let title: String
     /// The space between this header and what the screen puts under it —
-    /// `sectionGap` above a search field, `listRowGap` on a side with nothing
-    /// to narrow. The meta line takes half of it and the title row's old 6 pt
+    /// `sectionGap` above a search field, `MetaLineSpacing.overNothing` on a
+    /// side with nothing to narrow. The meta line takes half of it and the title row's old 6 pt
     /// between them (`MetaLineSpacing`); the screen pads the other half.
     let gapBelow: CGFloat
     @ViewBuilder var meta: Meta
@@ -52,13 +52,14 @@ struct ItemsListHeader<Meta: View, Trailing: View>: View {
     }
 }
 
-/// The list screens' page title (`018` spec Decision 23): `listTitle`, on
+/// The list screens' page title (`018` spec Decision 23): `title`, on
 /// one line, shrinking to fit the width `TitleRowLayout` leaves it rather
 /// than ending in "…". Items and the Wishlist draw it through
 /// `ItemsListHeader`, Plans in its own title row — one view, so the three
 /// cannot drift apart.
 struct ListTitle: View {
-    /// The least the title shrinks to. Measured over every sort label of the
+    /// The least the title shrinks to; `TitleRowLayout` puts the controls under
+    /// it rather than ask for less. Measured over every sort label of the
     /// three screens (`025` T004b): at 402 pt every title fits at full size,
     /// and at 375 pt only Plans shrinks, to 0.94 under "Wishlist".
     static let minimumScale: CGFloat = 0.7
@@ -73,8 +74,8 @@ struct ListTitle: View {
 
     var body: some View {
         Text(text)
-            .font(theme.typography.listTitle)
-            .foregroundStyle(theme.colors.textPrimary)
+            .font(theme.typography.title)
+            .foregroundStyle(theme.colors.ink)
             .lineLimit(1)
             .minimumScaleFactor(Self.minimumScale)
     }
@@ -89,9 +90,12 @@ enum MetaLineSpacing {
     /// split shares out.
     static let titleRowToMeta: CGFloat = 6
 
+    /// The gap under the header on a side with nothing to narrow.
+    static let overNothing: CGFloat = 10
+
     /// The space on each side of the meta line, given the gap that follows
     /// the header: 22 pt above a search field (`sectionGap`), 8 pt on a side
-    /// with nothing to narrow (`listRowGap`), where the empty state stays put.
+    /// with nothing to narrow, where the empty state stays put.
     static func split(before gap: CGFloat) -> CGFloat {
         (titleRowToMeta + gap) / 2
     }
@@ -114,6 +118,10 @@ enum MetaLineSpacing {
 /// Decision 23 grew it and centred it instead. The meta line under the row
 /// (Decision 22) is unchanged.
 ///
+/// When the controls leave the title less than its smallest scale needs, the
+/// title goes above and the controls below, from the leading edge (`025` plan
+/// §3). They get the whole width there, so controls in a `WrapLayout` wrap.
+///
 /// Its subviews are the title, then at most one view for the controls.
 struct TitleRowLayout: Layout {
     /// The least space between the title and the controls. The title takes
@@ -121,6 +129,9 @@ struct TitleRowLayout: Layout {
     /// 19 the row carries three glass controls, and squeezing them wrapped
     /// their labels.
     private let minimumGap: CGFloat = 8
+
+    /// Between the title and the controls under it.
+    private let stackedGap: CGFloat = 8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let row = measure(width: proposal.width, subviews: subviews)
@@ -130,14 +141,14 @@ struct TitleRowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let row = measure(width: bounds.width, subviews: subviews)
         subviews.first?.place(
-            at: CGPoint(x: bounds.minX, y: bounds.minY + (row.height - row.titleHeight) / 2),
+            at: CGPoint(x: bounds.minX, y: row.isStacked ? bounds.minY : bounds.minY + (row.height - row.titleHeight) / 2),
             anchor: .topLeading,
             proposal: row.titleProposal
         )
         if subviews.count > 1 {
             subviews[1].place(
-                at: CGPoint(x: bounds.maxX, y: bounds.minY + row.height),
-                anchor: .bottomTrailing,
+                at: CGPoint(x: row.isStacked ? bounds.minX : bounds.maxX, y: bounds.minY + row.height),
+                anchor: row.isStacked ? .bottomLeading : .bottomTrailing,
                 proposal: ProposedViewSize(row.controlsSize)
             )
         }
@@ -149,21 +160,38 @@ struct TitleRowLayout: Layout {
         let titleProposal: ProposedViewSize
         let titleHeight: CGFloat
         let controlsSize: CGSize
+        var isStacked = false
     }
 
     private func measure(width proposedWidth: CGFloat?, subviews: Subviews) -> Row {
         assert(subviews.count <= 2, "TitleRowLayout lays out a title and one control row, got \(subviews.count) views")
         let controlsSize = subviews.count > 1 ? subviews[1].sizeThatFits(.unspecified) : .zero
         let gap = subviews.count > 1 ? minimumGap : 0
+        let titleWidth = subviews.first?.sizeThatFits(.unspecified).width ?? 0
 
         let width: CGFloat
         if let proposedWidth, proposedWidth.isFinite {
             width = proposedWidth
         } else {
-            width = (subviews.first?.sizeThatFits(.unspecified).width ?? 0) + gap + controlsSize.width
+            width = titleWidth + gap + controlsSize.width
         }
 
-        let titleProposal = ProposedViewSize(width: max(0, width - gap - controlsSize.width), height: nil)
+        let room = width - gap - controlsSize.width
+        if subviews.count > 1, room < titleWidth * ListTitle.minimumScale {
+            let whole = ProposedViewSize(width: width, height: nil)
+            let titleHeight = subviews[0].dimensions(in: whole).height
+            let controlsSize = subviews[1].sizeThatFits(whole)
+            return Row(
+                width: width,
+                height: titleHeight + stackedGap + controlsSize.height,
+                titleProposal: whole,
+                titleHeight: titleHeight,
+                controlsSize: controlsSize,
+                isStacked: true
+            )
+        }
+
+        let titleProposal = ProposedViewSize(width: max(0, room), height: nil)
         let titleHeight = subviews.first?.dimensions(in: titleProposal).height ?? 0
 
         return Row(
