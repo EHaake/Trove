@@ -57,7 +57,7 @@ No iCloud or two-device test: nothing here changes sync.
 
 ## Phase 1 — Rules, colors, type and measuring (**foundational**) · walkthrough: none — the app is half converted; the first screens worth looking at come in Phase 3
 
-- [ ] **T001 — `CLAUDE.md`: destructive actions take the redesign's red.**
+- [x] **T001 — `CLAUDE.md`: destructive actions take the redesign's red.**
   Its own commit, before any code. The rule under "What this project is" becomes: a
   destructive action is always drawn in the redesign's red, colored on the control itself
   wherever the app draws it, and asks in words before anything is deleted, so color is
@@ -66,6 +66,8 @@ No iCloud or two-device test: nothing here changes sync.
   Files: `CLAUDE.md`.
   **Verify:** `git show --stat` lists only `CLAUDE.md`; `grep -n "always drawn in rust"
   CLAUDE.md` finds nothing.
+  **Done**: both places in CLAUDE.md, alone in their commit; the Verify grep finds
+  nothing. No build needed.
 
 - [ ] **T002 — `design/brief.md` and `design/tokens.md`: the new look.**
   Per plan §1–§5. Its own commit, before any code. `brief.md`: palette, typography, and
@@ -569,3 +571,4 @@ here too.
 | Sign-off (`skeptical-reviewer`) | top | 427,456 (75 tool uses, 5.2 min) | Fix and re-review: 6 blocking |
 | Sign-off fixes (`sdd-planner`, resumed) | implementation | 416,277 cumulative (103 tool uses, 4.9 min) | All six applied, finding 4 with a different design; T004, T008 and T018 split. 25 tasks, 20 guards |
 | Sign-off re-review (`skeptical-reviewer`, resumed) | top | 78,236 (20 tool uses, 2.0 min) | Signed off; four second-look edits applied by the orchestrator |
+| T001 (`sdd-implementer`) | implementation | 35,622 (3 tool uses, 0.4 min) | Clean |
