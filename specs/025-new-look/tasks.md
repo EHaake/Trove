@@ -509,6 +509,24 @@ No iCloud or two-device test: nothing here changes sync.
   six were green at first, the tests were tightened, and all go red. 2,164 unit tests
   (32 known issues) and the full UI suite, 50 tests, 0 failures.
 
+- [ ] **T012b — What Phase 3's review found.**
+  1. **Blocking**: switching Owned/Sold no longer starts a new list, so the scroll position may
+     carry over. Measure first (Owned scrolled to the end, then a Sold side longer than the
+     screen: where is its first row?). If it carries over, give the pinned branch's list the side
+     as its identity, never the accessibility branch's; a UI test, red without the line.
+  2. **Blocking**: `ownedRows` still reads `viewModel.trend(for:)` and `viewModel.canReorder`
+     inside the row's closure, against plan §3. Read both once, outside the `ForEach`.
+  3. Drag once at the largest size, where the header is a row of the same list, including a drop
+     at the very top against the header; the drag UI test covers it if it holds.
+  4. Look at a sold loss at xxxLarge: if a name breaks inside a word, the outcome line wraps and
+     only the figure keeps its priority.
+  5. "Worth now" with its amount, and "Paid" with its amount and difference, are each one spoken
+     element, tested on the real accessibility tree.
+  6. `ScreenFitTests` hosts the Market section's stale state at the three sizes.
+  7. The room under the last row takes the + button's size from `AddButton`, and `tokens.md`'s
+     example of the difference reads as the page draws it.
+  **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that touch the list.
+
 - [ ] **T013 — Screenshots for the person. [a `general-purpose` agent with simulator tools]**
   Per plan §10; criterion 15's first half. One dispatch, given only this task.
   On "Trove Look": launch with `-uiTesting -seedLook`; in light, then in dark: Items
@@ -542,6 +560,8 @@ No iCloud or two-device test: nothing here changes sync.
   - Automatic, Light and Dark will be chips (the Settings screen itself comes in Phase 4);
   - at the largest text sizes a row's number sits above the name;
   - the lists now end with room under the last row, so the + button doesn't hide its price;
+  - in light mode the words under a swipe's buttons are the system's gray, 3.34 to 1 where the
+    spec asks for 4.5; we don't draw them (criterion 3 is amended if they accept it);
   - the Edit and Copy swipe buttons' brown, the darkest fill left in light mode;
   - a long name shows in full until you tap it; while you type, it is one line that slides
     sideways;
@@ -859,3 +879,4 @@ here too.
 | Phase 2 re-review (`skeptical-reviewer`) | top | 51,991 (1 tool use, 0.9 min) | Signed off. Full UI suite to run on the final commit |
 | T011 (`sdd-implementer`) | implementation | 401,593 (107 tool uses, 71.4 min) | Green; one planned design found broken and fixed inside the task |
 | T012 (`sdd-implementer`) | implementation | 350,150 (83 tool uses, 58.4 min) | Green; no fix needed |
+| Phase 3 review (`skeptical-reviewer`) | top | 143,202 (4 tool uses, 2.3 min) | Two blocking findings in `ItemListView` and eight notes; T012b |
