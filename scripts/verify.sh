@@ -22,7 +22,11 @@ set -o pipefail
 # and pick the newest iOS runtime's iPhone Pro (ids change when a runtime
 # is replaced). The person asked for iOS 27 (2026-09-15); the iPhone 17 Pro
 # on iOS 26.5 (327655AC-B108-4140-AEF8-F5A0248BBA3E) also passes both suites.
-DESTINATION='platform=iOS Simulator,id=C5329D37-9D5E-4306-8D42-011498B1D97E'  # iPhone 18 Pro, iOS 27.0
+#
+# TROVE_DESTINATION, when set, replaces it for that one run, in xcodebuild's
+# own form: TROVE_DESTINATION='platform=iOS Simulator,id=<id>' scripts/verify.sh ui
+DEFAULT_DESTINATION='platform=iOS Simulator,id=C5329D37-9D5E-4306-8D42-011498B1D97E'  # iPhone 18 Pro, iOS 27.0
+DESTINATION="${TROVE_DESTINATION:-$DEFAULT_DESTINATION}"
 case "${1:-unit}" in
   unit) SELECTOR=(-only-testing:TroveTests) ;;
   ui)   SELECTOR=(-only-testing:TroveUITests) ;;

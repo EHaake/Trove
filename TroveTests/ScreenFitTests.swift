@@ -1,0 +1,398 @@
+import SwiftData
+import SwiftUI
+import Testing
+@testable import Trove
+
+/// What `ScreenHost` can see, shown before any screen is judged by it.
+@Suite("Screen host", .serialized)
+struct ScreenHostTests {
+    /// A `List` and a sheet are the two places a recorder might not reach
+    /// (`025` plan §6), so each holds one name that must be cut and the same
+    /// name free to wrap.
+    ///
+    /// Its mutations: `isShortened` always false → red, both; the recorder put
+    /// around the sheet instead of in it → red, the sheet.
+    @Test(arguments: [false, true])
+    func aShortenedLineIsSeenInAListAndInASheet(inSheet: Bool) async throws {
+        let name = UITestSeed.lookLongName
+        let host = try ScreenHost(over: makeInMemoryContainer(), inSheet: inSheet) {
+            NavigationStack {
+                List {
+                    Text(name).lineLimit(1)
+                    Text(name)
+                    Text("Contax T2").lineLimit(1)
+                }
+            }
+        }
+        defer { host.close() }
+
+        let texts = try await host.texts()
+
+        #expect(texts.map(\.string) == ["Contax T2", name, name])
+        #expect(texts.filter { $0.string == name }.filter(\.isShortened).count == 1, "only one of the two names is held to a line")
+        #expect(texts.first?.isShortened == false, "a name that fits its line isn't shortened")
+    }
+
+    /// G7 (criterion 10): the text size changes under an open screen, and the
+    /// screen follows without being built again. Its mutation: `fixedSize:` in
+    /// `ThemeTypography`'s font builder → red.
+    @Test func anOpenScreenFollowsATextSizeChange() async throws {
+        let host = try await HostedScreen.items.host()
+        defer { host.close() }
+
+        func nameHeight() async throws -> CGFloat {
+            let texts = try await host.texts(awaiting: ["Contax T2"])
+            return try #require(texts.first { $0.string == "Contax T2" }, "the Items list didn't draw the name").lineHeight
+        }
+        let normal = try await nameHeight()
+        host.set(.accessibility5)
+        let largest = try await nameHeight()
+        host.set(.large)
+        let back = try await nameHeight()
+
+        #expect(largest > normal * 2, "the open list drew a name \(normal) pt tall, and \(largest) at the largest size")
+        #expect(back == normal, "back at the default size the name is \(back) pt tall, not \(normal)")
+    }
+}
+
+/// `025` plan §6, G8 (spec criteria 8 and 9): on a 375 pt phone, no screen
+/// shortens a text at the default size, the largest ordinary size or the
+/// largest of all, in light or in dark.
+///
+/// Each screen is opened once and its size and mode are changed while it is
+/// open. What `ScreenHost` can't see applies here too.
+///
+/// A screen not yet converted lists the texts it shortens as known issues, by
+/// name, so a new one is red, and so is one that has been fixed and not taken
+/// off. Its mutations: `lineLimit(1)` on a name that wraps → red; the Overview's
+/// Spent and Gain without their scale factor → red; a row's `lineLimit(1)`
+/// removed → red, as fixed; a screen drawn over an empty store → red.
+@Suite("Screen fit", .serialized)
+struct ScreenFitTests {
+    @Test(arguments: HostedScreen.allCases)
+    func nothingIsShortened(on screen: HostedScreen) async throws {
+        let host = try await screen.host()
+        defer { host.close() }
+
+        for size in HostedScreen.sizes {
+            for (mode, name) in [(UIUserInterfaceStyle.light, "light"), (.dark, "dark")] {
+                host.set(size, mode)
+                let texts = try await host.texts(awaiting: screen.expected)
+                let place = "\(screen), \(size), \(name)"
+
+                // A screen that drew nothing has nothing shortened either.
+                let missing = Set(screen.expected).subtracting(texts.map(\.string))
+                #expect(missing.isEmpty, "\(place): not drawn")
+
+                let shortened = Set(texts.filter(\.isShortened).map(\.string))
+                let issues = screen.knownIssues.filter { $0.sizes.contains(size) }
+                let known = Set(issues.flatMap(\.texts))
+                let new = shortened.subtracting(known)
+                let fixed = known.subtracting(shortened)
+                #expect(new.isEmpty, "\(place): shortened")
+                #expect(fixed.isEmpty, "\(place): no longer shortened, so take it off the known issues")
+                if !issues.isEmpty {
+                    withKnownIssue("\(place): \(issues.map(\.description).joined(separator: "; "))") {
+                        #expect(shortened.isEmpty)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Every screen Trove has, over the example collection (`UITestSeed.look`),
+/// the one with asking prices (`UITestSeed.sellPlan`), or nothing.
+///
+/// The Plans tab's Completed side isn't here: the tab always opens on Active
+/// and only a tap changes it. Its rows are the Active side's.
+enum HostedScreen: CaseIterable {
+    case overview, overviewOfACategory, overviewWithAskingPrices, overviewEmpty
+    case items, itemsSold, itemsWithAskingPrices, itemsEmpty
+    case itemPage, itemPageUnvalued, itemPageSold, itemPageWithAskingPrice
+    case itemForm, itemFormNew, saleSheet, purchaseSheet
+    case wishlist, wishlistEmpty, wantedPage, wantedForm
+    case plans, plansEmpty, sellPlan, sellPlanCompleted, sellPlanWithAskingPrices
+    case settings, importReview
+    case marketNotice, marketSearch, marketFetching, marketValue
+    case photoNotice, photoSearch
+
+    static let sizes: [DynamicTypeSize] = [.large, .xxxLarge, .accessibility5]
+
+    /// Texts the screen has at every size, from its top to its end.
+    var expected: [String] {
+        let longName = UITestSeed.lookLongName
+        return switch self {
+        case .overview: ["TROVE", "21,680", "$19,748", "2 items · $2,050", "Photography", "Audio"]
+        case .overviewOfACategory: ["5,000", "$4,100", "Medium format"]
+        case .overviewWithAskingPrices: ["TROVE", "Market · $2,170 · 3 of 4 items", "Music"]
+        case .overviewEmpty: ["TROVE", "Nothing tracked yet", "Add an item"]
+        case .items:
+            ["Items", longName, "Hasselblad 500C/M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
+             "Rega Planar 3", "Leica Noctilux-M 50mm f/0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued"]
+        case .itemsSold: ["Items", "Fender Blues Junior IV", "$600", "Canon EOS R6", "$1,450"]
+        case .itemsWithAskingPrices: ["Items", "Telecaster", "Blues Junior", "Squier Classic Vibe", "NT1-A"]
+        case .itemsEmpty: ["Items", "No gear yet", "Add an item"]
+        case .itemPage: ["Hasselblad 500C/M", "$3,850", "UP 1 348 221", "A camera fair, from its second owner"]
+        case .itemPageUnvalued: ["Olympus OM-1", "Not yet valued", "$180"]
+        case .itemPageSold: ["Fender Blues Junior IV", "Gain $150 vs paid", "Sold with the cover and the footswitch."]
+        case .itemPageWithAskingPrice: ["Telecaster", "$600", "$1,400", "$1,120–$1,680", "Remove match"]
+        case .itemForm: ["NAME", "PRICE PAID", "NOTES", "Save changes"]
+        case .itemFormNew: ["NAME", "PRICE PAID", "More details", "Save item"]
+        case .saleSheet: ["SALE PRICE", "SOLD ON", "NOTE", "Mark as sold"]
+        case .purchaseSheet: ["PURCHASE PRICE", "CONDITION", "BOUGHT FROM", "Mark as bought"]
+        case .wishlist: ["Wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120"]
+        case .wishlistEmpty: ["Wishlist", "Nothing on the list yet", "Add something you want"]
+        case .wantedPage: ["Leica M6", "$3,100", "View your sell plan", "3 items set aside"]
+        case .wantedForm: ["WHAT DO YOU WANT", "ESTIMATED COST", "NOTES", "Save changes"]
+        case .plans: ["Plans", "Leica M6", "3 items set aside"]
+        case .plansEmpty: ["Plans", "Nothing on your wishlist"]
+        case .sellPlan:
+            ["Leica M6", "$3,100", "$3,330", longName, "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"]
+        case .sellPlanCompleted: ["Contax T2", "Fender Blues Junior IV", "$600"]
+        case .sellPlanWithAskingPrices: ["Summicron 35mm f/2", "Telecaster", "$1,400 on Reverb", "NT1-A"]
+        case .settings: ["Trove", "Export All as CSV…", "Delete All Items…", "Privacy policy"]
+        case .importReview: [longName, "Now $1,700", "Minolta CLE", "Row 7 — no name", "Not used: Shelf."]
+        case .marketNotice: ["Continue", "Not now", "See the privacy policy"]
+        case .marketSearch: [longName, "Lowest used asking price $1,200 · 24 listed", "View on Reverb"]
+        case .marketFetching: [longName, "Fetching asking prices…"]
+        case .marketValue: ["$12,400", "$10,100–$14,850", "Use $12,400 as my value", "Not now"]
+        case .photoNotice: ["Continue", "Not now", "See the privacy policy"]
+        case .photoSearch: ["An Example Photographer", "CC BY-SA 4.0"]
+        }
+    }
+
+    /// Texts a screen shortens now, and why. The task that converts the screen
+    /// takes them off; `025` T020 leaves none.
+    struct KnownIssue: CustomStringConvertible {
+        let reason: String
+        let texts: [String]
+        let sizes: [DynamicTypeSize]
+
+        init(_ reason: String, _ texts: [String], at sizes: [DynamicTypeSize]) {
+            self.reason = reason
+            self.texts = texts
+            self.sizes = sizes
+        }
+
+        var description: String { "\(reason) (\(texts.joined(separator: ", ")))" }
+    }
+
+    var knownIssues: [KnownIssue] {
+        let longName = UITestSeed.lookLongName
+        let all = Self.sizes
+        let grown: [DynamicTypeSize] = [.xxxLarge, .accessibility5]
+        let largest: [DynamicTypeSize] = [.accessibility5]
+
+        let name = "a row holds its name to one line"
+        let category = "a row holds its category to one line"
+        let line = "a row holds its last line to one line, beside the number"
+        let title = "the title shares its row with the controls and shrinks only so far"
+
+        return switch self {
+        case .overview:
+            [KnownIssue("a category's name and value share one line", ["Photography", "$17,400"], at: largest)]
+        case .overviewOfACategory:
+            [KnownIssue("a category's name and value share one line", ["Cameras", "Medium format"], at: largest),
+             KnownIssue("the Sold card's outcome is held to one line", ["−$1,049 vs paid"], at: largest)]
+        case .items:
+            [KnownIssue(name, [longName, "Leica Noctilux-M 50mm f/0.95 ASPH."], at: all),
+             KnownIssue(name, ["Sennheiser HD 800 S"], at: grown),
+             KnownIssue(name, ["Hasselblad 500C/M", "Olympus OM-1", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"], at: largest),
+             KnownIssue(category, ["CAMERAS · MEDIUM FORMAT", "PHOTOGRAPHY · CAMERAS"], at: grown),
+             KnownIssue(category, ["AUDIO · HEADPHONES", "AUDIO · TURNTABLES", "GUITARS · ELECTRIC", "MUSIC · AMPS", "PHOTOGRAPHY · LENSES"], at: largest),
+             KnownIssue(line, ["+0 vs paid", "+81 vs paid", "+200 vs paid", "+900 vs paid", "−749 vs paid"], at: largest)]
+        case .itemsSold:
+            [KnownIssue(name, ["Canon EOS R6", "Fender Blues Junior IV"], at: largest),
+             KnownIssue("a sold row holds its date to one line", ["SOLD APR 28, 2026", "SOLD MAR 14, 2026"], at: largest),
+             KnownIssue("a sold row holds its outcome to one line", ["Gain $150 vs paid", "Loss $1,049 vs paid"], at: largest)]
+        case .itemsWithAskingPrices:
+            [KnownIssue(name, ["Blues Junior", "Squier Classic Vibe", "Telecaster"], at: largest),
+             KnownIssue(category, ["MUSIC · AMPS", "MUSIC · GUITARS", "MUSIC · MICROPHONES"], at: largest),
+             KnownIssue(line, ["+100 vs paid", "−60 vs paid", "−70 vs paid", "−300 vs paid"], at: largest)]
+        case .itemsEmpty:
+            [KnownIssue(title, ["Items"], at: largest)]
+        case .wishlist:
+            [KnownIssue(name, ["Nikon NIKKOR Z 70-200mm f/2.8 VR S"], at: all),
+             KnownIssue(name, ["Roland JC-120"], at: grown),
+             KnownIssue(name, ["Leica M6"], at: largest),
+             KnownIssue(category, ["PHOTOGRAPHY · CAMERAS", "PHOTOGRAPHY · LENSES"], at: all),
+             KnownIssue(category, ["MUSIC · AMPS"], at: largest),
+             KnownIssue("a row holds its notes to one line", ["A 0.72 finder, and a service record if there is one. No engraving."], at: all),
+             KnownIssue("a row holds its cost to one line, beside the name", ["$2,299", "$3,100"], at: largest),
+             KnownIssue(title, ["Wishlist"], at: largest)]
+        case .plans:
+            [KnownIssue(category, ["PHOTOGRAPHY · CAMERAS"], at: largest)]
+        case .sellPlan:
+            [KnownIssue(name, [longName, "Sennheiser HD 800 S"], at: all),
+             KnownIssue(name, ["Vox AC15 Custom"], at: grown),
+             KnownIssue(name, ["Contax T2", "Rega Planar 3"], at: largest),
+             KnownIssue(category, ["PHOTOGRAPHY · CAMERAS"], at: all),
+             KnownIssue(category, ["AUDIO · HEADPHONES", "AUDIO · TURNTABLES", "GUITARS · ELECTRIC"], at: grown),
+             KnownIssue(category, ["MUSIC · AMPS"], at: largest)]
+        case .sellPlanCompleted:
+            [KnownIssue(name, ["Fender Blues Junior IV"], at: all),
+             KnownIssue("a sale holds its price and date to one line", ["$600", "Apr 28, 2026"], at: largest)]
+        case .sellPlanWithAskingPrices:
+            [KnownIssue(category, ["MUSIC · MICROPHONES"], at: all),
+             KnownIssue(category, ["MUSIC · AMPS", "MUSIC · GUITARS"], at: largest),
+             KnownIssue(name, ["Squier Classic Vibe"], at: grown),
+             KnownIssue(name, ["Blues Junior", "NT1-A", "Telecaster"], at: largest),
+             KnownIssue("the asking price is held to one line", ["$170 on Reverb", "$600 on Reverb", "$1,400 on Reverb"], at: largest)]
+        case .photoSearch:
+            [KnownIssue("a photo's credit holds its author to one line", ["An Example Photographer"], at: [.large, .xxxLarge])]
+        default: []
+        }
+    }
+}
+
+// MARK: - Opening each one
+
+extension HostedScreen {
+    /// Fixed, so the dates on a screen are the same length on every run. The
+    /// asking prices are read against the real clock, so their seed is too.
+    private static let now = Date(timeIntervalSince1970: 1_780_000_000)
+
+    @MainActor
+    func host() async throws -> ScreenHost {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let router = AppRouter()
+
+        switch self {
+        case .overviewEmpty, .itemsEmpty, .wishlistEmpty, .plansEmpty: break
+        case .overviewWithAskingPrices, .itemsWithAskingPrices, .itemPageWithAskingPrice, .sellPlanWithAskingPrices:
+            try UITestSeed.sellPlan(into: context, now: .now)
+        default: try UITestSeed.look(into: context, now: Self.now)
+        }
+
+        func item(_ name: String) throws -> Item {
+            try #require(try context.fetch(FetchDescriptor<Item>()).first { $0.name == name })
+        }
+        func wanted(_ name: String) throws -> WishlistItem {
+            try #require(try context.fetch(FetchDescriptor<WishlistItem>()).first { $0.name == name })
+        }
+        func page(_ screen: some View) throws -> ScreenHost {
+            try ScreenHost(over: container, router: router) { NavigationStack { screen } }
+        }
+        func sheet(_ screen: some View) throws -> ScreenHost {
+            try ScreenHost(over: container, router: router, inSheet: true) { screen }
+        }
+        func itemPage(_ name: String) throws -> ScreenHost {
+            try page(ItemDetailView(modelContext: context, itemID: item(name).id))
+        }
+        func sellPlan(_ name: String) throws -> ScreenHost {
+            try page(SellPlanView(modelContext: context, wishlistItemID: wanted(name).id))
+        }
+
+        switch self {
+        case .overview, .overviewWithAskingPrices, .overviewEmpty:
+            return try page(DashboardView(modelContext: context))
+        case .overviewOfACategory:
+            return try page(DashboardView(modelContext: context, scope: "Photography/Cameras"))
+        case .items, .itemsWithAskingPrices, .itemsEmpty:
+            return try page(ItemListView(modelContext: context))
+        case .itemsSold:
+            router.showSoldItems()
+            return try page(ItemListView(modelContext: context))
+
+        case .itemPage: return try itemPage("Hasselblad 500C/M")
+        case .itemPageUnvalued: return try itemPage("Olympus OM-1")
+        case .itemPageSold: return try itemPage("Fender Blues Junior IV")
+        case .itemPageWithAskingPrice: return try itemPage("Telecaster")
+
+        case .itemForm:
+            let edited = try item("Hasselblad 500C/M")
+            return try sheet(NavigationStack { ItemFormView(modelContext: context, editing: edited) })
+        case .itemFormNew:
+            return try sheet(NavigationStack { ItemFormView(modelContext: context) })
+        case .saleSheet:
+            return try sheet(SaleFormView(
+                viewModel: SaleFormViewModel(mode: .mark, prefill: nil, currentValueCents: 165_000),
+                confirm: { _ in }, cancel: {}
+            ))
+        case .purchaseSheet:
+            return try sheet(PurchaseFormView(
+                viewModel: PurchaseFormViewModel(estimatedCostCents: 310_000, lookingFor: .used),
+                confirm: { _ in }, cancel: {}
+            ))
+
+        case .wishlist, .wishlistEmpty: return try page(WishlistView(modelContext: context))
+        case .wantedPage: return try page(WishlistDetailView(modelContext: context, itemID: wanted("Leica M6").id))
+        case .wantedForm:
+            let edited = try wanted("Leica M6")
+            return try sheet(NavigationStack { WishlistFormView(modelContext: context, editing: edited) })
+
+        case .plans, .plansEmpty: return try page(PlansView(modelContext: context))
+        case .sellPlan: return try sellPlan("Leica M6")
+        case .sellPlanCompleted: return try sellPlan("Contax T2")
+        case .sellPlanWithAskingPrices: return try sellPlan("Summicron 35mm f/2")
+
+        case .settings:
+            let appearanceStore = try ScreenHost.automaticAppearance()
+            return try sheet(NavigationStack { SettingsView(modelContext: context, appearanceStore: appearanceStore) })
+        case .importReview:
+            return try sheet(ImportReviewView(
+                content: ImportReviewContent(review: Self.review, target: .items, notice: .collectionChanged),
+                liveNotice: nil, isImporting: false, confirm: {}, cancel: {}
+            ))
+
+        case .marketNotice: return try sheet(MarketNoticeView(continueAction: {}, declineAction: {}))
+        case .marketSearch:
+            let service = MarketServiceSpy(search: [.success([Self.candidate])])
+            return try sheet(MarketMatchView(
+                viewModel: MarketMatchViewModel(seed: "Telecaster", service: service), pick: { _ in }, cancel: {}
+            ))
+        case .marketFetching: return try sheet(MarketFetchingView(candidate: Self.candidate))
+        case .marketValue:
+            return try sheet(MarketValueStepView(
+                step: Self.valueStep, isWanted: false, productTitle: UITestSeed.lookLongName, year: 1975,
+                actions: MarketValueStepActions(choose: { _ in }, use: { _ in }, notNow: {})
+            ))
+
+        case .photoNotice: return try sheet(PhotoNoticeView(continueAction: {}, declineAction: {}))
+        case .photoSearch:
+            let service = StockPhotoServiceSpy(search: [.success([Self.stockPhoto])])
+            return try sheet(PhotoPickerSheetView(
+                viewModel: PhotoFetchViewModel(seed: "Leica M6", service: service), store: { _ in }, cancel: {}
+            ))
+        }
+    }
+
+    private static let review = ImportReview(
+        summary: ImportSummary(
+            added: 1, updated: 1, skipped: [SkippedRow(rowNumber: 7, reason: "no name")], unusedColumns: ["Shelf"]
+        ),
+        updates: [ImportReview.Update(name: UITestSeed.lookLongName, fields: [
+            ImportReview.Field(label: "Current value", old: "$1,650", new: "$1,700"),
+            ImportReview.Field(label: "Notes", old: nil, new: "Refretted in the spring by the shop that sold it"),
+        ])],
+        addedNames: ["Minolta CLE"]
+    )
+
+    /// No picture: a candidate's is fetched as it is drawn.
+    private static let candidate = MarketCandidate(
+        id: 1, slug: "telecaster", title: UITestSeed.lookLongName, brand: "Fender",
+        imageURL: nil, usedLowCents: 120_000, usedTotal: 24
+    )
+
+    private static var valueStep: MarketValueStep {
+        let record = MarketFigureRecord(subjectID: UUID(), subjectKind: .owned, productID: 1, fetchedAt: now)
+        record.medianCents = 1_240_000
+        record.lowCents = 1_010_000
+        record.highCents = 1_485_000
+        record.p10Cents = 1_080_000
+        record.p90Cents = 1_390_000
+        record.count = 34
+        return MarketValueStep(figure: MarketSnapshotValue(record: record))
+    }
+
+    /// Its picture is fetched as it is drawn, so the address is a local one.
+    private static let stockPhoto = StockPhotoCandidate(
+        id: 1, title: "File:Example.jpg",
+        thumbnailURL: URL(filePath: "/dev/null"), storageURL: URL(filePath: "/dev/null"),
+        attribution: StockPhotoAttribution(
+            author: "An Example Photographer", licenseName: "CC BY-SA 4.0", sourceURL: URL(filePath: "/dev/null")
+        )
+    )
+}

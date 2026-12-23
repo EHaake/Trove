@@ -1,5 +1,8 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import SwiftData
+import UniformTypeIdentifiers
 
 /// The collection one UI test needs and no device can have yet (spec 003,
 /// Decision 9): a Sell Plan whose candidates are one rising, one flat, one
@@ -548,7 +551,284 @@ enum UITestSeed {
         ]
     }
 
+    /// `025`'s own launch argument, spelled exactly once in the project for
+    /// the same reason the others are — the app asks `shouldSeedLook`, it
+    /// never names the flag.
+    static let lookArgument = "-seedLook"
+
+    /// Whether this launch should be seeded with the example collection: the
+    /// store that was actually built is the in-memory one, **and** this
+    /// seed's own argument is present, for the reasons the seeds above give
+    /// (`025` plan §10).
+    static func shouldSeedLook(mode: StorageMode, arguments: [String]) -> Bool {
+        mode == .ephemeral && arguments.contains(lookArgument)
+    }
+
+    /// The longest name in the example collection: 52 characters, which no
+    /// phone fits on one line.
+    static let lookLongName = "Fender American Vintage II 1975 Telecaster Deluxe HH"
+
+    /// The collection the redesign is looked at and measured against (`025`
+    /// plan §10). It holds one of everything a screen has to draw, and it is
+    /// the only seed with photos and notes. As the app shows it:
+    ///
+    /// - **Eight owned**, over all five keep levels and all six conditions:
+    ///   the 52-character name, the Olympus un-valued, the Sennheiser worth
+    ///   less than it cost, and the Hasselblad with every field filled.
+    /// - **Two sold**: the Blues Junior at a gain, toward the Contax, and the
+    ///   Canon at a loss, toward nothing.
+    /// - **Three wanted**. The Leica M6 has the active plan: three of its five
+    ///   candidates are set aside and are worth more than it costs.
+    /// - **One completed plan**: the Contax, bought, which is also the eighth
+    ///   owned item.
+    ///
+    /// Nothing is matched on Reverb, so no screen drawn from it has a figure
+    /// to refresh. `sellPlan` is the seed with market rows.
+    static func look(into context: ModelContext, now: Date) throws {
+        let day: TimeInterval = 24 * 60 * 60
+
+        let telecaster = Item(
+            name: lookLongName,
+            categoryPath: "Music/Guitars/Electric",
+            purchasePriceCents: 145_000,
+            purchaseDate: now - 420 * day,
+            currentValueCents: 165_000,
+            desireToKeep: 2,
+            condition: .veryGood,
+            sortOrder: 0,
+            photos: [try photo(.disc, 0.55, 0.30, 0.18)]
+        )
+        let hasselblad = Item(
+            name: "Hasselblad 500C/M",
+            categoryPath: "Photography/Cameras/Medium format",
+            purchasePriceCents: 295_000,
+            purchaseDate: now - 900 * day,
+            serialNumber: "UP 1 348 221",
+            purchaseLocation: "A camera fair, from its second owner",
+            currentValueCents: 385_000,
+            desireToKeep: 5,
+            condition: .good,
+            conditionNotes: "Light brassing on the winding crank and one small mark inside the hood. The mirror and the body shutter are clean, and the light seals were replaced last spring.",
+            notes: """
+            Came with the 80mm f/2.8, two A12 backs and the waist-level finder. The second back has a sticky counter that reads one frame ahead, so load it a frame late.
+
+            Serviced with a year's guarantee. The lens was cleaned and its slow speeds were set again at the same time. The receipt is in the case.
+
+            Keep the original strap lugs: the replacements are a size too large.
+            """,
+            sortOrder: 1,
+            photos: [
+                try photo(.square, 0.20, 0.24, 0.30),
+                try photo(.disc, 0.42, 0.46, 0.50, sortOrder: 1),
+                try photo(.triangle, 0.62, 0.52, 0.34, sortOrder: 2),
+            ],
+            year: 1978,
+            bought: .used
+        )
+        let olympus = Item(
+            name: "Olympus OM-1",
+            categoryPath: "Photography/Cameras",
+            purchasePriceCents: 18_000,
+            purchaseDate: now - 60 * day,
+            desireToKeep: 3,
+            condition: .fair,
+            sortOrder: 2,
+            photos: [try photo(.triangle, 0.36, 0.40, 0.28)]
+        )
+        let sennheiser = Item(
+            name: "Sennheiser HD 800 S",
+            categoryPath: "Audio/Headphones",
+            purchasePriceCents: 169_900,
+            purchaseDate: now - 700 * day,
+            currentValueCents: 95_000,
+            desireToKeep: 1,
+            condition: .excellent,
+            sortOrder: 3
+        )
+        let vox = Item(
+            name: "Vox AC15 Custom",
+            categoryPath: "Music/Amps",
+            purchasePriceCents: 69_900,
+            purchaseDate: now - 510 * day,
+            currentValueCents: 78_000,
+            desireToKeep: 2,
+            condition: .broken,
+            sortOrder: 4,
+            photos: [try photo(.square, 0.48, 0.20, 0.16)]
+        )
+        let rega = Item(
+            name: "Rega Planar 3",
+            categoryPath: "Audio/Turntables",
+            purchasePriceCents: 90_000,
+            purchaseDate: now - 330 * day,
+            currentValueCents: 90_000,
+            desireToKeep: 3,
+            condition: .excellent,
+            sortOrder: 5
+        )
+        let noctilux = Item(
+            name: "Leica Noctilux-M 50mm f/0.95 ASPH.",
+            categoryPath: "Photography/Lenses",
+            purchasePriceCents: 1_090_000,
+            purchaseDate: now - 1_200 * day,
+            currentValueCents: 1_240_000,
+            desireToKeep: 4,
+            condition: .new,
+            sortOrder: 6,
+            photos: [.fetched(
+                imageData: try drawing(.disc, 0.16, 0.18, 0.22),
+                attribution: StockPhotoAttribution(
+                    author: "An Example Photographer",
+                    licenseName: "CC BY 4.0",
+                    sourceURL: URL(string: "https://commons.wikimedia.org")!
+                ),
+                sortOrder: 0
+            )],
+            bought: .new
+        )
+        for item in [telecaster, hasselblad, olympus, sennheiser, vox, rega, noctilux] {
+            context.insert(item)
+        }
+
+        let leica = WishlistItem(
+            name: "Leica M6",
+            categoryPath: "Photography/Cameras",
+            estimatedCostCents: 310_000,
+            notes: "A 0.72 finder, and a service record if there is one. No engraving.",
+            desireToOwn: 3,
+            sortOrder: 0,
+            photos: [try photo(.square, 0.12, 0.12, 0.14)],
+            year: 1986,
+            lookingFor: .used
+        )
+        let nikkor = WishlistItem(
+            name: "Nikon NIKKOR Z 70-200mm f/2.8 VR S",
+            categoryPath: "Photography/Lenses",
+            estimatedCostCents: 229_900,
+            desireToOwn: 2,
+            sortOrder: 1,
+            lookingFor: .new
+        )
+        let roland = WishlistItem(
+            name: "Roland JC-120",
+            categoryPath: "Music/Amps",
+            estimatedCostCents: 76_000,
+            desireToOwn: 1,
+            sortOrder: 2
+        )
+        let contax = WishlistItem(
+            name: "Contax T2",
+            categoryPath: "Photography/Cameras",
+            estimatedCostCents: 120_000,
+            desireToOwn: 3,
+            sortOrder: 3,
+            photos: [try photo(.disc, 0.58, 0.54, 0.44)]
+        )
+        for wanted in [leica, nikkor, roland, contax] {
+            // Before either plan, which can't be older than its entry.
+            wanted.createdAt = now - 50 * day
+            context.insert(wanted)
+        }
+
+        // Active: $1,650, $780 and $900 set aside against $3,100.
+        SellPlanStore.create(for: leica, at: now - 9 * day)
+        leica.plannedSaleItems = [telecaster, vox, rega]
+
+        // Completed: one sale toward it, then bought.
+        SellPlanStore.create(for: contax, at: now - 40 * day)
+        try sell(
+            Item(
+                name: "Fender Blues Junior IV",
+                categoryPath: "Music/Amps",
+                purchasePriceCents: 45_000,
+                purchaseDate: now - 640 * day,
+                desireToKeep: 2,
+                sortOrder: 7
+            ),
+            for: Sale(date: now - 30 * day, priceCents: 60_000, location: "Reverb", note: "Sold with the cover and the footswitch."),
+            toward: contax, now: now, into: context
+        )
+        try WishlistPurchaseStore.markBought(
+            contax,
+            purchase: Purchase(date: now - 20 * day, priceCents: 115_000, location: "A friend", condition: .excellent, bought: .used),
+            at: now - 20 * day,
+            in: context
+        )
+        try sell(
+            Item(
+                name: "Canon EOS R6",
+                categoryPath: "Photography/Cameras",
+                purchasePriceCents: 249_900,
+                purchaseDate: now - 800 * day,
+                desireToKeep: 1,
+                sortOrder: 8,
+                photos: [try photo(.square, 0.26, 0.26, 0.28)]
+            ),
+            for: Sale(date: now - 75 * day, priceCents: 145_000, location: "eBay", note: nil),
+            toward: nil, now: now, into: context
+        )
+
+        try context.save()
+    }
+
     // MARK: - Private
+
+    /// Inserts an item and sells it through the app's own writer.
+    private static func sell(
+        _ item: Item, for sale: Sale, toward plan: WishlistItem?, now: Date, into context: ModelContext
+    ) throws {
+        context.insert(item)
+        try ItemSaleStore.markSold(item, sale: sale, toward: plan, at: now, in: context)
+    }
+
+    private enum Shape { case disc, square, triangle }
+
+    /// One of the person's own photos: a plain shape on a plain ground, in the
+    /// one color given.
+    private static func photo(
+        _ shape: Shape, _ red: CGFloat, _ green: CGFloat, _ blue: CGFloat, sortOrder: Int = 0
+    ) throws -> Photo {
+        Photo(imageData: try drawing(shape, red, green, blue), sortOrder: sortOrder)
+    }
+
+    /// The PNG behind an example photo, drawn here so that the app ships no
+    /// picture only a test launch uses.
+    private static func drawing(_ shape: Shape, _ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) throws -> Data {
+        let size = CGSize(width: 800, height: 600)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                  data: nil, width: Int(size.width), height: Int(size.height),
+                  bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              )
+        else { throw DrawingFailure() }
+
+        context.setFillColor(red: 0.86, green: 0.84, blue: 0.80, alpha: 1)
+        context.fill(CGRect(origin: .zero, size: size))
+        context.setFillColor(red: red, green: green, blue: blue, alpha: 1)
+        let bounds = CGRect(x: 220, y: 120, width: 360, height: 360)
+        switch shape {
+        case .disc: context.fillEllipse(in: bounds)
+        case .square: context.fill(bounds)
+        case .triangle:
+            context.addLines(between: [
+                CGPoint(x: bounds.minX, y: bounds.minY),
+                CGPoint(x: bounds.maxX, y: bounds.minY),
+                CGPoint(x: bounds.midX, y: bounds.maxY),
+            ])
+            context.fillPath()
+        }
+
+        let data = NSMutableData()
+        guard let image = context.makeImage(),
+              let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
+        else { throw DrawingFailure() }
+        CGImageDestinationAddImage(destination, image, nil)
+        guard CGImageDestinationFinalize(destination) else { throw DrawingFailure() }
+        return data as Data
+    }
+
+    private struct DrawingFailure: Error {}
 
     /// `table` as a CSV in the temporary directory, with a last column of the
     /// person's own that Trove doesn't know.

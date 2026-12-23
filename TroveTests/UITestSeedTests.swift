@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
 @testable import Trove
 
@@ -578,6 +579,85 @@ struct UITestSeedTests {
         #expect(itemsAgain.unchanged == 2)
         #expect(!wishesAgain.writesAnything)
         #expect(wishesAgain.unchanged == 2)
+    }
+
+    // MARK: - 025, the example collection (G18)
+
+    /// The example collection's own gate, mirrored from the others: with every
+    /// flag set, a store on disk refuses it; `-uiTesting` alone seeds nothing;
+    /// and no other seed's argument fires it, nor it theirs. Mutation: gate on
+    /// the arguments alone, and the two persistent modes go red.
+    @Test func theLookSeedTakesTheInMemoryStoreAndItsOwnArgument() {
+        let others = ["-uiTesting", UITestSeed.argument, UITestSeed.soldArgument, UITestSeed.plansArgument, UITestSeed.sharedIDArgument, UITestSeed.importArgument]
+        let own = ["-uiTesting", UITestSeed.lookArgument]
+
+        #expect(UITestSeed.shouldSeedLook(mode: .ephemeral, arguments: own))
+
+        #expect(
+            !UITestSeed.shouldSeedLook(mode: .cloudKit, arguments: others + own),
+            "a synced store would be seeded with example data"
+        )
+        #expect(
+            !UITestSeed.shouldSeedLook(mode: .localOnly, arguments: others + own),
+            "an on-disk store would be seeded with example data"
+        )
+        #expect(
+            !UITestSeed.shouldSeedLook(mode: .ephemeral, arguments: others),
+            "neither -uiTesting nor another seed's argument may seed the example collection"
+        )
+        #expect(!UITestSeed.shouldSeed(mode: .ephemeral, arguments: own), "the look argument must not also seed the Sell Plan collection")
+        #expect(!UITestSeed.shouldSeedSold(mode: .ephemeral, arguments: own), "the look argument must not also seed the sold collection")
+        #expect(!UITestSeed.shouldSeedPlans(mode: .ephemeral, arguments: own), "the look argument must not also seed the Plans collection")
+        #expect(!UITestSeed.shouldSeedSharedID(mode: .ephemeral, arguments: own), "the look argument must not also seed the twins")
+        #expect(!UITestSeed.shouldSeedImport(mode: .ephemeral, arguments: own), "the look argument must not also seed the import collection")
+    }
+
+    /// The rows plan §10 asks for, read back on a second context. The
+    /// screenshots and the screen measurements rest on each being there.
+    /// Mutations: the Hasselblad's year dropped, the Rega left out of the plan
+    /// (the rest falls short of the cost), or the loss sold for more than it
+    /// cost → red.
+    @Test func theLookSeedHoldsOneOfEverythingAScreenDraws() throws {
+        let store = try TroveStore.make(isUITesting: true)
+        try #require(store.mode == .ephemeral)
+        try UITestSeed.look(into: ModelContext(store.container), now: now)
+        let context = ModelContext(store.container)
+
+        let items = try context.fetch(FetchDescriptor<Item>())
+        let owned = items.filter { !$0.isSold }
+        #expect(owned.count == 8)
+        #expect(UITestSeed.lookLongName.count == 52)
+        #expect(owned.contains { $0.name == UITestSeed.lookLongName })
+        #expect(owned.filter { $0.currentValueCents == nil }.count == 1, "one un-valued")
+        #expect(owned.filter { ($0.valueDeltaCents ?? 0) < 0 }.count == 1, "one worth less than it cost")
+        #expect(Set(owned.map(\.desireToKeep)) == Set(1...5), "every keep level")
+        #expect(Set(owned.map(\.conditionRawValue)).count >= 5)
+        #expect(owned.contains { ($0.photos ?? []).isEmpty }, "one with no photo")
+        #expect(owned.contains { ($0.photos ?? []).contains { $0.source == .fetched } }, "one with a stock photo")
+        #expect(items.allSatisfy { $0.reverbProductID == nil }, "nothing for a screen to refresh from Reverb")
+
+        let full = try #require(owned.first { $0.name == "Hasselblad 500C/M" })
+        #expect(full.serialNumber != nil && full.purchaseLocation != nil && full.currentValueCents != nil)
+        #expect(full.year != nil && full.bought != nil && full.conditionNotes != nil)
+        #expect(try #require(full.notes).count > 300, "long notes")
+        #expect((full.photos ?? []).count == 3)
+
+        let deltas = items.compactMap(\.saleOutcome?.deltaCents)
+        #expect(deltas.count == 2)
+        #expect(deltas.contains { $0 > 0 } && deltas.contains { $0 < 0 }, "a gain and a loss")
+
+        let entries = try context.fetch(FetchDescriptor<WishlistItem>())
+        #expect(entries.filter { !$0.isBought }.count == 3)
+        let completed = entries.filter { $0.isBought }
+        #expect(completed.count == 1 && completed.allSatisfy { $0.hasSellPlan })
+        let active = entries.filter { $0.hasSellPlan && !$0.isBought }
+        try #require(active.count == 1)
+        let setAside = (active[0].plannedSaleItems ?? []).compactMap(\.currentValueCents).reduce(0, +)
+        #expect(setAside >= active[0].estimatedCostCents, "the plan's selection covers its cost")
+
+        for photo in try context.fetch(FetchDescriptor<Photo>()) {
+            #expect(Image(imageData: photo.imageData) != nil, "a photo that draws")
+        }
     }
 
     // MARK: - Private

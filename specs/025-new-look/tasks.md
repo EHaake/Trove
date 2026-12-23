@@ -43,6 +43,10 @@ T004b and T007 and takes the implementer's verbatim output otherwise. One review
 re-review each, on a bundle cut after `git add -A`. The UI suite runs at the end of
 every phase from 2 on and in T008b, T010, T019 and T020, never while an agent holds the simulator.
 
+**Hosted screens** (from T005): a task that changes a screen's words updates
+`HostedScreen.expected` and `knownIssues` with it, and once fields draw their text (T008b)
+their values join `expected`.
+
 **One pause for the person**, after T013: the Items list and an item's page in light and
 dark. No other. The merge is theirs.
 
@@ -431,6 +435,8 @@ No iCloud or two-device test: nothing here changes sync.
   suites named.
   **From T004's review**: the wordmark's tracking scales; the market line stops asking the italic
   for a weight it doesn't have; a category's title takes `title` once the path wraps.
+  From T005: "BY CATEGORY" breaks inside the word at the largest size, which the recorder
+  can't see; the total's scale factor has no guard, so the test uses a six-digit total.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T016 — The wishlist: list, page and form.**

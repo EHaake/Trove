@@ -103,6 +103,17 @@ struct TroveApp: App {
                 }
             }
             seededImportFiles = importFiles
+            // 025: the collection the redesign's screenshots and largest-text
+            // tests are taken from. Its own argument and its own guard, gated
+            // on the store that was actually built, like the five above
+            // (plan §10).
+            if UITestSeed.shouldSeedLook(mode: store.mode, arguments: ProcessInfo.processInfo.arguments) {
+                do {
+                    try UITestSeed.look(into: store.container.mainContext, now: .now)
+                } catch {
+                    fatalError("Could not seed the example collection: \(error)")
+                }
+            }
             // Built from the mode rather than independently: a store with no
             // CloudKit mirror has nothing to wait for, and the monitor is
             // what keeps every empty state from having to know that.

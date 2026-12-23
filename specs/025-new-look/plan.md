@@ -386,10 +386,11 @@ Three layers, because each sees what the others can't:
   a recording `TextRenderer` at the root, the instrument `ItemListHeaderLayoutTests`
   already uses on a title. It reports each line drawn and whether the system shortened it.
   Run at the default size, xxxLarge and the largest accessibility size, in both modes.
-  **To verify in T005**: that the renderer reaches text inside a `List` and a sheet's
-  content, shown by putting a `lineLimit(1)` back and seeing the screen reported. If it
-  doesn't, the row and section pieces are rendered on their own instead and the plan's
-  limits (§11) say so. The recorder can't see text a system field draws itself; it does see
+  Checked in
+T005: a recorder at the root reaches text inside a `List` but not inside a sheet, because it
+doesn't cross a presentation. So each sheet's content is a hosted screen of its own:
+`ScreenHost(inSheet: true)` presents it with a recorder inside it. Both are shown by a name
+held to one line being reported. The recorder can't see text a system field draws itself; it does see
   the wrapping text of §4, which is what a form shows at rest. The tall window can't see
   content that runs off a real screen; `TextSizeUITests` covers that.
 - **UI tests at the largest size** (T020), launched with
@@ -476,6 +477,11 @@ Files go to the scratchpad, never the repository.
 - **A long word in a name** breaks across lines at the largest sizes.
 - **Glass controls** can't be rendered in a stack by `ImageRenderer` (`018`); the header
   suite keeps its stand-ins.
+- **Hosted screens** see only text that SwiftUI draws. A field's own text and hint, a
+  segmented picker, a navigation title and an alert aren't seen; nor is a word broken in
+  the middle. A sheet is measured only where `HostedScreen` lists it.
+- **The Plans tab's Completed side** isn't hosted, since only a tap opens it. Its rows are
+  the Active side's.
 
 ## 12. Tests: replaced, re-pointed, untouched
 

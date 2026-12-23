@@ -1,0 +1,210 @@
+import SwiftData
+import SwiftUI
+import Synchronization
+import Testing
+import UIKit
+@testable import Trove
+
+/// A real screen on a 375 pt wide phone, and every text the system drew on it
+/// (`025` plan §6): which ones it shortened, and how tall their lines are.
+///
+/// The screen sits in a `UIHostingController` in a window of its own, inside
+/// the app's own `ThemedRoot` and environment, over whatever store it is given.
+/// The window is tall enough to draw every row of a `List`, so a test reads a
+/// whole screen without scrolling.
+///
+/// What it can't see:
+/// - **Text a system control draws itself**: a text field's own text and its
+///   hint, a text editor, a segmented picker, a navigation title, an alert.
+/// - **A sheet a hosted screen puts up.** A recorder doesn't reach across a
+///   presentation, so a sheet's content is hosted by itself with
+///   `inSheet: true`, which presents it with a recorder of its own.
+/// - **Anything wrong that isn't a shortened text**: overlap, a word broken in
+///   the middle, or content that runs off a real phone's screen.
+///
+/// It drives the screens and never the network: a screen that searches as it
+/// opens is given one of the service spies.
+@MainActor
+final class ScreenHost {
+    static let width: CGFloat = 375
+    private static let height: CGFloat = 9_000
+
+    private struct NeverSettled: Error {}
+
+    private let window: UIWindow
+    private let model = Model()
+    private let log = TextRecorder.Log()
+
+    init(
+        over container: ModelContainer,
+        router: AppRouter = AppRouter(),
+        inSheet: Bool = false,
+        @ViewBuilder content: () -> some View
+    ) throws {
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "the test host has no window scene to put a screen in"
+        )
+        let appearanceStore = try Self.automaticAppearance()
+
+        window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: Self.width, height: Self.height)
+        window.rootViewController = UIHostingController(rootView: Root(
+            model: model,
+            log: log,
+            inSheet: inSheet,
+            content: content()
+                .environment(router)
+                .environment(SyncMonitor.notSyncing)
+                .environment(appearanceStore)
+                .modelContainer(container),
+            appearanceStore: appearanceStore
+        ))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        // Only once its presenter is in the window: SwiftUI drops a sheet that
+        // is up before that.
+        model.showsSheet = inSheet
+    }
+
+    /// Automatic, so the window's own light or dark reaches the screen the way
+    /// the device's does.
+    static func automaticAppearance() throws -> AppearanceStore {
+        let store = AppearanceStore(defaults: try #require(UserDefaults(suiteName: "TroveTests.ScreenHost")))
+        store.choice = .system
+        return store
+    }
+
+    /// Takes the window down. A test calls it in a `defer`.
+    func close() {
+        window.rootViewController?.dismiss(animated: false)
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+
+    /// Changes the text size or the mode of the open screen, as Settings and
+    /// Control Center do. Nothing is built again.
+    func set(_ size: DynamicTypeSize, _ mode: UIUserInterfaceStyle = .light) {
+        window.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(size)
+        window.overrideUserInterfaceStyle = mode
+    }
+
+    /// Every text on the screen once it has stopped changing: drawn from
+    /// scratch until two drawings in a row agree, so nothing from a layout the
+    /// screen has already left is in the answer. A screen that searches or
+    /// loads as it opens can hold still halfway; `expected` names texts to wait
+    /// for, and a test still has to check that they came.
+    func texts(awaiting expected: [String] = []) async throws -> [DrawnText] {
+        var previous: [DrawnText] = []
+        for _ in 0..<40 {
+            let current = await drawAgain()
+            let agrees = !current.isEmpty && current == previous
+            if agrees, Set(expected).isSubset(of: current.map(\.string)) { return current }
+            previous = current
+        }
+        guard !previous.isEmpty else { throw NeverSettled() }
+        return previous
+    }
+
+    private func drawAgain() async -> [DrawnText] {
+        model.pass += 1
+        var count = 0
+        var unchangedTurns = 0
+        for _ in 0..<100 where unchangedTurns < 3 {
+            window.layoutIfNeeded()
+            CATransaction.flush()
+            try? await Task.sleep(for: .milliseconds(5))
+            let drawn = log.texts(in: model.pass).count
+            unchangedTurns = drawn == count && drawn > 0 ? unchangedTurns + 1 : 0
+            count = drawn
+        }
+        return log.texts(in: model.pass).sorted { ($0.string, $0.lineHeight) < ($1.string, $1.lineHeight) }
+    }
+
+    @Observable
+    fileprivate final class Model {
+        var pass = 0
+        var showsSheet = false
+    }
+
+    private struct Root<Content: View>: View {
+        @Bindable var model: Model
+        let log: TextRecorder.Log
+        let inSheet: Bool
+        let content: Content
+        let appearanceStore: AppearanceStore
+
+        var body: some View {
+            ThemedRoot(appearanceStore: appearanceStore) {
+                if inSheet {
+                    Color.clear.sheet(isPresented: $model.showsSheet) { recorded }
+                } else {
+                    recorded
+                }
+            }
+        }
+
+        private var recorded: some View {
+            content
+                .textRenderer(TextRecorder(pass: model.pass, log: log))
+                // A view on its way out is still drawn: the word the side
+                // toggle has just replaced would be read as on the screen.
+                .transaction { $0.disablesAnimations = true }
+        }
+    }
+}
+
+/// One text as it was drawn.
+nonisolated struct DrawnText: Sendable, Equatable {
+    /// All of it, including what a shortened text leaves out.
+    let string: String
+    /// Whether the system cut it and ended it in "…".
+    let isShortened: Bool
+    /// The tallest line, in points.
+    let lineHeight: CGFloat
+}
+
+/// Draws text unchanged and logs it, as `ItemListHeaderLayoutTests` does for a
+/// title. A new `pass` makes a new renderer, which redraws every text under it.
+private nonisolated struct TextRecorder: TextRenderer {
+    let pass: Int
+    let log: Log
+
+    /// Locked because the system draws off the main thread when it likes.
+    final class Log: Sendable {
+        private let passes = Mutex<[Int: [DrawnText]]>([:])
+
+        func add(_ text: DrawnText, in pass: Int) {
+            passes.withLock { $0[pass, default: []].append(text) }
+        }
+
+        func texts(in pass: Int) -> [DrawnText] {
+            passes.withLock { $0[pass] ?? [] }
+        }
+    }
+
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        for line in layout { context.draw(line) }
+        log.add(
+            DrawnText(
+                string: layout.first.flatMap { Self.string(behind: $0) } ?? "(unread)",
+                isShortened: layout.isTruncated,
+                lineHeight: layout.map { $0.typographicBounds.ascent + $0.typographicBounds.descent }.max() ?? 0
+            ),
+            in: pass
+        )
+    }
+
+    /// `Text.Layout` says how a line was laid out and not what it says, so the
+    /// words are read off the TextKit line inside it. Only the name of a text
+    /// rests on this. If a later iOS hides it, every text is "(unread)" and the
+    /// tests that expect one by name go red.
+    private static func string(behind value: Any, depth: Int = 4) -> String? {
+        if let line = value as? NSTextLineFragment { return line.attributedString.string }
+        guard depth > 0 else { return nil }
+        for child in Mirror(reflecting: value).children {
+            if let found = string(behind: child.value, depth: depth - 1) { return found }
+        }
+        return nil
+    }
+}
