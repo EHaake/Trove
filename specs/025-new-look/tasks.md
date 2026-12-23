@@ -175,19 +175,21 @@ No iCloud or two-device test: nothing here changes sync.
   once the path wraps); Paid is rowFigure (T012: Paid and Worth now are stat in ink);
   dates and serials draw in the serif until DetailRow and the fields change (T007,
   T008b); the Sell Plan's three-figure card wraps 'ESTIMATED COST' left-aligned
-  (T017). Only body, eyebrow and button ask Inter for one-width digits, because that
+  (T017). Only eyebrow and button ask Inter for one-width digits (body stopped at T004c), because that
   switch also widens its hyphen. G5's 'only those' half still allows the six old faces
-  the PDF uses, until T019. Header controls are 35.33 pt tall, not 36.33 (T008a
-  settles the document). The motion curve is defined; existing animations take it as
+  the PDF uses, until T019. Header controls were 35.33 pt tall, not 36.33, until T004c. The motion curve is defined; existing animations take it as
   their screens are converted. No new crash reports.
 
-- [ ] **T004c — The review's small notes.**
+- [x] **T004c — The review's small notes.**
   `body` stops asking for one-width digits (it draws prose, and the switch widens Inter's
   hyphen). The value slider's median mark and the Overview ruler's lit ticks are `brass`.
   The Sell Plan's figure headers center. The header controls' label padding is one value,
   4.5, so they are 36.33 pt tall again (`018` Decision 17). `tokens.md` and plan §2 catch
   up: `glassLabel`, measured growth, the median's and the wish cost's roles.
   **Verify:** `scripts/verify.sh` green; the one-width-digit mutation re-run on `eyebrow`.
+  **Done**: as written; growth corrected to the measured 1.7 and 2.9 times. The digit
+  mutation on eyebrow went red. 2,128 tests in 268 suites, 0 failures. No test pins
+  the 36.33 pt height or the two brass marks.
 
 - [x] **T005 — Measuring whole screens, and example data.**
   Per plan §6 (hosted screens), §10. `ScreenHost` in `TroveTests`; `-seedLook`; the
@@ -654,3 +656,4 @@ here too.
 | T004b (`sdd-implementer`) | implementation | 327,135 (66 tool uses, 30.7 min) | Clean; two mutation batches overlapped once, re-run alone |
 | T004a+b review (`skeptical-reviewer`) | implementation | 282,900 (49 tool uses, 3.8 min) | Signed off; five small notes done as T004c, the rest written into the tasks that own them |
 | T005 (`sdd-implementer`) | implementation | 286,838 (45 tool uses, 38.1 min) | Clean |
+| T004c (`sdd-implementer`) | implementation | (to follow) | Clean |

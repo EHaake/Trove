@@ -209,16 +209,17 @@ Regular and It below.
 | `input` | Inter Regular 17 | body |
 | `eyebrow` | Inter SemiBold 11, caps, tracked .115 em | title2 |
 | `marginNumber` | It 11 | caption2 |
+| `glassLabel` | Inter Medium 11 | caption2 |
 
 Sizes this table left open, settled at T004b with the roles it already has: the glass header
 controls' labels keep today's 11 pt as `glassLabel` (Inter Medium 11, not capitals, caption2);
 the market median is `rowFigure`, below Worth now and Paid; a wish's estimated cost is
-`figure`; Worth now and Paid are both `stat` in `ink`. To be confirmed by T004's review.
+`figure`; Worth now and Paid are both `stat` in `ink`. Confirmed by T004's review.
 
 Every role goes through one builder, `font(_ face:, size:, relativeTo:)`, returning
 `Font.custom(_:size:relativeTo:)`. SwiftUI re-reads the setting itself, so an open screen
-updates (criterion 10). **P4 falls out of the styles**: largeTitle grows about 1.8 times
-at the largest size where body grows about 3.1. `eyebrow` grows on a gentler curve because
+updates (criterion 10). **P4 falls out of the styles**: largeTitle grows about 1.7 times
+at the largest size where body text grows about 2.9. `eyebrow` grows on a gentler curve because
 tracked capitals are wide: at caption2's rate "ACCESSORIES" would break in the middle at
 375 pt. Tracking is a length, not a share of the type, so the eyebrow modifier scales it
 with `@ScaledMetric` on the same curve.
