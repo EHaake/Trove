@@ -9,9 +9,11 @@ where a task says "per plan", that section is the authority.
 **Foundational phases**: **Phase 1** (T001–T006) and **Phase 2** (T007–T010) — the rules,
 the colors and type, the way screens are measured, and the shared pieces. Every later
 task uses them.
-**Tasks marked `review: per-task`**: **T004** (every screen inherits the colors, the type
-and how text grows) and **T007** (every list inherits the row). Every other task gets the
-default one review per phase.
+**Tasks marked `review: per-task`**: **T004a and T004b, reviewed together once both are in**
+(every screen inherits the colors, the type and how text grows), and **T007** (every list
+inherits the row). Every other task gets the default one review per phase.
+T004, T008 and T018 are each planned as two tasks, a and b, one implementer run each. Those
+letters are not fixes; a fix takes the next letter.
 
 Ordering note: T001 and T002 change the project's written rules and must be committed
 before any code. T019 records the PDF with the old typefaces before removing them, so the
@@ -35,10 +37,10 @@ needed. The ready-to-merge report says what was found.
 Cadence (per `CLAUDE.md`'s model policy): each dispatch gets a bundle assembled with shell
 — task line, plan section, criteria, files, pattern file, and for a screen its markup
 from `design/elements/025-new-look/` — and the implementer does not read `spec.md`,
-`plan.md` or `tasks.md` in full. The orchestrator re-runs `scripts/verify.sh` for T004 and
-T007 and takes the implementer's verbatim output otherwise. One review and at most one
+`plan.md` or `tasks.md` in full. The orchestrator re-runs `scripts/verify.sh` for T004a,
+T004b and T007 and takes the implementer's verbatim output otherwise. One review and at most one
 re-review each, on a bundle cut after `git add -A`. The UI suite runs at the end of
-Phases 2, 4 and 5 and in T010, T013 and T020, never while an agent holds the simulator.
+every phase from 2 on and in T008b, T010, T019 and T020, never while an agent holds the simulator.
 
 **One pause for the person**, after T013: the Items list and an item's page in light and
 dark. No other. The merge is theirs.
@@ -68,7 +70,8 @@ No iCloud or two-device test: nothing here changes sync.
   Per plan §1–§5. Its own commit, before any code. `brief.md`: palette, typography, and
   "Signature element: the desire dial" and "Companion element: the desire gauge" replaced
   by the numerals and the wishlist's words; "System controls, Trove content" keeps its
-  rule with the new colors. `tokens.md`: the color table with both modes and what each is
+  rule with the new colors and records one exception: the appearance choice is three of
+  Trove's own chips, because the system's switch can't be tinted. `tokens.md`: the color table with both modes and what each is
   for, the contrast rules, the type table, metrics, rows and margin numbers, buttons,
   chips, fields, ratings, destructive actions, the PDF's faces. Sections about pieces that
   leave are deleted, not kept beside the new ones. Values come from the plan's tables.
@@ -84,7 +87,7 @@ No iCloud or two-device test: nothing here changes sync.
   in `UIAppFonts` beside the old six. Nothing uses them yet.
   **Check first and record**: each file's PostScript name; that its default digits are
   lining; that the digits are one width with `.monospacedDigit()`; each file's size and
-  the total. A name or digit result different from plan §2 is reported before T004.
+  the total. A name or digit result different from plan §2 is reported before T004b.
   Pattern: `FontRegistrationTests`; the plist's own comment.
   Tests (`FontRegistrationTests`): **G5**'s registration half.
   Files: `Trove/Fonts/` (nine new), `Config/Info.plist`,
@@ -93,30 +96,52 @@ No iCloud or two-device test: nothing here changes sync.
   `ls` of the built app shows all nine; `scripts/verify.sh` green; the names, digits and
   sizes in the Done note.
 
-- [ ] **T004 — Colors, type and growth. `review: per-task`.**
-  Per plan §1, §2, §7, Q2, Q4; criteria 2, 3, 10. `ThemeColors`, `ThemeTypography` and
-  `ThemeMetrics` rewritten to the plan's tables, with the interim aliases. The rust names
-  are renamed at every use, to `red`, or `redFill` in a swipe. `extrudedPlate` draws
-  `raise` with a thin rule. Animations and the color swatches per plan.
+- [ ] **T004a — Colors. `review: per-task`, together with T004b.**
+  Per plan §1, §7, Q2, Q4, Q7; criteria 2, 3, 4. `ThemeColors` rewritten to the plan's table, with
+  the interim aliases and the category bar's swatches. The rust names are renamed at every
+  use, to `red`, or `redFill` in a swipe. Every other swipe button on Items, the Wishlist
+  and Plans takes `brassFill` or `neutralFill` here too, since the aliases would put white
+  words on pale fills. `extrudedPlate` draws `raise` with a thin rule. The Sell Plan's
+  "Selected" figure stops turning green (Q7), here rather than in T017 so the person sees it
+  at the pause; `selectedValueMeetsCost` and its tests go if nothing else reads it.
   Pattern: `ThemeColors` and `ThemeTests` as they are; `Contrast` and `Perceptual` in
   `TestSupport.swift`.
-  Tests: `ThemeTests` pins (**G1**); new `ContrastTests` (**G2**, **G3**, **G4**); new
-  `TypeGrowthTests` (**G6**); `DestructiveColourPolicyTests` re-pointed (**G13**). The
-  dial's and gauge's color suites are deleted here; their touch suites stay until the
-  controls go. Other suites in plan §12's "re-pointed" list change only a token's name or
-  a measured size.
+  Tests: `ThemeTests` pins (**G1**); new `ContrastTests` (**G2**, **G3**, **G4**);
+  `DestructiveColourPolicyTests` re-pointed (**G13**). The dial's and gauge's color suites
+  are deleted here; their touch suites stay until the controls go. Other suites in plan
+  §12's "re-pointed" list change only a token's name.
   **Record**: every measured ratio, lowest first. A pair under 4.5 is reported, not tuned.
-  Files: `Trove/Views/Shared/Theme/*`, `Trove/Views/Shared/ExtrudedPlate.swift`, the views
-  the rename touches, `TroveTests/{ThemeTests,DestructiveColourPolicyTests,ThemeWiringTests,DesireDialTests,DesireGaugeTests}.swift`,
-  `TroveTests/{ContrastTests,TypeGrowthTests}.swift` (new), and the suites the build names.
-  **Verify:** `scripts/verify.sh` green (orchestrator re-runs), new suites in the count;
-  G1–G4, G6 and G13's mutations recorded; `grep -rn "accentRust" Trove TroveTests` empty.
+  Files: `Trove/Views/Shared/Theme/ThemeColors.swift`,
+  `Trove/Views/Shared/ExtrudedPlate.swift`, the views the renames touch,
+  `TroveTests/{ThemeTests,DestructiveColourPolicyTests,DesireDialTests,DesireGaugeTests}.swift`,
+  `TroveTests/ContrastTests.swift` (new), and the suites the build names.
+  **Verify:** `scripts/verify.sh` green (orchestrator re-runs), the new suite in the count;
+  G1–G4 and G13's mutations recorded; `grep -rn "accentRust" Trove TroveTests` empty;
+  `grep -rnE "\.tint\(theme\.colors\.(divider|surfaceInset|accentBrassMid)" Trove` empty.
+
+- [ ] **T004b — Type, sizes and growth. `review: per-task`, together with T004a.**
+  Per plan §2, §7; criteria 9, 10. `ThemeTypography` and `ThemeMetrics` rewritten to the
+  plan's tables, old role and metric names mapped to new ones until T019; the scaled
+  tracking for `eyebrow`; the one animation curve. `addButtonBottom` gives the + button its
+  own 24 on `ItemListView` and `WishlistView`, which today use the section gap.
+  Pattern: `ThemeTypography`'s one builder; `ItemListHeaderLayoutTests` for measuring.
+  Tests: new `TypeGrowthTests` (**G6**, the margin number included);
+  `FontRegistrationTests`' role tests; suites that name a measured size, re-measured. UI:
+  `testTheAddButtonKeepsItsSizeAndPlace`, gutter 24 → 26, the bottom still 24.
+  Files: `Trove/Views/Shared/Theme/{ThemeTypography,ThemeMetrics,Theme}.swift`,
+  `Trove/Views/Items/ItemListView.swift`, `Trove/Views/Wishlist/WishlistView.swift`,
+  `TroveTests/TypeGrowthTests.swift` (new), `FontRegistrationTests.swift`, the suites the
+  build names, `TroveUITests/TroveUITests.swift`.
+  **Verify:** `scripts/verify.sh` green (orchestrator re-runs); G6's mutations recorded;
+  the + button's UI test green, run by its own XCTest selector.
 
 - [ ] **T005 — Measuring whole screens, and example data.**
   Per plan §6 (hosted screens), §10. `ScreenHost` in `TroveTests`; `-seedLook`; the
   `TROVE_DESTINATION` override.
   **Check first**: put `lineLimit(1)` on a long name inside a hosted `List` and see it
-  reported as shortened; the same inside a sheet's content. If the recorder can't see
+  reported as shortened; the same inside a sheet's content. Record what the recorder
+  reports for a field's own text and for its hint: plan §4 expects nothing for either, and
+  draws both as `Text` for that reason. If the recorder can't see
   into one, use the plan's fallback, amend §6 and §11, and say so. No hosted screen may
   open a network connection: matched items use the existing fakes, or aren't in the data.
   Pattern: `ItemListHeaderLayoutTests`' `TitleLineRecorder`; `UITestSeed.sold` and its
@@ -133,11 +158,13 @@ No iCloud or two-device test: nothing here changes sync.
 - [ ] **T006 — Automatic, and the launch color.**
   Per plan §8; criterion 11. The name, the fallback, the comments that say runs start from
   Dark, and `UILaunchScreen` with `LaunchBackground`. If the built app's plist doesn't
-  carry that entry, drop the launch part and amend §8. The picker itself changes in T018,
+  carry that entry, drop the launch part and amend §8. The picker itself changes in T018a,
   so the UI test looks for "Automatic" and expects it selected.
   Pattern: `AppearanceStore` and its tests; an existing color set in the asset catalog.
   Tests (`AppearanceStoreTests`, `AppearanceChoiceTests`): **G14**, including each saved
-  choice surviving. UI: `testAppearanceControlDefaultsToDarkAndOffersThreeChoices`, renamed
+  choice surviving. The tests write the literals `"appearanceChoice"`, `"system"`, `"light"`
+  and `"dark"`, not `AppearanceStore.defaultsKey`, or a renamed key would move test and code
+  together. UI: `testAppearanceControlDefaultsToDarkAndOffersThreeChoices`, renamed
   for the new default.
   Files: `Trove/Models/AppearanceChoice.swift`, `Trove/App/{AppearanceStore,TroveApp}.swift`,
   `Config/Info.plist`, `Trove/Assets.xcassets/LaunchBackground.colorset` (new),
@@ -153,7 +180,9 @@ No iCloud or two-device test: nothing here changes sync.
 - [ ] **T007 — Rows, rules, margin numbers, sections and photo frames. `review: per-task`.**
   Per plan §3; criterion 5. `RuledRow`, `StackingRow` and `WrapLayout`; `DetailSection`,
   `DetailRow` and `DetailProse` in the new form, `isMono` gone; `RowThumbnail`,
-  `PhotoCarousel` and `StockPhotoBadge` with the new sizes, the badge in `ink`.
+  `PhotoCarousel` and `StockPhotoBadge` with the new sizes, the badge in `ink`, "No photos"
+  in `onSoft`. `CategoryPathLabel` wraps a deep path through `WrapLayout`; inside the
+  sideways chip row it stays on one line.
   Pattern: `DetailSection.swift`; `TitleRowLayout` for a custom `Layout`;
   `TrendArrowRenderTests` for measuring a render.
   Tests: new `RuledRowTests` (**G9**, both modes, with one-, two- and four-digit numbers,
@@ -161,28 +190,47 @@ No iCloud or two-device test: nothing here changes sync.
   and three children that don't fit. `StockPhotoBadgeTests`, `RowThumbnailTests` and
   `PhotoCarouselTests` re-pointed.
   Files: `Trove/Views/Shared/{RuledRow,WrapLayout}.swift` (new),
-  `Trove/Views/Shared/{DetailSection,RowThumbnail,PhotoCarousel,StockPhotoBadge}.swift`,
+  `Trove/Views/Shared/{DetailSection,RowThumbnail,PhotoCarousel,StockPhotoBadge,CategoryPathLabel}.swift`,
   their callers, `TroveTests/RuledRowTests.swift` (new), the three suites.
   **Verify:** `scripts/verify.sh` green (orchestrator re-runs); G9's mutations recorded.
 
-- [ ] **T008 — Buttons, chips, fields, search, empty states and the glass controls.**
-  Per plan §4, Q10; criteria 2 and 14. `TroveButtonStyle` and `FieldStyle` replace every
-  spelled-out capsule, filled and outlined treatment; `MarketButtons.swift` is deleted.
-  `ChoiceChip`, `SearchField`, `EmptyStateView`, `SaveCaption`, `TrendArrow`,
-  `CategoryPickerField`, `PhotoPickerField` and the `SOLD` tag take the new look.
-  `AddButton`, `SideToggle`, `SortMenu` and `OverflowMenu` take the new label type, `ink`
-  and `onBrass`; their sizes and places stay.
+- [ ] **T008a — Buttons, chips and the glass controls.**
+  Per plan §4, Q10; criteria 2 and 14. `TroveButtonStyle` replaces every spelled-out
+  capsule, filled and outlined treatment; `MarketButtons.swift` is deleted. `ChoiceChip`,
+  `TrendArrow` and the `SOLD` tag take the new look. `AddButton`, `SideToggle`, `SortMenu`
+  and `OverflowMenu` take the new label type, `ink` and `onBrass`; their sizes stay.
   Pattern: `MarketButtons.swift` for one treatment with many callers; `ChoiceChip`.
   Tests: new `ControlSizeTests` (**G16**'s measured half); `NoHardcodedColorsTests` loses
-  its exemptions; `ItemListHeaderLayoutTests`, `HeaderControlsWiringTests` and
-  `SaveCaptionTests` re-pointed. UI: a tap at the edge of a chip and of an outline button
-  (**G16**).
-  Files: `Trove/Views/Shared/{TroveButtonStyle,FieldStyle}.swift` (new), the shared views
-  named, `Trove/Views/Market/MarketButtons.swift` (deleted), their callers,
-  `Trove/Views/Items/SoldMark.swift`, `TroveTests/ControlSizeTests.swift` (new), the
-  suites named, `TroveUITests/TroveUITests.swift`.
+  its exemptions; `ItemListHeaderLayoutTests` and `HeaderControlsWiringTests` re-pointed.
+  UI: a tap at the edge of a chip and of an outline button (**G16**).
+  Files: `Trove/Views/Shared/TroveButtonStyle.swift` (new),
+  `Trove/Views/Market/MarketButtons.swift` (deleted), the shared views named, their
+  callers, `Trove/Views/Items/SoldMark.swift`, `TroveTests/ControlSizeTests.swift` (new),
+  the suites named, `TroveUITests/TroveUITests.swift`.
   **Verify:** `scripts/verify.sh` green; G16's mutations recorded; `grep -rn
   "marketFilledChrome\|marketOutlinedChrome" Trove` empty.
+
+- [ ] **T008b — Fields, search and empty states.**
+  Per plan §4, Q12; criteria 8, 9, 12. `FieldStyle`, with its resting text, for every field
+  on the four forms and sheets, `CategoryPickerField` and `SearchField`; `SaveCaption`,
+  `PhotoPickerField`; `EmptyStateView`, which scrolls when it doesn't fit under a pinned
+  header. **No field changes its kind, focus, Return, keyboard, label or identifier.**
+  **First**, on the code as it stands: write and pass a UI test that types a name ending in
+  a return, sees the keyboard go, saves, and finds the name in the list with no line break.
+  It must stay green, unedited, afterwards (**G20**).
+  Pattern: `ItemFormView.plainTextField` and its reason for the separate label;
+  `CategoryPickerField`'s note on never swapping a focused field.
+  Tests: `ScreenFitTests` with the 52-letter name and the longest hints on the item form
+  (**G20**), its known issue kept for the rest of the form until T014; `SaveCaptionTests`
+  re-pointed. Every existing test that types into a form stays unedited; if one needs an
+  edit, stop and report.
+  Files: `Trove/Views/Shared/FieldStyle.swift` (new),
+  `Trove/Views/Shared/{SearchField,EmptyStateView,SaveCaption,CategoryPickerField,PhotoPickerField}.swift`,
+  `Trove/Views/Items/{ItemFormView,SaleFormView}.swift`,
+  `Trove/Views/Wishlist/{PurchaseFormView,WishlistFormView}.swift`, the suites named,
+  `TroveUITests/TroveUITests.swift`.
+  **Verify:** `scripts/verify.sh` green; G20's mutations recorded, saying which test each
+  turned red; then `scripts/verify.sh ui`, since it holds every form's behavior.
 
 - [ ] **T009 — The keep numerals; the dial goes.**
   Per plan §5; criteria 6, 7. `RatingField`; `DesireLevel.summary`'s five phrases; the
@@ -227,8 +275,15 @@ No iCloud or two-device test: nothing here changes sync.
 - [ ] **T011 — The Items list, both sides.**
   Per plan §3, §6, Q3, Q6, Q8; criteria 1, 4, 5, 8, 9, 12. `ItemRow`, `SoldItemRow`, the
   header and its restacking, the header inside the list at the accessibility sizes, the
-  category chips, all the list's empty states, and the swipe fills.
-  **Check first**, with a probe on the simulator: the swipe labels' real color; and
+  category chips, all the list's empty states, and the room under the last row (Q11). At the
+  accessibility sizes one `List` holds the header and either the rows or the empty state.
+  **Its own step**: replace the "No bottom margin, deliberately" comment in `ItemListView`,
+  and add a dated note under the "uncapped by any artificial margin" paragraph of
+  `specs/001-core-inventory/plan.md`, in the form of the `009` note above it: superseded by
+  `025`, because the money now sits where the dial did, and only for the lists with a +
+  button.
+  **Check first**, with a probe on the simulator: the swipe labels' real color; the color of
+  an alert's default button in both modes, filling `AccentColor` if it is system blue; and
   `onMove` with the number in the row: drag the last row to the top and see the right
   order and numbers with no old order painted while it settles.
   Pattern: `RuledRow`; the list's own T029b comment on why a row's structure never
@@ -237,11 +292,14 @@ No iCloud or two-device test: nothing here changes sync.
   removed; the header suite, with the controls going under the title when they don't fit;
   `SoldItemRowTests`, `TrendArrowRenderTests`, `ItemListSidesWiringTests` and
   `ReorderWiringTests` re-pointed. The title's first ink column and a row's leading edge
-  are compared at the default size.
-  Files: `Trove/Views/Items/{ItemListView,ItemListHeader,ItemRow,SoldItemRow}.swift`, the
-  suites named.
-  **Verify:** `scripts/verify.sh` green; mutations recorded; both probes' results in the
-  Done note.
+  are compared at the default size. UI (**G19**): scrolled to the end, the last row's bottom
+  edge is above the + button's top, at the default and the largest size.
+  Files: `Trove/Views/Items/{ItemListView,ItemListHeader,ItemRow,SoldItemRow}.swift`,
+  `specs/001-core-inventory/plan.md`, if needed
+  `Trove/Assets.xcassets/AccentColor.colorset/Contents.json`, the suites named,
+  `TroveUITests/TroveUITests.swift`.
+  **Verify:** `scripts/verify.sh` green; mutations recorded; the three probes' results in
+  the Done note; `grep -n "025" specs/001-core-inventory/plan.md` shows the note.
 
 - [ ] **T012 — The item page.**
   Per plan §3–§5, R1; criteria 1, 4, 6, 8, 9, 12. Photo, title, Worth now and Paid as two
@@ -258,83 +316,110 @@ No iCloud or two-device test: nothing here changes sync.
   Per plan §10; criterion 15's first half. One dispatch, given only this task.
   On "Trove Look": launch with `-uiTesting -seedLook`; in light, then in dark: Items
   Owned, scrolled to the end, filtered by a chip, with a swipe open; Items Sold; an
-  owned item's page, top and bottom; a sold one's; the item form's ratings. Then the
-  Owned list and an item's page at the largest text size.
+  owned item's page, top and bottom; a sold one's; the item form's ratings; a delete alert;
+  the Sell Plan with enough selected to cover the cost. Then the Owned list and an item's
+  page at the largest text size. Then **the title at 47**: a build with that one number
+  changed, never committed, showing an item's page and the Items list. If the list's title
+  is shortened or shrinks to fit there, say so in the caption.
   **Check**: numbers count from 1 and stay right after a sort, a search and a drag; rules
   stop short and the last row has none; tapping a numeral changes the word; nothing is cut
   off or overlapping. A failure goes to the `sdd-implementer` as a diagnosis bundle and is
   logged as a sub-lettered task, before the pause.
   Files: none; images to the scratchpad.
-  **Verify:** the pass/fail list and the image paths in the Done note.
+  **Verify:** the pass/fail list and the image paths in the Done note; `git status` clean
+  after the 47 pt build.
 
   **Phase 3 closes here — `scripts/verify.sh ui`, review, then PAUSE.** The person gets the
   screenshots beside the prototype's, and what to try. What to ask: does this match the
-  look you approved, in both modes? Named for them, since each differs from the prototype:
-  titles at 36 rather than 47; photo above the title; medium rather than in-between
-  weights. Their findings are logged as sub-lettered tasks and applied to the shared
-  pieces before Phase 4.
+  look you approved, in both modes? Pointed out to them, in plain words:
+  - titles are smaller than the prototype's (36, not 47), with both shown so they can choose;
+  - condition is set only in the form, not on the item's page;
+  - the Sell Plan's figure no longer turns green when the selection covers the cost, and
+    nothing replaces it yet: do they want something there?
+  - "un-valued" is brass, not red;
+  - Automatic, Light and Dark will be chips (the Settings screen itself comes in Phase 4);
+  - at the largest text sizes a row's number sits above the name;
+  - the lists now end with room under the last row, so the + button doesn't hide its price;
+  - the Edit and Copy swipe buttons' brown, the darkest fill left in light mode;
+  - also: the photo stays above the title, and font weights are medium, not in-between.
+  Their findings are logged as sub-lettered tasks and applied to the shared pieces before
+  Phase 4.
 
 ## Phase 4 — Every other screen, and the PDF · walkthrough: none — the same look the person has just approved, on the rest of the app; they try it all before the merge
 
 - [ ] **T014 — The item form, the sale sheet and the purchase sheet.**
-  Per plan §4, §6; criteria 1, 8, 9, 12, 14. Underlined fields, money in the serif, price
-  and date restacking, date picker tinted, More details, the save bar whose sentence
-  scrolls at the accessibility sizes.
-  Pattern: T008's `FieldStyle`; T012 for a converted screen.
+  Per plan §4, §6; criteria 1, 8, 9, 12, 14. The forms' arrangement around T008b's fields:
+  money in the serif, price and date restacking, date picker tinted, More details, the save
+  bar whose sentence scrolls at the accessibility sizes. The fields' behavior isn't touched.
+  Pattern: T008b's `FieldStyle`; T012 for a converted screen.
   Tests: `ScreenFitTests` for the three, empty, filled and rejected; `SaleFormWiringTests`
-  and `WishlistPurchaseWiringTests` re-pointed.
+  and `WishlistPurchaseWiringTests` re-pointed; **G20**'s return test still unedited.
   Files: `Trove/Views/Items/{ItemFormView,SaleFormView}.swift`,
   `Trove/Views/Wishlist/PurchaseFormView.swift`, the suites named.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T015 — The Overview.**
-  Per plan §1 (the category bar), §2 (`total`), Q8; criteria 1, 2, 4, 8, 9, 12. The total,
+  Per plan §1 (the category bar), §2 (`total`), Q3, Q6, Q8; criteria 1, 2, 4, 8, 9, 12. The
+  wordmark in `heading`, a category's title in `title` with a deep path wrapping, the total,
   the value bar, the market line, Spent and Gain, the un-valued callout, Sold, Plans, the
   breakdown, and the empty Overview.
   Pattern: T012.
-  Tests: `ScreenFitTests` for full, scoped to a category, and empty, with a total of ten
-  characters; `DashboardWiringTests` only if it names a color.
+  Tests: `ScreenFitTests` for full, scoped to a three-part category, and empty, with a total
+  of ten characters; `DashboardWiringTests` only if it names a color.
   Files: `Trove/Views/Dashboard/{DashboardView,SoldCard,PlansCard,ValueRuler}.swift`, the
   suites named.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T016 — The wishlist: list, page and form.**
-  Per plan §3–§5; criteria 1, 5, 8, 9, 12. The list as T011's; the page and form as T012's
-  and T014's.
+  Per plan §3–§5, Q6, Q11; criteria 1, 5, 8, 9, 12. The list as T011's, its shared scroll
+  container and the room under the last row included, with `WishlistView`'s "No bottom
+  margin" comment replaced; the page and form as T012's and T014's.
   Pattern: `ItemListView`, `ItemDetailView`, `ItemFormView` as converted.
   Tests: `ScreenFitTests` for the three and the empty list; the wiring suites that name a
-  color.
+  color. UI: **G19** on the Wishlist, both sizes.
   Files: `Trove/Views/Wishlist/{WishlistView,WishlistDetailView,WishlistFormView}.swift`,
-  the suites named.
+  the suites named, `TroveUITests/TroveUITests.swift`.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T017 — Plans and the Sell Plan.**
-  Per plan §3, §4, §6, Q7; criteria 1, 4, 5, 8, 9, 12. The Plans list, both sides; the
-  Sell Plan's figures, candidate rows, sold rows, record and empty states. The row keeps
+  Per plan §3, §4, §6, Q6; criteria 1, 4, 5, 8, 9, 12. The Plans list, both sides; the
+  Sell Plan's figures, candidate rows, sold rows, record and empty states. At the
+  accessibility sizes both screens' headers sit in one scroll container with what is under
+  them, the Sell Plan's name, figures and section header included. The row keeps
   its two tap areas. The checkbox is 24 pt, brass, with a check, so it doesn't rest on
   color.
   Pattern: `RuledRow`; the row's own two-target comment.
   Tests: `ScreenFitTests` for both sides, a plan with two and three figures, a record and
   the empty ones; `SellPlanMarketLinesTests`, `SellPlanWiringTests` and `PlansWiringTests`
-  re-pointed; the UI test that taps an empty part of a row stays unedited.
+  re-pointed; the UI test that taps an empty part of a row stays unedited. UI: scrolled to
+  the end, each screen's last row is wholly above the tab bar; if Plans' isn't, it gets a
+  margin for the tab bar alone and its comment changes.
   Files: `Trove/Views/Plans/PlansView.swift`, `Trove/Views/Wishlist/SellPlanView.swift`,
-  `Trove/Views/Market/SellPlanMarketLines.swift`, the suites named; if nothing else reads
-  it, `selectedValueMeetsCost` and its tests.
+  `Trove/Views/Market/SellPlanMarketLines.swift`, the suites named,
+  `TroveUITests/TroveUITests.swift`.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
-- [ ] **T018 — Settings, import review, market and photo sheets.**
+- [ ] **T018a — Settings and the import review.**
   Per plan §4, §6, Q9; criteria 1, 8, 9, 12, 14. The appearance as three chips in the same
-  row; destructive rows in `red`; the review's `Ink` roles on the new colors; the market
-  match, notice, fetching and value steps with the slider; the photo notice and picker,
-  with its credit. Sheets at a medium height scroll.
-  Pattern: `SettingsActionRow`; `ImportReviewView.ink`; T008's chips.
-  Tests: `ScreenFitTests` for each; `SettingsWiringTests`, `MarketWiringTests`,
-  `MarketValueSliderTests` and the review's contrast suite re-pointed. UI: the appearance
-  test taps chips and checks the choice survives closing Settings.
+  row; destructive rows in `red`; the review's `Ink` roles on the new colors.
+  Pattern: `SettingsActionRow`; `ImportReviewView.ink`; T008a's chips.
+  Tests: `ScreenFitTests` for both; `SettingsWiringTests` and the review's contrast suite
+  re-pointed; `MenuPolicyTests`' header comment names the exception, its tests unedited. UI:
+  the appearance test taps chips and checks the choice survives closing Settings.
   Files: `Trove/Views/Settings/SettingsView.swift`,
-  `Trove/Views/Shared/{ImportReviewView,StockPhotoCredit}.swift`,
-  `Trove/Views/Market/{MarketMatchView,MarketNoticeView,MarketFetchingView,MarketValueStepView,MarketValueSlider}.swift`,
-  `Trove/Views/Photos/*`, the suites named, `TroveUITests/TroveUITests.swift`.
+  `Trove/Views/Shared/ImportReviewView.swift`, the suites named,
+  `TroveUITests/TroveUITests.swift`.
+  **Verify:** `scripts/verify.sh` green; mutations recorded.
+
+- [ ] **T018b — The market and photo sheets.**
+  Per plan §4, §6; criteria 1, 8, 9, 12, 14. The market match, notice, fetching and value
+  steps with the slider; the photo notice and picker, with its credit. Sheets at a medium
+  height scroll.
+  Pattern: T012's `MarketSection`; T008a's buttons.
+  Tests: `ScreenFitTests` for each step, over the existing fakes; `MarketWiringTests` and
+  `MarketValueSliderTests` re-pointed.
+  Files: `Trove/Views/Market/{MarketMatchView,MarketNoticeView,MarketFetchingView,MarketValueStepView,MarketValueSlider}.swift`,
+  `Trove/Views/Photos/*`, `Trove/Views/Shared/StockPhotoCredit.swift`, the suites named.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T019 — The PDF, and everything old leaves.**
@@ -365,7 +450,10 @@ No iCloud or two-device test: nothing here changes sync.
   Per plan §6; criteria 8, 9, 14. New `TextSizeUITests`: with `-seedLook` at the largest
   size, reach each tab, an item, a sold item, each form (saving one new item), a sell plan
   (marking one item), Settings and the import review; at each, the last control can be
-  scrolled to and tapped, and Xcode's audit passes. An audit finding that is the system's
+  scrolled to and tapped, and Xcode's audit passes. Launched again with `-uiTesting` alone:
+  each tab's empty state, its button scrolled to and tapped. With `-seedLook`: a search
+  typed letter by letter until nothing matches, the field still focused and the keyboard
+  still up; and the 52-letter item's edit form, opened and saved unchanged. An audit finding that is the system's
   own is excused by element and reason, never by kind. The same audit, contrast and hit
   area only, at the default size in dark. Fix what turns up; a fix that changes how a
   shared piece looks goes to a decision review.
@@ -376,7 +464,7 @@ No iCloud or two-device test: nothing here changes sync.
   Files: `TroveUITests/TextSizeUITests.swift` (new), and the views a finding names.
   **Verify:** `scripts/verify.sh` green; `scripts/verify.sh ui` green on the usual
   simulator and once more with `TROVE_DESTINATION` set to "Trove SE"; both counts and
-  G15's mutations recorded; `grep -rn "withKnownIssue" TroveTests/ScreenFitTests.swift`
+  G15's mutations recorded, the pinned-header one run on "Trove SE"; `grep -rn "withKnownIssue" TroveTests/ScreenFitTests.swift`
   empty.
 
 - [ ] **T021 — Device passes. [three dispatches, `general-purpose` agents with simulator tools]**
@@ -395,7 +483,8 @@ No iCloud or two-device test: nothing here changes sync.
   rating, then install this branch over it: still Light, the same grade and rating. Delete
   the app, install this branch: Automatic, following `simctl ui <id> appearance`. Launch
   and film the first second in each mode. Export the PDF at the default and the largest
-  size and compare, then remove the worktree. **Stop and report, changing nothing**, if
+  size and compare the files; if they differ, compare the drawn pages instead, since the date
+  and document ID alone can differ. Then remove the worktree. **Stop and report, changing nothing**, if
   Settings doesn't say iCloud is unavailable, or the app holds rows that aren't from an
   earlier pass.
   Any failure goes to the `sdd-implementer` as a diagnosis bundle and is logged as a
@@ -411,12 +500,14 @@ No iCloud or two-device test: nothing here changes sync.
   and decisions, `ROADMAP.md`'s `017` and `025` entries, plan §11, and `016`'s
   `main-docs-draft.md` as the shape to copy. **The dispatch forbids full reads of
   `spec.md`, `plan.md` and `tasks.md`.** It ticks criteria 1–14 in `spec.md` with a record
-  each, leaving **15 for the person** at the merge; 6's record carries R2, 8's R3, 13's R6,
+  each, leaving **15 for the person** at the merge; 5's record carries R9, 6's R2, 8's R3,
+  9's the limit on a field being typed in, 13's R6,
   and 7's says what no agent could hear; adds **As built** to `plan.md`; and drafts into
   `main-docs-draft.md` the `ROADMAP.md` lines (`025` shipped, `017` absorbed), the
   `README.md` lines and typeface credits, and the `DECISIONS.md` section: static fonts and
-  why; one red; why swipe fills don't change by mode; the header at large sizes; the
-  Sell Plan's green removed; condition's order as a table.
+  why; one red; why swipe fills don't change by mode; the header at large sizes; room under
+  the last row, reversing `001`; fields that stay one-line and show their whole text at rest;
+  the Sell Plan's green removed; condition's order as a table.
   Then `scripts/verify.sh all`, then the pre-merge `skeptical-reviewer` sweep over
   `git diff main...HEAD`.
   Files: `specs/025-new-look/{spec,plan,main-docs-draft}.md`.
@@ -441,8 +532,8 @@ No iCloud or two-device test: nothing here changes sync.
 Involvement level: **product owner** (`CLAUDE.md`). Model policy: as its role table
 resolves it — every role at the tier its row names, no dispatch carries an override, the
 session at the session tier, medium effort; this draft ran at the implementation tier under
-the continuing trial. Foundational phases: **1 and 2**; `review: per-task`: **T004**,
-**T007**. **Pause cadence: one**, after T013. The run then continues through T022 and
+the continuing trial. Foundational phases: **1 and 2**; `review: per-task`: **T004a with
+T004b**, and **T007**. **Pause cadence: one**, after T013. The run then continues through T022 and
 stops before the merge, which is the person's. Pause earlier only if something unexpected
 bears on the spec, or a task's own stop applies.
 
@@ -451,7 +542,7 @@ bears on the spec, or a task's own stop applies.
 > T002 must be committed before any code. Involvement is product owner. Dispatch each task
 > to the implementer the role table names, on a task bundle; verify with
 > `scripts/verify.sh`, then commit. The `skeptical-reviewer` reviews after each phase, and
-> T004 and T007 on their own; one review and at most one re-review each. Pause once, after
+> T004a with T004b, and T007, on their own; one review and at most one re-review each. Pause once, after
 > T013, with screenshots in light and dark. After my reply run to the end without pausing,
 > stop when everything but the merge is done, and ask me for the merge.
 
@@ -467,4 +558,6 @@ here too.
 
 | Task / invocation | Tier | Tokens | Outcome / miss reason |
 |---|---|---|---|
-| Plan and tasks draft (`sdd-planner`) | implementation | (to fill in) | Plan-and-tasks draft at the implementation tier, no override (trial continuing). 22 tasks, 5 phases, 18 guards |
+| Plan and tasks draft (`sdd-planner`) | implementation | 285,973 (156 tool uses, 16.0 min) | Plan-and-tasks draft at the implementation tier, no override (trial continuing). 22 tasks, 5 phases, 18 guards |
+| Sign-off (`skeptical-reviewer`) | top | 427,456 (75 tool uses, 5.2 min) | Fix and re-review: 6 blocking |
+| Sign-off fixes (`sdd-planner`, resumed) | implementation | (to fill in) | All six applied, finding 4 with a different design; T004, T008 and T018 split. 25 tasks, 20 guards |
