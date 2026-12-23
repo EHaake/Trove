@@ -563,7 +563,7 @@ No iCloud or two-device test: nothing here changes sync.
   until you scroll; "f/0.95" can break after the slash; in dark mode the Sell swipe
   keeps the darker brown; "COVERED · 3 OF 5 ITEMS" wraps (T017).
 
-- [ ] **T013a — A zero difference takes no color, and "Lowest Keep first".** Asked for at the
+- [x] **T013a — A zero difference takes no color, and "Lowest Keep first".** Asked for at the
   checkpoint (the project's coordinator, 2026-12-23).
   1. "+0 vs paid" is green today. Zero is neither a gain nor a loss: `muted`, everywhere a gain
      or loss is drawn (rows, the item page, sold rows and mark, the Sold totals, the Overview),
@@ -574,6 +574,12 @@ No iCloud or two-device test: nothing here changes sync.
      the messages naming it and the PDF's label stay.
   No other screen is restyled here.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that read either.
+  **Done**: `GainOrLoss` decides once; seven places use it, and zero is `muted`.
+  Wordings: "Lowest Keep first", "rated Keep 3 or lower", sorts "Keep" and "How soon",
+  and two found in a sweep: "Browse your lowest Keep items" and the wish chips' spoken
+  name, "How much you want it". Every break red, each place alone. 2,169 unit tests;
+  38 known issues, six of them the Wishlist's counted again under a second sort; 7 UI
+  tests. The full UI suite, 52 tests, passed on the checkpoint's code before this.
 
   **Phase 3 closes here — `scripts/verify.sh ui`, review, then PAUSE.** The person gets the
   screenshots beside the prototype's, and what to try. What to ask: does this match the
@@ -922,3 +928,4 @@ here too.
 | T012b (`sdd-implementer`) | implementation | 253,615 (55 tool uses, 43.8 min) | Green |
 | Phase 3 re-review (`skeptical-reviewer`) | top | 62,306 (2 tool uses, 1.4 min) | Signed off, on condition that the full UI suite passes on the final commit |
 | T013 (`general-purpose`, two rounds) | implementation | 195,267 then 282,006 cumulative (119 and 89 tool uses, 13.6 min) | No failures |
+| T013a (`sdd-implementer`) | implementation | TOK013A | Green; asked for at the checkpoint, grew twice |
