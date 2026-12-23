@@ -69,7 +69,7 @@ No iCloud or two-device test: nothing here changes sync.
   **Done**: both places in CLAUDE.md, alone in their commit; the Verify grep finds
   nothing. No build needed.
 
-- [ ] **T002 — `design/brief.md` and `design/tokens.md`: the new look.**
+- [x] **T002 — `design/brief.md` and `design/tokens.md`: the new look.**
   Per plan §1–§5. Its own commit, before any code. `brief.md`: palette, typography, and
   "Signature element: the desire dial" and "Companion element: the desire gauge" replaced
   by the numerals and the wishlist's words; "System controls, Trove content" keeps its
@@ -83,6 +83,12 @@ No iCloud or two-device test: nothing here changes sync.
   **Verify:** `git show --stat` lists only the two; every hex and size in plan §1 and §2
   appears in `tokens.md`; `grep -nE "Archivo|Plex|dial|gauge|extruded" design/*.md` finds
   only lines saying they were replaced.
+  **Done**: only the two design files in their commit; every hex in plan §1 is in
+  tokens.md; the Verify grep finds only lines saying what was replaced. The heading
+  'Destructive actions' stays, since CLAUDE.md names it. The brief's old ban on
+  cream-and-serif looks is lifted, because that is the approved look. Code comments
+  that name a deleted section are fixed by the task that owns the file (list in the
+  T002 report: T004a, T004b, T007, T008b, T009, T010, T019).
 
 - [ ] **T003 — The seven typefaces come in.**
   Per plan §2, Q1. Bring the seven files and both licenses from commit `58b003b` with
@@ -572,3 +578,4 @@ here too.
 | Sign-off fixes (`sdd-planner`, resumed) | implementation | 416,277 cumulative (103 tool uses, 4.9 min) | All six applied, finding 4 with a different design; T004, T008 and T018 split. 25 tasks, 20 guards |
 | Sign-off re-review (`skeptical-reviewer`, resumed) | top | 78,236 (20 tool uses, 2.0 min) | Signed off; four second-look edits applied by the orchestrator |
 | T001 (`sdd-implementer`) | implementation | 35,622 (3 tool uses, 0.4 min) | Clean |
+| T002 (`sdd-implementer`) | implementation | (tokens to follow) | Clean; seven sizes the plan leaves open, settled before the tasks that need them |
