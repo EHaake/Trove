@@ -70,8 +70,8 @@ struct TabIconTests {
 /// The swipe actions' glyphs, guarded exactly as the tab icons above are and
 /// for the same two silent failures: a misnamed asset draws an empty slot in
 /// a swiped-open row, and a glyph that lost its template intent keeps the
-/// black it was authored in — invisible on `accentRust`'s or
-/// `accentBrassMid`'s fill, and indistinguishable from the misnamed case at a
+/// black it was authored in — invisible on `redFill`'s or
+/// `brassFill`'s fill, and indistinguishable from the misnamed case at a
 /// glance. `TabIconTests`' own list is the tab bar's, so this is a sibling
 /// suite rather than five more names in it.
 ///

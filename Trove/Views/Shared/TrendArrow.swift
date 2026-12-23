@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The market trend as a small glyph beside a row's own figure (spec
-/// criterion 13, Decision 8): moss pointing up, rust pointing down, and
+/// criterion 13, Decision 8): green pointing up, red pointing down, and
 /// nothing at all otherwise.
 ///
 /// Flat draws nothing on purpose — a third mark for "it hasn't moved"
@@ -10,9 +10,7 @@ import SwiftUI
 /// draws nothing for the same reason, so the two indistinguishable states
 /// look indistinguishable.
 ///
-/// The tones are the `*Text` pair rather than the base accents: this sits
-/// on a row plate at 9 pt, which is exactly the case `ThemeColors` says to
-/// use them for. Its labels come from `MarketCopy` — nothing here is typed
+/// The tones are the gain and loss colours. Its labels come from `MarketCopy` — nothing here is typed
 /// (`MarketVocabularyTests` scans this file for it) — and both rows that
 /// draw it are `.combine`d, so the label joins the row's own sentence
 /// rather than becoming a stop of its own.
@@ -26,7 +24,7 @@ struct TrendArrow: View {
         case .up:
             arrow(named: "arrowtriangle.up.fill", tint: theme.colors.accentMossText, label: MarketCopy.trendUp)
         case .down:
-            arrow(named: "arrowtriangle.down.fill", tint: theme.colors.accentRustText, label: MarketCopy.trendDown)
+            arrow(named: "arrowtriangle.down.fill", tint: theme.colors.red, label: MarketCopy.trendDown)
         case .flat, nil:
             EmptyView()
         }

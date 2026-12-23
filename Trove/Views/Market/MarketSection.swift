@@ -97,7 +97,7 @@ struct MarketSection: View {
         if let noticeLine {
             Text(noticeLine)
                 .font(theme.typography.secondary)
-                .foregroundStyle(theme.colors.accentRustText)
+                .foregroundStyle(theme.colors.red)
                 .lineSpacing(Self.proseLineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -271,7 +271,7 @@ struct MarketSection: View {
             Spacer(minLength: theme.metrics.fieldGap)
             textButton(
                 MarketCopy.removeMatch,
-                ink: theme.colors.accentRustText,
+                ink: theme.colors.red,
                 identifier: "market.removeMatch",
                 action: actions.removeMatch
             )

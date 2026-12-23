@@ -18,9 +18,9 @@ import SwiftUI
 /// `DashboardViewModel` out of `SaleCopy`, which is the same table the Sold
 /// side's summary reads, so the card and the summary cannot drift (AC7). The
 /// *colour* is not `SaleCopy`'s business (plan Q11): the rule is
-/// `SaleTotals.isLoss`, which this view maps to `accentRustText` /
+/// `SaleTotals.isLoss`, which this view maps to `red` /
 /// `accentMossText` exactly as `SoldMark` and `SoldItemRow` do — so a ledger
-/// that broke even is moss, the way a zero Gain already is.
+/// that broke even is green, the way a zero Gain already is.
 ///
 /// One element to VoiceOver (criterion 16): the header, the figures and the
 /// realised line arrive as one announcement with one hint, rather than three
@@ -98,14 +98,14 @@ struct SoldCard: View {
         return attributed
     }
 
-    /// The moss/rust rule from the model, not from a sign test repeated in a
+    /// The green/red rule from the model, not from a sign test repeated in a
     /// view — and from the rule over a *sum* of sales, `SaleTotals.isLoss`,
     /// which the Sold side's summary line reads too. Until T017a this stood a
     /// `SaleOutcome` up over the delta to borrow the single sale's rule,
     /// which agreed with it by arithmetic accident rather than by design.
     private var deltaColor: Color {
         SaleTotals.isLoss(realisedDeltaCents: realisedDeltaCents)
-            ? theme.colors.accentRustText
+            ? theme.colors.red
             : theme.colors.accentMossText
     }
 }

@@ -1,182 +1,142 @@
 import SwiftUI
 
 /// Every color the app is allowed to draw with, named for what it means
-/// rather than what it looks like. Transcribed from `design/tokens.md`; the
-/// values are pinned by `ThemeColorTokenTests`.
+/// rather than what it looks like. Transcribed from the "Colors" table in
+/// `design/tokens.md`; `ThemeColorTokenTests` and `LightThemeColorTokenTests`
+/// pin the values, and `ContrastTests` measures every pair the app draws.
 ///
-/// v1 ships one instance (`.dark`). A light mode or an alternate palette is a
-/// second instance injected into the environment — see plan.md's "Future:
-/// theming" — which only works if no view ever reaches past this type for a
-/// color. `NoHardcodedColorsTests` enforces that.
+/// Two palettes, Brass in light and Dusk in dark. No view reaches past this
+/// type for a color: `NoHardcodedColorsTests` enforces that.
 struct ThemeColors: Sendable {
-    let background: Color
-    let surface: Color
-    let surfaceInset: Color
-    let divider: Color
+    /// The screen.
+    let page: Color
+    /// Sheets and floating messages.
+    let raise: Color
+    /// A disabled button, a photo placeholder, a bar's track.
+    let soft: Color
+    /// Text on `soft`. `muted`'s value under a name of its own, so the test
+    /// measures the pair the pieces draw.
+    let onSoft: Color
+    /// Rules and thin outlines.
+    let rule: Color
 
-    let textPrimary: Color
-    let textBody: Color
-    let textLabel: Color
-    let textLabelSecondary: Color
-    let textMonoMeta: Color
-    let textQuiet: Color
-    let textDisabled: Color
-    let textInactive: Color
+    /// Names and figures.
+    let ink: Color
+    /// Supporting text.
+    let muted: Color
+    /// Small caps, unchosen numerals, placeholders. Never on `soft` or `tint`,
+    /// where it falls below 4.5 to 1.
+    let label: Color
 
-    /// Primary accent — value figures and CTAs.
-    let accentBrass: Color
-    let accentBrassHover: Color
-    /// Brass held back for repeated marks that would shout in full strength —
-    /// the dashboard ruler's minor ticks, where only the majors are at full.
-    let accentBrassDim: Color
-    /// The perceptual half-mix of `accentBrassDim` and `accentBrass` — the
-    /// `DesireGauge` ramp's middle segment. Shipped since the ramp's Oklab
-    /// search; named when `010`'s Design pass surfaced the gap (tokens.md).
-    let accentBrassMid: Color
-    /// Background wash for selected rows and chips.
-    let accentBrassTint: Color
+    /// The main action, links, the chosen underline.
+    let brass: Color
+    let onBrass: Color
+    /// A chosen chip.
+    let tint: Color
+    let onTint: Color
 
-    /// Secondary accent. **Strokes, borders and fills only** — it fails
-    /// contrast on `surface` as text. Use `accentMossText` there instead.
-    let accentMoss: Color
-    /// The contrast-safe lift of `accentMoss`, for when moss has to be text.
-    let accentMossText: Color
+    /// A gain, and the Sell Plan's covered total. Always with a sign or a word.
+    let green: Color
+    /// A loss, a deletion, a rejected field. The word beside it says which.
+    let red: Color
 
-    /// Low-desire / sell-candidate accent. **Strokes, borders and fills
-    /// only**, for the same contrast reason as `accentMoss`.
-    let accentRust: Color
-    /// The contrast-safe lift of `accentRust`, for when rust has to be text.
-    let accentRustText: Color
+    /// The three swipe fills. The system draws their labels white, so they are
+    /// the same in both palettes: white on Dusk's own brass or red is near 2.3
+    /// to 1.
+    let redFill: Color
+    let brassFill: Color
+    let neutralFill: Color
 
-    /// The desire dial's middle of range, between rust and moss.
-    let dialMidpoint: Color
-
-    /// The neutral the dashboard's breakdown falls back to once the three
-    /// accents are spent — "everything else", not a category of its own.
-    let categoryNeutral: Color
-
-    /// The extruded-plate treatment's three alphas (`010`, tokens.md's "Row
-    /// treatment" table) — depth layered over `surface` from ivory and black
-    /// alphas, never a new hue, which is what keeps the plate inside
-    /// `brief.md`'s amended skeuomorphism boundary.
-    /// The 1px inner top edge that catches the light.
-    let plateHighlight: Color
-    /// The 1px inner bottom edge that falls into shadow.
-    let plateEdgeShadow: Color
-    /// The soft shadow the plate casts on the background.
-    let plateCastShadow: Color
-
-    /// An unfilled `DesireGauge` segment's hairline outline (`010`'s stepped
-    /// ramp) — the scale stays visible without a solid track competing with
-    /// the reading.
-    let gaugeTrack: Color
-
-    /// Swatches for the dashboard's category breakdown, in assignment order.
-    /// Three accents to tell the largest categories apart, then
-    /// `categoryNeutral` for the tail, matching Design's mock.
-    var categorySwatches: [Color] { [accentBrass, accentRust, accentMoss] }
+    /// The category bar's swatches, in assignment order: brass and two paler
+    /// steps of it. Every later category takes `label`. Green and red stay out,
+    /// because they mean a gain and a loss.
+    let categorySwatches: [Color]
 }
 
 extension ThemeColors {
-    /// The warm ivory every text token is a percentage of.
-    private static let ink = "#F2EDE4"
-
     static let dark = ThemeColors(
-        background: Color(hex: "#17181A"),
-        surface: Color(hex: "#201F1D"),
-        surfaceInset: Color(hex: "#26272A"),
-        divider: Color(hex: "#3A3B3E"),
+        page: Color(hex: "#25221D"),
+        raise: Color(hex: "#302C26"),
+        soft: Color(hex: "#322E27"),
+        onSoft: Color(hex: "#B8AE9D"),
+        rule: Color(hex: "#48423A"),
 
-        textPrimary: Color(hex: ink),
-        textBody: Color(hex: ink, opacity: 0.75),
-        textLabel: Color(hex: ink, opacity: 0.60),
-        textLabelSecondary: Color(hex: ink, opacity: 0.55),
-        textMonoMeta: Color(hex: ink, opacity: 0.45),
-        textQuiet: Color(hex: ink, opacity: 0.40),
-        textDisabled: Color(hex: ink, opacity: 0.35),
-        textInactive: Color(hex: ink, opacity: 0.30),
+        ink: Color(hex: "#F2ECE1"),
+        muted: Color(hex: "#B8AE9D"),
+        label: Color(hex: "#A79C8A"),
 
-        accentBrass: Color(hex: "#C79A56"),
-        accentBrassHover: Color(hex: "#DDB877"),
-        accentBrassDim: Color(hex: "#746140"),
-        accentBrassMid: Color(hex: "#A07E48"),
-        accentBrassTint: Color(hex: "#C79A56", opacity: 0.12),
+        brass: Color(hex: "#DBA850"),
+        onBrass: Color(hex: "#25221D"),
+        tint: Color(hex: "#4D3F27"),
+        onTint: Color(hex: "#F7E6C4"),
 
-        accentMoss: Color(hex: "#52634F"),
-        accentMossText: Color(hex: "#7E9679"),
+        green: Color(hex: "#76C892"),
+        red: Color(hex: "#EE8D73"),
 
-        accentRust: Color(hex: "#9C4A34"),
-        accentRustText: Color(hex: "#B8674F"),
+        redFill: Color(hex: "#A3412A"),
+        brassFill: Color(hex: "#86581A"),
+        neutralFill: Color(hex: "#6A6153"),
 
-        // Retuned twice since the dial's "keep" end moved from brass to moss,
-        // both times by searching an Oklab model of the ramp rather than
-        // picking a hex by eye. #A87C4A was the middle of the old rust→brass
-        // ramp and left everything up to 4 in orange; #75774A fixed the hue
-        // cliff but sat too dark and grey to read as anything but green's
-        // neighbour. See `design/tokens.md` for the measurements.
-        dialMidpoint: Color(hex: "#8F8C38"),
+        categorySwatches: [Color(hex: "#DBA850"), Color(hex: "#A07A3B"), Color(hex: "#6E5730")]
+    )
 
-        categoryNeutral: Color(hex: "#6B6C6F"),
+    static let light = ThemeColors(
+        page: Color(hex: "#FAF7F1"),
+        raise: Color(hex: "#FFFDF9"),
+        soft: Color(hex: "#F1EBDF"),
+        onSoft: Color(hex: "#6A6153"),
+        rule: Color(hex: "#DDD3C1"),
 
-        plateHighlight: Color(hex: ink, opacity: 0.055),
-        plateEdgeShadow: Color(hex: "#000000", opacity: 0.40),
-        plateCastShadow: Color(hex: "#000000", opacity: 0.25),
+        ink: Color(hex: "#211D17"),
+        muted: Color(hex: "#6A6153"),
+        label: Color(hex: "#756A5A"),
 
-        gaugeTrack: Color(hex: ink, opacity: 0.16)
+        brass: Color(hex: "#86581A"),
+        onBrass: Color(hex: "#FFFBF3"),
+        tint: Color(hex: "#F0DFBB"),
+        onTint: Color(hex: "#3A280B"),
+
+        green: Color(hex: "#2E6B3F"),
+        red: Color(hex: "#A3412A"),
+
+        redFill: Color(hex: "#A3412A"),
+        brassFill: Color(hex: "#86581A"),
+        neutralFill: Color(hex: "#6A6153"),
+
+        categorySwatches: [Color(hex: "#86581A"), Color(hex: "#B98B4C"), Color(hex: "#DDC08E")]
     )
 }
 
+// MARK: - Interim aliases (025)
+
+/// The names the screens not yet converted still use, each drawing a new
+/// color. `025` T019 deletes this extension, so the compiler proves no use is
+/// left. New code never names one.
 extension ThemeColors {
-    /// The warm near-black every light-mode text token is a percentage of —
-    /// the mirror of `.dark`'s ivory `ink`, one dark ink over the light ground.
-    private static let lightInk = "#23201B"
+    var background: Color { page }
+    var surface: Color { raise }
+    var surfaceInset: Color { soft }
+    var divider: Color { rule }
 
-    /// The light palette (spec `004`). Every token `.dark` carries, derived for
-    /// a near-white ground by the Oklab method in `design/tokens.md` and pinned
-    /// by `LightThemeColorTokenTests`. Colour only — `Theme.light` shares
-    /// `.dark`'s typography and metrics.
-    static let light = ThemeColors(
-        background: Color(hex: "#ECE7DC"),
-        surface: Color(hex: "#F7F2E9"),
-        surfaceInset: Color(hex: "#EDE7DA"),
-        divider: Color(hex: "#D5CDBB"),
+    var textPrimary: Color { ink }
+    var textBody: Color { muted }
+    var textLabelSecondary: Color { muted }
+    var textLabel: Color { label }
+    var textMonoMeta: Color { label }
+    var textQuiet: Color { label }
+    var textDisabled: Color { label }
+    var textInactive: Color { label }
 
-        textPrimary: Color(hex: lightInk),
-        textBody: Color(hex: lightInk, opacity: 0.75),
-        textLabel: Color(hex: lightInk, opacity: 0.60),
-        textLabelSecondary: Color(hex: lightInk, opacity: 0.55),
-        textMonoMeta: Color(hex: lightInk, opacity: 0.45),
-        textQuiet: Color(hex: lightInk, opacity: 0.40),
-        textDisabled: Color(hex: lightInk, opacity: 0.35),
-        textInactive: Color(hex: lightInk, opacity: 0.30),
+    var accentBrass: Color { brass }
+    var accentBrassMid: Color { brassFill }
+    var accentBrassDim: Color { rule }
+    var accentBrassTint: Color { tint }
 
-        // Brass runs dark on the light ground so the money figure stays
-        // legible (6.5:1 on surface); the direction flips from dark, where
-        // brass is the lightest accent. See tokens.md's light column.
-        accentBrass: Color(hex: "#804A00"),
-        accentBrassHover: Color(hex: "#9C5D0E"),
-        accentBrassDim: Color(hex: "#C6A97C"),
-        accentBrassMid: Color(hex: "#A37946"),
-        accentBrassTint: Color(hex: "#804A00", opacity: 0.12),
+    var accentMoss: Color { green }
+    var accentMossText: Color { green }
 
-        accentMoss: Color(hex: "#889979"),
-        accentMossText: Color(hex: "#3E5137"),
-
-        accentRust: Color(hex: "#D47D5B"),
-        accentRustText: Color(hex: "#8E3A24"),
-
-        // A dark olive-green, not the dark palette's yellow-gold: it doubles
-        // as the level-3 numeral (so it must clear 3:1 as text) and a dark
-        // gold here would collide with the deep-bronze accentBrass on the
-        // dial. Green separates it from brass by hue. See tokens.md.
-        dialMidpoint: Color(hex: "#446A22"),
-
-        categoryNeutral: Color(hex: "#7C7D80"),
-
-        plateHighlight: Color(hex: "#FFFFFF", opacity: 0.70),
-        plateEdgeShadow: Color(hex: "#000000", opacity: 0.12),
-        plateCastShadow: Color(hex: "#000000", opacity: 0.10),
-
-        gaugeTrack: Color(hex: lightInk, opacity: 0.16)
-    )
+    var dialMidpoint: Color { label }
+    var categoryNeutral: Color { label }
+    var gaugeTrack: Color { rule }
+    var plateEdgeShadow: Color { .clear }
 }

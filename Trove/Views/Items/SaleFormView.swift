@@ -81,7 +81,7 @@ struct SaleFormView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// Confirming validates first. An invalid sheet stays open with the rust
+    /// Confirming validates first. An invalid sheet stays open with the red
     /// border on the price and no message — the Design pass's invalid state,
     /// and the only one reachable here, since the picker's bound means a
     /// future date can't be chosen in the first place.
@@ -208,7 +208,7 @@ struct SaleFormView: View {
 
     /// `ItemFormView`'s chrome, field for field: every field is a card, so
     /// every field is a plate, and the border stays a *validity* signal rather
-    /// than a separator — it draws nothing but rust when invalid.
+    /// than a separator — it draws nothing but red when invalid.
     private var fieldBackground: some View {
         PlateSurface()
     }
@@ -217,7 +217,7 @@ struct SaleFormView: View {
     private func fieldBorder(isInvalid: Bool) -> some View {
         if isInvalid {
             RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                .strokeBorder(theme.colors.accentRust, lineWidth: theme.metrics.hairline)
+                .strokeBorder(theme.colors.red, lineWidth: theme.metrics.hairline)
         }
     }
 

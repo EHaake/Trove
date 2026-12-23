@@ -4,8 +4,8 @@ import SwiftUI
 /// (design/brief.md), replacing a star rating everywhere one would appear.
 ///
 /// A thin arc and a numeral, deliberately not a knob: the brief rules out
-/// rendered materials, bevels and shadows. It sweeps rust at 1 through to
-/// moss at 5, so the colour carries the meaning as much as the number does.
+/// rendered materials, bevels and shadows. It sweeps red at 1 through to
+/// green at 5, so the colour carries the meaning as much as the number does.
 ///
 /// Set `isInteractive` for the form and detail screens, where the brief calls
 /// for tap-or-drag editing; list rows show it small and static.
@@ -113,29 +113,26 @@ struct DesireDial: View {
 
     // MARK: - Colour ramp
 
-    /// The arc and knob: rust at 1, through tokens.md's `dialMidpoint`, to
-    /// moss at 5. Sell at one end, keep at the other, with the midpoint
+    /// The arc and knob: red at 1, through tokens.md's `dialMidpoint`, to
+    /// green at 5. Sell at one end, keep at the other, with the midpoint
     /// keeping the intermediate values from being just one of the three
     /// named colours.
     ///
     /// Brass used to hold the "keep" end, which put the app's primary accent
     /// — the colour of every value figure and CTA — on a rating rather than
-    /// on money. Moss says "settled, growing, staying put" and leaves brass
+    /// on money. Green says "settled, growing, staying put" and leaves brass
     /// to mean what it means everywhere else.
     static func arcColor(for level: DesireLevel, in colors: ThemeColors) -> Color {
-        ramp(level, low: colors.accentRust, mid: colors.dialMidpoint, high: colors.accentMoss)
+        ramp(level, low: colors.red, mid: colors.dialMidpoint, high: colors.accentMoss)
     }
 
     /// The numeral. Same ramp, but built from the text-safe lifts at both
     /// ends, because this one renders as type.
     ///
-    /// tokens.md is explicit that `accentRust`/`accentMoss` are for strokes
-    /// and fills only — as text on `surface` they measure 2.7:1 and 2.6:1.
-    /// The dial drew its numeral in the shape colour until moss arrived,
-    /// which made the "1" a real contrast failure; `DesireDialColorTests`
-    /// now measures every stop rather than trusting the token names.
+    /// `ContrastTests` measures the three named colours as text. The dial
+    /// itself goes in `025` T009.
     static func numeralColor(for level: DesireLevel, in colors: ThemeColors) -> Color {
-        ramp(level, low: colors.accentRustText, mid: colors.dialMidpoint, high: colors.accentMossText)
+        ramp(level, low: colors.red, mid: colors.dialMidpoint, high: colors.accentMossText)
     }
 
     private static func ramp(

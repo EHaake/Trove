@@ -15,8 +15,8 @@ import SwiftUI
 /// the Sold-side row reads, so a row and the page can't drift apart. The
 /// *colour* is not `SaleCopy`'s business (it is a `Trove/Models/` file and
 /// names none): the rule is `SaleOutcome.isLoss`, which this view maps to
-/// `accentRustText` / `accentMossText` exactly as `ItemRow` maps its delta —
-/// so a sale at cost is moss, the way a zero delta already is.
+/// `red` / `accentMossText` exactly as `ItemRow` maps its delta —
+/// so a sale at cost is green, the way a zero delta already is.
 ///
 /// One element to VoiceOver (criterion 16): "Sold", the outcome and the sale
 /// line arrive as one announcement rather than three stops.
@@ -67,11 +67,11 @@ struct SoldMark: View {
             )
     }
 
-    /// The moss/rust rule, from the model's `isLoss` rather than from the
+    /// The green/red rule, from the model's `isLoss` rather than from the
     /// sign of a figure re-derived here.
     private var outcomeColor: Color {
         guard outcome.deltaCents != 0 else { return theme.colors.textBody }
-        return outcome.isLoss ? theme.colors.accentRustText : theme.colors.accentMossText
+        return outcome.isLoss ? theme.colors.red : theme.colors.accentMossText
     }
 
     /// "Sep 12, 2026 · $1,200 · eBay" with the price lifted — the Design

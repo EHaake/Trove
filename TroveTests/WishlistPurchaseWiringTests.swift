@@ -98,7 +98,7 @@ struct WishlistPurchaseWiringTests {
     /// Confirming asks the view model first: the toolbar button runs
     /// `record`, and `record` guards on `viewModel.purchase()` — returning
     /// rather than handing anything out when it comes back nil, which is how
-    /// an invalid sheet stays open with the rust border on.
+    /// an invalid sheet stays open with the red border on.
     ///
     /// Mutation: have `record` call `confirm` without the guard, or ahead of
     /// it → red.
@@ -220,7 +220,7 @@ struct WishlistPurchaseWiringTests {
     /// colour-coded as gain or loss", since an observation that turns red or
     /// green is a verdict, and the Design requirement that it stay **quiet**,
     /// "supporting text, not a figure competing with the price field". The
-    /// swipe's `!contains("accentRust")` leg, three tests down, is the same
+    /// swipe's `!contains("colors.red")` leg, three tests down, is the same
     /// shape for the same reason.
     ///
     /// The quiet leg is T011b's, the person's decision at the Phase 2 pause
@@ -267,7 +267,7 @@ struct WishlistPurchaseWiringTests {
     /// edge, so a full swipe still edits — the middle button stages the row
     /// for the purchase sheet rather than the form sheet, says `markAsBought`
     /// to VoiceOver while reading "Buy" on screen (plan Q14), and wears the
-    /// brass mid-tone and the bag glyph; the trailing swipe is still the
+    /// brass swipe fill and the bag glyph; the trailing swipe is still the
     /// delete alone, naming nothing about buying.
     ///
     /// The three buttons are cut apart at their own `Button` keywords rather
@@ -322,12 +322,12 @@ struct WishlistPurchaseWiringTests {
         )
         #expect(buttons[1].contains("Image(\"ActionBuy\")"), "the Buy button wears no bag glyph: \(buttons[1])")
         #expect(
-            buttons[1].contains(".tint(theme.colors.accentBrassMid)"),
-            "the Buy button isn't the brass mid-tone — the one brass that reads mid in both appearances (plan Q14): \(buttons[1])"
+            buttons[1].contains(".tint(theme.colors.brassFill)"),
+            "the Buy button isn't the brass swipe fill, the one brass its white label reads on in both appearances (plan Q14): \(buttons[1])"
         )
         #expect(
-            !buttons[1].contains("accentRust"),
-            "the Buy button is rust, which stays the one consequential colour on a swiped-open row: \(buttons[1])"
+            !buttons[1].contains("colors.red"),
+            "the Buy button is red, which stays the one consequential colour on a swiped-open row: \(buttons[1])"
         )
 
         #expect(buttons[2].contains("Text(\"Copy\")"), "the last button isn't Copy: \(buttons[2])")

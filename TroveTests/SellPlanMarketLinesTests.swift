@@ -8,7 +8,7 @@ import Testing
 /// `TrendArrowRenderTests` instrument: render, sample, measure.
 ///
 /// Three claims a source scan cannot reach. The market line draws its arrow
-/// in the moss tone and draws *nothing* without a trend. The reason line
+/// in the green tone and draws *nothing* without a trend. The reason line
 /// **wraps rather than truncates** — criterion 11's testable substance, since
 /// this app's type doesn't scale with the system size setting and a
 /// `.accessibility5` override would measure nothing (plan Q10). And the row's
@@ -54,7 +54,7 @@ struct SellPlanMarketLinesRenderTests {
     @Test func aMarketLineWithNoTrendDrawsNeitherArrowTone() throws {
         let bitmap = try pixels(of: SellPlanMarketLine(medianCents: 140_000, trend: nil))
         #expect(!contains(bitmap, colors.accentMossText), "a trendless market line drew the rising tone")
-        #expect(!contains(bitmap, colors.accentRustText), "a trendless market line drew the falling tone")
+        #expect(!contains(bitmap, colors.red), "a trendless market line drew the falling tone")
     }
 
     // MARK: - The reason line wraps rather than truncating

@@ -11,8 +11,8 @@ import Testing
 /// The words are read off the row's own composed lines rather than off
 /// `SaleCopy` directly, so a row that started composing its own wording fails
 /// here; the colour is measured on a render, the `SellPlanMarketLines` /
-/// `TrendArrow` instrument, because no source scan can tell a moss pixel from
-/// a rust one.
+/// `TrendArrow` instrument, because no source scan can tell a green pixel from
+/// a red one.
 @Suite("Sold item row")
 @MainActor
 struct SoldItemRowTests {
@@ -91,21 +91,21 @@ struct SoldItemRowTests {
 
     // MARK: - What colour it says it in (plan Q11)
 
-    /// The colour repeats the word and never replaces it: rust for a loss,
-    /// moss for a gain.
+    /// The colour repeats the word and never replaces it: red for a loss,
+    /// green for a gain.
     ///
     /// **Mutation:** invert the `isLoss` arm of `outcomeColor` → the loss row
-    /// paints moss and the gain row rust → both halves red.
+    /// paints green and the gain row red → both halves red.
     @Test func aLossPaintsRustAndAGainPaintsMoss() throws {
         let loss = try pixels(of: sold(paid: 69_000, price: 54_000))
         let gain = try pixels(of: sold(paid: 85_000, price: 120_000))
 
-        print("SoldItemRow ink — loss: rust \(closest(loss, colors.accentRustText)), moss \(closest(loss, colors.accentMossText)); gain: rust \(closest(gain, colors.accentRustText)), moss \(closest(gain, colors.accentMossText))")
+        print("SoldItemRow ink — loss: red \(closest(loss, colors.red)), green \(closest(loss, colors.accentMossText)); gain: red \(closest(gain, colors.red)), green \(closest(gain, colors.accentMossText))")
 
-        #expect(contains(loss, colors.accentRustText), "a loss row draws no rust text")
+        #expect(contains(loss, colors.red), "a loss row draws no red text")
         #expect(!contains(loss, colors.accentMossText), "a loss row draws the gain tone")
-        #expect(contains(gain, colors.accentMossText), "a gain row draws no moss text")
-        #expect(!contains(gain, colors.accentRustText), "a gain row draws the loss tone")
+        #expect(contains(gain, colors.accentMossText), "a gain row draws no green text")
+        #expect(!contains(gain, colors.red), "a gain row draws the loss tone")
     }
 
     /// The control for the pair above: a sale at cost wears neither tone, so
@@ -114,7 +114,7 @@ struct SoldItemRowTests {
     @Test func anAtCostRowPaintsNeitherTone() throws {
         let atCost = try pixels(of: sold(paid: 66_000, price: 66_000))
 
-        #expect(!contains(atCost, colors.accentRustText), "a row that sold at cost draws the loss tone")
+        #expect(!contains(atCost, colors.red), "a row that sold at cost draws the loss tone")
         #expect(!contains(atCost, colors.accentMossText), "a row that sold at cost draws the gain tone")
     }
 

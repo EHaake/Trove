@@ -386,13 +386,13 @@ struct ItemListView: View {
                         // cascades into swipe buttons and overrides the
                         // destructive role's default red. Every swipe action
                         // must color itself from tokens.md's "Swipe-action
-                        // rows" table for the same reason — rust stays the
+                        // rows" table for the same reason — red stays the
                         // one consequential color on a swiped-open row.
-                        .tint(theme.colors.accentRust)
+                        .tint(theme.colors.redFill)
                     }
                     // Edit nearest the edge, Copy second — the design mock's
                     // order, and Edit is what a full swipe triggers. Neutral
-                    // tints per tokens.md, so rust keeps the only
+                    // tints per tokens.md, so red keeps the only
                     // consequential color on a swiped-open row.
                     .swipeActions(edge: .leading) {
                         Button {
@@ -400,7 +400,7 @@ struct ItemListView: View {
                         } label: {
                             Label { Text("Edit") } icon: { Image("ActionEdit") }
                         }
-                        .tint(theme.colors.divider)
+                        .tint(theme.colors.neutralFill)
                         // 014 criterion 1: Mark as sold… between Edit and
                         // Copy, so Edit stays nearest the edge and a full
                         // swipe still edits (spec Decision 2). "Sell" is the
@@ -408,8 +408,8 @@ struct ItemListView: View {
                         // action beside a glyph — and `markAsSold`, the menu
                         // row's own name, is what VoiceOver says, so the same
                         // action is announced the same way from both places
-                        // (criterion 12). Brass mid-tone, the one brass that
-                        // reads mid in both appearances: not rust, which stays
+                        // (criterion 12). The brass swipe fill, which its
+                        // white label reads on in both modes: not red, which stays
                         // the only consequential colour on a swiped-open row,
                         // and not a third neutral, which would leave three grey
                         // buttons with no legible middle.
@@ -418,7 +418,7 @@ struct ItemListView: View {
                         } label: {
                             Label { Text(SaleCopy.swipeSell) } icon: { Image("ActionSell") }
                         }
-                        .tint(theme.colors.accentBrassMid)
+                        .tint(theme.colors.brassFill)
                         .accessibilityLabel(SaleCopy.markAsSold)
                         // "Copy" on screen, "Duplicate" in code — Design's
                         // chosen string, per plan.md's Resolved decisions
@@ -429,7 +429,7 @@ struct ItemListView: View {
                         } label: {
                             Label { Text("Copy") } icon: { Image("ActionDuplicate") }
                         }
-                        .tint(theme.colors.surfaceInset)
+                        .tint(theme.colors.neutralFill)
                     }
                     // VoiceOver's route into reordering. The drag gesture
                     // below has no accessible equivalent of its own, and the
@@ -505,7 +505,7 @@ struct ItemListView: View {
                         } label: {
                             Label { Text(ItemDeleteCopy.confirm) } icon: { Image("ActionDelete") }
                         }
-                        .tint(theme.colors.accentRust)
+                        .tint(theme.colors.redFill)
                     }
             }
         }
@@ -585,7 +585,7 @@ struct ItemListView: View {
         }
     }
 
-    /// The sold summary with its realised part in moss or rust — the Design
+    /// The sold summary with its realised part in green or red — the Design
     /// pass's one emphasis in this line, applied the way `SoldMark` lifts the
     /// price inside `SaleCopy.saleLine`: to the composed string's third
     /// component, rather than by formatting a second copy of the figure here
@@ -600,7 +600,7 @@ struct ItemListView: View {
             .map { $0.trimmingCharacters(in: .whitespaces) }
         guard parts.count > 2, let realised = attributed.range(of: parts[2]) else { return attributed }
         attributed[realised].foregroundColor = viewModel.soldTotals.isLoss
-            ? theme.colors.accentRustText
+            ? theme.colors.red
             : theme.colors.accentMossText
         return attributed
     }
@@ -803,12 +803,12 @@ struct ItemListView: View {
                     .font(.system(size: 9, weight: .bold))
             }
             .font(theme.typography.secondary)
-            .foregroundStyle(theme.colors.accentRustText)
+            .foregroundStyle(theme.colors.red)
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
             .background(Capsule().fill(theme.colors.surface))
             .overlay(
-                Capsule().strokeBorder(theme.colors.accentRust, lineWidth: theme.metrics.hairline)
+                Capsule().strokeBorder(theme.colors.red, lineWidth: theme.metrics.hairline)
             )
         }
         .buttonStyle(.plain)

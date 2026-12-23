@@ -274,7 +274,7 @@ struct SoldStateWiringTests {
     // MARK: - Colour (plan Q11)
 
     /// Every surface that shows an outcome maps the model's `isLoss` to the
-    /// theme's rust/moss text tokens, and none of them re-derives the rule
+    /// theme's red/green text tokens, and none of them re-derives the rule
     /// from the sign of a figure of its own or names a colour literal.
     ///
     /// Every surface on the list now exists — the Sold mark, the Sold side's
@@ -299,12 +299,12 @@ struct SoldStateWiringTests {
 
             #expect(code.contains("isLoss"), "\(path) shows an outcome without reading the model's isLoss rule")
             #expect(
-                code.contains("theme.colors.accentRustText"),
-                "\(path) doesn't paint a loss with the rust text token"
+                code.contains("theme.colors.red"),
+                "\(path) doesn't paint a loss with the red text token"
             )
             #expect(
                 code.contains("theme.colors.accentMossText"),
-                "\(path) doesn't paint a gain with the moss text token"
+                "\(path) doesn't paint a gain with the green text token"
             )
             #expect(
                 !code.contains("Color(hex:"),

@@ -90,7 +90,7 @@ struct PhotoPickerField: View {
                  ? "One photo couldn't be read."
                  : "\(unreadableCount) photos couldn't be read.")
                 .font(theme.typography.secondary)
-                .foregroundStyle(theme.colors.accentRustText)
+                .foregroundStyle(theme.colors.red)
         }
     }
 

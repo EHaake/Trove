@@ -262,13 +262,13 @@ struct PlansView: View {
                         // Explicit, not redundant: the root brass .tint
                         // cascades in here and overrides the destructive
                         // role's red (tokens.md, "Destructive actions").
-                        .tint(theme.colors.accentRust)
+                        .tint(theme.colors.redFill)
                     }
                     // Buy from a row, Active rows only (Q13) — a completed
                     // plan's item is already bought, so its row has no
                     // leading swipe at all. The Wishlist's Buy button exactly:
                     // "Buy" on screen, `markAsBought` spoken, the brass
-                    // mid-tone.
+                    // swipe fill.
                     .swipeActions(edge: .leading) {
                         if viewModel.side == .active {
                             Button {
@@ -276,7 +276,7 @@ struct PlansView: View {
                             } label: {
                                 Label { Text(PurchaseCopy.swipeBuy) } icon: { Image("ActionBuy") }
                             }
-                            .tint(theme.colors.accentBrassMid)
+                            .tint(theme.colors.brassFill)
                             .accessibilityLabel(PurchaseCopy.markAsBought)
                         }
                     }

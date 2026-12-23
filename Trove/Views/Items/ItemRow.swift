@@ -71,7 +71,7 @@ struct ItemRow: View {
                 if let delta = item.valueDeltaCents {
                     Text("\(delta.formattedAsSignedWholeAmount) vs paid")
                         .font(theme.typography.monoMeta)
-                        .foregroundStyle(delta < 0 ? theme.colors.accentRustText : theme.colors.accentMossText)
+                        .foregroundStyle(delta < 0 ? theme.colors.red : theme.colors.accentMossText)
                         .lineLimit(1)
                         .layoutPriority(-1)
                 }

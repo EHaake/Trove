@@ -6,7 +6,7 @@ import SwiftUI
 /// Amendment A), and About — reached from every tab's "…" menu, presented as a sheet, with the form sheets' chrome.
 ///
 /// Built from the detail screens' vocabulary — `DetailSection` headings,
-/// hairline-ruled rows, brass actions, rust for the three destructive rows —
+/// hairline-ruled rows, brass actions, red for the three destructive rows —
 /// rather than a system list: a Trove screen, not the iOS Settings app in
 /// a dark theme. Everything it shows comes from `SettingsViewModel`; the
 /// view decides only layout.
@@ -194,11 +194,11 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.refreshMarket")
                 // Every status this screen shows is a stopped walk, so the
                 // line is always the failure colour — the delete footer's
-                // shape, in rust.
+                // shape, in red.
                 if let status = viewModel.marketRefreshStatus {
                     Text(status)
                         .font(theme.typography.secondary)
-                        .foregroundStyle(theme.colors.accentRustText)
+                        .foregroundStyle(theme.colors.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 // Decision 38: a walk that found nothing due says so — the
@@ -316,7 +316,7 @@ struct SettingsView: View {
     }
 }
 
-/// One action row: a hairline-ruled button in brass — rust for the three
+/// One action row: a hairline-ruled button in brass — red for the three
 /// destructive ones, dimmed when there's nothing to act on — with the
 /// compact spinner trailing while it is the acting row.
 ///
@@ -368,7 +368,7 @@ private struct SettingsActionRow: View {
 
     private var color: Color {
         if !isEnabled && !isActing { return theme.colors.textDisabled }
-        return isDestructive ? theme.colors.accentRustText : theme.colors.accentBrass
+        return isDestructive ? theme.colors.red : theme.colors.accentBrass
     }
 }
 

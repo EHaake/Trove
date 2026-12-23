@@ -16,7 +16,7 @@ struct CategoryPickerField: View {
     var placeholder: String = "Photography/Cameras"
     let suggestions: [String]
     @Binding var categoryPath: String
-    /// Draws the same rust border the other required fields use when a save
+    /// Draws the same red border the other required fields use when a save
     /// was rejected. Without it a form can name category as missing while the
     /// field itself looks perfectly fine.
     var isInvalid: Bool = false
@@ -183,11 +183,11 @@ struct CategoryPickerField: View {
     /// `nil` in the resting state since `010`: the plate's bevel does the
     /// separating every other field's does, so a border here would say
     /// "something is going on with this field" when nothing is. What's left
-    /// is state — brass for focus, rust for invalid — matching the rule the
+    /// is state — brass for focus, red for invalid — matching the rule the
     /// two form screens' own fields follow.
     private var borderColor: Color? {
         if isFocused { return theme.colors.accentBrass }
-        return isInvalid ? theme.colors.accentRust : nil
+        return isInvalid ? theme.colors.red : nil
     }
 
     @ViewBuilder

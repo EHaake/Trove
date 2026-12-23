@@ -325,8 +325,8 @@ struct ItemDetailView: View {
 
     // MARK: - Value
 
-    /// WORTH NOW and PAID as two bevelled cells split by a hairline seam,
-    /// clipped and shadowed once as a unit — `tokens.md`'s "Item detail" stat
+    /// WORTH NOW and PAID as two cells split by a hairline seam,
+    /// clipped and outlined once as a unit — `tokens.md`'s "Item detail" stat
     /// pair. The seam is the container's own colour showing through the gap,
     /// which is why the cells carry no radius of their own.
     private func statPair(for item: Item) -> some View {
@@ -360,7 +360,7 @@ struct ItemDetailView: View {
                 if let delta = item.valueDeltaCents {
                     Text(deltaSummary(delta: delta, paid: item.purchasePriceCents))
                         .font(theme.typography.monoMeta)
-                        .foregroundStyle(delta < 0 ? theme.colors.accentRustText : theme.colors.accentMossText)
+                        .foregroundStyle(delta < 0 ? theme.colors.red : theme.colors.accentMossText)
                 }
             }
             .padding(.horizontal, theme.metrics.cardPadding)
@@ -371,7 +371,10 @@ struct ItemDetailView: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(theme.colors.divider)
         .clipShape(RoundedRectangle(cornerRadius: theme.metrics.cardRadius))
-        .shadow(color: theme.colors.plateCastShadow, radius: 3, x: 0, y: 2)
+        .overlay {
+            RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
+                .strokeBorder(theme.colors.rule, lineWidth: theme.metrics.hairline)
+        }
     }
 
     /// Design's "+$550 · +19%". The percentage is skipped when the item was

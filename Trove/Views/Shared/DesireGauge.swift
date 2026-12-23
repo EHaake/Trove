@@ -149,7 +149,7 @@ struct DesireGauge: View {
     /// step, and the app's canonical brass is the right place for the scale to
     /// top out. The middle is `accentBrassMid`, the Oklab-searched half-mix —
     /// the three land 0.109 and 0.108 apart, against the 0.06 floor the dial's
-    /// stops are held to. `DesireGaugeColorTests` measures the rendered pixels
+    /// stops are held to. `DesireGaugeColorTests` measured the rendered pixels
     /// rather than trusting this comment.
     static func fillTone(_ segment: DesireToOwnLevel, in colors: ThemeColors) -> Color {
         switch segment {

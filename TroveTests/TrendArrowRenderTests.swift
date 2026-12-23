@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 @testable import Trove
 
-/// The trend arrow in pixels (spec criterion 13, Decision 8): moss up, rust
+/// The trend arrow in pixels (spec criterion 13, Decision 8): green up, red
 /// down, and — the half that can only be checked by measuring — *nothing at
 /// all* for a flat or absent trend.
 ///
@@ -30,7 +30,7 @@ struct TrendArrowRenderTests {
             "a rising arrow is accentMossText — measured \(ink), ΔE \(Perceptual.distance(ink, colors.accentMossText))"
         )
         #expect(
-            Perceptual.distance(ink, colors.accentMossText) < Perceptual.distance(ink, colors.accentRustText),
+            Perceptual.distance(ink, colors.accentMossText) < Perceptual.distance(ink, colors.red),
             "a rising arrow read closer to the falling tone — measured \(ink)"
         )
     }
@@ -38,11 +38,11 @@ struct TrendArrowRenderTests {
     @Test func aFallingTrendDrawsInTheRustTextTone() throws {
         let ink = try ink(of: .down)
         #expect(
-            Perceptual.distance(ink, colors.accentRustText) < tolerance,
-            "a falling arrow is accentRustText — measured \(ink), ΔE \(Perceptual.distance(ink, colors.accentRustText))"
+            Perceptual.distance(ink, colors.red) < tolerance,
+            "a falling arrow is red — measured \(ink), ΔE \(Perceptual.distance(ink, colors.red))"
         )
         #expect(
-            Perceptual.distance(ink, colors.accentRustText) < Perceptual.distance(ink, colors.accentMossText),
+            Perceptual.distance(ink, colors.red) < Perceptual.distance(ink, colors.accentMossText),
             "a falling arrow read closer to the rising tone — measured \(ink)"
         )
     }
@@ -106,7 +106,7 @@ struct TrendArrowRenderTests {
 }
 
 /// The trend arrow re-earned on the **light** palette (spec `004`, criterion
-/// 8): the same moss-up / rust-down tones, drawn from `ThemeColors.light`'s
+/// 8): the same green-up / red-down tones, drawn from `ThemeColors.light`'s
 /// text-safe lifts and rendered with `theme: .light`, each legible on the
 /// light ground. Mirrors `TrendArrowRenderTests`; the dark suite is untouched.
 @Suite("Light TrendArrow render")
@@ -121,7 +121,7 @@ struct LightTrendArrowRenderTests {
             "a rising arrow is light accentMossText — measured \(ink), ΔE \(Perceptual.distance(ink, colors.accentMossText))"
         )
         #expect(
-            Perceptual.distance(ink, colors.accentMossText) < Perceptual.distance(ink, colors.accentRustText),
+            Perceptual.distance(ink, colors.accentMossText) < Perceptual.distance(ink, colors.red),
             "a rising arrow read closer to the falling tone — measured \(ink)"
         )
     }
@@ -129,11 +129,11 @@ struct LightTrendArrowRenderTests {
     @Test func aFallingTrendDrawsInTheRustTextTone() throws {
         let ink = try ink(of: .down)
         #expect(
-            Perceptual.distance(ink, colors.accentRustText) < tolerance,
-            "a falling arrow is light accentRustText — measured \(ink), ΔE \(Perceptual.distance(ink, colors.accentRustText))"
+            Perceptual.distance(ink, colors.red) < tolerance,
+            "a falling arrow is light red — measured \(ink), ΔE \(Perceptual.distance(ink, colors.red))"
         )
         #expect(
-            Perceptual.distance(ink, colors.accentRustText) < Perceptual.distance(ink, colors.accentMossText),
+            Perceptual.distance(ink, colors.red) < Perceptual.distance(ink, colors.accentMossText),
             "a falling arrow read closer to the rising tone — measured \(ink)"
         )
     }

@@ -668,8 +668,8 @@ struct ImportReviewRowsTests {
 /// inks `ImportReviewView.ink(_:in:)` lists, so it speaks for the screen only
 /// while the view takes no text colour from anywhere else.
 struct ImportReviewContrastTests {
-    /// 4.5:1 is AA for body text, the floor `LightPaletteContrastTests` holds
-    /// it to. Mutation: `.body` set to `textLabel` → red in light.
+    /// 4.5:1 is AA for body text, the floor `ContrastTests` holds
+    /// every pair to. Mutation: `.body` set to `rule` → red in both.
     @Test(arguments: ["dark", "light"], ImportReviewView.Ink.allCases)
     func everyInkIsLegibleOnTheBackground(palette: String, role: ImportReviewView.Ink) {
         let colors = palette == "dark" ? ThemeColors.dark : ThemeColors.light

@@ -296,7 +296,7 @@ struct DashboardView: View {
                 label: "Gain",
                 value: viewModel.valueDeltaCents.formattedAsSignedWholeCurrency(currencyCode: "USD"),
                 color: viewModel.valueDeltaCents < 0
-                    ? theme.colors.accentRustText
+                    ? theme.colors.red
                     : theme.colors.accentMossText,
                 trailingGlyph: viewModel.valueDeltaCents == 0
                     ? nil
@@ -341,7 +341,7 @@ struct DashboardView: View {
     ///
     /// Unfilled with a hairline border, not a `surface` card: measured off the
     /// mock, which distinguishes it from the figures card above by outlining
-    /// it rather than raising it. The rust edge is the attention mark.
+    /// it rather than raising it. The red edge is the attention mark.
     ///
     /// Design's "Value →" action is wired at last: it had nowhere to point
     /// until the real `TabView` existed. One un-valued item goes straight to
@@ -372,7 +372,7 @@ struct DashboardView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .leading) {
                 Rectangle()
-                    .fill(theme.colors.accentRust)
+                    .fill(theme.colors.red)
                     .frame(width: theme.metrics.calloutEdgeWidth)
             }
             .overlay(
@@ -473,12 +473,12 @@ struct DashboardView: View {
         .accessibilityHidden(true)
     }
 
-    /// Three accents for the largest categories, then the neutral for the
-    /// tail — Design's mock shows exactly that, and cycling the accents
-    /// instead would put the same colour on two rows of one chart.
+    /// Three steps of brass for the largest categories, then `label` for the
+    /// tail. Cycling the steps instead would put the same colour on two rows
+    /// of one chart.
     private func swatch(at index: Int) -> Color {
         let swatches = theme.colors.categorySwatches
-        return index < swatches.count ? swatches[index] : theme.colors.categoryNeutral
+        return index < swatches.count ? swatches[index] : theme.colors.label
     }
 
     /// A row with a level beneath it drills further into the dashboard; a leaf

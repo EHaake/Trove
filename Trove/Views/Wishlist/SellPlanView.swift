@@ -108,8 +108,8 @@ struct SellPlanView: View {
                 }
             }
             // 009 (plan Q12, as amended at the Phase 3 walkthrough): deleting
-            // the plan is a bar button of its own, the word Delete in rust
-            // (`accentRustText`) — not a "…", which holding one row read as a
+            // the plan is a bar button of its own, the word Delete in `red`
+            // — not a "…", which holding one row read as a
             // menu with nothing in it. Still two taps: the button only raises
             // the alert below.
             // Offered on both faces — on an active plan after Buy, and on the
@@ -129,7 +129,7 @@ struct SellPlanView: View {
                     // Explicit, not redundant: ContentView's brass .tint
                     // cascades over the destructive role's red on a control
                     // the app draws — tokens.md, "Destructive actions".
-                    .tint(theme.colors.accentRustText)
+                    .tint(theme.colors.red)
                 }
             }
         }
@@ -302,12 +302,12 @@ struct SellPlanView: View {
     @ViewBuilder
     private func figures(for wanted: WishlistItem) -> some View {
         if viewModel.hasSales {
-            HStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
                 figureCell(
                     header: "Selected",
                     figure: viewModel.selectedValueCents.formattedAsWholeCurrency(currencyCode: wanted.currencyCode),
                     color: selectedFigureColor,
-                    caption: "\(viewModel.selectedCount) of \(viewModel.candidates.count) items"
+                    caption: viewModel.selectedCaption
                 )
 
                 figureDivider
@@ -347,14 +347,15 @@ struct SellPlanView: View {
 
     /// 001's card, unchanged: each figure centred in its own half of the plate.
     private func twoFigures(for wanted: WishlistItem) -> some View {
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             VStack(spacing: 6) {
                 Text("Selected").monoLabel()
                 Text(viewModel.selectedValueCents.formattedAsWholeCurrency(currencyCode: wanted.currencyCode))
                     .font(theme.typography.heroFigure)
                     .foregroundStyle(selectedFigureColor)
-                Text("\(viewModel.selectedCount) of \(viewModel.candidates.count) items")
+                Text(viewModel.selectedCaption)
                     .monoLabel(color: theme.colors.textQuiet)
+                    .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
 
@@ -388,11 +389,11 @@ struct SellPlanView: View {
         )
     }
 
-    /// The quiet colour cue spec.md permits, and the only thing that changes
-    /// when the selection reaches the estimate. No copy accompanies it — a tone
-    /// is information the user reads, a sentence would be an instruction.
+    /// The quiet colour cue for a covered plan. Colour is never the only sign:
+    /// `viewModel.selectedCaption` turns over with it and says "Covered"
+    /// (`025` Q7).
     private var selectedFigureColor: Color {
-        viewModel.selectedValueMeetsCost ? theme.colors.accentMossText : theme.colors.accentBrass
+        viewModel.selectedValueMeetsCost ? theme.colors.green : theme.colors.brass
     }
 
     /// One cell of the three-figure card: a header, the figure, the caption
@@ -411,9 +412,10 @@ struct SellPlanView: View {
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+            // Wraps: "Covered · 3 of 5 items" is wider than a third of a phone.
             Text(caption)
                 .monoLabel(color: theme.colors.textQuiet)
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
         }
     }
 

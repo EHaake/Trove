@@ -259,7 +259,7 @@ struct ItemFormView: View {
                     .foregroundStyle(theme.colors.textPrimary)
 
                 HStack {
-                    Text("Sell").monoLabel(color: theme.colors.accentRustText)
+                    Text("Sell").monoLabel(color: theme.colors.red)
                     Spacer()
                     Text("Keep").monoLabel(color: theme.colors.accentBrass)
                 }
@@ -402,7 +402,7 @@ struct ItemFormView: View {
             .padding(.horizontal, theme.metrics.screenGutter)
 
             Text(saveCaption)
-                .monoLabel(color: validationSummary == nil ? theme.colors.textQuiet : theme.colors.accentRustText)
+                .monoLabel(color: validationSummary == nil ? theme.colors.textQuiet : theme.colors.red)
                 .padding(.bottom, 4)
         }
         .padding(.top, 10)
@@ -446,7 +446,7 @@ struct ItemFormView: View {
     /// Every field is a card, so every field is a plate (`010`'s review
     /// extended the treatment past list rows and detail cards). The border
     /// stays a *validity* signal rather than the separator the plate's bevel
-    /// now handles — `fieldBorder` draws nothing but rust when invalid.
+    /// now handles — `fieldBorder` draws nothing but red when invalid.
     private var fieldBackground: some View {
         PlateSurface()
     }
@@ -455,13 +455,13 @@ struct ItemFormView: View {
     private func fieldBorder(isInvalid: Bool) -> some View {
         if isInvalid {
             RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                .strokeBorder(theme.colors.accentRust, lineWidth: theme.metrics.hairline)
+                .strokeBorder(theme.colors.red, lineWidth: theme.metrics.hairline)
         }
     }
 
     /// - Parameter isInvalid: defaults to `false` because most optional
     ///   fields can't be wrong; the year can (002 Amendment A), and it wears
-    ///   the same rust border the required fields above use.
+    ///   the same red border the required fields above use.
     private func labelledField<Content: View>(
         _ label: String,
         isInvalid: Bool = false,

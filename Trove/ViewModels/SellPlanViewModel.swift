@@ -117,8 +117,8 @@ final class SellPlanViewModel {
     /// A boolean rather than a figure, deliberately. The spec allows "one tone
     /// once selected value meets or exceeds the cost, another when it doesn't"
     /// while forbidding copy that urges the user to close the gap; a tone needs
-    /// a side, not a distance. Naming it for what's true rather than for what's
-    /// left to do keeps it from growing a caption.
+    /// a side, not a distance. `selectedCaption` says the same side in a word,
+    /// which states a fact and urges nothing (`025` Q7).
     ///
     /// Sales sit on the same side as the selection (006 plan Q14): money
     /// already raised toward this wishlist item is no less real than money a
@@ -129,6 +129,14 @@ final class SellPlanViewModel {
     var selectedValueMeetsCost: Bool {
         (selectedCount + soldCount) > 0
             && selectedValueCents + soldValueCents >= estimatedCostCents
+    }
+
+    /// The line under the selected total: "3 of 5 items", or "Covered · 3 of 5
+    /// items" once the selection and the sales reach the estimate, so the
+    /// total's green is never the only sign of it (`025` Q7).
+    var selectedCaption: String {
+        let count = "\(selectedCount) of \(candidates.count) items"
+        return selectedValueMeetsCost ? "\(SellPlanCopy.covered) · \(count)" : count
     }
 
     // MARK: - The Sold figure

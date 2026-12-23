@@ -13,7 +13,7 @@ import SwiftUI
 /// The words are `SaleCopy`'s — `rowOutcome` is the string the sold page shows
 /// too, so a row and the page cannot drift (Decision 11). The *colour* is not
 /// `SaleCopy`'s business: the rule is `SaleOutcome.isLoss`, which this view
-/// maps to `accentRustText` / `accentMossText` exactly as `SoldMark` does, and
+/// maps to `red` / `accentMossText` exactly as `SoldMark` does, and
 /// the words carry the meaning on their own — the colour only repeats them
 /// (Decision 10).
 ///
@@ -109,12 +109,12 @@ struct SoldItemRow: View {
         }
     }
 
-    /// The moss/rust rule from the model's `isLoss`, not from the sign of a
+    /// The green/red rule from the model's `isLoss`, not from the sign of a
     /// figure re-derived here. A sale at exactly what was paid is neither, so
     /// it takes the row's quiet label tone and lets the word "At cost" say it.
     private var outcomeColor: Color {
         guard let outcome, outcome.deltaCents != 0 else { return theme.colors.textLabelSecondary }
-        return outcome.isLoss ? theme.colors.accentRustText : theme.colors.accentMossText
+        return outcome.isLoss ? theme.colors.red : theme.colors.accentMossText
     }
 }
 

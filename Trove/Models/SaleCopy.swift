@@ -8,7 +8,7 @@ import Foundation
 ///
 /// Strings only. This is a `Trove/Models/` file, so it imports no SwiftUI and
 /// names no colour (plan Q11): the *rule* behind the colour is
-/// `SaleOutcome.isLoss`, and each view maps that to `accentRustText` /
+/// `SaleOutcome.isLoss`, and each view maps that to `red` /
 /// `accentMossText` itself.
 ///
 /// The outcome line is one form on a row and on the page alike, settled by

@@ -1,20 +1,10 @@
 import SwiftUI
 
-/// `010`'s "extruded plate" treatment (tokens.md's "Row treatment" table):
-/// the flat `surface` rectangle gains a 1px ivory top edge, a 1px dark
-/// bottom edge, and a soft cast shadow. The border is gone on purpose — the
-/// bevel does the separating. Depth comes entirely from alphas layered over
-/// the existing `surface`, never a rendered material, which is what keeps
-/// this inside `brief.md`'s amended skeuomorphism boundary.
+/// The card a screen not yet converted to the new look still draws: `raise`
+/// with a thin `rule` outline (`025` plan §7). The new look has no cards, so
+/// this file goes once the last screen is converted.
 ///
-/// Shared because every card in the app is one treatment, not several: list
-/// rows, detail cards, the dashboard's figures, the search field, photo
-/// heroes and every form field all draw this. The rule the `010` review
-/// settled on is simply "any rectangle whose background differs from the
-/// screen's" — so a new card gets the plate by default, and *not* having it
-/// is what needs a reason.
-///
-/// This type is the plate as a drawable surface; `.extrudedPlate()` is the
+/// This type is the card as a drawable surface; `.extrudedPlate()` is the
 /// same thing as a wrapper. Both exist because the form screens hand their
 /// field chrome to `.background(_:)` and compose a validity border on top —
 /// they need the plate as a thing, not as a modifier.
@@ -23,17 +13,11 @@ struct PlateSurface: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-            .fill(theme.colors.surface)
-            .overlay(alignment: .top) {
-                theme.colors.plateHighlight.frame(height: theme.metrics.hairline)
+            .fill(theme.colors.raise)
+            .overlay {
+                RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
+                    .strokeBorder(theme.colors.rule, lineWidth: theme.metrics.hairline)
             }
-            .overlay(alignment: .bottom) {
-                theme.colors.plateEdgeShadow.frame(height: theme.metrics.hairline)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: theme.metrics.cardRadius))
-            // tokens.md's `0 2px 6px` — SwiftUI's blur radius is half the CSS
-            // pixel blur, hence 3.
-            .shadow(color: theme.colors.plateCastShadow, radius: 3, x: 0, y: 2)
     }
 }
 
@@ -43,43 +27,33 @@ struct ExtrudedPlate: ViewModifier {
     }
 }
 
-/// The plate's inner bevel alone — no corner radius, no cast shadow.
+/// The plate's ground alone — no corner radius, no outline.
 ///
 /// For cells that sit *inside* a plate rather than being one: the item
-/// detail's WORTH NOW / PAID pair is two bevelled cells split by a hairline
-/// seam, clipped and shadowed once as a unit. Rounding and shadowing each
-/// cell separately would draw a shadow through the seam.
+/// detail's WORTH NOW / PAID pair is two cells split by a hairline seam,
+/// clipped and outlined once as a unit.
 struct PlateBevel: ViewModifier {
     @Environment(\.theme) private var theme
 
     func body(content: Content) -> some View {
-        content
-            .background {
-                theme.colors.surface
-                    .overlay(alignment: .top) {
-                        theme.colors.plateHighlight.frame(height: theme.metrics.hairline)
-                    }
-                    .overlay(alignment: .bottom) {
-                        theme.colors.plateEdgeShadow.frame(height: theme.metrics.hairline)
-                    }
-            }
+        content.background { theme.colors.raise }
     }
 }
 
 extension View {
-    /// The extruded-plate card/row background — see `ExtrudedPlate`.
+    /// The card/row background — see `PlateSurface`.
     func extrudedPlate() -> some View { modifier(ExtrudedPlate()) }
 
-    /// The plate's bevel without its radius or shadow — see `PlateBevel`.
+    /// The plate's ground without its radius or outline — see `PlateBevel`.
     func plateBevel() -> some View { modifier(PlateBevel()) }
 }
 
 #Preview {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         VStack(spacing: 10) {
-            Text("An extruded plate")
-                .foregroundStyle(Theme.dark.colors.textPrimary)
+            Text("A plate")
+                .foregroundStyle(Theme.dark.colors.ink)
                 .padding(Theme.dark.metrics.rowPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .extrudedPlate()

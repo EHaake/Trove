@@ -310,7 +310,7 @@ struct WishlistFormView: View {
             .padding(.horizontal, theme.metrics.screenGutter)
 
             Text(saveCaption)
-                .monoLabel(color: validationSummary == nil ? theme.colors.textQuiet : theme.colors.accentRustText)
+                .monoLabel(color: validationSummary == nil ? theme.colors.textQuiet : theme.colors.red)
                 .padding(.bottom, 4)
         }
         .padding(.top, 10)
@@ -353,7 +353,7 @@ struct WishlistFormView: View {
     /// Every field is a card, so every field is a plate (`010`'s review
     /// extended the treatment past list rows and detail cards). The border
     /// stays a *validity* signal rather than the separator the plate's bevel
-    /// now handles — `fieldBorder` draws nothing but rust when invalid.
+    /// now handles — `fieldBorder` draws nothing but red when invalid.
     private var fieldBackground: some View {
         PlateSurface()
     }
@@ -362,7 +362,7 @@ struct WishlistFormView: View {
     private func fieldBorder(isInvalid: Bool) -> some View {
         if isInvalid {
             RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                .strokeBorder(theme.colors.accentRust, lineWidth: theme.metrics.hairline)
+                .strokeBorder(theme.colors.red, lineWidth: theme.metrics.hairline)
         }
     }
 }

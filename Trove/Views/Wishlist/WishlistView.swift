@@ -389,7 +389,7 @@ struct WishlistView: View {
                         // action: the root brass .tint cascades in here and
                         // overrides the destructive role's red, so each
                         // swipe button carries its own tokens.md color.
-                        .tint(theme.colors.accentRust)
+                        .tint(theme.colors.redFill)
                     }
                     // Same order, tints, and "Copy" string as ItemListView's
                     // leading swipe (T023) — one pattern, both lists.
@@ -399,7 +399,7 @@ struct WishlistView: View {
                         } label: {
                             Label { Text("Edit") } icon: { Image("ActionEdit") }
                         }
-                        .tint(theme.colors.divider)
+                        .tint(theme.colors.neutralFill)
                         // 015 criterion 1: Mark as bought… between Edit and
                         // Copy, so Edit stays nearest the edge and a full
                         // swipe still edits. "Buy" is the visible word — the
@@ -407,22 +407,22 @@ struct WishlistView: View {
                         // glyph — and `markAsBought`, the menu row's own
                         // name, is what VoiceOver says, so the same action is
                         // announced the same way from both places (plan Q14).
-                        // Brass mid-tone, the one brass that reads mid in both
-                        // appearances, exactly as the Items list's Sell swipe
+                        // The brass swipe fill, which its white label reads on
+                        // in both modes, exactly as the Items list's Sell swipe
                         // wears it (014 T007).
                         Button {
                             itemBeingBought = item
                         } label: {
                             Label { Text(PurchaseCopy.swipeBuy) } icon: { Image("ActionBuy") }
                         }
-                        .tint(theme.colors.accentBrassMid)
+                        .tint(theme.colors.brassFill)
                         .accessibilityLabel(PurchaseCopy.markAsBought)
                         Button {
                             viewModel.duplicate(id: item.id)
                         } label: {
                             Label { Text("Copy") } icon: { Image("ActionDuplicate") }
                         }
-                        .tint(theme.colors.surfaceInset)
+                        .tint(theme.colors.neutralFill)
                     }
                     // Same named actions as ItemListView's rows, for the
                     // same reason — one accessible reorder pattern on both

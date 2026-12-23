@@ -3,13 +3,16 @@ import SwiftUI
 import Testing
 @testable import Trove
 
-/// Pins every color to the exact value in `design/tokens.md`.
+/// Pins every dark color to the exact value in `design/tokens.md`'s "Colors"
+/// table.
 ///
-/// Seventeen hex values transcribed by hand is seventeen chances to fat-finger
-/// a digit, and a wrong one is close enough to right that it survives a glance
-/// at the simulator. The expected numbers below are written as separate
-/// channel literals rather than hex strings so they can be checked against the
-/// token table without re-reading the implementation.
+/// A hex value transcribed by hand is a chance to fat-finger a digit, and a
+/// wrong one is close enough to right that it survives a glance at the
+/// simulator. The expected numbers below are written as separate channel
+/// literals rather than hex strings so they can be checked against the token
+/// table without re-reading the implementation.
+///
+/// Mutation (`025` T004a): dark `green` at 76C893 → red.
 @Suite("Theme color tokens")
 struct ThemeColorTokenTests {
     private func rgba(_ color: Color) -> (red: Int, green: Int, blue: Int, opacity: Double) {
@@ -25,53 +28,49 @@ struct ThemeColorTokenTests {
     private let colors = ThemeColors.dark
 
     @Test func surfaceTokensMatchTheTokenTable() {
-        #expect(rgba(colors.background) == (0x17, 0x18, 0x1A, 1.0))
-        #expect(rgba(colors.surface) == (0x20, 0x1F, 0x1D, 1.0))
-        #expect(rgba(colors.surfaceInset) == (0x26, 0x27, 0x2A, 1.0))
-        #expect(rgba(colors.divider) == (0x3A, 0x3B, 0x3E, 1.0))
+        #expect(rgba(colors.page) == (0x25, 0x22, 0x1D, 1.0))
+        #expect(rgba(colors.raise) == (0x30, 0x2C, 0x26, 1.0))
+        #expect(rgba(colors.soft) == (0x32, 0x2E, 0x27, 1.0))
+        #expect(rgba(colors.onSoft) == (0xB8, 0xAE, 0x9D, 1.0))
+        #expect(rgba(colors.rule) == (0x48, 0x42, 0x3A, 1.0))
     }
 
-    /// Every text token is the same ivory at a different opacity, so the
-    /// channels are constant and only the alpha varies.
-    @Test func textTokensAreTheSameInkAtDescendingOpacity() {
-        #expect(rgba(colors.textPrimary) == (0xF2, 0xED, 0xE4, 1.0))
-        #expect(rgba(colors.textBody) == (0xF2, 0xED, 0xE4, 0.75))
-        #expect(rgba(colors.textLabel) == (0xF2, 0xED, 0xE4, 0.60))
-        #expect(rgba(colors.textLabelSecondary) == (0xF2, 0xED, 0xE4, 0.55))
-        #expect(rgba(colors.textMonoMeta) == (0xF2, 0xED, 0xE4, 0.45))
-        #expect(rgba(colors.textQuiet) == (0xF2, 0xED, 0xE4, 0.40))
-        #expect(rgba(colors.textDisabled) == (0xF2, 0xED, 0xE4, 0.35))
-        #expect(rgba(colors.textInactive) == (0xF2, 0xED, 0xE4, 0.30))
+    @Test func textTokensMatchTheTokenTable() {
+        #expect(rgba(colors.ink) == (0xF2, 0xEC, 0xE1, 1.0))
+        #expect(rgba(colors.muted) == (0xB8, 0xAE, 0x9D, 1.0))
+        #expect(rgba(colors.label) == (0xA7, 0x9C, 0x8A, 1.0))
     }
 
     @Test func accentTokensMatchTheTokenTable() {
-        #expect(rgba(colors.accentBrass) == (0xC7, 0x9A, 0x56, 1.0))
-        #expect(rgba(colors.accentBrassHover) == (0xDD, 0xB8, 0x77, 1.0))
-        #expect(rgba(colors.accentBrassTint) == (0xC7, 0x9A, 0x56, 0.12))
-        #expect(rgba(colors.accentMoss) == (0x52, 0x63, 0x4F, 1.0))
-        #expect(rgba(colors.accentMossText) == (0x7E, 0x96, 0x79, 1.0))
-        #expect(rgba(colors.accentRust) == (0x9C, 0x4A, 0x34, 1.0))
-        #expect(rgba(colors.accentRustText) == (0xB8, 0x67, 0x4F, 1.0))
-        #expect(rgba(colors.dialMidpoint) == (0x8F, 0x8C, 0x38, 1.0))
-        #expect(rgba(colors.accentBrassDim) == (0x74, 0x61, 0x40, 1.0))
-        #expect(rgba(colors.categoryNeutral) == (0x6B, 0x6C, 0x6F, 1.0))
+        #expect(rgba(colors.brass) == (0xDB, 0xA8, 0x50, 1.0))
+        #expect(rgba(colors.onBrass) == (0x25, 0x22, 0x1D, 1.0))
+        #expect(rgba(colors.tint) == (0x4D, 0x3F, 0x27, 1.0))
+        #expect(rgba(colors.onTint) == (0xF7, 0xE6, 0xC4, 1.0))
+        #expect(rgba(colors.green) == (0x76, 0xC8, 0x92, 1.0))
+        #expect(rgba(colors.red) == (0xEE, 0x8D, 0x73, 1.0))
     }
 
-    /// tokens.md is explicit that the text-safe lifts are an accessibility fix,
-    /// not decoration, and must not be collapsed into one value per accent.
-    @Test func textSafeAccentLiftsAreDistinctFromTheirShapeColors() {
-        #expect(colors.accentMossText != colors.accentMoss)
-        #expect(colors.accentRustText != colors.accentRust)
+    @Test func swipeFillsMatchTheTokenTable() {
+        #expect(rgba(colors.redFill) == (0xA3, 0x41, 0x2A, 1.0))
+        #expect(rgba(colors.brassFill) == (0x86, 0x58, 0x1A, 1.0))
+        #expect(rgba(colors.neutralFill) == (0x6A, 0x61, 0x53, 1.0))
+    }
+
+    @Test func categorySwatchesMatchTheTokenTable() throws {
+        let swatches = colors.categorySwatches
+        try #require(swatches.count == 3)
+        #expect(rgba(swatches[0]) == (0xDB, 0xA8, 0x50, 1.0))
+        #expect(rgba(swatches[1]) == (0xA0, 0x7A, 0x3B, 1.0))
+        #expect(rgba(swatches[2]) == (0x6E, 0x57, 0x30, 1.0))
     }
 }
 
-/// Pins every **light** token (spec `004`) to the exact value in
-/// `design/tokens.md`'s light column, mirroring `ThemeColorTokenTests`.
+/// Pins every **light** token to the exact value in the light column of
+/// `design/tokens.md`'s "Colors" table, mirroring `ThemeColorTokenTests`.
 ///
-/// The expected numbers are transcribed by hand from the tokens.md light
-/// column as separate channel literals — not read back from
-/// `ThemeColors.light`, which would only prove the source equals itself. A
-/// flipped digit in either the source or the pin parts them.
+/// The expected numbers are transcribed by hand from that table as separate
+/// channel literals — not read back from `ThemeColors.light`, which would only
+/// prove the source equals itself.
 @Suite("Light theme color tokens")
 struct LightThemeColorTokenTests {
     private func rgba(_ color: Color) -> (red: Int, green: Int, blue: Int, opacity: Double) {
@@ -87,55 +86,40 @@ struct LightThemeColorTokenTests {
     private let colors = ThemeColors.light
 
     @Test func surfaceTokensMatchTheTokenTable() {
-        #expect(rgba(colors.background) == (0xEC, 0xE7, 0xDC, 1.0))
-        #expect(rgba(colors.surface) == (0xF7, 0xF2, 0xE9, 1.0))
-        #expect(rgba(colors.surfaceInset) == (0xED, 0xE7, 0xDA, 1.0))
-        #expect(rgba(colors.divider) == (0xD5, 0xCD, 0xBB, 1.0))
+        #expect(rgba(colors.page) == (0xFA, 0xF7, 0xF1, 1.0))
+        #expect(rgba(colors.raise) == (0xFF, 0xFD, 0xF9, 1.0))
+        #expect(rgba(colors.soft) == (0xF1, 0xEB, 0xDF, 1.0))
+        #expect(rgba(colors.onSoft) == (0x6A, 0x61, 0x53, 1.0))
+        #expect(rgba(colors.rule) == (0xDD, 0xD3, 0xC1, 1.0))
     }
 
-    /// One warm near-black ink at descending opacity — the dark palette's
-    /// structure with the ink inverted, so the channels are constant and only
-    /// the alpha varies.
-    @Test func textTokensAreTheSameInkAtDescendingOpacity() {
-        #expect(rgba(colors.textPrimary) == (0x23, 0x20, 0x1B, 1.0))
-        #expect(rgba(colors.textBody) == (0x23, 0x20, 0x1B, 0.75))
-        #expect(rgba(colors.textLabel) == (0x23, 0x20, 0x1B, 0.60))
-        #expect(rgba(colors.textLabelSecondary) == (0x23, 0x20, 0x1B, 0.55))
-        #expect(rgba(colors.textMonoMeta) == (0x23, 0x20, 0x1B, 0.45))
-        #expect(rgba(colors.textQuiet) == (0x23, 0x20, 0x1B, 0.40))
-        #expect(rgba(colors.textDisabled) == (0x23, 0x20, 0x1B, 0.35))
-        #expect(rgba(colors.textInactive) == (0x23, 0x20, 0x1B, 0.30))
+    @Test func textTokensMatchTheTokenTable() {
+        #expect(rgba(colors.ink) == (0x21, 0x1D, 0x17, 1.0))
+        #expect(rgba(colors.muted) == (0x6A, 0x61, 0x53, 1.0))
+        #expect(rgba(colors.label) == (0x75, 0x6A, 0x5A, 1.0))
     }
 
     @Test func accentTokensMatchTheTokenTable() {
-        #expect(rgba(colors.accentBrass) == (0x80, 0x4A, 0x00, 1.0))
-        #expect(rgba(colors.accentBrassHover) == (0x9C, 0x5D, 0x0E, 1.0))
-        #expect(rgba(colors.accentBrassDim) == (0xC6, 0xA9, 0x7C, 1.0))
-        #expect(rgba(colors.accentBrassMid) == (0xA3, 0x79, 0x46, 1.0))
-        #expect(rgba(colors.accentBrassTint) == (0x80, 0x4A, 0x00, 0.12))
-        #expect(rgba(colors.accentMoss) == (0x88, 0x99, 0x79, 1.0))
-        #expect(rgba(colors.accentMossText) == (0x3E, 0x51, 0x37, 1.0))
-        #expect(rgba(colors.accentRust) == (0xD4, 0x7D, 0x5B, 1.0))
-        #expect(rgba(colors.accentRustText) == (0x8E, 0x3A, 0x24, 1.0))
-        #expect(rgba(colors.dialMidpoint) == (0x44, 0x6A, 0x22, 1.0))
-        #expect(rgba(colors.categoryNeutral) == (0x7C, 0x7D, 0x80, 1.0))
+        #expect(rgba(colors.brass) == (0x86, 0x58, 0x1A, 1.0))
+        #expect(rgba(colors.onBrass) == (0xFF, 0xFB, 0xF3, 1.0))
+        #expect(rgba(colors.tint) == (0xF0, 0xDF, 0xBB, 1.0))
+        #expect(rgba(colors.onTint) == (0x3A, 0x28, 0x0B, 1.0))
+        #expect(rgba(colors.green) == (0x2E, 0x6B, 0x3F, 1.0))
+        #expect(rgba(colors.red) == (0xA3, 0x41, 0x2A, 1.0))
     }
 
-    /// The extruded-plate alphas and the gauge track — pinned too, so "every
-    /// light token is pinned" is literally true (spec `004` criterion 9).
-    @Test func plateAndGaugeAlphasMatchTheTokenTable() {
-        #expect(rgba(colors.plateHighlight) == (0xFF, 0xFF, 0xFF, 0.70))
-        #expect(rgba(colors.plateEdgeShadow) == (0x00, 0x00, 0x00, 0.12))
-        #expect(rgba(colors.plateCastShadow) == (0x00, 0x00, 0x00, 0.10))
-        #expect(rgba(colors.gaugeTrack) == (0x23, 0x20, 0x1B, 0.16))
+    @Test func swipeFillsMatchTheTokenTable() {
+        #expect(rgba(colors.redFill) == (0xA3, 0x41, 0x2A, 1.0))
+        #expect(rgba(colors.brassFill) == (0x86, 0x58, 0x1A, 1.0))
+        #expect(rgba(colors.neutralFill) == (0x6A, 0x61, 0x53, 1.0))
     }
 
-    /// The text-safe lifts remain distinct from their shape colours — on a
-    /// light ground the lift darkens the accent rather than lightening it, but
-    /// it must still be its own value, not collapsed onto the shape colour.
-    @Test func textSafeAccentLiftsAreDistinctFromTheirShapeColors() {
-        #expect(colors.accentMossText != colors.accentMoss)
-        #expect(colors.accentRustText != colors.accentRust)
+    @Test func categorySwatchesMatchTheTokenTable() throws {
+        let swatches = colors.categorySwatches
+        try #require(swatches.count == 3)
+        #expect(rgba(swatches[0]) == (0x86, 0x58, 0x1A, 1.0))
+        #expect(rgba(swatches[1]) == (0xB9, 0x8B, 0x4C, 1.0))
+        #expect(rgba(swatches[2]) == (0xDD, 0xC0, 0x8E, 1.0))
     }
 }
 
@@ -155,7 +139,7 @@ struct ThemeCompositionTests {
     /// The claim would be vacuous if the two themes' colours were also equal —
     /// then "colour-only" difference could mean "no difference". They aren't.
     @Test func lightAndDarkColoursDiffer() {
-        #expect(Theme.light.colors.surface != Theme.dark.colors.surface)
+        #expect(Theme.light.colors.raise != Theme.dark.colors.raise)
     }
 }
 

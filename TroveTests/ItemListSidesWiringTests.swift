@@ -170,7 +170,7 @@ struct ItemListSidesWiringTests {
     /// edge, so a full swipe still edits (spec Decision 2) — the middle
     /// button stages the row for the sale sheet rather than the form sheet,
     /// says `markAsSold` to VoiceOver while reading "Sell" on screen
-    /// (criterion 12), and wears the brass mid-tone and the tag glyph; the
+    /// (criterion 12), and wears the brass swipe fill and the tag glyph; the
     /// trailing swipe is still the delete alone, naming nothing about selling.
     ///
     /// The three buttons are cut apart at their own `Button` keywords rather
@@ -215,12 +215,12 @@ struct ItemListSidesWiringTests {
         )
         #expect(buttons[1].contains("Image(\"ActionSell\")"), "the Sell button wears no tag glyph: \(buttons[1])")
         #expect(
-            buttons[1].contains(".tint(theme.colors.accentBrassMid)"),
-            "the Sell button isn't the brass mid-tone — the one brass that reads mid in both appearances (plan Q9): \(buttons[1])"
+            buttons[1].contains(".tint(theme.colors.brassFill)"),
+            "the Sell button isn't the brass swipe fill, the one brass its white label reads on in both appearances (plan Q9): \(buttons[1])"
         )
         #expect(
-            !buttons[1].contains("accentRust"),
-            "the Sell button is rust, which stays the one consequential colour on a swiped-open row: \(buttons[1])"
+            !buttons[1].contains("colors.red"),
+            "the Sell button is red, which stays the one consequential colour on a swiped-open row: \(buttons[1])"
         )
 
         #expect(buttons[2].contains("Text(\"Copy\")"), "the last button isn't Copy: \(buttons[2])")
