@@ -1,7 +1,7 @@
 # 025 — New Look
 
-**Status**: **Draft** (2026-12-22) — awaiting the person's approval. The
-**P-items** are Claude's proposals and become decisions on approval.
+**Status**: **Approved** (2026-12-22) by the person, with the six **P-items**
+as written; they are now decisions.
 
 **Depends on**: `004-themes` (light, dark and the appearance choice),
 `018-system-design-language` (system controls, Trove content),
@@ -12,7 +12,8 @@ This is stage 2 of the approved
 [redesign integration plan](https://claude.ai/artifact/5h7PWziuufQchj15AByx3h).
 The look is the one in the approved
 [final prototype](https://claude.ai/artifact/FZXUkDKGZuxYERwMVGwA3w), whose
-stylesheet holds the exact values.
+stylesheet holds the exact values. Its stylesheet and screen templates are copied
+to `design/elements/025-new-look/`.
 
 ## Summary
 
@@ -168,4 +169,4 @@ Each is its own commit before the code that depends on it:
 
 ## Open questions
 
-None. The six P-items above are the choices to check.
+None.
