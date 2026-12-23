@@ -136,6 +136,16 @@ struct ThemeCompositionTests {
         #expect(Theme.light.typography == Theme.dark.typography)
     }
 
+    /// `025` plan §2: one curve for every animation, and none under Reduce
+    /// Motion.
+    ///
+    /// Its mutation: `motion(reduceMotion:)` returning the curve either way →
+    /// red.
+    @Test func motionStopsUnderReduceMotion() {
+        #expect(ThemeMetrics.standard.motion(reduceMotion: false) != nil)
+        #expect(ThemeMetrics.standard.motion(reduceMotion: true) == nil)
+    }
+
     /// The claim would be vacuous if the two themes' colours were also equal —
     /// then "colour-only" difference could mean "no difference". They aren't.
     @Test func lightAndDarkColoursDiffer() {

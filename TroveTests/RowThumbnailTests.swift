@@ -94,8 +94,9 @@ struct RowThumbnailTests {
             Photo(imageData: brightPNG, source: .device, sortOrder: 0),
         ]
 
-        let stockImage = try render(RowThumbnail(photos: stockOnly))
-        let ownedImage = try render(RowThumbnail(photos: ownedLeading))
+        // Over white, or the darkest pixel would be a rounded corner's clear one.
+        let stockImage = try render(RowThumbnail(photos: stockOnly).background(Color.white))
+        let ownedImage = try render(RowThumbnail(photos: ownedLeading).background(Color.white))
 
         // The darkest pixel of the stock render is the mark's ground.
         let mark = try darkestPixel(of: stockImage)

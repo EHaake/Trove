@@ -81,19 +81,17 @@ struct SoldCard: View {
     /// second component, rather than by formatting a second copy of the figure
     /// here where it could drift from the one the Sold side shows.
     ///
-    /// The base weight is the regular mono face at the money size, which has
-    /// no token of its own — `monoValue` is the medium cut, and that is what
-    /// the proceeds are lifted *to*. A line whose second component can't be
-    /// found renders uniform, which is legible rather than wrong.
+    /// The lift is the color alone; the figures have one weight. A line whose
+    /// second component can't be found renders uniform, which is legible
+    /// rather than wrong.
     private var figures: AttributedString {
         var attributed = AttributedString(line)
-        attributed.font = ThemeTypography.font(.mono, size: 15)
+        attributed.font = theme.typography.rowFigure
         attributed.foregroundColor = theme.colors.textBody
 
         let parts = line.components(separatedBy: SaleCopy.separator)
             .map { $0.trimmingCharacters(in: .whitespaces) }
         guard parts.count > 1, let proceeds = attributed.range(of: parts[1]) else { return attributed }
-        attributed[proceeds].font = theme.typography.monoValue
         attributed[proceeds].foregroundColor = theme.colors.textPrimary
         return attributed
     }

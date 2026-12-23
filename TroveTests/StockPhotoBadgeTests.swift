@@ -83,10 +83,12 @@ struct StockPhotoBadgeTests {
     }
 
     /// The badge uppercases by style, not by string: the view uses
-    /// `.textCase(.uppercase)` and the stored copy stays "Stock photo".
+    /// `.eyebrow(color:)`, which carries the `.textCase(.uppercase)`
+    /// (`TypeGrowthTests` measures the capitals), and the stored copy stays
+    /// "Stock photo".
     @Test func theBadgeUppercasesByStyleNotByString() throws {
         let code = try SourceScan.production(Self.badge)
-        #expect(code.contains(".textCase(.uppercase)"), "the badge doesn't uppercase its label by style")
+        #expect(code.contains(".eyebrow(color:"), "the badge doesn't uppercase its label by style")
         #expect(StockPhotoCopy.badge == "Stock photo", "the stored badge string was changed")
     }
 

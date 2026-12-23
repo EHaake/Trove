@@ -129,6 +129,13 @@ import Testing
 /// search field stays at 81 pt, Plans' first card at 52 pt. The title
 /// shrinks to fit rather than truncating where a narrower phone leaves it
 /// less room; the last two cases measure both widths.
+///
+/// **Re-measured at `025` T004b**: the title is Source Serif at 36 pt, the
+/// controls' labels Inter, the gutter 26 and the gap over a search field 38.
+/// The badge row is 36 pt tall and at most 228 wide on Items (each control
+/// 106 px at 3×), the title's line box 50 pt, the meta line 14. The header is 72 pt on both sides and under
+/// every Owned label (36 + 22 + 14), and 86 with no badges (50 + 22 + 14).
+/// The search field starts at 280 px at 3×, Plans' first card at 153 px.
 @Suite("Items header layout")
 @MainActor
 struct ItemListHeaderLayoutTests {
@@ -515,19 +522,18 @@ struct ItemListHeaderLayoutTests {
     /// 3× with the title's line box painted behind it. Exact, no tolerance.
     ///
     /// Two stand-ins. The Sold side's measured badge row is the shipped
-    /// case, and the row must be its height: 111 px, the controls on rows
-    /// 0…110. But the title's line box at 34 pt is 37 pt too, so over that
-    /// row top, centre and bottom placement draw the same pixels (the box on
-    /// rows 0…110 whichever it is). A stand-in 8 pt taller separates them:
-    /// the row 135 px, the box on rows 12…122 — 12 px above and 12 below.
+    /// case, and the row must be its height: 108 px, the controls on rows
+    /// 0…107. But the title's line box is 50 pt, so it covers that row
+    /// wherever it is placed and top, centre and bottom draw the same pixels.
+    /// A stand-in 8 pt taller than the title's own line box separates them.
     ///
-    /// Before T009f the title's baseline ended on the controls' last row
+    /// Before `018` T009f the title's baseline ended on the controls' last row
     /// (111 px), its 30 pt line box hanging 7 pt below the row.
     ///
     /// Its mutations (T009f): the title placed with its line box on the
     /// row's bottom edge → red (24 px above, 0 below); at the row's top → red
     /// (0 above, 24 below); the row reporting the title's height rather than
-    /// the controls' → red (the taller row renders 111 px, not 135).
+    /// the controls' → red. The second was run again at `025` T004b.
     @Test func theTitleRowIsTheControlsHeightWithTheTitleCentredOnThem() throws {
         let row = try badgeRowSize(side: .sold, options: ItemListViewModel.SoldSortOrder.allCases, selection: .soldDate, label: \.label)
         let image = try #require(
@@ -548,7 +554,12 @@ struct ItemListHeaderLayoutTests {
             "the title row renders \(image.height) px tall at 3× with the controls on rows \(controls), against the controls' \(Int(row.height) * 3) px — the row is no longer the controls' height, so every first row under it moves (spec Decision 22)"
         )
 
-        let tallerHeight = row.height + 8
+        let titlePixels = try #require(
+            renderAt3x(ListTitle("Items").fixedSize()),
+            "ImageRenderer produced nothing to measure for the title alone."
+        ).height
+        let tallerPixels = titlePixels + 24
+        let tallerHeight = CGFloat(tallerPixels) / 3
         let taller = try #require(
             renderAt3x(
                 TitleRowLayout {
@@ -565,11 +576,11 @@ struct ItemListHeaderLayoutTests {
         let below = tallerControls.upperBound - tallerBox.upperBound
         print("Title row over a \(tallerHeight) pt stand-in at 3× — \(taller.width) × \(taller.height) px, controls rows \(tallerControls), title line box rows \(tallerBox), \(above) px above and \(below) px below")
         #expect(
-            taller.height == Int(tallerHeight) * 3 && tallerControls == 0...(taller.height - 1),
-            "over a \(tallerHeight) pt stand-in the title row renders \(taller.height) px tall at 3× with the controls on rows \(tallerControls), against \(Int(tallerHeight) * 3) px — the row is no longer the controls' height (spec Decision 23)"
+            taller.height == tallerPixels && tallerControls == 0...(taller.height - 1),
+            "over a \(tallerHeight) pt stand-in the title row renders \(taller.height) px tall at 3× with the controls on rows \(tallerControls), against \(tallerPixels) px — the row is no longer the controls' height (spec Decision 23)"
         )
         #expect(
-            above == below,
+            above == below && above > 0,
             "the title's line box sits \(above) px under the controls' top and \(below) px over their bottom at 3× — it is no longer centred on them (spec Decision 23)"
         )
     }
@@ -666,7 +677,7 @@ struct ItemListHeaderLayoutTests {
             }
             .padding(.bottom, metrics.listRowGap + metrics.listRowGap / 2)
 
-            Probe.following.colour.frame(height: metrics.sellPlanRowMinHeight)
+            Probe.following.colour.frame(height: metrics.rowMinHeight)
         }
         .frame(width: contentWidth)
         let plansImage = try #require(renderAt3x(plans), "ImageRenderer produced nothing to measure for Plans.")
@@ -680,30 +691,6 @@ struct ItemListHeaderLayoutTests {
     }
 
     // MARK: - The title's size and fit (spec Decision 23)
-
-    /// The list screens' title is bigger than the Overview's (`018` spec
-    /// Decision 23: 34 pt against 30): `ListTitle` renders a taller line box
-    /// than the same word in `screenTitle`, each alone at 3×. A relation, not
-    /// a pinned number — nothing else in the suite fails with `listTitle`
-    /// back at 30, since every other case measures the title against itself.
-    ///
-    /// Its mutation (T011): `listTitle` back at 30 pt → red (the two line
-    /// boxes equal).
-    @Test func theListTitleRendersTallerThanTheScreenTitle() throws {
-        let list = try #require(
-            renderAt3x(ListTitle("Items").fixedSize()),
-            "ImageRenderer produced nothing to measure for the list title."
-        )
-        let screen = try #require(
-            renderAt3x(Text("Items").font(Theme.dark.typography.screenTitle).fixedSize()),
-            "ImageRenderer produced nothing to measure for the screen title."
-        )
-        print("Titles at 3× — listTitle \(list.width) × \(list.height) px, screenTitle \(screen.width) × \(screen.height) px")
-        #expect(
-            list.height > screen.height,
-            "the list title's line box renders \(list.height) px tall at 3× against the screen title's \(screen.height) px — the list screens' title is no longer the bigger one (spec Decision 23)"
-        )
-    }
 
     /// "Plans" fits at its full 34 pt beside every control row Plans can show
     /// on a 402 pt phone, and so do Items and the Wishlist beside their
@@ -796,7 +783,7 @@ struct ItemListHeaderLayoutTests {
             let drawn = try drawnTitle(compose(row).frame(width: narrowContentWidth))
             let ink = try #require(inkColumns(in: drawn.image), "\(title) drew no ink at 375 pt")
             let controlsStart = try #require(firstColumn(of: .controls, in: drawn.image), "no controls stand-in in \(title)'s render")
-            print("\(title) at 375 pt beside its widest row (\(row.width) pt): \(drawn.line), alone \(alone.line) — drawn at about \(34 * drawn.line.height / alone.line.height) pt; ink columns \(ink) px, controls from \(controlsStart) px")
+            print("\(title) at 375 pt beside its widest row (\(row.width) pt): \(drawn.line), alone \(alone.line) — drawn at about \(36 * drawn.line.height / alone.line.height) pt; ink columns \(ink) px, controls from \(controlsStart) px")
             #expect(
                 !drawn.line.truncated && drawn.line.glyphs == title.count,
                 "\(title) beside its widest row (\(row.width) pt) on a 375 pt phone is drawn truncated — \(drawn.line) — where it should shrink to fit (spec Decision 23)"

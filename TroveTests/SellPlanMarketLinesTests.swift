@@ -153,14 +153,14 @@ struct SellPlanMarketLinesRenderTests {
     /// Both edges are asserted, because the overflow is symmetric and one
     /// edge alone would leave the other free to drift. Each locator is
     /// pinned to a known geometry rather than to "found something": the
-    /// checkbox is a 10x10 brass block at exactly `cardPadding`, and the
+    /// checkbox is a 6x6 brass block at exactly `cardPadding`, and the
     /// dial's track reaches exactly `width - cardPadding`.
     @Test(arguments: [327, 345, 382])
     func theRowStaysInsideItsCardAtEveryPhoneRowWidth(width: Int) throws {
         let bitmap = try pixels(of: dearRow.frame(width: CGFloat(width)))
         let padding = Int(ThemeMetrics.standard.cardPadding)
 
-        let left = try #require(checkboxLeft(in: bitmap), "no 10x10 brass block anywhere in a \(width) pt row — the checkbox isn't drawn at all")
+        let left = try #require(checkboxLeft(in: bitmap), "no 6x6 brass block anywhere in a \(width) pt row — the checkbox isn't drawn at all")
         #expect(left == padding, "at \(width) pt the checkbox starts at x \(left), not the card's own \(padding) pt padding — the row's content is overflowing the card it sits in")
         #expect(
             ringRight(in: bitmap) == width - padding,
@@ -264,10 +264,11 @@ struct SellPlanMarketLinesRenderTests {
         ).height
     }
 
-    /// The leftmost x carrying a 10x10 block of brass — the selected
-    /// checkbox, which neither the card's 1 pt border nor any glyph can be
-    /// (the same both-axes bound `checkboxTop` needed).
-    private func checkboxLeft(in bitmap: Bitmap, block: Int = 10) -> Int? {
+    /// The leftmost x carrying a 6x6 block of brass — the selected checkbox,
+    /// which neither the card's 1 pt border nor any glyph can be (the same
+    /// both-axes bound `checkboxTop` needed). Six is what fits at the box's
+    /// left edge between its rounded corners and its check.
+    private func checkboxLeft(in bitmap: Bitmap, block: Int = 6) -> Int? {
         for x in 0..<max(0, bitmap.width - block) {
             for y in 0..<max(0, bitmap.height - block) {
                 var solid = true

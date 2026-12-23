@@ -87,7 +87,6 @@ struct SoldMark: View {
         let parts = line.components(separatedBy: SaleCopy.separator)
             .map { $0.trimmingCharacters(in: .whitespaces) }
         guard parts.count > 1, let price = attributed.range(of: parts[1]) else { return attributed }
-        attributed[price].font = ThemeTypography.font(.mono, size: 11.5, weight: .medium)
         attributed[price].foregroundColor = theme.colors.textPrimary
         return attributed
     }

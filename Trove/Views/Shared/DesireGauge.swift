@@ -67,7 +67,7 @@ struct DesireGauge: View {
                 // Baseline flush with the segments' bottom edge — the design
                 // nudges it 1px below the flex line (tokens.md's legend row).
                 Text("DESIRE")
-                    .font(ThemeTypography.font(.mono, size: 8.5))
+                    .font(ThemeTypography.font(.sansMedium, size: 8.5, relativeTo: .caption2))
                     .tracking(1.02)
                     .foregroundStyle(theme.colors.textDisabled)
                     .offset(y: 1)

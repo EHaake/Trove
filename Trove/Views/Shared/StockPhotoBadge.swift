@@ -48,10 +48,7 @@ struct StockPhotoBadge: View {
                 .foregroundStyle(theme.colors.textPrimary.opacity(0.72))
 
             Text(StockPhotoCopy.badge)
-                .textCase(.uppercase)
-                .font(theme.typography.monoLabel)
-                .tracking(theme.metrics.monoLabelTracking)
-                .foregroundStyle(theme.colors.textBody)
+                .eyebrow(color: theme.colors.textBody)
         }
         .padding(EdgeInsets(top: 5, leading: 8, bottom: 5, trailing: 9))
         .background {

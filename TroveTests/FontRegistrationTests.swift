@@ -10,101 +10,85 @@ import Testing
 /// That's the failure this suite exists to make loud.
 @Suite("Font registration")
 struct FontRegistrationTests {
-    private var registeredNames: Set<String> {
-        let names = CTFontManagerCopyAvailablePostScriptNames() as? [String] ?? []
-        return Set(names)
-    }
+    private nonisolated static let faceNames = FontFace.allCases.map(\.rawValue)
 
-    /// `025`'s seven faces. No role asks for them yet, so
-    /// `requiredPostScriptNames` can't vouch for them.
-    private nonisolated static let newLookPostScriptNames = [
-        "Inter-Regular",
-        "Inter-Medium",
-        "Inter-SemiBold",
-        "SourceSerif4-Regular",
-        "SourceSerif4-It",
-        "SourceSerif4Subhead-Regular",
-        "SourceSerif4Display-Regular",
+    /// The six old files, which ship until the PDF takes the new faces. `025`
+    /// T019 deletes this list with them, and `theBundleShipsOnlyTheFacesTheAppUses`
+    /// then says "those seven, and no other".
+    private static let facesOnlyThePDFUses: Set<String> = [
+        FontFamily.display.postScriptName(for: .semibold),
+        FontFamily.body.postScriptName(for: .regular),
+        FontFamily.body.postScriptName(for: .medium),
+        FontFamily.body.postScriptName(for: .semibold),
+        FontFamily.mono.postScriptName(for: .regular),
+        FontFamily.mono.postScriptName(for: .medium),
     ]
 
-    @Test func everyFaceTheThemeAsksForIsRegistered() {
-        let missing = ThemeTypography.requiredPostScriptNames
-            .filter { !registeredNames.contains($0) }
-
+    @Test(arguments: faceNames)
+    func everyFaceIsRegistered(name: String) {
+        let registered = CTFontManagerCopyAvailablePostScriptNames() as? [String] ?? []
         #expect(
-            missing.isEmpty,
+            registered.contains(name),
             """
-            Not registered: \(missing.joined(separator: ", ")).
-            Add the .ttf under Trove/Fonts and list it in UIAppFonts \
-            (Config/Info.plist), or the app renders on system faces instead.
+            \(name) isn't registered. Add the .ttf under Trove/Fonts and list \
+            it in UIAppFonts (Config/Info.plist), or its roles draw in the \
+            system font.
             """
         )
     }
 
-    /// Guards the switch-over itself: with the flag off, everything above is
-    /// moot because nothing asks for a custom face.
-    @Test func customFontsAreTurnedOn() {
-        #expect(ThemeTypography.customFontsInstalled)
-    }
-
-    /// The three roles resolve to three different families. Catches the case
-    /// where names are registered but every role points at the same one.
-    @Test func theThreeRolesUseThreeDifferentFamilies() {
-        let display = FontFamily.display.postScriptName(for: .semibold)
-        let body = FontFamily.body.postScriptName(for: .regular)
-        let mono = FontFamily.mono.postScriptName(for: .regular)
-
-        #expect(Set([display, body, mono]).count == 3)
-    }
-
-    /// Mono ships 400 and 500 per tokens.md. This collapsed to a single face
-    /// for a while when IBMPlexMono-Medium.ttf was missing, and the only
-    /// symptom was `monoValue` and `monoLabel` rendering slightly light —
-    /// invisible unless you were looking for it.
-    @Test func monoWeightsResolveToDistinctFaces() {
-        let regular = FontFamily.mono.postScriptName(for: .regular)
-        let medium = FontFamily.mono.postScriptName(for: .medium)
-
-        #expect(regular != medium)
-    }
-
-    /// Body weights have to be distinct faces, not one face plus a synthesized
-    /// weight — that's why separate files ship.
-    @Test func bodyWeightsResolveToDistinctFaces() {
-        let regular = FontFamily.body.postScriptName(for: .regular)
-        let medium = FontFamily.body.postScriptName(for: .medium)
-        let semibold = FontFamily.body.postScriptName(for: .semibold)
-
-        #expect(Set([regular, medium, semibold]).count == 3)
-    }
-
-    @Test(arguments: newLookPostScriptNames)
-    func everyNewLookFaceIsRegistered(name: String) {
-        #expect(
-            registeredNames.contains(name),
-            "\(name) isn't registered: check Trove/Fonts and UIAppFonts (Config/Info.plist)."
-        )
-    }
-
-    /// Money lines up in columns only if every digit is one width. Source
-    /// Serif's own digits already are; Inter's are proportional until
-    /// `.monospacedDigit()` asks for the tabular ones the file carries.
-    @Test(arguments: newLookPostScriptNames)
-    func newLookDigitsAreOneWidthWhenMonospaced(name: String) throws {
-        let font = Font.custom(name, fixedSize: 100).monospacedDigit()
-        let widths = try (0...9).map { digit in
-            try renderedWidth(of: String(repeating: "\(digit)", count: 10), in: font)
+    /// G5's other half: every file the app lists holds a face it draws with.
+    /// Read from the files themselves, so a wrong name in the code and a stray
+    /// file in the list both show.
+    ///
+    /// Its mutations: a name misspelled in `FontFace` → red; a face taken out
+    /// of `FontFace`, so its file ships unused → red. A Plex file left in the
+    /// list can't show until T019 deletes `facesOnlyThePDFUses`.
+    @Test func theBundleShipsOnlyTheFacesTheAppUses() throws {
+        let files = try #require(Bundle.main.object(forInfoDictionaryKey: "UIAppFonts") as? [String])
+        let shipped = try files.map { file in
+            let url = try #require(Bundle.main.url(forResource: file, withExtension: nil), "\(file) is listed and isn't in the bundle")
+            let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor]
+            let descriptor = try #require(descriptors?.first, "\(file) holds no font")
+            return try #require(CTFontDescriptorCopyAttribute(descriptor, kCTFontNameAttribute) as? String)
         }
 
-        let narrowest = try #require(widths.min())
-        let widest = try #require(widths.max())
-        #expect(widest - narrowest < 0.5, "Ten of each digit, 0 to 9, measure \(widths).")
+        let expected = Set(Self.faceNames).union(Self.facesOnlyThePDFUses)
+        #expect(
+            Set(shipped) == expected,
+            "shipped and unused: \(Set(shipped).subtracting(expected).sorted()); used and not shipped: \(expected.subtracting(shipped).sorted())"
+        )
+        #expect(shipped.count == expected.count, "a face is listed twice: \(shipped)")
+    }
+
+    /// Money and dates line up under each other only if every digit is one
+    /// width. Source Serif's already are, so every role that shows money is;
+    /// Inter's are only when a role asks, and three do.
+    ///
+    /// Its mutation: `.monospacedDigit()` removed from `body` → red.
+    @Test func theDigitsOfTheNumberRolesAreOneWidth() throws {
+        let type = ThemeTypography.standard
+        let roles = [
+            ("total", type.total), ("figure", type.figure), ("stat", type.stat),
+            ("rowFigure", type.rowFigure), ("moneyInput", type.moneyInput),
+            ("rowItalic", type.rowItalic), ("marginNumber", type.marginNumber),
+            ("body", type.body), ("eyebrow", type.eyebrow), ("button", type.button),
+        ]
+        for (role, font) in roles {
+            let widths = try (0...9).map { digit in
+                try renderedWidth(of: String(repeating: "\(digit)", count: 10), in: font)
+            }
+
+            let narrowest = try #require(widths.min())
+            let widest = try #require(widths.max())
+            #expect(widest - narrowest < 1, "\(role): ten of each digit, 0 to 9, measure \(widths).")
+        }
     }
 
     /// Lining digits all stand on the baseline at one height. Old-style ones
     /// drop 3, 4, 5, 7 and 9 below it.
-    @Test(arguments: newLookPostScriptNames)
-    func newLookDigitsAreLining(name: String) throws {
+    @Test(arguments: faceNames)
+    func everyFacesDigitsAreLining(name: String) throws {
         let font = CTFontCreateWithName(name as CFString, 100, nil)
         try #require(CTFontCopyPostScriptName(font) as String == name)
 

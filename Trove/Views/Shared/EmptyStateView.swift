@@ -82,7 +82,7 @@ struct EmptyStateView: View {
         .padding(.horizontal, theme.metrics.screenGutter)
         // Sits a little above true centre: optically centred beats
         // mathematically centred when there's a tab bar weighting the bottom.
-        .padding(.bottom, theme.metrics.sectionGap * 2)
+        .padding(.bottom, theme.metrics.emptyStateFoot)
         .accessibilityElement(children: .contain)
     }
 

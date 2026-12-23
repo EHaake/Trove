@@ -7,7 +7,7 @@ enum SortMenuCopy {
     /// The badges' label type — Sort By's label, and the line box that sets
     /// the "…" glyph row's height in `OverflowMenu`, so the two capsules are
     /// one height (`018` G1). One source, so the two can't drift.
-    static let labelFont = ThemeTypography.font(.mono, size: 11)
+    static let labelFont = ThemeTypography.standard.glassLabel
     /// P3: what the REORDER tag became — the manual-order row's subtitle,
     /// drawn by the system under the row's title whether or not it is the
     /// selected sort.

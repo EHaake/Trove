@@ -35,27 +35,39 @@ extension EnvironmentValues {
 
 // MARK: - Shared text treatments
 
-/// The all-caps mono label above form fields and section headers. It appears
-/// on essentially every screen in `design/screens/`, and it's three separate
-/// decisions (font, tracking, case) that have to agree every time — so it's
-/// one modifier rather than three lines repeated per label.
-private struct MonoLabelStyle: ViewModifier {
+/// Small caps: a section's or a field's label. The font, the capitals and the
+/// tracking have to agree every time, so they are one modifier.
+///
+/// Tracking is a length, not a share of the type, so it grows here by hand, on
+/// the font's own curve.
+struct EyebrowStyle: ViewModifier {
+    static let size: CGFloat = 11
+    /// The gentle curve: at `caption2`'s rate "ACCESSORIES" would break in the
+    /// middle on a 375 pt phone.
+    static let growsLike: Font.TextStyle = .title2
+
     @Environment(\.theme) private var theme
+    @ScaledMetric(relativeTo: EyebrowStyle.growsLike) private var tracking = EyebrowStyle.size * 0.115
     let color: Color?
 
     func body(content: Content) -> some View {
         content
-            .font(theme.typography.monoLabel)
-            .tracking(theme.metrics.monoLabelTracking)
+            .font(theme.typography.eyebrow)
+            .tracking(tracking)
             .textCase(.uppercase)
-            .foregroundStyle(color ?? theme.colors.textLabel)
+            .foregroundStyle(color ?? theme.colors.label)
     }
 }
 
 extension View {
-    /// - Parameter color: overrides `textLabel`, for the places a label picks
-    ///   up an accent (the dial's SELL/KEEP ends, for instance).
+    /// - Parameter color: overrides `label`, for the places a label picks up
+    ///   an accent.
+    func eyebrow(color: Color? = nil) -> some View {
+        modifier(EyebrowStyle(color: color))
+    }
+
+    /// The old name, until `025` T019.
     func monoLabel(color: Color? = nil) -> some View {
-        modifier(MonoLabelStyle(color: color))
+        eyebrow(color: color)
     }
 }

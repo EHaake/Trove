@@ -138,8 +138,8 @@ struct ItemListView: View {
         // The list scrolls right to the bottom underneath it.
         .overlay(alignment: .bottomTrailing) {
             AddButton(label: "Add item") { isAddingItem = true }
-                .padding(.trailing, theme.metrics.screenGutter)
-                .padding(.bottom, theme.metrics.sectionGap)
+                .padding(.trailing, theme.metrics.gutter)
+                .padding(.bottom, theme.metrics.addButtonBottom)
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)

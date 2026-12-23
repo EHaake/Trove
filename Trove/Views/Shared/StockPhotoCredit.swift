@@ -83,8 +83,8 @@ struct StockPhotoCredit: View {
     /// environment's Dynamic Type body font. At accessibility XXXL that drew it
     /// at roughly five times the credit's cap height, on a line of its own,
     /// while the theme's fixed-size text beside it did not move at all (the
-    /// T015b device pass). Taking `theme.typography.secondary` — the same fixed
-    /// size the credit's own runs use — pins it to the text it belongs to. The
+    /// T015b device pass). Taking `theme.typography.secondary` — the same
+    /// font the credit's own runs use — pins it to the text it belongs to. The
     /// ink is the second half: appended as a separate run with no colour, the
     /// glyph drew in the primary text colour, because the paragraph's `.tint`
     /// reaches `.link` runs and nothing else.

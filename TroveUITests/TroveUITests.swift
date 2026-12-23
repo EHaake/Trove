@@ -2350,6 +2350,12 @@ final class TroveUITests: XCTestCase {
     ///
     /// Mutation (T008): the glass button's label framed 60 × 60 → red (the
     /// size leg: 74 × 74 on both lists).
+    ///
+    /// At `025` T004b the gutter is 26 and the bottom gap has its own token
+    /// (`addButtonBottom`) instead of the section gap: on both lists the
+    /// button is at (320, 711, 56, 56) and the "…" at (340.33, 100, 35.33,
+    /// 35.33). Mutation: `addButtonBottom` at the section gap's 38 → red (the
+    /// bottom leg, on both lists).
     @MainActor
     func testTheAddButtonKeepsItsSizeAndPlace() {
         let app = launchApp()
@@ -2374,7 +2380,7 @@ final class TroveUITests: XCTestCase {
             XCTAssertEqual(frame.height, 56, accuracy: 1, "\(tab)'s \"\(label)\" is \(frame.height) tall, not 56")
 
             let gutter = window.frame.maxX - header.frame.maxX
-            XCTAssertEqual(gutter, 24, accuracy: 1, "\(tab)'s header \"…\" no longer sits one gutter in — the reading below would be against the wrong edge")
+            XCTAssertEqual(gutter, 26, accuracy: 1, "\(tab)'s header \"…\" no longer sits one gutter in — the reading below would be against the wrong edge")
             XCTAssertEqual(
                 frame.maxX, window.frame.maxX - gutter, accuracy: 1,
                 "\(tab)'s \"\(label)\" trailing edge is at \(frame.maxX), not one gutter (\(gutter)) in from the window's \(window.frame.maxX)"

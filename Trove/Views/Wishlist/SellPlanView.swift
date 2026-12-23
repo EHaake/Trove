@@ -574,7 +574,7 @@ struct SellPlanView: View {
                     .lineLimit(1)
 
                 Text(sale.priceCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))
-                    .font(ThemeTypography.font(.mono, size: 13, weight: .medium))
+                    .font(theme.typography.rowItalic)
                     .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
             }

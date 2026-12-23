@@ -58,11 +58,9 @@ struct ItemsListHeader<Meta: View, Trailing: View>: View {
 /// `ItemsListHeader`, Plans in its own title row — one view, so the three
 /// cannot drift apart.
 struct ListTitle: View {
-    /// The least the title shrinks to. Measured at T009f over every sort
-    /// label of the three screens: at 402 pt every title fits at full size;
-    /// at 375 pt Items needs 0.985 under "Date sold", the Wishlist nothing,
-    /// and Plans 0.744 under "Wishlist" (66 pt left for its 88.67 pt title),
-    /// the smallest anywhere — so 0.7, with that margin under it.
+    /// The least the title shrinks to. Measured over every sort label of the
+    /// three screens (`025` T004b): at 402 pt every title fits at full size,
+    /// and at 375 pt only Plans shrinks, to 0.94 under "Wishlist".
     static let minimumScale: CGFloat = 0.7
 
     let text: String
@@ -92,7 +90,7 @@ enum MetaLineSpacing {
     static let titleRowToMeta: CGFloat = 6
 
     /// The space on each side of the meta line, given the gap that follows
-    /// the header: 15 pt above a search field (`sectionGap`), 8 pt on a side
+    /// the header: 22 pt above a search field (`sectionGap`), 8 pt on a side
     /// with nothing to narrow (`listRowGap`), where the empty state stays put.
     static func split(before gap: CGFloat) -> CGFloat {
         (titleRowToMeta + gap) / 2
@@ -105,7 +103,7 @@ enum MetaLineSpacing {
 ///
 /// A `Layout` because the row must stay the controls' height whatever the
 /// title's type: an `HStack(alignment: .center)` grows to the taller of the
-/// two, and at the title's size (34 pt, Decision 23) its line box can be the
+/// two, and the title's line box (50 pt over the controls' 36) is the
 /// taller, which would move every first row under it. Here the row reports
 /// the controls' height and the title's line box — read from its dimensions
 /// at runtime, never written down as a font property — overhangs it equally

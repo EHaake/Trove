@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Trove
 
@@ -45,19 +46,17 @@ struct SaveCaptionTests {
         }
     }
 
-    /// Fits on one line under the save button at `monoLabel`'s 10.5pt with
-    /// 1.2pt tracking, inside the 24pt screen gutters on the narrowest device
-    /// this ships to. The caption has no `lineLimit`, so overflowing wraps and
-    /// silently changes the save bar's height rather than truncating —
-    /// invisible in a test run, obvious only on a device.
+    /// Fits on one line under the save button in small caps, inside the screen
+    /// gutters on the narrowest device this ships to. The caption has no
+    /// `lineLimit`, so overflowing wraps and silently changes the save bar's
+    /// height rather than truncating — invisible in a test run, obvious only on
+    /// a device.
     @Test(arguments: nouns)
-    func everyCaptionFitsOnOneLine(noun: String) {
+    func everyCaptionFitsOnOneLine(noun: String) throws {
         for mode: StorageMode in [.cloudKit, .localOnly, .ephemeral] {
             let caption = SaveCaption.text(for: mode, noun: noun)
-            // Uppercased by `monoLabel`'s `.textCase`, and IBM Plex Mono is
-            // fixed-pitch, so character count is the measurement.
-            let width = Double(caption.count) * (10.5 * 0.6 + 1.2)
-            #expect(width <= 375 - 48, "\(caption.uppercased()) — \(Int(width))pt wide")
+            let width = try #require(renderBitmap(Text(caption).eyebrow().fixedSize())).width
+            #expect(CGFloat(width) <= 375 - 2 * ThemeMetrics.standard.gutter, "\(caption.uppercased()) — \(width)pt wide")
         }
     }
 }
