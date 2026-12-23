@@ -793,6 +793,6 @@ here too.
 | T007b (`sdd-implementer`) | implementation | 72,958 (12 tool uses, 9.8 min) | Clean |
 | T007 re-review (`skeptical-reviewer`, resumed) | implementation | 156,169 cumulative (3 tool uses, 0.3 min) | Signed off |
 | T008a (`sdd-implementer`) | implementation | 398,787 (80 tool uses, 60.1 min) | Clean |
-| T008b (`sdd-implementer`) | implementation | about 340,000 (77+ tool uses; 24,604 s wall, most of it one hung mutation) | Green; two gaps closed on a second message |
+| T008b (`sdd-implementer`) | implementation | 345,649 (78 tool uses; 26,271 s wall, most of it one hung mutation) | Green; two gaps closed on a second message |
 | T009 (`sdd-implementer`) | implementation | 300,310 (62 tool uses, 38.0 min) | Green; no fix needed |
-| T010 (`sdd-implementer`) | implementation | about 292,000 (59+ tool uses, about 62 min) | Green; no fix needed |
+| T010 (`sdd-implementer`) | implementation | 297,711 (61 tool uses, 62.5 min) | Green; no fix needed |
