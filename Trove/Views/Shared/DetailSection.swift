@@ -61,6 +61,8 @@ struct DetailSection<Content: View>: View {
 struct DetailRow: View {
     let label: String
     let value: String
+    /// A section's last row has no rule.
+    let isLast: Bool
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -84,6 +86,7 @@ struct DetailRow: View {
             theme.colors.rule
                 .frame(height: theme.metrics.hairline)
                 .scaleEffect(x: theme.metrics.detailRuleShare, anchor: .leading)
+                .opacity(isLast ? 0 : 1)
         }
         .accessibilityElement(children: .combine)
     }

@@ -481,8 +481,8 @@ struct ItemDetailView: View {
         if !rows.isEmpty {
             DetailSection(title: "Details") {
                 VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                        DetailRow(label: row.label, value: row.value)
+                    ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                        DetailRow(label: row.label, value: row.value, isLast: index == rows.count - 1)
                     }
                 }
             }

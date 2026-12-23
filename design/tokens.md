@@ -181,7 +181,7 @@ There are no cards. `RuledRow` draws every list row.
 | Number | `marginNumber` in `brass`, right-aligned in 15 pt, 21 to the left of the content. An overlay, so it never pushes the content; it shrinks to fit, four digits included |
 | What it counts | the whole list as shown, after the sort, the search and the category chip |
 | At the accessibility sizes | the number takes its own line above the name, and the thumbnail sits above the name too |
-| VoiceOver | the number is hidden; a list already says "row 3 of 12" |
+| VoiceOver | the number is hidden, because it says nothing about the item |
 | Text | the name (`rowTitle`); one italic line (`rowItalic`) with the category and "Keep 4"; the figure (`rowFigure`); an italic line with the signed difference and the trend arrow |
 
 **Room under the last row.** On Items and the Wishlist the scroll content
@@ -205,8 +205,8 @@ one italic word at the right, which moves under the label when it doesn't
 fit.
 
 `DetailRow` puts the label in `muted` at the left and the value in `ink`
-at the right, with a rule 62% wide beneath. Both are Inter; no money is
-shown there.
+at the right, with a rule 62% wide beneath; a section's last row has none.
+Both are Inter; no money is shown there.
 
 ### Buttons
 

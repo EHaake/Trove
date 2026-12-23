@@ -24,7 +24,7 @@ struct WrapLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
-        for line in lines(within: bounds.width, subviews: subviews) {
+        for line in lines(within: proposal.width ?? .infinity, subviews: subviews) {
             var x = bounds.minX
             for child in line.children {
                 child.view.place(

@@ -294,11 +294,12 @@ struct DetailSectionTests {
         )
     }
 
-    /// Its mutation: the rule at full width → red.
+    /// Its mutations: the rule at full width → red; the last row's opacity 1 →
+    /// red.
     @Test(arguments: Look.allCases)
     fileprivate func aDetailRowsRuleCrossesPartOfTheWidth(look: Look) throws {
         let row = try Drawing(
-            DetailRow(label: "Bought from", value: "A camera fair").frame(width: room), look.theme, .large
+            DetailRow(label: "Bought from", value: "A camera fair", isLast: false).frame(width: room), look.theme, .large
         )
         // Only the last two points: a text's soft edges pass through the
         // rule's color.
@@ -306,6 +307,12 @@ struct DetailSectionTests {
         #expect(rule.minX == 0 && abs(rule.maxX - room * 0.62) < 1, "the rule runs from \(rule.minX) to \(rule.maxX)")
         let ink = try #require(row.ink(on: look.theme.colors.page, from: 0, to: room, above: 20))
         #expect(ink.maxX > room - 3, "the value ends at \(ink.maxX) of \(room)")
+
+        let last = try Drawing(
+            DetailRow(label: "Bought from", value: "A camera fair", isLast: true).frame(width: room), look.theme, .large
+        )
+        #expect(last.box(of: look.theme.colors.rule, below: last.size.height - 2) == nil, "the last row drew a rule")
+        #expect(last.size == row.size)
     }
 }
 

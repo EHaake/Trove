@@ -53,7 +53,7 @@ struct RuledRow<Content: View>: View {
         }
     }
 
-    /// Hidden from VoiceOver, which already says "row 3 of 12" for a list.
+    /// Hidden from VoiceOver, because it says nothing about the item.
     private func numeral(_ number: Int) -> some View {
         Text(verbatim: "\(number)")
             .font(theme.typography.marginNumber)
