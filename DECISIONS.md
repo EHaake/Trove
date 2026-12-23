@@ -1494,10 +1494,15 @@ that spec.
   later work**: code that changes anything else on an item before its value calls
   `Item.loadRelationships()` first, code that deletes an item calls
   `loadForDeletion()` first, and each brings a refused-save test.
-- **A weakness that shipped, for a `fix/` branch.** Mark as sold, Mark as bought and
-  deleting a plan can still stop the app when a save is refused. A refused delete
-  on the item's page isn't undone, so a later save can carry it out. Both were
-  there before `016`.
+- **A weakness that shipped, corrected in `fix/refused-save-relationships`.** This
+  said Mark as sold, Mark as bought and deleting a plan could stop the app when a
+  save is refused. Measured, they don't. Adding a photo in the wishlist form could,
+  and so could undoing the delete of a wishlist entry with photos before it was
+  saved. Both are fixed. **The rule, widened**: code that adds something new to a
+  list on a stored item or wishlist entry loads its relationships before the first
+  change. **Still open**: a refused delete on the item's or the entry's page isn't
+  undone, so a later save can carry it out; and several refused saves in a row can
+  still stop the app (`016`'s plan §5).
 - **A limit accepted in the form** (plan §5). After a refused save, the photo tiles
   can show in the wrong order if a kept photo had moved. Saving again stores the
   right order, unless another photo is added or removed first. Fixing it needs the

@@ -145,4 +145,32 @@ struct WishlistRollbackTests {
         // Abandoning something wanted never deletes gear that is owned.
         #expect(try after.fetchCount(FetchDescriptor<Item>()) == 3)
     }
+
+    /// Delete All loads the second entry once the first is already deleted. Both
+    /// are on a plan with the same item.
+    @Test func deleteAllUndoneAsItSavesLeavesEveryEntryAsStored() async throws {
+        let container = try makeStore()
+        let setup = ModelContext(container)
+        let planned = try #require(try setup.fetch(
+            FetchDescriptor<Item>(predicate: #Predicate { $0.name == "Planned" })).first)
+        let another = WishlistItem(
+            name: "Another", photos: [Photo(imageData: Data([0x03]), source: .device)])
+        setup.insert(another)
+        another.plannedSaleItems = [planned]
+        try setup.save()
+
+        let context = ModelContext(container)
+        let held = try context.fetch(FetchDescriptor<WishlistItem>())
+        let undone = try await undoingTheSave(in: context) {
+            let viewModel = SettingsViewModel(modelContext: context)
+            viewModel.load()
+            await viewModel.confirmDeleteAll(.wishlist)?.value
+        }
+        #expect(undone == [2], "both deletes have to have been undone together")
+        #expect(!context.hasChanges)
+        try expectEveryLink(on: #require(held.first { $0.name == "Vox AC15" }))
+        let other = try #require(held.first { $0.name == "Another" })
+        #expect(other.plannedSaleItems?.map(\.name) == ["Planned"])
+        #expect(other.photos?.map(\.imageData) == [Data([0x03])])
+    }
 }
