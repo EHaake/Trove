@@ -494,6 +494,7 @@ final class SettingsViewModel {
                         FetchDescriptor<WishlistItem>(predicate: #Predicate<WishlistItem> { $0.boughtDate == nil })
                     ) {
                         try MarketLocalStore.clear(subjectID: wanted.id, in: modelContext)
+                        wanted.loadForDeletion()
                         modelContext.delete(wanted)
                     }
                 // 009 Amendment A (plan QA4, RA2(b)): every plan removed
