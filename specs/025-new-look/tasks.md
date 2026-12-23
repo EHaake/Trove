@@ -534,7 +534,7 @@ No iCloud or two-device test: nothing here changes sync.
   The Market section's stale state is hosted. 2,167 unit tests, 32 known issues; 17 UI
   tests.
 
-- [ ] **T013 — Screenshots for the person. [a `general-purpose` agent with simulator tools]**
+- [x] **T013 — Screenshots for the person. [a `general-purpose` agent with simulator tools]**
   Per plan §10; criterion 15's first half. One dispatch, given only this task.
   On "Trove Look": launch with `-uiTesting -seedLook`; in light, then in dark: Items
   Owned, scrolled to the end, filtered by a chip, with a swipe open; Items Sold; an
@@ -555,6 +555,13 @@ No iCloud or two-device test: nothing here changes sync.
   starts at the tab bar (Q6). Show it.
   **Verify:** the pass/fail list and the image paths in the Done note; `git status` clean
   after the 47 pt build.
+  **Done**: Nine sheets in `design/elements/025-new-look/checkpoint/`, taken on Trove
+  Look 2 with invented items. At 47 the long name takes four lines, "HH" alone on the
+  last, and pushes Keep behind the tab bar; at 36, three. "Items" fits at both. Checks
+  passed: numbers after a sort, a search and two drags; rules; each side opening at
+  its first row; the keep word; alert colors. Seen: the + button covers a row's price
+  until you scroll; "f/0.95" can break after the slash; in dark mode the Sell swipe
+  keeps the darker brown; "COVERED · 3 OF 5 ITEMS" wraps (T017).
 
   **Phase 3 closes here — `scripts/verify.sh ui`, review, then PAUSE.** The person gets the
   screenshots beside the prototype's, and what to try. What to ask: does this match the
@@ -897,4 +904,5 @@ here too.
 | T012 (`sdd-implementer`) | implementation | 350,150 (83 tool uses, 58.4 min) | Green; no fix needed |
 | Phase 3 review (`skeptical-reviewer`) | top | 143,202 (4 tool uses, 2.3 min) | Two blocking findings in `ItemListView` and eight notes; T012b |
 | T012b (`sdd-implementer`) | implementation | 253,615 (55 tool uses, 43.8 min) | Green |
-| Phase 3 re-review (`skeptical-reviewer`) | top | see next commit | Signed off, on condition that the full UI suite passes on the final commit |
+| Phase 3 re-review (`skeptical-reviewer`) | top | 62,306 (2 tool uses, 1.4 min) | Signed off, on condition that the full UI suite passes on the final commit |
+| T013 (`general-purpose`, two rounds) | implementation | 195,267 then 282,006 cumulative (119 and 89 tool uses, 13.6 min) | No failures |
