@@ -98,16 +98,13 @@ struct ItemFormView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// Find a photo… — the fetches treatment (outlined brass), reusing the
-    /// generic word-free chrome, the same register as the detail screen's
-    /// action (plan §6). Shown only while `canFindPhoto` (no owned photo yet).
+    /// Find a photo… — outlined, because it fetches, as the detail screen's
+    /// action is (plan §6). Shown only while `canFindPhoto` (no owned photo yet).
     private var findPhotoAction: some View {
         Button(action: viewModel.findPhoto) {
-            Text(StockPhotoCopy.findAPhoto)
-                .font(theme.typography.button)
-                .marketOutlinedChrome(fills: true)
+            Text(StockPhotoCopy.findAPhoto).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TroveButtonStyle(.outline))
         .accessibilityIdentifier("stockphoto.find")
     }
 
@@ -389,16 +386,9 @@ struct ItemFormView: View {
 
             Button(action: save) {
                 Text(viewModel.isEditing ? "Save changes" : "Save item")
-                    .font(theme.typography.rowTitle)
-                    .foregroundStyle(theme.colors.background)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 15)
-                    .background(
-                        RoundedRectangle(cornerRadius: theme.metrics.buttonRadius)
-                            .fill(theme.colors.accentBrass)
-                    )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TroveButtonStyle(.solid))
             .padding(.horizontal, theme.metrics.screenGutter)
 
             Text(saveCaption)

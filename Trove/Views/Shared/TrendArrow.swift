@@ -18,11 +18,12 @@ struct TrendArrow: View {
     let trend: MarketTrend?
 
     @Environment(\.theme) private var theme
+    @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = 9
 
     var body: some View {
         switch trend {
         case .up:
-            arrow(named: "arrowtriangle.up.fill", tint: theme.colors.accentMossText, label: MarketCopy.trendUp)
+            arrow(named: "arrowtriangle.up.fill", tint: theme.colors.green, label: MarketCopy.trendUp)
         case .down:
             arrow(named: "arrowtriangle.down.fill", tint: theme.colors.red, label: MarketCopy.trendDown)
         case .flat, nil:
@@ -32,7 +33,7 @@ struct TrendArrow: View {
 
     private func arrow(named name: String, tint: Color, label: String) -> some View {
         Image(systemName: name)
-            .font(.system(size: 9))
+            .font(.system(size: size))
             .foregroundStyle(tint)
             .accessibilityLabel(label)
     }
@@ -40,18 +41,18 @@ struct TrendArrow: View {
 
 #Preview {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         VStack(alignment: .leading, spacing: 10) {
             ForEach([MarketTrend.up, .down, .flat], id: \.self) { trend in
                 HStack(spacing: 8) {
                     Text("$1,450")
-                        .font(Theme.dark.typography.monoValue)
-                        .foregroundStyle(Theme.dark.colors.textPrimary)
+                        .font(Theme.dark.typography.rowFigure)
+                        .foregroundStyle(Theme.dark.colors.ink)
                     TrendArrow(trend: trend)
                 }
             }
         }
-        .padding(Theme.dark.metrics.screenGutter)
+        .padding(Theme.dark.metrics.gutter)
     }
     .environment(\.theme, .dark)
 }

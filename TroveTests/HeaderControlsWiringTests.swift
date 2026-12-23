@@ -17,13 +17,13 @@ struct HeaderControlsWiringTests {
 
     /// G2: `SortMenu` is a system `Menu` holding one "Sort by" section of
     /// `Toggle` rows built by a `ForEach`, drawn in the glass button style,
-    /// and its label is in the system's primary label colour (spec Decisions
-    /// 15 and 17, overtaking R3). The glass style paints its label with the
+    /// and its label is in `ink` (`025` Q10; the system's label colour until
+    /// then). The glass style paints its label with the
     /// button's tint and ignores the label's own foreground, so the colour is
-    /// the tint, set to `.primary` directly after the glass style — overriding
+    /// the tint, set directly after the glass style — overriding
     /// the root brass tint — and the file sets no foreground style, which the
     /// style would ignore (the device showed it staying brass). The file
-    /// still names no theme colour.
+    /// names no other colour.
     ///
     /// **This checks spelling only.** It pins how the menu is composed, not
     /// what iOS draws from it. The checkmark on the current row and the
@@ -64,16 +64,16 @@ struct HeaderControlsWiringTests {
         let labels = SourceScan.closureBodies(after: "} label:", in: body)
         try #require(labels.count == 1, "Sort By's `Menu` opens \(labels.count) label closures, expected exactly 1: \(body)")
         #expect(
-            body.contains(try Regex(#"\.buttonStyle\(\.glass\)\s*\.tint\(\.primary\)"#)),
-            "Sort By's glass button isn't tinted `.primary` directly after `.buttonStyle(.glass)`, so the root brass tint colours its label again (spec Decision 17): \(body)"
+            body.contains(try Regex(#"\.buttonStyle\(\.glass\)\s*\.tint\(theme\.colors\.ink\)"#)),
+            "Sort By's glass button isn't tinted `ink` directly after `.buttonStyle(.glass)`, so the root brass tint colours its label again (spec Decision 17): \(body)"
         )
         #expect(
             !code.contains(".foregroundStyle("),
             "SortMenu.swift sets a foreground style — the glass style ignores it and paints the label with the tint (spec Decision 17)"
         )
         #expect(
-            !code.contains("theme.colors"),
-            "SortMenu.swift names a theme colour — the badge draws no colour of its own (R3)"
+            code.ranges(of: "theme.colors.").count == code.ranges(of: "theme.colors.ink").count,
+            "SortMenu.swift names a colour other than `ink`"
         )
 
         // Spec Decision 18: the "…" beside it is a glass circle, and Sort By
@@ -170,8 +170,8 @@ struct HeaderControlsWiringTests {
     /// control is inert, and it is spoken "Working" rather than "More
     /// actions" — and each list feeds it the view model's busy state. No UI
     /// test can hold an export mid-run, so the branch is read from the body.
-    /// It is drawn like the sort badge beside it: the glass style with the
-    /// system's label colour set as the tint directly after it (spec Decision
+    /// It is drawn like the sort badge beside it: the glass style with
+    /// `ink` set as the tint directly after it (spec Decision
     /// 17) — since T006a after the circle border shape that follows the
     /// glass style (spec Decision 18) — and no hint, since a menu's button announces itself (criterion
     /// 11).
@@ -202,10 +202,13 @@ struct HeaderControlsWiringTests {
         )
         #expect(!code.contains(".accessibilityHint("), "the \"…\" carries a hint — the system menu announces itself (criterion 11)")
         #expect(
-            body.contains(try Regex(#"\.buttonStyle\(\.glass\)\s*\.buttonBorderShape\(\.circle\)\s*\.tint\(\.primary\)"#)),
-            "the \"…\"'s glass button isn't tinted `.primary` directly after `.buttonStyle(.glass)` and its circle border shape, so the root brass tint colours its glyph (spec Decision 17): \(body)"
+            body.contains(try Regex(#"\.buttonStyle\(\.glass\)\s*\.buttonBorderShape\(\.circle\)\s*\.tint\(theme\.colors\.ink\)"#)),
+            "the \"…\"'s glass button isn't tinted `ink` directly after `.buttonStyle(.glass)` and its circle border shape, so the root brass tint colours its glyph (spec Decision 17): \(body)"
         )
-        #expect(!code.contains("theme.colors"), "OverflowMenu.swift names a theme colour — the badge draws no colour of its own")
+        #expect(
+            code.ranges(of: "theme.colors.").count == code.ranges(of: "theme.colors.ink").count,
+            "OverflowMenu.swift names a colour other than `ink`"
+        )
 
         for path in ["Trove/Views/Items/ItemListView.swift", "Trove/Views/Wishlist/WishlistView.swift"] {
             let screen = try SourceScan.production(path)
@@ -285,8 +288,8 @@ struct HeaderControlsWiringTests {
 
     /// G11 (spec Decision 14, plan §5 Q4): the add button is the system's
     /// prominent glass button — `.glassProminent`, then the circle border
-    /// shape, then the brass tint, in that order — with the plus taking the
-    /// style's own foreground, and the drawn brass disc gone: the file fills
+    /// shape, then the brass tint, in that order — with the plus in `onBrass`
+    /// (`025`, plan §4), and the drawn brass disc gone: the file fills
     /// no `Circle()`.
     ///
     /// **This checks spelling only.** Its size and place on both lists are
@@ -296,9 +299,8 @@ struct HeaderControlsWiringTests {
     ///
     /// Mutations (T008): `.buttonStyle(.glassProminent)` removed → red (the
     /// glass leg); `.background(Circle().fill(theme.colors.accentBrass))`
-    /// put back on the glyph → red (the no-disc leg);
-    /// `.foregroundStyle(theme.colors.background)` put back on the glyph →
-    /// red (the style's-foreground leg).
+    /// put back on the glyph → red (the no-disc leg). (`025` T008a): the
+    /// plus's `.foregroundStyle(theme.colors.onBrass)` removed → red.
     @Test func theAddButtonIsABrassProminentGlassCircleWithNoDrawnDisc() throws {
         let code = try SourceScan.production("Trove/Views/Shared/AddButton.swift")
         let anchor = "struct AddButton: View"
@@ -308,16 +310,16 @@ struct HeaderControlsWiringTests {
         let body = try #require(bodies.first)
 
         #expect(
-            body.contains(try Regex(#"\.buttonStyle\(\.glassProminent\)\s*\.buttonBorderShape\(\.circle\)\s*\.tint\(theme\.colors\.accentBrass\)"#)),
-            "the add button isn't a brass prominent glass circle — `.buttonStyle(.glassProminent)`, `.buttonBorderShape(.circle)` and `.tint(theme.colors.accentBrass)` no longer follow one another (spec Decision 14): \(body)"
+            body.contains(try Regex(#"\.buttonStyle\(\.glassProminent\)\s*\.buttonBorderShape\(\.circle\)\s*\.tint\(theme\.colors\.brass\)"#)),
+            "the add button isn't a brass prominent glass circle — `.buttonStyle(.glassProminent)`, `.buttonBorderShape(.circle)` and `.tint(theme.colors.brass)` no longer follow one another (spec Decision 14): \(body)"
         )
         #expect(
             !code.contains(try Regex(#"(?:^|[^A-Za-z0-9_])Circle\s*\("#)),
             "AddButton.swift draws a `Circle()` again — the glass is the surface, the drawn disc is gone (spec Decision 14)"
         )
         #expect(
-            !code.contains(".foregroundStyle("),
-            "AddButton.swift sets the plus's foreground — it takes the prominent glass style's own (plan Q4)"
+            body.contains(".foregroundStyle(theme.colors.onBrass)"),
+            "the plus isn't set in `onBrass`: \(body)"
         )
     }
 }

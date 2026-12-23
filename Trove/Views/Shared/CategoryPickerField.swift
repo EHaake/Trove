@@ -74,15 +74,11 @@ struct CategoryPickerField: View {
                 // Wrapping made the field's height jump around as the user
                 // typed and the match count changed.
                 ScrollViewReader { proxy in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(matches, id: \.self) { path in
-                                chip(path).id(path)
-                            }
+                    ChipScroll {
+                        ForEach(matches, id: \.self) { path in
+                            chip(path).id(path)
                         }
-                        .padding(.vertical, 2)
                     }
-                    .scrollClipDisabled()
                     // Editing an existing item opens with its category already
                     // set, and alphabetically that chip is often off to the
                     // right — where a single row hides it and wrapping didn't.
@@ -201,34 +197,11 @@ struct CategoryPickerField: View {
     private func chip(_ path: String) -> some View {
         let isSelected = path.caseInsensitiveCompare(categoryPath) == .orderedSame
 
-        return Button {
+        return CategoryChip(path: chipLabels[path] ?? path, isSelected: isSelected) {
             categoryPath = path
             isFocused = false
             isEditingPath = false
-        } label: {
-            CategoryPathLabel(
-                path: chipLabels[path] ?? path,
-                separatorColor: isSelected ? theme.colors.accentBrass : theme.colors.textQuiet
-            )
-                .font(theme.typography.secondary)
-                .foregroundStyle(isSelected ? theme.colors.accentBrass : theme.colors.textBody)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(
-                    Capsule().fill(isSelected ? theme.colors.accentBrassTint : Color.clear)
-                )
-                .overlay(
-                    Capsule().strokeBorder(
-                        isSelected ? theme.colors.accentBrass : theme.colors.divider,
-                        lineWidth: theme.metrics.hairline
-                    )
-                )
-                // A clear fill doesn't hit-test: without this an unselected
-                // chip's padding took no tap (009 T014a).
-                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

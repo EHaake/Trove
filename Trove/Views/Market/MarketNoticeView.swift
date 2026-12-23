@@ -62,7 +62,7 @@ struct MarketNoticeView: View {
                 Text(MarketCopy.noticeLinkTitle)
                     .font(theme.typography.button)
                     .foregroundStyle(theme.colors.accentBrass)
-                    .frame(minHeight: MarketButtons.hitHeight, alignment: .leading)
+                    .frame(minHeight: TroveButtonStyle.tapHeight, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .accessibilityIdentifier("market.notice.privacy")
@@ -70,23 +70,19 @@ struct MarketNoticeView: View {
     }
 
     /// Continue filled — it is the one that writes the device's flag —
-    /// and Not now outlined, each 48pt tall (the artboard), stacked.
+    /// and Not now outlined, stacked.
     private var buttons: some View {
         VStack(spacing: theme.metrics.fieldGap) {
             Button(action: continueAction) {
-                Text(MarketCopy.noticeContinue)
-                    .font(theme.typography.buttonProminent)
-                    .marketFilledChrome(minHeight: MarketButtons.noticeHeight)
+                Text(MarketCopy.noticeContinue).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TroveButtonStyle(.solid))
             .accessibilityIdentifier("market.notice.continue")
 
             Button(action: declineAction) {
-                Text(MarketCopy.noticeNotNow)
-                    .font(theme.typography.button)
-                    .marketOutlinedChrome(fills: true, minHeight: MarketButtons.noticeHeight)
+                Text(MarketCopy.noticeNotNow).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TroveButtonStyle(.outline))
             .accessibilityIdentifier("market.notice.notNow")
         }
     }

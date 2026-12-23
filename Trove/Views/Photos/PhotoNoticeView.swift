@@ -63,7 +63,7 @@ struct PhotoNoticeView: View {
                 Text(StockPhotoCopy.noticeLinkTitle)
                     .font(theme.typography.button)
                     .foregroundStyle(theme.colors.accentBrass)
-                    .frame(minHeight: MarketButtons.hitHeight, alignment: .leading)
+                    .frame(minHeight: TroveButtonStyle.tapHeight, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .accessibilityIdentifier("stockphoto.notice.privacy")
@@ -71,24 +71,19 @@ struct PhotoNoticeView: View {
     }
 
     /// Continue filled — it is the one that writes the device's flag — and Not
-    /// now outlined, each 48pt tall (the artboard), stacked. The chrome is the
-    /// generic, word-free market chrome, reused across surfaces (item D).
+    /// now outlined, stacked.
     private var buttons: some View {
         VStack(spacing: theme.metrics.fieldGap) {
             Button(action: continueAction) {
-                Text(StockPhotoCopy.noticeContinue)
-                    .font(theme.typography.buttonProminent)
-                    .marketFilledChrome(minHeight: MarketButtons.noticeHeight)
+                Text(StockPhotoCopy.noticeContinue).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TroveButtonStyle(.solid))
             .accessibilityIdentifier("stockphoto.notice.continue")
 
             Button(action: declineAction) {
-                Text(StockPhotoCopy.noticeNotNow)
-                    .font(theme.typography.button)
-                    .marketOutlinedChrome(fills: true, minHeight: MarketButtons.noticeHeight)
+                Text(StockPhotoCopy.noticeNotNow).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TroveButtonStyle(.outline))
             .accessibilityIdentifier("stockphoto.notice.notNow")
         }
     }

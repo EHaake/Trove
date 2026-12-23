@@ -538,29 +538,12 @@ struct SellPlanView: View {
     /// (criterion 16).
     private func soldRow(_ item: Item) -> some View {
         HStack(spacing: 10) {
-            // `SoldMark`'s tag at row scale, and the same drawing: the word
-            // inverted — the page's ink behind the page's background colour —
-            // at `thumbnailRadius`, the smallest corner the app draws, with
-            // the page's padding brought in and its asymmetry kept (the mono
-            // label's tracking hangs a gap off the last letter).
-            //
-            // Inline rather than a property of its own: one row draws it, and
-            // the scan next door reads the row for `SaleCopy.soldMark`.
-            //
             // First in the row, so the combined announcement opens with the
             // word and the marks line up down the section's left edge. The
             // section header says SOLD once; a plan whose candidates have all
             // been sold is nothing *but* this section, and each row has to
             // carry it on its own (spec Decision 14).
-            Text(SaleCopy.soldMark)
-                .monoLabel(color: theme.colors.background)
-                .padding(.leading, 5)
-                .padding(.trailing, 4)
-                .padding(.vertical, 2)
-                .background(
-                    RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius)
-                        .fill(theme.colors.textPrimary)
-                )
+            Text(SaleCopy.soldMark).soldTag()
 
             Text(item.name)
                 .font(theme.typography.body)

@@ -101,25 +101,22 @@ struct MarketValueStepView: View {
     }
 
     /// Filled to write the person's own number, outlined to step back
-    /// (`tokens.md`'s button rule) — the notice sheet's pair, at its height.
+    /// (`tokens.md`'s button rule) — the notice sheet's pair.
     private var buttons: some View {
         VStack(spacing: theme.metrics.fieldGap) {
             Button {
                 actions.use(step.chosenCents)
             } label: {
                 Text(MarketCopy.useAmount(cents: step.chosenCents, wanted: isWanted))
-                    .font(theme.typography.buttonProminent)
-                    .marketFilledChrome(minHeight: MarketButtons.noticeHeight)
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TroveButtonStyle(.solid))
             .accessibilityIdentifier("market.value.use")
 
             Button(action: actions.notNow) {
-                Text(MarketCopy.noticeNotNow)
-                    .font(theme.typography.button)
-                    .marketOutlinedChrome(fills: true, minHeight: MarketButtons.noticeHeight)
+                Text(MarketCopy.noticeNotNow).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TroveButtonStyle(.outline))
             .accessibilityIdentifier("market.value.notNow")
         }
     }

@@ -142,6 +142,10 @@ import Testing
 /// header is 73 pt on both sides and under every Owned label (37 + 22 + 14),
 /// still 86 with no badges. The search field starts at 283 px at 3×, Plans'
 /// first card at 156 px.
+///
+/// **At `025` T008a** the labels are `ink` and the glyphs and the "…" grow
+/// with them, so the three controls are one height at the largest text size
+/// too. Nothing moves at the default size.
 @Suite("Items header layout")
 @MainActor
 struct ItemListHeaderLayoutTests {
@@ -373,6 +377,32 @@ struct ItemListHeaderLayoutTests {
         }
     }
 
+    /// The three controls are one height at the largest text size too, the "…"
+    /// is still a circle there, and the longest sort label fits a 375 pt phone
+    /// (`025` T008a).
+    ///
+    /// Its mutations: the "…"'s width a fixed 22 → red, the circle;
+    /// `labelFont` at a fixed size → red, the growth; the sort bars on the
+    /// label's own curve → red, the fit.
+    @Test func theThreeControlsStillMatchAtTheLargestTextSize() throws {
+        let largest = DynamicTypeSize.accessibility5
+        let toggle = try #require(renderAt3x(SideToggle(side: PlansViewModel.Side.completed, select: { _ in }), size: largest))
+        let overflow = try #require(renderAt3x(OverflowMenu { Button("Settings") {} }, size: largest))
+        let options = WishlistViewModel.SortOrder.allCases
+        let longest = try #require(options.max { $0.label.count < $1.label.count })
+        let sort = try #require(renderAt3x(SortMenu(options: options, selection: longest, label: \.label) { _ in }, size: largest))
+        let normal = try #require(renderAt3x(OverflowMenu { Button("Settings") {} }))
+        print("Controls at \(largest), 3× — toggle \(toggle.width) × \(toggle.height), sort under \"\(longest.label)\" \(sort.width) × \(sort.height), \"…\" \(overflow.width) × \(overflow.height) px")
+
+        #expect(overflow.height > normal.height * 3 / 2, "the \"…\" is \(overflow.height) px tall against \(normal.height) at the default size")
+        #expect(toggle.height == overflow.height, "the toggle is \(toggle.height) px tall beside the \"…\"'s \(overflow.height)")
+        #expect(sort.height == overflow.height, "Sort By is \(sort.height) px tall beside the \"…\"'s \(overflow.height)")
+        #expect(abs(overflow.width - overflow.height) <= 6, "the \"…\" is \(overflow.width) × \(overflow.height) px, no longer a circle")
+        for (name, image) in [("the toggle", toggle), ("Sort By under \"\(longest.label)\"", sort)] {
+            #expect(image.width <= Int(narrowContentWidth * 3), "\(name) is \(image.width / 3) pt wide on a phone with \(narrowContentWidth)")
+        }
+    }
+
     /// The side toggle is one width on both its sides (`018` spec Decision
     /// 21, G1): each screen's toggle lays out both sides' glyph and word
     /// hidden under the showing one, so its glass capsule is the wider side's
@@ -403,17 +433,17 @@ struct ItemListHeaderLayoutTests {
 
     /// The side toggle is brass on its leading side and not on its trailing
     /// one (`018` spec Decision 20, G1): the showing row's ink is the app's
-    /// `accentBrass` on Owned and Active, and on Sold and Completed no pixel
+    /// `brass` on Owned and Active, and on Sold and Completed no pixel
     /// comes near it. Rendered at 3×, each side alone; a pixel counts as
     /// brass within ΔE 0.02 of the token (the slider suite's tolerance for
     /// ink drawn at full strength). `ItemListSidesWiringTests` pins the
     /// ternary's spelling; this reads what it draws.
     ///
     /// Its mutations (T011): the ternary's trailing arm made
-    /// `theme.colors.accentBrass` → red (Sold and Completed draw brass); its
-    /// leading arm made `Color.primary` → red (Owned and Active draw none).
+    /// `theme.colors.brass` → red (Sold and Completed draw brass); its
+    /// leading arm made `ink` → red (Owned and Active draw none).
     @Test func theSideToggleIsBrassOnTheLeadingSideOnly() throws {
-        let brass = Theme.dark.colors.accentBrass
+        let brass = Theme.dark.colors.brass
         let sides: [(name: String, leading: Bool, image: CGImage?)] = [
             ("Owned", true, renderAt3x(SideToggle(side: ItemListViewModel.Side.owned, select: { _ in }))),
             ("Sold", false, renderAt3x(SideToggle(side: ItemListViewModel.Side.sold, select: { _ in }))),
@@ -448,8 +478,8 @@ struct ItemListHeaderLayoutTests {
 
     /// A view rendered at 3×, the device's scale, so a fraction of a point
     /// shows as whole pixels rather than rounding away.
-    private func renderAt3x(_ view: some View) -> CGImage? {
-        let renderer = ImageRenderer(content: view.environment(\.theme, .dark))
+    private func renderAt3x(_ view: some View, size: DynamicTypeSize = .large) -> CGImage? {
+        let renderer = ImageRenderer(content: view.environment(\.theme, .dark).environment(\.dynamicTypeSize, size))
         renderer.scale = 3
         return renderer.cgImage
     }

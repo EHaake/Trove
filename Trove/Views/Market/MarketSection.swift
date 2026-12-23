@@ -60,7 +60,7 @@ struct MarketSection: View {
     /// 44pt targets from stretching the rhythm they sit in.
     fileprivate static let rowGap: CGFloat = 12
     fileprivate static let tightGap: CGFloat = 4
-    fileprivate static let hitHeight: CGFloat = MarketButtons.hitHeight
+    fileprivate static let hitHeight: CGFloat = TroveButtonStyle.tapHeight
     fileprivate static let linkGap: CGFloat = 5
     fileprivate static let linkOverhang: CGFloat = 8
     fileprivate static let textButtonOverhang: CGFloat = 6
@@ -209,11 +209,9 @@ struct MarketSection: View {
     private var isRefreshing: Bool { activity == .refreshing }
 
     private var findButton: some View {
-        Button(action: actions.find) {
-            outlinedChrome(Text(MarketCopy.findOnReverb).font(theme.typography.button), fills: false)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("market.find")
+        Button(MarketCopy.findOnReverb, action: actions.find)
+            .buttonStyle(TroveButtonStyle(.outline))
+            .accessibilityIdentifier("market.find")
     }
 
     /// Outlined, because it fetches rather than writing anything of the
@@ -224,21 +222,18 @@ struct MarketSection: View {
         Button {
             Task { await actions.refresh() }
         } label: {
-            outlinedChrome(
-                HStack(spacing: theme.metrics.fieldGap) {
-                    if isRefreshing {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(refreshInk)
-                    }
-                    Text(MarketCopy.refresh).font(theme.typography.button)
-                },
-                fills: !showsAdopt,
-                ink: refreshInk,
-                border: refreshBorder
-            )
+            HStack(spacing: theme.metrics.fieldGap) {
+                if isRefreshing {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(theme.colors.onSoft)
+                }
+                Text(MarketCopy.refresh)
+            }
+            // Hugs its words beside the adopt button, and fills the row alone.
+            .frame(maxWidth: showsAdopt ? nil : .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TroveButtonStyle(.outline))
         .disabled(!canRefresh)
         .accessibilityHint(refreshHint)
         .accessibilityIdentifier("market.refresh")
@@ -249,10 +244,9 @@ struct MarketSection: View {
     private var adoptButton: some View {
         Button(action: actions.adopt) {
             Text(isWanted ? MarketCopy.useAsEstimatedCost : MarketCopy.useAsMyValue)
-                .font(theme.typography.buttonProminent)
-                .marketFilledChrome()
+                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TroveButtonStyle(.solid))
         .disabled(!canAdopt)
         .accessibilityIdentifier("market.adopt")
     }
@@ -262,60 +256,17 @@ struct MarketSection: View {
     /// than the design draws it.
     private var matchActions: some View {
         HStack(spacing: theme.metrics.fieldGap) {
-            textButton(
-                MarketCopy.changeMatch,
-                ink: theme.colors.accentBrass,
-                identifier: "market.changeMatch",
-                action: actions.changeMatch
-            )
+            Button(MarketCopy.changeMatch, action: actions.changeMatch)
+                .buttonStyle(TroveButtonStyle(.text))
+                .accessibilityIdentifier("market.changeMatch")
             Spacer(minLength: theme.metrics.fieldGap)
-            textButton(
-                MarketCopy.removeMatch,
-                ink: theme.colors.red,
-                identifier: "market.removeMatch",
-                action: actions.removeMatch
-            )
+            Button(action: actions.removeMatch) {
+                Text(MarketCopy.removeMatch).foregroundStyle(theme.colors.red)
+            }
+            .buttonStyle(TroveButtonStyle(.text))
+            .accessibilityIdentifier("market.removeMatch")
         }
         .padding(.vertical, -Self.textButtonOverhang)
-    }
-
-    private func textButton(
-        _ title: String,
-        ink: Color,
-        identifier: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(theme.typography.buttonCompact)
-                .foregroundStyle(ink)
-                .frame(minHeight: Self.hitHeight)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(identifier)
-    }
-
-    /// The outlined button's chrome, shared with the notice sheet since T011
-    /// — `MarketButtons.swift` holds it now, and this stays as the section's
-    /// name for it so no call site here had to change.
-    private func outlinedChrome(
-        _ label: some View,
-        fills: Bool,
-        ink: Color? = nil,
-        border: Color? = nil
-    ) -> some View {
-        label.marketOutlinedChrome(fills: fills, ink: ink, border: border)
-    }
-
-    private var refreshInk: Color {
-        if isRefreshing { return theme.colors.accentBrass.opacity(0.6) }
-        return canRefresh ? theme.colors.accentBrass : theme.colors.textDisabled
-    }
-
-    private var refreshBorder: Color {
-        if isRefreshing { return theme.colors.accentBrass.opacity(0.5) }
-        return canRefresh ? theme.colors.accentBrass : theme.colors.textPrimary.opacity(0.16)
     }
 
     /// Only the within-the-hour refusal has something to explain: while a

@@ -48,7 +48,7 @@ struct ConditionFieldLayoutTests {
                 "ImageRenderer produced nothing to measure for the \"\(title)\" chip."
             )
             let words = try #require(
-                renderAt3x(Text(title).font(Theme.dark.typography.secondary)),
+                renderAt3x(Text(title).font(Theme.dark.typography.chip)),
                 "ImageRenderer produced nothing to measure for the title \"\(title)\"."
             )
             let needed = words.width + Int(2 * chipPadding) * 3

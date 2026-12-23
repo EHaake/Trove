@@ -102,27 +102,8 @@ struct EmptyStateView: View {
     }
 
     private func button(_ action: Action) -> some View {
-        Button(action: action.perform) {
-            Text(action.label)
-                .font(theme.typography.body)
-                .foregroundStyle(action.isProminent ? theme.colors.background : theme.colors.accentBrass)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .background {
-                    if action.isProminent {
-                        Capsule().fill(theme.colors.accentBrass)
-                    } else {
-                        Capsule().strokeBorder(
-                            theme.colors.accentBrass,
-                            lineWidth: theme.metrics.hairline
-                        )
-                    }
-                }
-                // The outlined variant draws no fill, so without this its
-                // padding took no tap (009 T014a).
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
+        Button(action.label, action: action.perform)
+            .buttonStyle(TroveButtonStyle(action.isProminent ? .solid : .outline))
     }
 }
 

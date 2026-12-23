@@ -9,12 +9,12 @@ import SwiftUI
 /// beneath it — and iOS 26's own compose buttons are glass discs in the same
 /// corner. So the drawn brass disc and its shadow went, and the system's
 /// `.glassProminent` style is the surface: a circle border shape, tinted
-/// `accentBrass`, with the plus taking the style's own foreground. It kept
+/// `brass`, with the plus in `onBrass` (`025`). It kept
 /// its size (56 × 56), its place, its plus and its label —
 /// `testTheAddButtonKeepsItsSizeAndPlace` measured the disc before the
 /// restyle and holds the glass to the same frame on both lists.
 ///
-/// Brass rather than the header badges' `.primary` tint: this is the one
+/// Brass rather than the header badges' `ink` tint: this is the one
 /// prominent action on the screen, and the brass fill is what says so.
 ///
 /// Bottom-right rather than the centre slot of a five-tab bar Design drew:
@@ -38,18 +38,19 @@ struct AddButton: View {
             // 60 pt label came out at 74).
             Image(systemName: "plus")
                 .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(theme.colors.onBrass)
                 .frame(width: 42, height: 42)
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.circle)
-        .tint(theme.colors.accentBrass)
+        .tint(theme.colors.brass)
         .accessibilityLabel(label)
     }
 }
 
 #Preview {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         AddButton(label: "Add item") {}
     }
     .environment(\.theme, .dark)

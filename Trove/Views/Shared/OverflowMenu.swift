@@ -13,21 +13,17 @@ import SwiftUI
 /// row; the system menu dismisses itself before a row's action runs.
 ///
 /// **Styled exactly as `SortMenu` is, in the same order** (spec Decisions 15,
-/// 16 and 17): the glass button style, then the system's primary label colour
-/// as the button's tint — the glass style resolves a hierarchical foreground
-/// such as the primary style against the tint, so on the label it would not
-/// hold (an explicit colour would), and the colour has to arrive that way,
-/// overriding the root brass tint — then the system's regular control size,
+/// 16 and 17): the glass button style, then `ink` as the button's tint,
+/// overriding the root brass tint, then the system's regular control size,
 /// with `SortMenuCopy.labelPadding` above and below the label. The glyph row is one
 /// hidden line of the sort badge's label type (`SortMenuCopy.labelFont`), so
-/// the two badges render at one height (`ItemListHeaderLayoutTests`, G1). Never a theme colour; `ThemeTests`
-/// lets exactly the one tint line through.
+/// the two badges render at one height (`ItemListHeaderLayoutTests`, G1).
 ///
 /// **One difference, its shape** (spec Decision 18): the "…" is a glass
 /// circle, like the one in an item's detail, where Sort By stays a capsule
 /// sized to its text. The circle's border shape sits between the glass style
-/// and the tint; its hidden glyph row is 22 pt wide so the circle comes out
-/// at the capsule's height (`HeaderControlsWiringTests`, G2, pins the shape;
+/// and the tint; its hidden glyph row is as wide as the label is tall, so
+/// the circle comes out at the capsule's height at every text size (`HeaderControlsWiringTests`, G2, pins the shape;
 /// G1 the height).
 ///
 /// No accessibility hint (criterion 11): a menu's button announces itself as
@@ -36,6 +32,13 @@ import SwiftUI
 struct OverflowMenu<Content: View>: View {
     var isBusy = false
     @ViewBuilder let content: Content
+
+    @Environment(\.theme) private var theme
+    /// The label's line, grown as the label type grows. With the padding above
+    /// and below, it is the label's height, and so the circle's width.
+    @ScaledMetric(relativeTo: .caption2) private var line: CGFloat = 13
+
+    private var width: CGFloat { line + 2 * SortMenuCopy.labelPadding }
 
     var body: some View {
         Menu {
@@ -47,21 +50,22 @@ struct OverflowMenu<Content: View>: View {
             // capsule a third of a point short). The glyph or the spinner is
             // an overlay on it, so neither can grow the row.
             //
-            // 22 pt wide because the button is a circle (spec Decision 18): a
+            // 22 pt wide at the default text size, because the button is a circle (spec Decision 18): a
             // glass circle's diameter is the label's width + 14.67, so 22
             // gives 36.67 × 36.33 — the sort capsule's height to the pixel.
             // 18 gave 32.67, four points short.
             Text(verbatim: "0")
                 .font(SortMenuCopy.labelFont)
                 .hidden()
-                .frame(width: 22)
+                .frame(width: width)
                 .overlay {
                     if isBusy {
                         ProgressView()
                             .controlSize(.small)
                     } else {
                         Image(systemName: "ellipsis")
-                            .font(.system(size: 15, weight: .semibold))
+                            // 15 pt at the default text size.
+                            .font(.system(size: width * 15 / 22, weight: .semibold))
                     }
                 }
                 // `SortMenu`'s label padding (Decision 17).
@@ -70,9 +74,8 @@ struct OverflowMenu<Content: View>: View {
         .buttonStyle(.glass)
         // Decision 18: a full circle, as the "…" in an item's detail is.
         .buttonBorderShape(.circle)
-        // Decision 17: the system's label colour as the tint, as on the
-        // sort badge beside it.
-        .tint(.primary)
+        // Decision 17: `ink` as the tint, as on the sort badge beside it.
+        .tint(theme.colors.ink)
         .controlSize(.regular)
         .disabled(isBusy)
         .accessibilityLabel(isBusy ? "Working" : "More actions")

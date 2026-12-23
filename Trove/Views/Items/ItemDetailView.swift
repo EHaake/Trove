@@ -246,17 +246,14 @@ struct ItemDetailView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// Find a photo… — the fetches treatment (outlined brass), the same
-    /// register as Find on Reverb…, reusing the generic word-free chrome
+    /// Find a photo… — outlined, because it fetches, as Find on Reverb… is
     /// (plan §6). Sits directly beneath the hero, shown only while
     /// `canFindPhoto` (no owned photo yet).
     private var findPhotoAction: some View {
         Button(action: viewModel.findPhoto) {
-            Text(StockPhotoCopy.findAPhoto)
-                .font(theme.typography.button)
-                .marketOutlinedChrome(fills: true)
+            Text(StockPhotoCopy.findAPhoto).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TroveButtonStyle(.outline))
         .accessibilityIdentifier("stockphoto.find")
     }
 

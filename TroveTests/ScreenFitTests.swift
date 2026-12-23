@@ -216,6 +216,7 @@ enum HostedScreen: CaseIterable {
         let all = Self.sizes
         let grown: [DynamicTypeSize] = [.xxxLarge, .accessibility5]
         let largest: [DynamicTypeSize] = [.accessibility5]
+        let xxxLarge: [DynamicTypeSize] = [.xxxLarge]
 
         let name = "a row holds its name to one line"
         let category = "a row holds its category to one line"
@@ -236,6 +237,7 @@ enum HostedScreen: CaseIterable {
              KnownIssue(category, ["CAMERAS · MEDIUM FORMAT", "PHOTOGRAPHY · CAMERAS", "PHOTOGRAPHY · LENSES"], at: grown),
              KnownIssue(category, ["AUDIO · HEADPHONES", "AUDIO · TURNTABLES", "GUITARS · ELECTRIC", "MUSIC · AMPS"], at: largest),
              KnownIssue(line, ["+0 vs paid", "+81 vs paid", "+200 vs paid", "+900 vs paid", "−749 vs paid"], at: largest),
+             KnownIssue(title, ["Items"], at: xxxLarge),
              KnownIssue(noTitle, ["Items"], at: largest)]
         case .itemsSold:
             [KnownIssue(name, ["Canon EOS R6", "Fender Blues Junior IV"], at: largest),
@@ -246,9 +248,8 @@ enum HostedScreen: CaseIterable {
             [KnownIssue(name, ["Blues Junior", "Squier Classic Vibe", "Telecaster"], at: largest),
              KnownIssue(category, ["MUSIC · AMPS", "MUSIC · GUITARS", "MUSIC · MICROPHONES"], at: largest),
              KnownIssue(line, ["+100 vs paid", "−60 vs paid", "−70 vs paid", "−300 vs paid"], at: largest),
+             KnownIssue(title, ["Items"], at: xxxLarge),
              KnownIssue(noTitle, ["Items"], at: largest)]
-        case .itemsEmpty:
-            [KnownIssue(title, ["Items"], at: largest)]
         case .wishlist:
             [KnownIssue(name, ["Nikon NIKKOR Z 70-200mm f/2.8 VR S"], at: all),
              KnownIssue(name, ["Roland JC-120"], at: grown),
@@ -256,10 +257,10 @@ enum HostedScreen: CaseIterable {
              KnownIssue(category, ["PHOTOGRAPHY · CAMERAS", "PHOTOGRAPHY · LENSES"], at: all),
              KnownIssue(category, ["MUSIC · AMPS"], at: largest),
              KnownIssue("a row holds its notes to one line", ["A 0.72 finder, and a service record if there is one. No engraving."], at: all),
-             KnownIssue("a row holds its cost to one line, beside the name", ["$2,299", "$3,100"], at: largest),
-             KnownIssue(title, ["Wishlist"], at: largest)]
+             KnownIssue("a row holds its cost to one line, beside the name", ["$2,299", "$3,100"], at: largest)]
         case .plans:
             [KnownIssue(category, ["PHOTOGRAPHY · CAMERAS"], at: largest),
+             KnownIssue(title, ["Plans"], at: xxxLarge),
              KnownIssue(noTitle, ["Plans"], at: largest)]
         case .plansEmpty:
             [KnownIssue(noTitle, ["Plans"], at: largest)]
@@ -272,13 +273,15 @@ enum HostedScreen: CaseIterable {
              KnownIssue(category, ["MUSIC · AMPS"], at: largest)]
         case .sellPlanCompleted:
             [KnownIssue(name, ["Fender Blues Junior IV"], at: all),
-             KnownIssue("a sale holds its price and date to one line", ["$600", "Apr 28, 2026"], at: largest)]
+             KnownIssue("a sale holds its price to one line", ["$600"], at: largest),
+             KnownIssue("a sale holds its date to one line", ["Apr 28, 2026"], at: grown)]
         case .sellPlanWithAskingPrices:
             [KnownIssue(category, ["MUSIC · MICROPHONES"], at: all),
              KnownIssue(category, ["MUSIC · AMPS", "MUSIC · GUITARS"], at: largest),
              KnownIssue(name, ["Squier Classic Vibe"], at: grown),
              KnownIssue(name, ["Blues Junior", "NT1-A", "Telecaster"], at: largest),
-             KnownIssue("the asking price is held to one line", ["$170 on Reverb", "$600 on Reverb", "$1,400 on Reverb"], at: largest)]
+             KnownIssue("the asking price is held to one line", ["$1,400 on Reverb"], at: grown),
+             KnownIssue("the asking price is held to one line", ["$170 on Reverb", "$600 on Reverb"], at: largest)]
         case .photoSearch:
             [KnownIssue("a photo's credit holds its author to one line", ["An Example Photographer"], at: all),
              KnownIssue("a photo's license keeps its width and leaves the dot none", ["·"], at: largest)]

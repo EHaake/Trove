@@ -1,40 +1,90 @@
 import SwiftUI
 
-/// One selectable capsule — `ItemFormView.conditionChip`, extracted verbatim
-/// (020 plan §6, Q5): size, stroke, selected tint, the `contentShape` fix
-/// (009 T014a), and the selected trait.
+/// One choice among a few: pale brass when chosen, a thin outline when not
+/// (`design/tokens.md`, "Chips").
 ///
 /// The selected trait is load-bearing twice over: it is how VoiceOver says
 /// which chip is chosen, and how a UI test reads the selection.
-struct ChoiceChip: View {
-    let title: String
+struct ChoiceChip<Content: View>: View {
+    let isSelected: Bool
+    let action: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Button(action: action) { content }
+            .buttonStyle(ChipStyle(isSelected: isSelected))
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+extension ChoiceChip where Content == Text {
+    init(title: String, isSelected: Bool, action: @escaping () -> Void) {
+        self.init(isSelected: isSelected, action: action) { Text(title) }
+    }
+}
+
+private struct ChipStyle: ButtonStyle {
+    let isSelected: Bool
+
+    @Environment(\.theme) private var theme
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: theme.metrics.chipRadius)
+        configuration.label
+            .font(theme.typography.chip)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(isSelected ? theme.colors.onTint : theme.colors.ink)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .frame(minHeight: theme.metrics.chipHeight)
+            .background {
+                if isSelected {
+                    shape.fill(theme.colors.tint)
+                } else {
+                    shape.strokeBorder(theme.colors.rule, lineWidth: theme.metrics.hairline)
+                }
+            }
+            .tapReach(pastHeight: theme.metrics.chipHeight)
+            .pressFeedback(configuration.isPressed)
+    }
+}
+
+/// A category as a chip, for the two lists' filters and the forms' suggestions.
+struct CategoryChip: View {
+    let path: String
     let isSelected: Bool
     let action: () -> Void
 
     @Environment(\.theme) private var theme
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(theme.typography.secondary)
-                .foregroundStyle(isSelected ? theme.colors.accentBrass : theme.colors.textBody)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(
-                    Capsule().fill(isSelected ? theme.colors.accentBrassTint : Color.clear)
-                )
-                .overlay(
-                    Capsule().strokeBorder(
-                        isSelected ? theme.colors.accentBrass : theme.colors.divider,
-                        lineWidth: theme.metrics.hairline
-                    )
-                )
-                // A clear fill doesn't hit-test: without this an unselected
-                // chip's padding took no tap (009 T014a).
-                .contentShape(Capsule())
+        ChoiceChip(isSelected: isSelected, action: action) {
+            // The arrow's own quiet color falls below 4.5 to 1 on the tint.
+            CategoryPathLabel(path: path, separatorColor: isSelected ? theme.colors.onTint : nil)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// One sideways-scrolling row of chips, drawn past its own edges.
+///
+/// A scroll view catches no tap outside its frame, so the frame holds the reach
+/// above and below the chips, and the row still takes only their height.
+struct ChipScroll<Content: View>: View {
+    /// Inside the scroll, before the first chip and after the last.
+    var inset: CGFloat = 0
+    @ViewBuilder let content: Content
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let reach = TroveButtonStyle.tapReach(pastHeight: theme.metrics.chipHeight)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) { content }
+                .padding(.horizontal, inset)
+                .padding(.vertical, reach)
+        }
+        .scrollClipDisabled()
+        .padding(.vertical, -reach)
     }
 }
 

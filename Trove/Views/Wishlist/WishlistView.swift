@@ -463,48 +463,21 @@ struct WishlistView: View {
     // MARK: - Filter
 
     private var categoryChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                chip(label: "All", path: "")
-                ForEach(viewModel.categoryOptions, id: \.self) { path in
-                    chip(label: viewModel.categoryLabels[path] ?? path, path: path)
-                }
+        ChipScroll(inset: theme.metrics.gutter) {
+            chip(label: "All", path: "")
+            ForEach(viewModel.categoryOptions, id: \.self) { path in
+                chip(label: viewModel.categoryLabels[path] ?? path, path: path)
             }
-            .padding(.horizontal, theme.metrics.screenGutter)
         }
-        .scrollClipDisabled()
     }
 
     private func chip(label: String, path: String) -> some View {
         let isSelected = viewModel.categoryFilter == path
 
-        return Button {
+        return CategoryChip(path: label, isSelected: isSelected) {
             viewModel.categoryFilter = path
             viewModel.load()
-        } label: {
-            CategoryPathLabel(
-                path: label,
-                separatorColor: isSelected ? theme.colors.accentBrass : theme.colors.textQuiet
-            )
-                .font(theme.typography.secondary)
-                .foregroundStyle(isSelected ? theme.colors.accentBrass : theme.colors.textBody)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(
-                    Capsule().fill(isSelected ? theme.colors.accentBrassTint : Color.clear)
-                )
-                .overlay(
-                    Capsule().strokeBorder(
-                        isSelected ? theme.colors.accentBrass : theme.colors.divider,
-                        lineWidth: theme.metrics.hairline
-                    )
-                )
-                // A clear fill doesn't hit-test: without this an unselected
-                // chip's padding took no tap (009 T014a).
-                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     // MARK: - Empty

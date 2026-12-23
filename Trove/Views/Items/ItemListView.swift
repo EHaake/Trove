@@ -753,20 +753,16 @@ struct ItemListView: View {
     /// see is worse than one you can't set. Found at T044.
     private var categoryChips: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    if viewModel.showsOnlyUnvalued {
-                        unvaluedChip.id(Self.unvaluedChipID)
-                    }
-                    chip(label: "All", path: "").id("")
-                    ForEach(viewModel.categoryOptions, id: \.self) { path in
-                        chip(label: viewModel.categoryLabels[path] ?? path, path: path)
-                            .id(path)
-                    }
+            ChipScroll(inset: theme.metrics.gutter) {
+                if viewModel.showsOnlyUnvalued {
+                    unvaluedChip.id(Self.unvaluedChipID)
                 }
-                .padding(.horizontal, theme.metrics.screenGutter)
+                chip(label: "All", path: "").id("")
+                ForEach(viewModel.categoryOptions, id: \.self) { path in
+                    chip(label: viewModel.categoryLabels[path] ?? path, path: path)
+                        .id(path)
+                }
             }
-            .scrollClipDisabled()
             // Both hooks, because the request can land either before this row
             // exists (arriving on a tab that hasn't been shown yet) or while
             // it's already on screen. Whichever fires second finds the pending
@@ -791,63 +787,32 @@ struct ItemListView: View {
     /// The un-valued filter's own chip. It has no off-switch anywhere else —
     /// it arrives from the dashboard rather than from a control on this screen
     /// — and a filter the user can't see or clear is worse than one they can't
-    /// set. Shown only while it's on, and tapping it clears it.
+    /// set. Shown only while it's on, and tapping it clears it. Brass rather
+    /// than red, because nothing is lost (`025` Q8).
     private var unvaluedChip: some View {
-        Button {
+        ChoiceChip(isSelected: false) {
             viewModel.showsOnlyUnvalued = false
             viewModel.load()
-        } label: {
+        } content: {
             HStack(spacing: 6) {
                 Text("Not yet valued")
-                Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
+                Image(systemName: "xmark").imageScale(.small)
             }
-            .font(theme.typography.secondary)
-            .foregroundStyle(theme.colors.red)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .background(Capsule().fill(theme.colors.surface))
-            .overlay(
-                Capsule().strokeBorder(theme.colors.red, lineWidth: theme.metrics.hairline)
-            )
+            .foregroundStyle(theme.colors.brass)
         }
-        .buttonStyle(.plain)
         .accessibilityLabel("Clear the not-yet-valued filter")
     }
 
     private func chip(label: String, path: String) -> some View {
         let isSelected = viewModel.categoryFilter == path && !viewModel.showsOnlyUnvalued
 
-        return Button {
+        return CategoryChip(path: label, isSelected: isSelected) {
             viewModel.categoryFilter = path
             // Picking any category chip — "All" included — steps out of the
             // un-valued view, so "All" always means all.
             viewModel.showsOnlyUnvalued = false
             viewModel.load()
-        } label: {
-            CategoryPathLabel(
-                path: label,
-                separatorColor: isSelected ? theme.colors.accentBrass : theme.colors.textQuiet
-            )
-                .font(theme.typography.secondary)
-                .foregroundStyle(isSelected ? theme.colors.accentBrass : theme.colors.textBody)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(
-                    Capsule().fill(isSelected ? theme.colors.accentBrassTint : Color.clear)
-                )
-                .overlay(
-                    Capsule().strokeBorder(
-                        isSelected ? theme.colors.accentBrass : theme.colors.divider,
-                        lineWidth: theme.metrics.hairline
-                    )
-                )
-                // A clear fill doesn't hit-test: without this an unselected
-                // chip's padding took no tap (009 T014a).
-                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     // MARK: - Empty

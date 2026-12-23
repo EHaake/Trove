@@ -13,25 +13,24 @@ import SwiftUI
 /// **Styled as `OverflowMenu` is, minus the circle, and brass on the primary
 /// side**: the glass button style at the system's regular control size, with
 /// `SortMenuCopy.labelPadding` above and below the label. The showing row is the app's
-/// brass while the leading side shows (Owned, Active) and the system's
-/// primary label colour while the trailing side shows (Sold, Completed) —
+/// brass while the leading side shows (Owned, Active) and `ink` while the
+/// trailing side shows (Sold, Completed) —
 /// spec Decision 20, the one header control that carries the app's colour,
 /// so the primary side reads as such. The colour is the row's own
 /// `foregroundStyle`, not the button's tint: the row sets it, so a tint
 /// would reach nothing drawn. The word is in the badges' label type
 /// (`SortMenuCopy.labelFont`), and the label stands in one hidden line of
 /// that type, so the three controls in the row render at one height
-/// (`ItemListHeaderLayoutTests`, G1). No other colour is named here;
-/// `ThemeTests` lets exactly the one row-colour line through.
+/// (`ItemListHeaderLayoutTests`, G1). No other colour is named here.
 ///
 /// **One width for both sides, and the swap animates** (spec Decision 21):
 /// both sides' rows are laid out hidden under the showing one, so the
 /// capsule is the wider side's width on both sides (Items 79 pt, Plans
 /// 105 pt) and the shorter word sits centred — the glass capsule's own
 /// resize runs outside SwiftUI's transactions and clipped "Completed" for
-/// ~0.17 s (filmed, T009d). The showing row is replaced with a blur under a
-/// 0.3 s smooth animation, which never draws both words legibly at once
-/// (filmed on 27.0 and 26.5, T009d).
+/// ~0.17 s (filmed, T009d). The showing row is replaced with a blur, which
+/// never draws both words legibly at once (filmed on 27.0 and 26.5, T009d),
+/// on the app's one motion curve since `025`, and at once under Reduce Motion.
 ///
 /// **It never writes the side.** `ItemListViewModel.side` is `private(set)`,
 /// so a tap asks `select` for the other side and the screen's `show(_:)`
@@ -52,6 +51,9 @@ struct SideToggle<Side: Hashable>: View {
     let select: (Side) -> Void
 
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// On the sort bars' gentler curve.
+    @ScaledMetric(relativeTo: .title2) private var iconSize: CGFloat = 11
 
     /// The side a tap shows.
     var other: Side { side == leading ? trailing : leading }
@@ -66,7 +68,7 @@ struct SideToggle<Side: Hashable>: View {
     func row(_ side: Side) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon(side))
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: iconSize, weight: .semibold))
             Text(word(side))
                 .font(SortMenuCopy.labelFont)
         }
@@ -90,17 +92,16 @@ struct SideToggle<Side: Hashable>: View {
                 row(leading).frame(height: 0).hidden()
                 row(trailing).frame(height: 0).hidden()
                 // The showing side, blur-replaced on a change. Decision 20:
-                // brass on the leading side, the system's label colour
-                // (Decision 17, as on the two badges beside it) on the
-                // trailing one.
+                // brass on the leading side, `ink`, as on the two badges
+                // beside it, on the trailing one.
                 ZStack {
                     row(side)
-                        .foregroundStyle(side == leading ? theme.colors.accentBrass : Color.primary)
+                        .foregroundStyle(side == leading ? theme.colors.brass : theme.colors.ink)
                         .id(side)
                         .transition(.blurReplace)
                 }
                 .frame(height: 0)
-                .animation(.smooth(duration: 0.3), value: side)
+                .animation(theme.metrics.motion(reduceMotion: reduceMotion), value: side)
             }
             // `SortMenu`'s label padding (Decision 17).
             .padding(.vertical, SortMenuCopy.labelPadding)
@@ -151,7 +152,7 @@ extension SideToggle where Side == PlansViewModel.Side {
 
 #Preview {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         VStack(alignment: .leading, spacing: 24) {
             SideToggle(side: ItemListViewModel.Side.owned, select: { _ in })
             SideToggle(side: ItemListViewModel.Side.sold, select: { _ in })

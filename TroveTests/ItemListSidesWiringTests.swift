@@ -463,11 +463,11 @@ struct ItemListSidesWiringTests {
     /// `show(_:)` and nothing writes the side directly. The action is read
     /// whole and compared as a whole literal; the style as `OverflowMenu`'s
     /// minus the circle, and since T009b (spec Decision 20) the colour the
-    /// ternary over `leading` — brass on the leading side, the system's label
-    /// colour on the trailing — with no other theme colour in the file; since
+    /// ternary over `leading` — brass on the leading side, `ink` on the
+    /// trailing (`025` Q10) — with no other theme colour in the file; since
     /// T009d (spec Decision 21) that ternary is the showing row's own
-    /// `foregroundStyle`, the row blur-replaced under a 0.3 s smooth
-    /// animation, and both sides' rows laid out hidden beside it. The Items toggle's words,
+    /// `foregroundStyle`, the row blur-replaced on the
+    /// app's one motion curve (`025` T008a; a 0.3 s smooth one before), and both sides' rows laid out hidden beside it. The Items toggle's words,
     /// glyphs, VoiceOver label, identifier and the side a tap asks for are
     /// read off a toggle built through its own `init(side:select:)`, so they
     /// are values rather than spellings.
@@ -512,14 +512,14 @@ struct ItemListSidesWiringTests {
             #expect(body.contains(hidden), "the toggle no longer lays out `\(hidden)` — the capsule resizes on a tap and clips the wider word (spec Decision 21): \(body)")
         }
         // Decision 20 on the showing row, and Decision 21's swap — the whole
-        // chain, in that order: brass while the leading side shows, the
-        // system's label colour while the trailing side does, a new identity
-        // per side blur-replaced, under a 0.3 s smooth animation on the side.
+        // chain, in that order: brass while the leading side shows, `ink`
+        // while the trailing side does, a new identity per side
+        // blur-replaced, on the app's one motion curve (`025`, plan §2).
         // The transition is film's choice (T009d): an opacity crossfade draws
         // both words superimposed (T009c) — only film sees it.
         #expect(
-            body.contains(try Regex(#"row\(side\)\s*\.foregroundStyle\(side == leading \? theme\.colors\.accentBrass : Color\.primary\)\s*\.id\(side\)\s*\.transition\(\.blurReplace\)\s*\}\s*\.frame\(height: 0\)\s*\.animation\(\.smooth\(duration: 0\.3\), value: side\)"#)),
-            "the toggle's showing row isn't brass on the leading side and the system's label colour on the trailing, blur-replaced per side under `.animation(.smooth(duration: 0.3), value: side)` (spec Decisions 20 and 21): \(body)"
+            body.contains(try Regex(#"row\(side\)\s*\.foregroundStyle\(side == leading \? theme\.colors\.brass : theme\.colors\.ink\)\s*\.id\(side\)\s*\.transition\(\.blurReplace\)\s*\}\s*\.frame\(height: 0\)\s*\.animation\(theme\.metrics\.motion\(reduceMotion: reduceMotion\), value: side\)"#)),
+            "the toggle's showing row isn't brass on the leading side and `ink` on the trailing, blur-replaced per side on the theme's motion curve (spec Decisions 20 and 21): \(body)"
         )
         #expect(!body.contains("animation(nil"), "the toggle's swap is un-animated again — the person sees no motion on a tap (spec Decision 21): \(body)")
         #expect(!body.contains(".buttonBorderShape("), "the toggle sets a border shape — it is a capsule, the \"…\" alone is a circle: \(body)")
@@ -530,8 +530,8 @@ struct ItemListSidesWiringTests {
         // way to change sides, one that skips `show(_:)`.
         #expect(!code.contains("@Binding"), "the toggle binds the side instead of reporting a choice (plan Q3)")
         #expect(
-            code.ranges(of: "theme.colors").count == 1,
-            "SideToggle.swift names \(code.ranges(of: "theme.colors").count) theme colours — brass on the showing row is the only one it draws (spec Decision 20)"
+            code.ranges(of: "theme.colors").count == 2,
+            "SideToggle.swift names \(code.ranges(of: "theme.colors").count) theme colours — the showing row's brass and `ink` are the only ones it draws (spec Decision 20)"
         )
 
         let owned = SideToggle(side: ItemListViewModel.Side.owned, select: { _ in })

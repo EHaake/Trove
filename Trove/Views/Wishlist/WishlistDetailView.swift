@@ -237,17 +237,14 @@ struct WishlistDetailView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// Find a photo… — the fetches treatment (outlined brass), the same
-    /// register as Find on Reverb…, reusing the generic word-free chrome
+    /// Find a photo… — outlined, because it fetches, as Find on Reverb… is
     /// (plan §6). Sits directly beneath the hero, shown only while
     /// `canFindPhoto` (no owned photo yet).
     private var findPhotoAction: some View {
         Button(action: viewModel.findPhoto) {
-            Text(StockPhotoCopy.findAPhoto)
-                .font(theme.typography.button)
-                .marketOutlinedChrome(fills: true)
+            Text(StockPhotoCopy.findAPhoto).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TroveButtonStyle(.outline))
         .accessibilityIdentifier("stockphoto.find")
     }
 
@@ -449,31 +446,16 @@ struct WishlistDetailView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(viewModel.sellPlanEntryTitle)
-                        .font(theme.typography.rowTitle)
-                        .foregroundStyle(theme.colors.accentBrass)
                     Text(viewModel.sellPlanEntrySubtitle)
-                        .font(theme.typography.secondary)
-                        .foregroundStyle(theme.colors.textLabelSecondary)
+                        .font(theme.typography.note)
+                        .foregroundStyle(theme.colors.muted)
                 }
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 Image(systemName: "arrow.right")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(theme.colors.accentBrass)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
-            .overlay(
-                RoundedRectangle(cornerRadius: theme.metrics.buttonRadius)
-                    .strokeBorder(theme.colors.accentBrass, lineWidth: theme.metrics.hairline)
-            )
-            // The outline leaves the interior transparent, and a transparent
-            // interior isn't hit-testable — the solid fill this replaced was
-            // doing that job silently. Without this the button only responds
-            // on its glyphs (caught on the simulator, not in review).
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TroveButtonStyle(.outline))
     }
 
     /// Reachable once sync is on and another device removes the item while

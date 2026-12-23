@@ -31,7 +31,7 @@ struct SoldMark: View {
             // Centred, not baselined: the artboard sets the small caps tag
             // against a 15pt figure, and a shared baseline hangs the tag low.
             HStack(alignment: .center, spacing: 10) {
-                tag
+                Text(SaleCopy.soldMark).soldTag()
                 Text(SaleCopy.pageOutcome(deltaCents: outcome.deltaCents))
                     .font(theme.typography.monoValue)
                     .foregroundStyle(outcomeColor)
@@ -51,20 +51,6 @@ struct SoldMark: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("sold.mark")
-    }
-
-    /// The word itself, inverted — the page's ink on the page's text colour,
-    /// at the thumbnail's radius, which is the smallest corner the app draws.
-    private var tag: some View {
-        Text(SaleCopy.soldMark)
-            .monoLabel(color: theme.colors.background)
-            .padding(.leading, 7)
-            .padding(.trailing, 6)
-            .padding(.vertical, 3)
-            .background(
-                RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius)
-                    .fill(theme.colors.textPrimary)
-            )
     }
 
     /// The green/red rule, from the model's `isLoss` rather than from the
@@ -89,6 +75,28 @@ struct SoldMark: View {
         guard parts.count > 1, let price = attributed.range(of: parts[1]) else { return attributed }
         attributed[price].foregroundColor = theme.colors.textPrimary
         return attributed
+    }
+}
+
+extension View {
+    /// The ground behind the word Sold, on an item's page and in a Sell Plan's
+    /// rows. The trailing side is a point tighter because the small caps'
+    /// tracking leaves a gap after the last letter.
+    func soldTag() -> some View {
+        modifier(SoldTag())
+    }
+}
+
+private struct SoldTag: ViewModifier {
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content
+            .eyebrow(color: theme.colors.onTint)
+            .padding(EdgeInsets(top: 3, leading: 7, bottom: 3, trailing: 6))
+            .background {
+                RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius).fill(theme.colors.tint)
+            }
     }
 }
 

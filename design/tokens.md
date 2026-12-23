@@ -314,9 +314,11 @@ fill can't be relied on to catch taps. An outline happens to catch them
 today, but don't rely on that, because restyles remove outlines.
 
 The area is at least 44 tall. A 36 pt button extends 4 above and below its
-shape, a 38 pt chip 3.
+shape, a 38 pt chip 3. `TroveButtonStyle` and `ChoiceChip` do all of this
+themselves, and `ChipScroll` keeps a scrolling row from cutting the chips'
+extra area off.
 
-Guarded by UI tests that tap the padding, away from the label: the Sell
+Guarded by `ControlSizeTests`, and by UI tests that tap the padding, away from the label: the Sell
 Plan row and the Overview's not-yet-valued callout among them.
 
 ## The system's controls
@@ -343,7 +345,7 @@ system draws the menu, so what is recorded here is only what stays Trove's.
 | Label padding | `4.5` above and below; none horizontally of Trove's own — the glass style's insets (12.33 pt left, 13.33 pt right on iOS 27.0) |
 | Height | **36.33 pt** at the default text size — between the system's two control sizes (Decision 17); the "…" and the side toggle render at the same height (`ItemListHeaderLayoutTests`, G1) |
 | Width | the current option's text (Decision 18). On iOS 26.5 a narrow-to-wide relabel holds the old width for 1.54–1.78 s, then snaps right, and on 26.5 Light leaves a stale shadow — both accepted, recorded flaws (Decision 18, and Decision 19's pause); iOS 27.0 is clean |
-| Sort glyph | three bars, widths `10`/`7`/`4`, `1.5` tall, `2.5` gap, drawn as `ink` views (a shape under the tint drew dimmed on the device) |
+| Sort glyph | three bars, widths `10`/`7`/`4`, `1.5` tall, `2.5` gap, drawn as `ink` views (a shape under the tint drew dimmed on the device). They and the side toggle's symbols grow on `title2`'s gentler curve, or "Alphabetical" would not fit a 375 pt phone at the largest size |
 | Short label (Plans) | on Plans' Active side the capsule reads **Wishlist** under the "Wishlist order" sort, the menu row keeping "Wishlist order", so the title keeps its room (`018` Decision 23) |
 
 ### Export badge and menu (`011`) — the "…", a system menu since `018`
@@ -358,7 +360,7 @@ draws the menu, its group breaks, its disabled rows and its submenus.
 |---|---|
 | Opens | the screen's system menu. **Items**: Export as CSV and Export as PDF, each a submenu of Owned items · Sold items · Owned and sold (`014` Decision 7), each row disabled with nothing under the on-screen narrowing, and a plain disabled row when no scope has any; then Import; then Settings — three groups. **Wishlist**: "Export as CSV…" and "Export as PDF…" as rows that export directly, Import, Settings. **Dashboard** and **Plans**: Settings alone |
 | Surface | `.buttonStyle(.glass)`, `.buttonBorderShape(.circle)`, `.controlSize(.regular)` — a glass circle, as the "…" in an item's detail is (`018` Decision 18) |
-| Size | **36.67 × 36.33 pt** at the default text size, the sort capsule's height: the glyph row is one hidden line of `SortMenuCopy.labelFont` in a `22`-wide frame with Sort By's `4.5` padding, and a glass circle's diameter is its label's width + 14.67 |
+| Size | **36.67 × 36.33 pt** at the default text size, the sort capsule's height: the glyph row is one hidden line of `SortMenuCopy.labelFont` in a `22`-wide frame with Sort By's `4.5` padding, and a glass circle's diameter is its label's width + 14.67. The width and the glyph grow with the label, so the three controls match at every text size |
 | Glyph | SF `ellipsis`, `15` semibold, tinted `ink` as on Sort By |
 | Busy state | the glyph swaps to a small `ProgressView`; the whole control disabled, spoken "Working" |
 | Accessibility | "More actions", no hint: a menu's button announces itself as a pop-up button (`018` criterion 11). Sort By and the Dashboard order control carry no hint either |

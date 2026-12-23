@@ -104,16 +104,13 @@ struct WishlistFormView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// Find a photo… — the fetches treatment (outlined brass), reusing the
-    /// generic word-free chrome, the same register as the item form's action
-    /// (plan §6). Shown only while `canFindPhoto` (no owned photo yet).
+    /// Find a photo… — outlined, because it fetches, as the item form's action
+    /// is (plan §6). Shown only while `canFindPhoto` (no owned photo yet).
     private var findPhotoAction: some View {
         Button(action: viewModel.findPhoto) {
-            Text(StockPhotoCopy.findAPhoto)
-                .font(theme.typography.button)
-                .marketOutlinedChrome(fills: true)
+            Text(StockPhotoCopy.findAPhoto).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TroveButtonStyle(.outline))
         .accessibilityIdentifier("stockphoto.find")
     }
 
@@ -176,35 +173,14 @@ struct WishlistFormView: View {
     }
 
     private var presets: some View {
-        HStack(spacing: 8) {
+        WrapLayout {
             ForEach(WishlistFormViewModel.costPresets, id: \.self) { amount in
-                let isSelected = viewModel.isSelected(preset: amount)
-
-                Button {
+                ChoiceChip(
+                    title: Money.cents(from: amount).formattedAsWholeCurrency(currencyCode: "USD"),
+                    isSelected: viewModel.isSelected(preset: amount)
+                ) {
                     viewModel.estimatedCost = amount
-                } label: {
-                    Text(Money.cents(from: amount).formattedAsWholeCurrency(currencyCode: "USD"))
-                        .font(theme.typography.secondary)
-                        .foregroundStyle(isSelected ? theme.colors.accentBrass : theme.colors.textBody)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .background(
-                            RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                                .fill(isSelected ? theme.colors.accentBrassTint : Color.clear)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                                .strokeBorder(
-                                    isSelected ? theme.colors.accentBrass : theme.colors.divider,
-                                    lineWidth: theme.metrics.hairline
-                                )
-                        )
-                        // A clear fill doesn't hit-test: without this an
-                        // unselected preset's padding took no tap (009 T014a).
-                        .contentShape(RoundedRectangle(cornerRadius: theme.metrics.cardRadius))
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             }
         }
     }
@@ -297,16 +273,9 @@ struct WishlistFormView: View {
 
             Button(action: save) {
                 Text(viewModel.isEditing ? "Save changes" : "Save to wishlist")
-                    .font(theme.typography.rowTitle)
-                    .foregroundStyle(theme.colors.background)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 15)
-                    .background(
-                        RoundedRectangle(cornerRadius: theme.metrics.buttonRadius)
-                            .fill(theme.colors.accentBrass)
-                    )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TroveButtonStyle(.solid))
             .padding(.horizontal, theme.metrics.screenGutter)
 
             Text(saveCaption)

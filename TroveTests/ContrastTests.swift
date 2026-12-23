@@ -98,6 +98,10 @@ struct ContrastTests {
             "Trove/Views/Items/ItemListView.swift": ["redFill": 2, "brassFill": 1, "neutralFill": 2],
             "Trove/Views/Wishlist/WishlistView.swift": ["redFill": 1, "brassFill": 1, "neutralFill": 2],
             "Trove/Views/Plans/PlansView.swift": ["redFill": 1, "brassFill": 1],
+            // A disabled button, a chosen chip, and the SOLD tag.
+            "Trove/Views/Shared/TroveButtonStyle.swift": ["soft": 1],
+            "Trove/Views/Shared/ChoiceChips.swift": ["tint": 1],
+            "Trove/Views/Items/SoldMark.swift": ["tint": 1],
             // The photo placeholders.
             "Trove/Views/Shared/RowThumbnail.swift": ["soft": 1],
             "Trove/Views/Shared/PhotoCarousel.swift": ["soft": 2],
@@ -119,6 +123,45 @@ struct ContrastTests {
                 "\(file) draws \(found[file] ?? [:]), and owns \(owners[file] ?? [:])"
             )
         }
+    }
+
+    /// A text color used as a fill is dark in light mode, and the list below
+    /// can't see it: the `SOLD` tag was one until `025` T008a (criterion 2).
+    /// Counted wherever `ink` or `muted`, by either name, is a fill, a
+    /// background, a tint, or a view of its own.
+    ///
+    /// Its mutations: `.background(theme.colors.ink)`,
+    /// `Capsule().fill(theme.colors.textPrimary)`,
+    /// `.background { theme.colors.muted }` and
+    /// `theme.colors.textBody.frame(height: 4)` in `SettingsView` → red, with
+    /// all four counted; one more `ink` ground in `SortMenu` → red; `.solid`
+    /// or the `SOLD` tag on `ink` → red.
+    @Test func noTextColorIsAFill() throws {
+        let exemptions = [
+            // The dots over a photo, at 45%.
+            "Trove/Views/Shared/PhotoCarousel.swift": 1,
+            // On glass a tint colors the label, and the glyph's bars are views.
+            "Trove/Views/Shared/SortMenu.swift": 2,
+            "Trove/Views/Shared/OverflowMenu.swift": 1,
+        ]
+        let color = #"colors\.(?:ink|muted|textPrimary|textBody|textLabelSecondary)\b"#
+        let faded = #"(?:\.opacity\([^()]*\))?"#
+        let shapes = [
+            // Inside the call's own parentheses, past any balanced pair.
+            #"\.(?:fill|background|tint)\((?:[^()]|\([^()]*\))*?"# + color,
+            #"\.background\s*\{\s*(?:theme\.)?"# + color + faded + #"\s*\}"#,
+            color + faded + #"\s*\.(?:frame|ignoresSafeArea|clipShape|mask)\b"#,
+        ]
+        let patterns = try shapes.map { try Regex($0).wordBoundaryKind(.simple) }
+
+        var found: [String: Int] = [:]
+        for file in try SourceScan.swiftFiles(under: "Trove", minimum: 100)
+        where !file.contains("/Views/Shared/Theme/") {
+            let code = try SourceScan.production(file)
+            let count = patterns.map { code.matches(of: $0).count }.reduce(0, +)
+            if count > 0 { found[file] = count }
+        }
+        #expect(found == exemptions, "a text color is drawn as a fill")
     }
 
     // MARK: - G4

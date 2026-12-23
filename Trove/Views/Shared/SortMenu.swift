@@ -27,18 +27,12 @@ enum SortMenuCopy {
 /// `Hashable` rather than `Identifiable` so the header's render test can
 /// build one over bare strings (plan Q1).
 ///
-/// **Its label is in the system's primary label colour** (spec Decisions 15
-/// and 17, overtaking R3) — the default monochrome label the guidelines ask
-/// for on Liquid Glass, matching the system menu it opens. The glass style
-/// resolves a hierarchical foreground — the primary style — on its label
-/// against the button's tint, so set on the label it would not hold (an
-/// explicit colour would, as `SideToggle`'s does); the colour arrives as the
-/// button's tint instead, set to the primary style directly after the glass
-/// style, overriding the root brass tint. The glyph's bars are primary-coloured views rather than shapes: a
-/// shape under the hierarchical tint draws dimmed on the device, a colour
-/// view at full strength. Never a theme colour: `HeaderControlsWiringTests`
-/// (G2) pins the tint's place and that this file names no theme colour;
-/// `NoHardcodedColorsTests` lets exactly those two lines through.
+/// **Its label is in `ink`** (`025` Q10; the system's label colour until
+/// then), set as the button's tint directly after the glass style, which
+/// overrides the root brass tint. The glyph's bars are colour views rather
+/// than shapes: a shape under the tint draws dimmed on the device, a colour
+/// view at full strength. `HeaderControlsWiringTests` (G2) pins the tint's
+/// place and that this file names no other colour.
 ///
 /// **Its width follows its label** (spec Decision 18, withdrawing P4): the
 /// capsule is sized to the current option's text, and the glass style's own
@@ -68,6 +62,11 @@ struct SortMenu<Option: Hashable>: View {
     var badgeLabel: ((Option) -> String)? = nil
     let select: (Option) -> Void
 
+    @Environment(\.theme) private var theme
+    /// The bars grow on a gentler curve than the label: at its own rate
+    /// "Alphabetical" would be wider than a 375 pt phone at the largest size.
+    @ScaledMetric(relativeTo: .title2) private var barScale: CGFloat = 1
+
     var body: some View {
         Menu {
             // Q8: one "Sort by" header over checkmark rows. A `Toggle` row is
@@ -86,7 +85,7 @@ struct SortMenu<Option: Hashable>: View {
         } label: {
             HStack(spacing: 8) {
                 // The three-bar sort glyph at the bespoke sort badge's token widths.
-                VStack(alignment: .leading, spacing: 2.5) {
+                VStack(alignment: .leading, spacing: 2.5 * barScale) {
                     bar(width: 10)
                     bar(width: 7)
                     bar(width: 4)
@@ -101,8 +100,8 @@ struct SortMenu<Option: Hashable>: View {
         }
         .buttonStyle(.glass)
         // Decision 17: the glass style paints the label with the tint, so the
-        // system's label colour, not the root tint's brass, is set here.
-        .tint(.primary)
+        // label's `ink`, not the root tint's brass, is set here.
+        .tint(theme.colors.ink)
         // Q6 as overtaken by spec Decision 17: the system's regular control
         // size with the label's padding above — the capsule the person chose
         // from rendered candidates. The badge row, not the Items title's line
@@ -111,10 +110,10 @@ struct SortMenu<Option: Hashable>: View {
         .controlSize(.regular)
     }
 
-    /// A colour view rather than a shape, so it draws at the tint's full
-    /// primary with the text rather than dimmed (Decision 17).
+    /// A colour view rather than a shape, so it draws at full
+    /// strength with the text rather than dimmed (Decision 17).
     private func bar(width: CGFloat) -> some View {
-        Color.primary
-            .frame(width: width, height: 1.5)
+        theme.colors.ink
+            .frame(width: width * barScale, height: 1.5 * barScale)
     }
 }

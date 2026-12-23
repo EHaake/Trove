@@ -1781,6 +1781,55 @@ final class TroveUITests: XCTestCase {
         )
     }
 
+    /// `025` G16 (criterion 14): a chip and an outline button answer a tap away
+    /// from their words. `ControlSizeTests` measures the exact area; this shows
+    /// it survives a real form and a real page.
+    ///
+    /// A tap is as wide as a finger, and the system lets it reach a word or an
+    /// outline several points away. So the button is tapped 60 pt in from its
+    /// leading edge, far from both. No part of a chip is that far from its word,
+    /// so the chip is tapped 2 pt inside the edge it shares with its neighbor,
+    /// and must be the one chosen.
+    ///
+    /// Its mutations: `contentShape` removed from `tapReach(pastHeight:)` → red,
+    /// the button; the shape there reaching 12 pt past each side → red, the chip.
+    @MainActor
+    func testAChipAndAnOutlineButtonRespondAwayFromTheirWords() {
+        let app = launchApp()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+
+        app.buttons["Items"].tap()
+        let addButton = app.buttons["Add item"]
+        XCTAssertTrue(addButton.waitForExistence(timeout: 5))
+        addButton.tap()
+        let disclosure = app.buttons["Show more details"]
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 5), "the add-item sheet didn't present")
+        disclosure.tap()
+        let chip = app.buttons["bought.new"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "the form must offer Bought's New chip")
+        scrollUntilHittable(chip, in: app)
+        chip.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+            .withOffset(CGVector(dx: -2, dy: 0))
+            .tap()
+        XCTAssertTrue(chip.isSelected, "a tap at the chip's edge must choose it")
+        XCTAssertFalse(app.buttons["bought.used"].isSelected, "a tap at the chip's edge must not choose its neighbor")
+        app.buttons["Cancel"].tap()
+
+        let name = "Rolleiflex \(UUID().uuidString.prefix(6))"
+        addItem(to: app, named: name)
+        openDetail(in: app, named: name)
+        let find = app.buttons["stockphoto.find"]
+        XCTAssertTrue(find.waitForExistence(timeout: 5), "an item with no photo must offer Find a photo…")
+        scrollUntilHittable(find, in: app)
+        find.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+            .withOffset(CGVector(dx: 60, dy: 0))
+            .tap()
+        XCTAssertTrue(
+            app.buttons["stockphoto.notice.notNow"].waitForExistence(timeout: 5),
+            "a tap on the outline button's clear ground must open the notice"
+        )
+    }
+
     /// `009` T014a, the person's instruction after T009c ("Fix it now"): the
     /// Overview's not-yet-valued callout follows its link from a tap anywhere
     /// inside its box, not only on its words or its arrow.
