@@ -1,6 +1,7 @@
 # 025 — New Look: Tasks
 
-**Status**: Draft — pending sign-off
+**Status**: **Final** (2026-12-22) — signed off by the `skeptical-reviewer` after one fix round
+and its re-review
 
 Drafted against the approved `spec.md` (2026-12-22) and `plan.md` in this directory,
 for branch `025-new-look` off `main` (`3cf2fbb`). Every call traces to a plan section;
@@ -341,6 +342,8 @@ No iCloud or two-device test: nothing here changes sync.
   - at the largest text sizes a row's number sits above the name;
   - the lists now end with room under the last row, so the + button doesn't hide its price;
   - the Edit and Copy swipe buttons' brown, the darkest fill left in light mode;
+  - a long name shows in full until you tap it; while you type, it is one line that slides
+    sideways;
   - also: the photo stays above the title, and font weights are medium, not in-between.
   Their findings are logged as sub-lettered tasks and applied to the shared pieces before
   Phase 4.
@@ -454,7 +457,9 @@ No iCloud or two-device test: nothing here changes sync.
   each tab's empty state, its button scrolled to and tapped. With `-seedLook`: a search
   typed letter by letter until nothing matches, the field still focused and the keyboard
   still up; and the 52-letter item's edit form, opened and saved unchanged. An audit finding that is the system's
-  own is excused by element and reason, never by kind. The same audit, contrast and hit
+  own is excused by element and reason, never by kind. A contrast or clipped-text finding
+  on a resting `FieldStyle` field, whose own text is clear on purpose, may be excused the
+  same way, by element, once G20 shows that field's wrapping text is whole. The same audit, contrast and hit
   area only, at the default size in dark. Fix what turns up; a fix that changes how a
   shared piece looks goes to a decision review.
   **Check first** that the launch argument takes effect, and that the audit reports a
@@ -560,4 +565,5 @@ here too.
 |---|---|---|---|
 | Plan and tasks draft (`sdd-planner`) | implementation | 285,973 (156 tool uses, 16.0 min) | Plan-and-tasks draft at the implementation tier, no override (trial continuing). 22 tasks, 5 phases, 18 guards |
 | Sign-off (`skeptical-reviewer`) | top | 427,456 (75 tool uses, 5.2 min) | Fix and re-review: 6 blocking |
-| Sign-off fixes (`sdd-planner`, resumed) | implementation | (to fill in) | All six applied, finding 4 with a different design; T004, T008 and T018 split. 25 tasks, 20 guards |
+| Sign-off fixes (`sdd-planner`, resumed) | implementation | 416,277 cumulative (103 tool uses, 4.9 min) | All six applied, finding 4 with a different design; T004, T008 and T018 split. 25 tasks, 20 guards |
+| Sign-off re-review (`skeptical-reviewer`, resumed) | top | 78,236 (20 tool uses, 2.0 min) | Signed off; four second-look edits applied by the orchestrator |

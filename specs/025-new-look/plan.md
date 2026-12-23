@@ -1,6 +1,7 @@
 # 025 — New Look: Plan
 
-**Status**: Draft — pending sign-off
+**Status**: **Final** (2026-12-22) — signed off by the `skeptical-reviewer` after one fix round
+(six blocking findings) and its re-review
 
 Drafted 2026-12-22 against the approved `spec.md`, on branch `025-new-look` off
 `main` (`3cf2fbb`). The look's exact values are in
@@ -300,10 +301,14 @@ typing, Return, focus, the keyboard, saving and its VoiceOver name are exactly t
 it isn't focused, `FieldStyle` draws the field's own text in clear ink and shows the value
 as wrapping `Text` in the same place: hidden from VoiceOver and taking no taps. Clear ink,
 not zero opacity, because a view at zero opacity leaves VoiceOver and the UI tests. A tap
-anywhere on it focuses the field. The hint is drawn the same way whenever the field is
-empty, focused or not. The wrapping text always sets the field's height, so nothing jumps
-on a tap. The field itself is never removed or swapped, which is what broke typing in
-`001` T044.
+anywhere on it focuses the field. The hint is drawn the same way whenever the field
+is empty, focused or not: the field keeps its `prompt:`, in clear ink, never blank,
+because an empty field reports its prompt as its value, and VoiceOver and the sale
+sheet's UI test (`"0"` for a blank price) both read it. The wrapping text always sets the field's height, so nothing jumps
+on a tap. A focused field is never removed or swapped, which is what broke typing in
+`001` T044. Category keeps its breadcrumb button when it has a value and isn't focused,
+under the existing `showsReadOut` rule; the breadcrumb wraps (T007), and the resting text
+applies there only to the hint.
 
 So a 52-letter name is shown in full on opening the form, at every size. Money fields do the
 same with their formatted value, shrinking to one line. While focused, a line longer than
