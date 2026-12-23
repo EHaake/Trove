@@ -508,6 +508,7 @@ No iCloud or two-device test: nothing here changes sync.
   color. UI: **G19** on the Wishlist, both sizes.
   Files: `Trove/Views/Wishlist/{WishlistView,WishlistDetailView,WishlistFormView}.swift`,
   the suites named, `TroveUITests/TroveUITests.swift`.
+  **From T007's review**: the page's last detail row, whichever fields are empty, has no rule.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T017 — Plans and the Sell Plan.**
@@ -727,4 +728,5 @@ here too.
 | T007 review (`skeptical-reviewer`) | implementation | 142,616 (25 tool uses, 2.3 min) | Fix and re-review: 1 blocking (a rule under the last detail row), T007b |
 | T005b (`sdd-implementer`) | implementation | 109,672 (20 tool uses, 15.6 min) | Clean |
 | Phase 1 re-review (`skeptical-reviewer`, resumed) | implementation | 223,614 cumulative (2 tool uses, 0.4 min) | Signed off |
-| T007b (`sdd-implementer`) | implementation | (to follow) | Clean |
+| T007b (`sdd-implementer`) | implementation | 72,958 (12 tool uses, 9.8 min) | Clean |
+| T007 re-review (`skeptical-reviewer`, resumed) | implementation | (to follow) | Signed off |
