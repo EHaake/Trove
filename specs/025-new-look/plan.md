@@ -294,7 +294,8 @@ line with the signed difference and the trend arrow.
 **A row's closure never reads the view model (measured in T011).** Working out "is this the
 last row" from `viewModel.items.count` inside the row left 7 of 8 drags drawn in a different
 order from the saved one. Read the items once, outside the `ForEach`; `ItemListView.ownedRows`
-is the pattern, and `testADraggedRowStaysWhereItIsDropped` the guard. Every ruled list from
+is the pattern, and `testADraggedRowStaysWhereItIsDropped` the guard, for the items read only: a trend read
+moved back inside the row stays green, so this rule and the code's comment hold that one. Every ruled list from
 here on does the same. Also measured there: an alert's default button is brass in both modes,
 so `AccentColor` stays empty; a swipe action's word is drawn by the system in gray beneath a
 colored circle, 3.34 to 1 in light, which we don't control.

@@ -673,6 +673,8 @@ No iCloud or two-device test: nothing here changes sync.
   Plans' controls run off the right edge and "…" can't be reached: `WrapLayout`, no `fixedSize`.
   **From T012b**: Plans' two sides take the side as the list's identity (plan §3); test both ways.
   **From T013**: "COVERED · 3 OF 5 ITEMS" wraps at the default size and unbalances the card.
+  **From Phase 3's re-review**, before copying it: `testEachSideOpensAtItsFirstRow` asserts inside
+  its loop that each side really had scrolled.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T018a — Settings and the import review.**
@@ -760,6 +762,8 @@ No iCloud or two-device test: nothing here changes sync.
   in the bar, the header's glass controls, and text scrolled near a bar.
   **From T011**: with a swipe tray open the contrast audit flags the system's gray words in light.
   A hosted unit test never calls `makeKey()`: it took another suite's focus.
+  **From Phase 3's re-review**: at the accessibility sizes, does the Overview's Sold card open
+  Items part-way down after scrolling? Measure; if so, scroll to the top on arrival.
   **Verify:** `scripts/verify.sh` green; `scripts/verify.sh ui` green on the usual
   simulator and once more with `TROVE_DESTINATION` set to "Trove SE"; both counts and
   G15's mutations recorded, the pinned-header one run on "Trove SE"; `grep -rn "withKnownIssue" TroveTests/ScreenFitTests.swift`
@@ -892,4 +896,5 @@ here too.
 | T011 (`sdd-implementer`) | implementation | 401,593 (107 tool uses, 71.4 min) | Green; one planned design found broken and fixed inside the task |
 | T012 (`sdd-implementer`) | implementation | 350,150 (83 tool uses, 58.4 min) | Green; no fix needed |
 | Phase 3 review (`skeptical-reviewer`) | top | 143,202 (4 tool uses, 2.3 min) | Two blocking findings in `ItemListView` and eight notes; T012b |
-| T012b (`sdd-implementer`) | implementation | TOK012B | Green |
+| T012b (`sdd-implementer`) | implementation | 253,615 (55 tool uses, 43.8 min) | Green |
+| Phase 3 re-review (`skeptical-reviewer`) | top | see next commit | Signed off, on condition that the full UI suite passes on the final commit |
