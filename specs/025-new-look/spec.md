@@ -1,7 +1,9 @@
 # 025 — New Look
 
 **Status**: **Approved** (2026-12-22) by the person, with the six **P-items**
-as written; they are now decisions.
+as written; they are now decisions. **Amended** 2026-12-23 after the person saw
+the first screens (see "Amendment, 2026-12-23"); they judge the result at the
+next look.
 
 **Depends on**: `004-themes` (light, dark and the appearance choice),
 `018-system-design-language` (system controls, Trove content),
@@ -127,7 +129,8 @@ with the new navigation in stage 3.
   restart.
 - [ ] 11. A saved appearance choice survives the update. With none saved, Trove
   follows the iPhone.
-- [ ] 12. Everything that can be done today can still be done, in the same place.
+- [ ] 12. Everything that can be done today can still be done, on the same screen
+  (amended 2026-12-23; it said "in the same place").
 - [ ] 13. The PDF has the same content and layout in the new typefaces, at the
   same size whatever the text-size setting. CSV files are identical to before.
 - [ ] 14. Buttons and chips respond anywhere inside their shape, in an area at
@@ -145,6 +148,48 @@ with the new navigation in stage 3.
   and 7.
 - **A new app icon.** The redesign hasn't designed one.
 - **iPad, landscape or foldable layouts.**
+
+## Amendment, 2026-12-23: closer to the prototype
+
+After the first pictures the person said: "It doesn't quite have the visual
+cohesion I saw on the prototypes but it's most of the way there. It's hard to
+point out exactly what to change, so if you don't mind I'd appreciate if you went
+back to the prototypes and compare what you've built so far to them." The
+comparison is `design/elements/025-new-look/comparison.md`. What follows is what
+it changes, and where it differs from the text above, it wins. The person hasn't
+approved each item; they see the result, beside the prototype, before the other
+screens are changed.
+
+- **Illustrations.** An item or wish without a photo shows a drawing chosen from
+  its category path, most specific part first, then its name, with a plain case
+  when nothing matches. All drawings share one warm color; each category's own
+  tint stays in stage 3. A real photo always wins. Drawings are never saved as
+  photos or exported, and VoiceOver passes over them.
+- **Titles** are 47 points on their own line, under the small caps line. A name
+  that would take more than two lines at 47 is set at 36. The item page reads
+  caps line, title, photo, value.
+- **List header.** Plain icon and text controls sit on a row above the caps line.
+  Owned and Sold become underlined tabs under the title, as do the other two-sided
+  switches. Sort is a plain text button that opens the same system menu.
+- **Item page.** "Your value" at 58 points, then the gain in words, such as
+  "+$900 since you paid $2,950". A loss, no change and no value each have wording
+  of their own. Changing a value still happens in the form. No chart yet.
+- **Rows.** The picture is 56 by 42. The line under the name is the last part of
+  the category and the keep rating: "Cameras, Keep 3". The gain keeps its sign,
+  gets its dollar sign and is muted. Green and red stay on the item page and in
+  totals.
+- **Sections and numbers.** A section's rule stops before the word or button at
+  its right. The rating numerals sit together at the left. Margin numbers have two
+  digits: 01, 02.
+- **Scrolled header.** Once a page scrolls, its header is solid, with the title
+  small in serif over a thin rule.
+- **Forms.** Label and value share one line, and stack when the text size needs
+  it. The title is serif, at the left. There is one Save, at the bottom. Cancel
+  stays.
+
+Criterion 12 becomes: everything that can be done today can still be done, on the
+same screen. Nothing here changes what the app can do. The tab bar and the +
+button stay as they are until stage 3, which also gets new tab bar icons.
 
 ## Project rules this changes
 
@@ -166,6 +211,9 @@ Each is its own commit before the code that depends on it:
    person, 2026-12-21, approving the integration plan).
 4. **Destructive actions confirm in words and don't rely on color alone** (the
    person, 2026-11-30).
+5. **The screens move closer to the prototype within this stage**, as the
+   amendment of 2026-12-23 lists (at the person's request for a comparison; the
+   list came from the comparison, and they confirm it when they see the screens).
 
 ## Open questions
 
