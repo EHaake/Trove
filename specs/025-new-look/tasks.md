@@ -217,7 +217,7 @@ No iCloud or two-device test: nothing here changes sync.
   the total fits (T015). The seed refuses an on-disk or syncing store. 2,125 tests in
   267 suites, 0 failures; the suite takes 53 s instead of 25. No new crash reports.
 
-- [ ] **T005b — The recorder sees squeezed and overflowing text.**
+- [x] **T005b — The recorder sees squeezed and overflowing text.**
   From Phase 1's review (B1, blocking; N1, N2, N3, N11). A text its neighbor squeezes to no
   width, or wider than the phone, counts as shortened: probe the photo credit's author
   first, then teach `ScreenHost` both cases, each proved by its mutation. A screen's text is
@@ -225,6 +225,12 @@ No iCloud or two-device test: nothing here changes sync.
   The seed's dates hold in any time zone.
   **Verify:** `scripts/verify.sh` green; both mutations recorded; every newly listed text
   under the task that owns it.
+  **Done**: the review was right: at the largest size the author keeps all 23 glyphs
+  in a width of 0 and the system's flag says it fits. Newly found, all at the largest
+  size: the titles Items (T011) and Plans (T017), and the photo credit's author and
+  dot (T018b). Three mutations red. No text is wider than the phone today. 2,147 tests
+  in 272 suites, 0 failures, 50 known issues. The seed's dates hold in Auckland and
+  Honolulu. No new crash reports.
 
 - [x] **T006 — Automatic, and the launch color.**
   Per plan §8; criterion 11. The name, the fallback, the comments that say runs start from
@@ -712,4 +718,5 @@ here too.
 | T006 (`sdd-implementer`) | implementation | 74,165 (9 tool uses, 10.5 min) | Clean |
 | Phase 1 review (`skeptical-reviewer`) | implementation | 210,004 (28 tool uses, 3.3 min) | Fix and re-review: 1 blocking (the recorder misses squeezed text), T005b |
 | T007 (`sdd-implementer`) | implementation | 283,724 (61 tool uses, 53.8 min) | Clean |
-| T007 review (`skeptical-reviewer`) | implementation | (to follow) | Fix and re-review: 1 blocking (a rule under the last detail row), T007b |
+| T007 review (`skeptical-reviewer`) | implementation | 142,616 (25 tool uses, 2.3 min) | Fix and re-review: 1 blocking (a rule under the last detail row), T007b |
+| T005b (`sdd-implementer`) | implementation | (to follow) | Clean |
