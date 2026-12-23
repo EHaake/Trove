@@ -381,6 +381,34 @@ actually useful once the app is in daily use.
   being speculative. It is mechanical, it wants its own diff, and
   `SettingsWiringTests.everyTabsRootReachesSettings`, which derives the
   hosts from the tab list, is the guard to keep green through it.
+- **Refused saves that are never undone** — three defects in already-merged code,
+  recorded 2026-12-22 while fixing the wishlist crash
+  (`fix/refused-save-relationships`). One cause: when `modelContext.save()` throws,
+  these functions show the message but don't call `rollback()`, so the change stays
+  pending. **Fix them where the redesign rebuilds the screens, stages 5 and 6**, each
+  with a test that refuses the save. Measured on the iOS 27.0 simulator; no stored data
+  was harmed. To reproduce, make the save fail (a store opened with `allowsSave: false`
+  is a real refusal).
+  1. **The app stops after three refused saves in a row.** Tick or untick an item on a
+     wishlist entry's sell plan, with the entry's photos not yet loaded
+     (`SellPlanViewModel.toggle`); add a photo in that entry's form and save
+     (`WishlistFormViewModel.save`); then any other save that rolls back, such as Mark
+     as sold. The app stops inside `rollback()`. A save that succeeds in between clears
+     it. Any other change left pending on the entry does the same.
+     `WishlistViewModel.move` leaves one too, and `ItemListViewModel.move` has the same
+     shape on items; neither was tried, nor was the item form.
+  2. **A new wishlist entry stored twice.** Save a new entry and have it refused; tap
+     Save again and let it succeed. `WishlistFormViewModel.save` makes and inserts a
+     second `WishlistItem` beside the pending first, and both are stored. Read from the
+     code, not run. `016` fixed the same case in the item form; copy that.
+  3. **A refused delete that happens later.** Delete from an item's or an entry's own
+     page and have the save refused; then make any change that saves. The delete goes
+     through with it (`ItemDetailViewModel.delete`, `WishlistDetailViewModel.delete`).
+     Read from the code, not run.
+
+  A bare `rollback()` isn't enough everywhere: `toggle` and `move` change what is on
+  screen before saving, so they must also reload, and anything that rolls back must
+  first have called `loadRelationships()` or `loadForDeletion()` (`DECISIONS.md`).
 - **`007-auto-categorization`** — Suggest a category path from a photo
   instead of typing it. The category field being a plain string path
   (not a fixed enum) since `001` is what keeps this a pure addition.
