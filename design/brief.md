@@ -10,37 +10,23 @@ screen has to show or do.
 Trove is a personal gear inventory app for hobbyists (photography,
 guitars/amps, audiophile equipment) who track what they own, what they
 paid, what it's worth now, and what they want to buy next — with an eye
-toward selling underused gear to fund the next purchase. The audience
-already has a rich visual vocabulary from their hobbies: brass hardware,
-aperture rings, VU meters, leather straps, brushed aluminum. This is
-where the design should draw from — not generic "clean SaaS dashboard"
-language, and explicitly not a cream-background/serif/terracotta look,
-a near-black/neon-accent look, or a hairline-rule broadsheet look. Those
-are the current AI-design defaults and none of them are actually about
-this subject.
+toward selling underused gear to fund the next purchase. The app should
+look like something made for their collection: a well-set catalog of
+things worth owning, not a generic "clean SaaS dashboard."
 
-**Mostly not skeuomorphic — narrowed in `010`.** The brief below
-references physical instruments (dials, gauges, meters) as a *shape and
-metaphor* language — flat, graphic, minimal, with room for restrained
-depth where it earns its place. This is not a request for rendered
-materials: no metallic gradients, no wood-grain or leather-grain
-textures, no fake screws or stitching, nothing photorealistic. A dial
-in this app is a thin arc and a number, not a photorealistic knob.
+**The look is Index** (`025`, the person's choice, 2026-12-04 and
+2026-12-05): no cards, short thin rules, small numbers in the left
+margin, a serif for titles and money. The prototype is
+`design/elements/025-new-look/`, and `tokens.md` holds the values. The
+first version of this brief ruled out a cream ground, a serif and thin
+rules as defaults that weren't about the subject. The person has since
+chosen them for this app, so that ban no longer stands.
 
-**Amended in `010`** (see `specs/010-item-management-enhancements/plan.md`'s
-Resolved decisions): this section originally also ruled out bevels,
-embossing, and drop shadows outright. That reflected an assumption
-about the limits of flat design, not a permanent boundary — Trove's
-visual identity is expected to keep evolving as the app grows, not stay
-fixed to what shipped in `001`. Subtle, alpha-based depth cues (a
-restrained cast shadow, a light top edge and dark bottom edge
-suggesting depth — built from black/ivory alphas layered over the
-existing `surface` color, never new hardcoded colors) are permitted now,
-used sparingly. `010`'s row treatment (`tokens.md`) is the reference
-example. What still holds absolutely is the line above: nothing that
-reads as a rendered physical material or a literal control — the
-boundary moved from "no depth at all" to "depth without literal
-materiality," not to "anything goes."
+**Flat, and not skeuomorphic.** Content sits on the page, separated by
+space and rules. Only sheets and floating messages are raised. No row,
+figure, field or photo gets a card, a bevel or a shadow. Nothing imitates
+a physical material or instrument: no metallic gradients, no wood or
+leather grain, no fake screws or stitching.
 
 **One exception, from `018`: the system's Liquid Glass**, on the
 system's own controls and on the four controls of Trove's that wear it —
@@ -52,73 +38,67 @@ the rule.
 
 ## Palette
 
-Dark-first. Every color below should be treated as a semantic token
-(`background`, `accentPrimary`, etc.) rather than a hardcoded value, so a
-light variant can follow later without a redesign — but design the actual
-screens against dark for now.
+Two modes of equal standing. **Light is Brass**: warm ivory, near-black
+ink and a deep brass accent, with no dark blocks anywhere, including in
+bars, buttons and chips. **Dark is Dusk**: warm charcoal rather than
+black, with a brighter brass. Trove follows the iPhone unless the person
+picks one.
 
-| Token | Hex | Use |
-|---|---|---|
-| `background` | `#17181A` | app background — warm graphite, not pure black |
-| `surface` | `#201F1D` (approx, adjust as needed) | cards, list rows |
-| `textPrimary` | `#F2EDE4` | warm ivory, primary text |
-| `textSecondary` | ~60% opacity of `textPrimary` | secondary/meta text |
-| `accentBrass` | `#C79A56` | primary accent — value figures, CTAs, the desire gauge's fill ramp. **Not** the desire dial's "keep" end — see the signature-element section below and `tokens.md` |
-| `accentMoss` | `#52634F` | secondary accent — positive/upward movement, and the desire dial's "keep" end |
-| `accentRust` | `#9C4A34` | the desire dial's "sell" end, low-desire flags |
-| `divider` | `#3A3B3E` | hairlines, borders |
+Every color is a semantic token, never a literal in a view. The main
+ones are here; `tokens.md` has the full table and the contrast rules.
 
-Treat these as a starting point Design can refine — exact values,
-especially `surface`, should get tuned once real screens are in front of
-us rather than locked in from a brief alone.
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `page` | `#FAF7F1` | `#25221D` | the screen |
+| `raise` | `#FFFDF9` | `#302C26` | sheets, floating messages |
+| `rule` | `#DDD3C1` | `#48423A` | rules, thin outlines |
+| `ink` | `#211D17` | `#F2ECE1` | names, figures |
+| `muted` | `#6A6153` | `#B8AE9D` | supporting text |
+| `brass` | `#86581A` | `#DBA850` | the main action, links, the chosen underline |
+| `tint` | `#F0DFBB` | `#4D3F27` | a chosen chip |
+| `green` | `#2E6B3F` | `#76C892` | a gain, and a Sell Plan that covers its cost |
+| `red` | `#A3412A` | `#EE8D73` | a loss, a deletion, a rejected field |
+
+- **Money is `ink`, not brass.** Brass marks what can be done and what is
+  chosen.
+- **Color never carries a meaning alone.** Green and red always come with
+  a sign or a word.
+- **Text has a contrast of at least 4.5 to 1** with what is behind it, in
+  both modes. Disabled controls are the one exception.
 
 ## Typography
 
-Three roles:
-- **Display** — used sparingly, for screen titles and big value figures
-  (the dashboard's total value, an item's price). Should have real
-  character — something with the presence of engraved instrument
-  numerals — but used with restraint, not on every label.
-- **Body** — a clean humanist sans for list text, labels, form fields.
-  Needs to read well at small sizes since this is a data-dense app.
-- **Utility/mono** — for serial numbers and monetary figures specifically.
-  Monospace numerals read as "spec sheet," which is the right connotation
-  for a gear-tracking app, and it keeps price columns visually aligned.
+- **Source Serif 4** — titles, money, large figures and the rating
+  numerals. In italic, the small supporting lines and the margin numbers.
+- **Inter** — everything else Trove draws: names, body text, fields,
+  buttons, chips, dates, serial numbers and the small-caps labels.
 
-## Signature element: the desire dial
+They replaced Archivo and IBM Plex in `025`.
 
-Replaces a plain 1–5 star rating everywhere it would otherwise appear
-(item cards, item detail, the sell-candidate ranking list). A simple arc
-gauge — thin stroke, flat fill, no gradient — sweeping from `accentRust`
-(1, "ready to sell") through `dialMidpoint` to `accentMoss` (5,
-"absolutely keeping it"). This is the one recurring, distinctive,
-*functional* piece of visual identity for the app — it should show up
-small and quiet in list contexts, larger and directly editable (drag or
-tap-to-set) in the item form and detail view.
+Menus, alerts, navigation titles and tab labels keep the system's font.
+All text follows the iPhone's text-size setting. The largest figures grow
+less than body text, because they start large.
 
-(The "keep" end shipped as moss rather than brass: brass sits next to the
-dial as the price figure's color, and the two were confusable. See
-`tokens.md` for the measured ramp and the guards that pin it.)
+## Ratings: numerals and words
 
-## Companion element: the desire gauge (wishlist)
+**Keep** is a row of numerals, 1 to 5. The chosen one is underlined in
+brass, and its meaning stands beside it in words: Ready to sell, Leaning
+sell, On the fence, Keeping, Never selling. A tap on a numeral sets it,
+and the words change with the tap.
 
-Wishlist items carry their own rating — desire-to-*own*, 1–3, shown as a
-three-segment gauge rather than a dial. Deliberately a different control,
-not a recolored dial: the dial's rust→moss sweep encodes a keep/sell
-axis that means nothing for something you don't own yet, and two
-near-identical dials meaning structurally different things would read
-worse than two clearly distinct ones.
+**Condition** is the same control with six grades: 1 Broken, 2 Fair,
+3 Good, 4 Very Good, 5 Excellent, 6 New.
 
-Three parallelogram segments in a row — a slight, consistent shear so it
-doesn't read as a plain progress bar — filled left to right. Flat fills,
-hard edges, no gradient, same constraint as everything else here.
-Unfilled segments remain visible as dim empty tracks so it reads as a
-scale with a reading on it, not a count of marks. The filled tones ramp
-within the gauge (segment 1 dimmest brass, 2 medium, 3 brightest), so
-segment count and brightness reinforce each other and the brightest tone
-appears only at the top level. Labeled "Someday" / "Soon" / "Next" in
-the form and detail view; unlabeled in list rows, where it sits in the
-row's lower-right.
+**In a list row or a Sell Plan** the keep rating is a short piece of
+text, "Keep 4". A row carries no control for it.
+
+**The wishlist** uses words alone: Someday, Soon or Next, as three chips
+where it is set and as the word in a row. It isn't a row of numerals,
+because wanting something and keeping something are different questions
+and the two should not look alike.
+
+`025` replaced the desire dial and the wishlist's desire gauge with these.
+Saved ratings didn't change.
 
 ## Screens to design
 
@@ -132,9 +112,9 @@ screen needs, this is the visual/layout brief for each:
    most often.
 2. **Item list** — browsable, filterable by category, sortable. Should
    not feel like a spreadsheet row — this is a collection someone's proud
-   of. Include the desire dial (small) per row.
+   of. Each row says its keep rating in text, "Keep 4".
 3. **Item detail** — full view of a single item: photos, all fields,
-   larger desire dial (editable), edit/delete actions.
+   the keep numerals (editable), edit/delete actions.
 4. **Add/edit item form** — the required fields (name, category, price,
    date) prominent and fast; everything else behind a "more details"
    disclosure. This is a frequently-used screen and needs to feel quick,
@@ -162,9 +142,10 @@ screen needs, this is the visual/layout brief for each:
 
    **This is advisory, not a goal to complete.** Show the selected
    items' combined value next to the wishlist item's cost as two
-   figures the user can compare — a quiet color distinction between
-   "meets or exceeds" and "doesn't" is fine, but no copy that nudges the
-   user toward covering the gap. Specifically avoid anything like "keep
+   figures the user can compare. When the selection and what has already
+   sold cover the cost, the total turns `green` and its caption says so,
+   "Covered · 3 of 5 items". That states a fact; no copy nudges the user
+   toward covering the gap. Specifically avoid anything like "keep
    going," "check another item," "you need $X more," or a celebratory
    treatment for crossing into surplus — that framing implies the user
    is supposed to fully fund the purchase from a sale, which isn't the
@@ -190,15 +171,15 @@ price** — the median of current listings — beside the person's own
 value, never in place of it. Two rules hold everywhere the figure
 appears: it is an asking price and never a value, a worth or a price
 (the vocabulary scan enforces the words); and the person's own figure
-stays the hero — the median sits in the PAID cell's register, one
-unbroken block in the DETAILS/NOTES rhythm, not a rival card. "View on
+comes first — the median is set smaller than Worth now and Paid, in a
+section like Details and Notes. "View on
 Reverb" is the app's first external link, drawn with an outward glyph
-and kept visually apart from the buttons that act in place. Filled
-brass means "writes your data" and appears once, on the adopt action;
-outlined brass fetches; text buttons manage the match, rust for the
-destructive one. The dashboard's market line stays in the mono meta
-register with only the amount lifted, so it cannot be mistaken for the
-total, and it never separates from its coverage.
+and kept visually apart from the buttons that act in place. A solid
+button means "writes your data" and appears once, on the adopt action;
+an outlined one fetches; text buttons manage the match, `red` for the
+destructive one. The dashboard's market line is a small supporting line
+with only the amount lifted, so it cannot be mistaken for the total, and
+it never separates from its coverage.
 
 ## System controls, Trove content
 
@@ -219,22 +200,27 @@ top row or floating over its rows: **Sort By**, a glass capsule sized to
 its text; the **"…"**, a glass circle, as the one in an item's detail
 is; the **side toggle** between them (Owned / Sold, Active / Completed),
 a glass capsule showing the current side that shows the other when
-tapped; and the **add button**, prominent glass tinted brass. The three
-on the top row read in the system's label colour — the default
-monochrome label the guidelines ask for on glass, matching the menu they
-open — except the toggle's primary side, Owned or Active, which reads
-brass so it is plain which side is primary. The add button's brass fill
-says it is the screen's one prominent action. Their words keep Trove's
-voice and type, IBM Plex Mono: the system's segmented control, which
-takes no font or colour from the app, was tried for the toggle and
-retired for exactly that (`018` Decision 19).
+tapped; and the **add button**, prominent glass tinted `brass`, its plus
+in `onBrass`. The three on the top row read in `ink`, the one-color label
+the guidelines ask for on glass, except the toggle's primary side, Owned
+or Active, which reads `brass` so it is plain which side is primary. The
+add button's brass fill says it is the screen's one prominent action.
+Their words keep Trove's voice and type, Inter: the system's segmented
+control, which takes no font or color from the app, was tried for the
+toggle and retired for exactly that (`018` Decision 19).
+
+**One exception, from `025`: the appearance choice in Settings.**
+Automatic, Light and Dark are three of Trove's own chips rather than the
+system's switch, because the switch's selected part can't be tinted and
+the chosen option has to be the pale brass every other choice uses.
 
 What sits in the body keeps Trove's drawing: the search field, the
-Dashboard's "BY VALUE" order label inside its card, the cards, the rows
-and their plates. The bars are the system's, as they always were — the
-tab bar, the navigation bar's back chevron and the detail screens' "…",
-a sheet's Done. `MenuPolicyTests` holds the line, now pointed the other
-way: no bespoke menu surface inside a page.
+Dashboard's "By value" order label, the rows and their rules. The bars
+are the system's, as they always were — the tab bar, the navigation bar's
+back chevron and the detail screens' "…", a sheet's Done. They take
+`brass` from the app's tint and keep the system's font. `MenuPolicyTests`
+holds the line, now pointed the other way: no bespoke menu surface inside
+a page.
 
 **This rule superseded `013` Amendment A.** From `013` to `018` the rule
 was the reverse, and read, in its words: "**Bespoke inside the page, system
@@ -257,11 +243,7 @@ an apology.
 
 ## Open for Design to refine
 
-- Exact `surface` color and any additional tonal steps needed for
-  elevation/hierarchy.
-- Exact display typeface pairing — the brief states the *role* and
-  character, not a specific font name.
-- Icon language — hasn't been specified; should feel consistent with the
-  flat/graphic instrument metaphor rather than generic SF Symbols defaults
-  where a custom mark would serve better (though SF Symbols are fine
-  where they're genuinely the right, unobtrusive choice).
+- Icon language — hasn't been specified. It should feel at home beside the
+  serif and the thin rules, flat and drawn in one weight. SF Symbols are
+  fine where they're the right, unobtrusive choice; a custom mark is worth
+  it where they aren't.
