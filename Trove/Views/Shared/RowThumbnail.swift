@@ -17,9 +17,7 @@ import SwiftUI
 /// Shared by `ItemRow` and `WishlistView`'s row so the two can't drift.
 struct RowThumbnail: View {
     let photos: [Photo]
-    /// `52` per tokens.md's `010` row treatment — was `72` before the rows
-    /// tightened around the extruded plate.
-    var side: CGFloat = 52
+    var side: CGFloat = ThemeMetrics.standard.thumbnailSize
 
     @Environment(\.theme) private var theme
 
@@ -41,8 +39,7 @@ struct RowThumbnail: View {
         .clipShape(RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius))
         // The stock mark rides the row only when the leading photo — the one
         // shown above — is a fetched stock image (spec criterion 3). An owned
-        // photo leading turns it off, even if a stock photo trails. Inset 4pt
-        // per the tokens; the thumbnail's 2pt corner radius won't clip it.
+        // photo leading turns it off, even if a stock photo trails.
         .overlay(alignment: .topLeading) {
             if PhotoSelection.leadsWithStock(photos) {
                 StockPhotoBadge(style: .mark)
@@ -61,10 +58,10 @@ struct RowThumbnail: View {
     /// isn't a control. Sized off `side` so it stays proportionate.
     private var placeholder: some View {
         ZStack {
-            theme.colors.surfaceInset
+            theme.colors.soft
             Image(systemName: "photo")
                 .font(.system(size: side * 0.3, weight: .light))
-                .foregroundStyle(theme.colors.textInactive)
+                .foregroundStyle(theme.colors.onSoft)
         }
         .accessibilityHidden(true)
     }
@@ -72,8 +69,8 @@ struct RowThumbnail: View {
 
 #Preview {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
-        HStack(spacing: Theme.dark.metrics.listRowGap) {
+        Theme.dark.colors.page.ignoresSafeArea()
+        HStack(spacing: Theme.dark.metrics.rowGap) {
             RowThumbnail(photos: [])
             RowThumbnail(photos: [], side: 44)
         }

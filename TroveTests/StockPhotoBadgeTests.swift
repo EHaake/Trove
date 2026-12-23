@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Trove
 
@@ -90,6 +91,25 @@ struct StockPhotoBadgeTests {
         let code = try SourceScan.production(Self.badge)
         #expect(code.contains(".eyebrow(color:"), "the badge doesn't uppercase its label by style")
         #expect(StockPhotoCopy.badge == "Stock photo", "the stored badge string was changed")
+    }
+
+    /// Both badges are drawn in `ink` at full strength, on their own ground
+    /// over a photo as light as the ink or as dark (`025` plan §1). The ground
+    /// is `page` at 90%, so it stays near `page` over either.
+    ///
+    /// Its mutations: the glyph at 72% → red, the mark; the ground at 50% →
+    /// red, all.
+    @Test(arguments: [StockPhotoBadge.Style.full, .mark], [false, true])
+    func theBadgeIsInkOnItsOwnGround(style: StockPhotoBadge.Style, isDark: Bool) throws {
+        let theme: Theme = isDark ? .dark : .light
+        for photo in [Color(hex: "#000000"), Color(hex: "#FFFFFF")] {
+            let badge = try Drawing(StockPhotoBadge(style: style).background(photo), theme, .large)
+            #expect(badge.box(of: theme.colors.ink) != nil, "nothing in the badge is ink")
+            let ground = style == .full
+                ? badge.pixel(atX: 6, y: badge.size.height / 2) : badge.pixel(atX: 8, y: 1.8)
+            let gap = Perceptual.distance(ground, theme.colors.page)
+            #expect(gap < 0.12, "over \(photo) the badge's ground is \(ground), \(gap) from the page")
+        }
     }
 
     /// The no-author fallback composes correctly (T001 carry-forward): when the

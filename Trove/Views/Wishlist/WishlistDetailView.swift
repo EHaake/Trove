@@ -366,17 +366,17 @@ struct WishlistDetailView: View {
     /// number to reconcile against the first. Found at T044.
     @ViewBuilder
     private func details(for item: WishlistItem) -> some View {
-        let rows: [(label: String, value: String, isMono: Bool)] = [
-            ("Category", viewModel.categorySegments.joined(separator: " · "), false),
-            ("Added", item.createdAt.formatted(date: .abbreviated, time: .omitted), true),
-            (NewOrUsedCopy.lookingForLabel, item.lookingFor.map(NewOrUsedCopy.chip) ?? "", false),
+        let rows: [(label: String, value: String)] = [
+            ("Category", viewModel.categorySegments.joined(separator: " · ")),
+            ("Added", item.createdAt.formatted(date: .abbreviated, time: .omitted)),
+            (NewOrUsedCopy.lookingForLabel, item.lookingFor.map(NewOrUsedCopy.chip) ?? ""),
         ].filter { !$0.value.isEmpty }
 
         if !rows.isEmpty {
             DetailSection(title: "Details") {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                        DetailRow(label: row.label, value: row.value, isMono: row.isMono)
+                        DetailRow(label: row.label, value: row.value)
                     }
                 }
             }

@@ -27,9 +27,7 @@ struct RowThumbnailTests {
         let filled = try renderedSize(RowThumbnail(photos: [photo]))
 
         #expect(empty == filled)
-        // 52, tokens.md's `010` row treatment — the plate tightened the rows
-        // and the slot with them (was 72).
-        #expect(empty == CGSize(width: 52, height: 52))
+        #expect(empty == CGSize(width: 56, height: 56))
     }
 
     /// A photo whose data won't decode falls back to the placeholder rather
@@ -40,7 +38,7 @@ struct RowThumbnailTests {
 
         let size = try renderedSize(RowThumbnail(photos: [corrupt]))
 
-        #expect(size == CGSize(width: 52, height: 52))
+        #expect(size == CGSize(width: 56, height: 56))
     }
 
     @Test(arguments: [44.0, 72.0, 96.0])
@@ -48,6 +46,20 @@ struct RowThumbnailTests {
         let size = try renderedSize(RowThumbnail(photos: [], side: side))
 
         #expect(size == CGSize(width: side, height: side))
+    }
+
+    /// The empty slot's own pair, `onSoft` on `soft`, and its rounded corner.
+    ///
+    /// Its mutations: the glyph in `label` → red; the corner at 2 → red.
+    @Test(arguments: [false, true])
+    func theEmptySlotIsAQuietRoundedTile(isDark: Bool) throws {
+        let theme: Theme = isDark ? .dark : .light
+        let drawing = try Drawing(RowThumbnail(photos: []), theme, .large)
+        let tile = try #require(drawing.box(of: theme.colors.soft, within: 0.004), "no tile")
+        #expect(tile.size == CGSize(width: 56, height: 56))
+        #expect(drawing.pixel(atX: 1.2, y: 1.2) != drawing.pixel(atX: 28, y: 3), "the corner isn't cut")
+        #expect(drawing.pixel(atX: 3.5, y: 3.5) == drawing.pixel(atX: 28, y: 3), "the corner is cut deeper than 8")
+        #expect(drawing.box(of: theme.colors.onSoft, within: 0.02) != nil, "the glyph isn't in onSoft")
     }
 
     // MARK: - Which photo shows

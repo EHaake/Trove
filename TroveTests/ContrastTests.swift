@@ -98,6 +98,9 @@ struct ContrastTests {
             "Trove/Views/Items/ItemListView.swift": ["redFill": 2, "brassFill": 1, "neutralFill": 2],
             "Trove/Views/Wishlist/WishlistView.swift": ["redFill": 1, "brassFill": 1, "neutralFill": 2],
             "Trove/Views/Plans/PlansView.swift": ["redFill": 1, "brassFill": 1],
+            // The photo placeholders.
+            "Trove/Views/Shared/RowThumbnail.swift": ["soft": 1],
+            "Trove/Views/Shared/PhotoCarousel.swift": ["soft": 2],
         ]
         let ground = try Regex(#"\bcolors\.(soft|tint|redFill|brassFill|neutralFill)\b"#, as: (Substring, Substring).self)
             .wordBoundaryKind(.simple)

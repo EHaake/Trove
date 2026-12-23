@@ -199,8 +199,8 @@ enum HostedScreen: CaseIterable {
             [KnownIssue(name, [longName, "Leica Noctilux-M 50mm f/0.95 ASPH."], at: all),
              KnownIssue(name, ["Sennheiser HD 800 S"], at: grown),
              KnownIssue(name, ["Hasselblad 500C/M", "Olympus OM-1", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"], at: largest),
-             KnownIssue(category, ["CAMERAS · MEDIUM FORMAT", "PHOTOGRAPHY · CAMERAS"], at: grown),
-             KnownIssue(category, ["AUDIO · HEADPHONES", "AUDIO · TURNTABLES", "GUITARS · ELECTRIC", "MUSIC · AMPS", "PHOTOGRAPHY · LENSES"], at: largest),
+             KnownIssue(category, ["CAMERAS · MEDIUM FORMAT", "PHOTOGRAPHY · CAMERAS", "PHOTOGRAPHY · LENSES"], at: grown),
+             KnownIssue(category, ["AUDIO · HEADPHONES", "AUDIO · TURNTABLES", "GUITARS · ELECTRIC", "MUSIC · AMPS"], at: largest),
              KnownIssue(line, ["+0 vs paid", "+81 vs paid", "+200 vs paid", "+900 vs paid", "−749 vs paid"], at: largest)]
         case .itemsSold:
             [KnownIssue(name, ["Canon EOS R6", "Fender Blues Junior IV"], at: largest),

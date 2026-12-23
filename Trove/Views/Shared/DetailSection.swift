@@ -1,61 +1,89 @@
 import SwiftUI
 
-/// A labelled block on a detail screen — heading, then content (`010`).
+/// A section of a screen: its label over a rule, then its content (`010`,
+/// redrawn by `025` plan §3).
 ///
-/// Shared by `ItemDetailView` and `WishlistDetailView` so the two screens
-/// can't drift apart on the shape they both draw, the same reasoning that
-/// pulled `PhotoCarousel` out of the item screen.
-///
-/// The heading uses the app's established `monoLabel` rather than the
-/// refreshed mock's sans-semibold: every all-caps label on every other screen
-/// is mono, and one screen breaking that reads as a mistake rather than a
-/// refinement. Recorded as a deliberate divergence in `tokens.md`.
+/// Shared by both detail screens and Settings, so they can't drift apart on
+/// the shape they all draw. The space above a section is the screen's.
 struct DetailSection<Content: View>: View {
     let title: String
+    /// An italic word at the label's right, under it when the two don't fit on
+    /// one line.
+    var aside: String?
     @ViewBuilder let content: Content
 
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap + 2) {
-            Text(title).monoLabel()
+        VStack(alignment: .leading, spacing: theme.metrics.sectionRuleGap) {
+            heading
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 8)
+                .overlay(alignment: .bottom) {
+                    theme.colors.rule.frame(height: theme.metrics.hairline)
+                }
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    @ViewBuilder
+    private var heading: some View {
+        let label = Text(title).eyebrow()
+
+        if let aside {
+            let word = Text(aside)
+                .font(theme.typography.italic)
+                .foregroundStyle(theme.colors.muted)
+
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    label
+                    Spacer(minLength: 0)
+                    word
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    label
+                    word
+                }
+            }
+        } else {
+            label
+        }
+    }
 }
 
-/// One row of a detail screen's field table: label left, value right, a
-/// hairline underneath — `tokens.md`'s detail tables.
+/// One row of a detail screen's field table: label left, value right, a rule
+/// under it. At the accessibility sizes the value goes under its label.
 ///
-/// Values right-align because the columns they form (dates, money, serials)
-/// read down the edge; the label column stays left so the pair still scans as
-/// a sentence.
+/// Values right-align because the column they form reads down the edge. No
+/// money is shown here.
 struct DetailRow: View {
     let label: String
     let value: String
-    /// Money, dates and serial numbers set in mono, per the type roles —
-    /// prose values stay in the body face.
-    var isMono: Bool = false
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: theme.metrics.cardPadding) {
+        let isStacked = typeSize.isAccessibilitySize
+
+        StackingRow(alignment: .firstTextBaseline, spacing: 16) {
             Text(label)
-                .font(theme.typography.secondary)
-                .foregroundStyle(theme.colors.textLabelSecondary)
-                .fixedSize(horizontal: true, vertical: false)
-            Spacer(minLength: 0)
+                .foregroundStyle(theme.colors.muted)
+                .layoutPriority(1)
             Text(value)
-                .font(isMono ? theme.typography.monoMeta : theme.typography.body)
-                .foregroundStyle(theme.colors.textPrimary)
-                .multilineTextAlignment(.trailing)
-                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(theme.colors.ink)
+                .multilineTextAlignment(isStacked ? .leading : .trailing)
+                .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .trailing)
         }
-        .padding(.vertical, 12)
+        .font(theme.typography.body)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, theme.metrics.rowPadding)
         .overlay(alignment: .bottom) {
-            theme.colors.surfaceInset.frame(height: theme.metrics.hairline)
+            theme.colors.rule
+                .frame(height: theme.metrics.hairline)
+                .scaleEffect(x: theme.metrics.detailRuleShare, anchor: .leading)
         }
         .accessibilityElement(children: .combine)
     }
@@ -69,8 +97,8 @@ struct DetailProse: View {
 
     var body: some View {
         Text(text)
-            .font(theme.typography.body)
-            .foregroundStyle(theme.colors.textBody)
+            .font(theme.typography.note)
+            .foregroundStyle(theme.colors.ink)
             .lineSpacing(4)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)

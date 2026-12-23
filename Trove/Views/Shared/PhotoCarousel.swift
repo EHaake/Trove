@@ -27,6 +27,7 @@ struct PhotoCarousel: View {
     var noun: String = "Item"
 
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var safeIndex: Int { min(max(selectedIndex, 0), max(photos.count - 1, 0)) }
 
@@ -42,7 +43,7 @@ struct PhotoCarousel: View {
     private static let badgeInset = EdgeInsets(top: 12, leading: 12, bottom: 0, trailing: 0)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
+        VStack(alignment: .leading, spacing: 12) {
             hero
             // The credit sits beneath the hero, and only under a stock photo
             // (spec criterion 3). `attribution` is nil for a `.device` photo,
@@ -61,11 +62,7 @@ struct PhotoCarousel: View {
             heroPager
                 .frame(height: photos.isEmpty ? 108 : 240)
                 .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: theme.metrics.cardRadius))
-                // A photo is a card like any other (`010`'s review): the plate
-                // sits behind it, so an opaque image hides the bevel and only
-                // the cast shadow reads — which is the whole point of it here.
-                .extrudedPlate()
+                .clipShape(RoundedRectangle(cornerRadius: theme.metrics.photoRadius))
                 .overlay(alignment: .bottom) {
                     if photos.count > 1 {
                         dots
@@ -84,8 +81,8 @@ struct PhotoCarousel: View {
 
             if photos.isEmpty {
                 Text("No photos")
-                    .monoLabel(color: theme.colors.textQuiet)
-                    .padding(theme.metrics.cardPadding)
+                    .eyebrow(color: theme.colors.onSoft)
+                    .padding(16)
             }
         }
         .accessibilityElement(children: .combine)
@@ -118,14 +115,14 @@ struct PhotoCarousel: View {
 
     /// Swiping the hero is the gesture people try first; before `010` the
     /// thumbnails were the only way through a set. A paging `ScrollView`
-    /// rather than a `TabView`: the plate and the dots are the hero's
+    /// rather than a `TabView`: the frame and the dots are the hero's
     /// chrome and must hold still while only the photos move — a TabView
     /// would page all of it. Pages track the finger and rubber-band at
     /// both ends rather than wrapping, so the ends of the set are felt.
     @ViewBuilder
     private var heroPager: some View {
         if photos.isEmpty {
-            theme.colors.surfaceInset
+            theme.colors.soft
         } else {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
@@ -134,7 +131,7 @@ struct PhotoCarousel: View {
                             if let image = Image(imageData: photo.imageData) {
                                 image.resizable().scaledToFill()
                             } else {
-                                theme.colors.surfaceInset
+                                theme.colors.soft
                             }
                         }
                         .containerRelativeFrame(.horizontal)
@@ -175,8 +172,8 @@ struct PhotoCarousel: View {
             ForEach(photos.indices, id: \.self) { index in
                 Circle()
                     .fill(index == safeIndex
-                        ? theme.colors.accentBrass
-                        : theme.colors.textPrimary.opacity(0.45))
+                        ? theme.colors.brass
+                        : theme.colors.ink.opacity(0.45))
                     .frame(width: 6, height: 6)
             }
         }
@@ -191,6 +188,6 @@ struct PhotoCarousel: View {
         guard !photos.isEmpty else { return }
         let next = safeIndex + delta
         guard photos.indices.contains(next) else { return }
-        withAnimation(.snappy(duration: 0.2)) { selectedIndex = next }
+        withAnimation(theme.metrics.motion(reduceMotion: reduceMotion)) { selectedIndex = next }
     }
 }

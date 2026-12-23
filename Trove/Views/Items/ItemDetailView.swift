@@ -467,23 +467,22 @@ struct ItemDetailView: View {
     /// own section, which is what the mock does with them.
     @ViewBuilder
     private func details(for item: Item) -> some View {
-        let rows: [(label: String, value: String, isMono: Bool)] = [
-            ("Condition", item.condition.rawValue.capitalized, false),
-            ("Condition notes", item.conditionNotes ?? "", false),
+        let rows: [(label: String, value: String)] = [
+            ("Condition", item.condition.rawValue.capitalized),
+            ("Condition notes", item.conditionNotes ?? ""),
             (
                 NewOrUsedCopy.detailDateRowLabel(bought: item.bought),
-                item.purchaseDate.formatted(date: .abbreviated, time: .omitted),
-                true
+                item.purchaseDate.formatted(date: .abbreviated, time: .omitted)
             ),
-            ("Bought from", item.purchaseLocation ?? "", false),
-            ("Serial number", item.serialNumber ?? "", true),
+            ("Bought from", item.purchaseLocation ?? ""),
+            ("Serial number", item.serialNumber ?? ""),
         ].filter { !$0.value.isEmpty }
 
         if !rows.isEmpty {
             DetailSection(title: "Details") {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                        DetailRow(label: row.label, value: row.value, isMono: row.isMono)
+                        DetailRow(label: row.label, value: row.value)
                     }
                 }
             }

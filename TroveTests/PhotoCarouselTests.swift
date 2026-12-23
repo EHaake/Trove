@@ -70,6 +70,30 @@ struct PhotoCarouselTests {
         #expect(lightPixelCount(in: device) == 0, "a badge (or other light chrome) appeared over the device hero")
     }
 
+    // MARK: - The frame
+
+    /// With no photos, a low `soft` frame with 12 pt corners says so in
+    /// `onSoft`. There is no outline: the frame's very edge is `soft`.
+    ///
+    /// Its mutations: the words in `label` → red; the corner at 8 → red; the
+    /// card behind the frame again → red.
+    @Test(arguments: [false, true])
+    func anEmptyFrameIsQuietAndSaysSo(isDark: Bool) throws {
+        let theme: Theme = isDark ? .dark : .light
+        let frame = try Drawing(carousel([]), theme, .large)
+        #expect(frame.size == CGSize(width: Self.renderWidth, height: 108))
+
+        let soft = frame.pixel(atX: 160, y: 50)
+        #expect(Perceptual.distance(soft, theme.colors.soft) < 0.004, "the frame is \(soft)")
+        #expect(frame.pixel(atX: 0.2, y: 50) == soft, "the frame has an outline")
+        // 2.8 pt in from both edges is outside a 12 pt corner and inside an 8,
+        // so a smaller corner or a card behind the frame would show there.
+        let corner = frame.pixel(atX: 2.8, y: 2.8)
+        #expect(Perceptual.distance(corner, theme.colors.page) < 0.004, "the corner shows \(corner), not the page")
+        #expect(frame.pixel(atX: 5, y: 5) == soft, "the corner is larger than 12")
+        #expect(frame.box(of: theme.colors.onSoft) != nil, "\"No photos\" isn't in onSoft")
+    }
+
     /// The badge region: the top-leading corner of the hero, where the
     /// `top:12 left:12` capsule with its light label sits.
     private func lightPixelCount(in bitmap: Bitmap) -> Int {
