@@ -174,19 +174,20 @@ enum HostedScreen: CaseIterable {
         case .itemPageSold: ["Fender Blues Junior IV", "Gain $150 vs paid", "KEEP", "Leaning sell", "2", "Sold with the cover and the footswitch."]
         case .itemPageWithAskingPrice: ["Telecaster", "$600", "$1,400", "$1,120–$1,680", "Remove match"]
         case .itemForm:
-            ["NAME", "Hasselblad 500C/M", "PRICE PAID", "2,950", "KEEP", "Never selling", "1", "5", "3,850", "A camera fair, from its second owner", "Save changes"]
+            ["NAME", "Hasselblad 500C/M", "PRICE PAID", "2,950", "KEEP", "Never selling", "1", "5", "3,850", "CONDITION", "Good", "6", "A camera fair, from its second owner", "Save changes"]
         // An empty field's hint is drawn as a text of its own, so this one has
         // the longest name over the longest hints.
         case .itemFormLongName:
             [longName, "1,450", "1,650", "Any specifics", "If it has one", "Reverb, a shop, a person", "Anything worth remembering"]
         case .itemFormNew: ["NAME", "Leica M6", "Photography/Cameras", "PRICE PAID", "0", "More details", "Save item"]
         case .saleSheet: ["SALE PRICE", "1,650", "SOLD ON", SaleCopy.soldAtPlaceholder, "NOTE", SaleCopy.notePlaceholder, "Mark as sold"]
-        case .purchaseSheet: ["PURCHASE PRICE", "3,100", "CONDITION", "BOUGHT FROM", PurchaseCopy.boughtFromPlaceholder, "Mark as bought"]
-        case .wishlist: ["Wishlist", "Search wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120"]
+        case .purchaseSheet: ["PURCHASE PRICE", "3,100", "CONDITION", "Excellent", "1", "6", "BOUGHT FROM", PurchaseCopy.boughtFromPlaceholder, "Mark as bought"]
+        case .wishlist: ["Wishlist", "Search wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120",
+             "Photography · Cameras · Next", "Photography · Lenses · Soon", "Music · Amps · Someday"]
         case .wishlistEmpty: ["Wishlist", "Nothing on the list yet", "Add something you want"]
-        case .wantedPage: ["Leica M6", "$3,100", "View your sell plan", "3 items set aside"]
+        case .wantedPage: ["Leica M6", "$3,100", "HOW MUCH YOU WANT IT", "Someday", "Soon", "Next", "View your sell plan", "3 items set aside"]
         case .wantedForm:
-            ["WHAT DO YOU WANT", "Leica M6", "ESTIMATED COST", "3,100", "NOTES",
+            ["WHAT DO YOU WANT", "Leica M6", "ESTIMATED COST", "3,100", "HOW MUCH DO YOU WANT IT", "Someday", "Soon", "Next", "NOTES",
              "A 0.72 finder, and a service record if there is one. No engraving.", "Save changes"]
         case .plans: ["Plans", "Leica M6", "3 items set aside"]
         case .plansEmpty: ["Plans", "Nothing on your wishlist"]
@@ -258,10 +259,7 @@ enum HostedScreen: CaseIterable {
              KnownIssue(noTitle, ["Items"], at: largest)]
         case .wishlist:
             [KnownIssue(name, ["Nikon NIKKOR Z 70-200mm f/2.8 VR S"], at: all),
-             KnownIssue(name, ["Roland JC-120"], at: grown),
-             KnownIssue(name, ["Leica M6"], at: largest),
-             KnownIssue(category, ["PHOTOGRAPHY · CAMERAS", "PHOTOGRAPHY · LENSES"], at: all),
-             KnownIssue(category, ["MUSIC · AMPS"], at: largest),
+             KnownIssue(name, ["Leica M6", "Roland JC-120"], at: largest),
              KnownIssue("a row holds its notes to one line", ["A 0.72 finder, and a service record if there is one. No engraving."], at: all),
              KnownIssue("a row holds its cost to one line, beside the name", ["$2,299", "$3,100"], at: largest)]
         case .plans:

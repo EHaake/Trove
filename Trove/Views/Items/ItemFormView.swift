@@ -256,12 +256,12 @@ struct ItemFormView: View {
                 )
             }
 
-            // 020 (plan §6): bought new or used, directly above the condition
-            // row so the two chip rows sit together and Condition keeps its
-            // notes beneath it. Unselected until the person says.
+            // 020 (plan §6): bought new or used, directly above Condition,
+            // which keeps its notes beneath it. Unselected until the person
+            // says.
             NewOrUsedField(label: NewOrUsedCopy.boughtLabel, identifier: "bought", selection: $viewModel.bought)
 
-            ConditionField(label: "Condition", selection: $viewModel.condition)
+            conditionField
 
             LabelledField("Condition notes") {
                 plainTextField("Any specifics", label: "Condition notes", text: $viewModel.conditionNotes)
@@ -288,6 +288,12 @@ struct ItemFormView: View {
             }
         }
         .transition(.opacity.combined(with: .move(edge: .top)))
+    }
+
+    private var conditionField: some View {
+        RatingField(title: "Condition", count: Condition.allCases.count, value: $viewModel.condition.grade) {
+            Condition(grade: $0)?.title ?? ""
+        }
     }
 
     // MARK: - Save

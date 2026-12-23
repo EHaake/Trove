@@ -269,7 +269,7 @@ struct WishlistDetailView: View {
                 }
 
                 costCard(for: item)
-                desireCard(for: item)
+                desireSection(for: item)
                 details(for: item)
 
                 if viewModel.hasNotes, let notes = item.notes {
@@ -311,32 +311,13 @@ struct WishlistDetailView: View {
 
     // MARK: - Desire
 
-    /// Design drew this as a plain "Priority · Next up" row in the details
-    /// table. It's the gauge instead, labeled, per the brief — the same
-    /// treatment the dial gets on the item detail screen, and the reason the
-    /// gauge exists as its own control.
-    private func desireCard(for item: WishlistItem) -> some View {
-        VStack(alignment: .leading, spacing: theme.metrics.cardPadding) {
-            HStack {
-                Text("How much you want it").monoLabel()
-                Spacer()
-                Text("Tap to set").monoLabel(color: theme.colors.textQuiet)
-            }
-
-            DesireGauge(
-                value: desireBinding(for: item),
-                maxSegmentHeight: 22,
-                segmentWidth: 40,
-                showsLabel: true,
-                isInteractive: true
-            )
+    private func desireSection(for item: WishlistItem) -> some View {
+        DetailSection(title: "How much you want it") {
+            DesireToOwnChips(value: desireBinding(for: item))
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .extrudedPlate()
     }
 
-    /// Writes straight through and saves, matching the item detail dial: a
+    /// Writes straight through and saves, matching the item page's rating: a
     /// priority you can nudge in place beats one that needs a trip through the
     /// form, and priorities change more often than the rest of these fields.
     private func desireBinding(for item: WishlistItem) -> Binding<Int> {
@@ -352,7 +333,7 @@ struct WishlistDetailView: View {
 
     // MARK: - Remaining fields
 
-    /// No "Priority" row — the gauge above says it, and saying it twice in
+    /// No "Priority" row — the chips above say it, and saying it twice in
     /// different words invites them to disagree.
     ///
     /// No "Estimated cost" row either, for the same reason plus a sharper one:

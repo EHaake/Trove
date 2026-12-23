@@ -34,7 +34,7 @@ struct MarketWiringTests {
     /// this project has shipped twice), and pinning only the call would be
     /// satisfied by a helper that had stopped building a section. Each screen
     /// wraps the composition in a helper the way it wraps `statPair`,
-    /// `desireCard` and `details` — so the scan follows the call rather than
+    /// `keepSection` and `details` — so the scan follows the call rather than
     /// demanding the screens break their own shape.
     @Test func bothDetailScreensComposeTheSectionInsideTheirContent() throws {
         for (file, declaration) in Self.detailScreens {

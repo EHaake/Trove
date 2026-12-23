@@ -162,7 +162,7 @@ struct WishlistView: View {
             // appearance switch follows — see `ItemListView`'s twin.
             .preferredColorScheme(appearanceStore.choice.sheetColorScheme(device: systemColorScheme))
         }
-        // Values can change on the detail screen — an edit, the gauge, or a
+        // Values can change on the detail screen — an edit, the chips, or a
         // deletion — so the list refetches whenever it comes back into view.
         .onAppear(perform: viewModel.load)
         // An import landing while this screen is open changes what it should
@@ -543,7 +543,8 @@ struct WishlistView: View {
     }
 }
 
-/// One wishlist row: what it is, its category, and what it's expected to cost.
+/// One wishlist row: what it is, its category, how much it's wanted, and what
+/// it's expected to cost.
 ///
 /// **No per-row Sell Plan shortcut.** One was drawn by Design, built, and
 /// removed after seeing it: a CTA repeated down every row pushes harder toward
@@ -553,7 +554,7 @@ struct WishlistView: View {
 /// to it; the Plans tab's rows are the other — one tap further in, which is
 /// the right trade for something meant to stay quietly available.
 /// See spec.md's Sell Plan section.
-private struct WishlistRow: View {
+struct WishlistRow: View {
     let item: WishlistItem
 
     /// The market trend for this wanted item, from the list's own view model
@@ -572,9 +573,7 @@ private struct WishlistRow: View {
                     .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
 
-                Text(CategoryPathHelper.trailingSegments(of: item.categoryPath).joined(separator: " · "))
-                    .monoLabel()
-                    .lineLimit(1)
+                desireLine
 
                 if let notes = item.notes {
                     Text(notes)
@@ -586,29 +585,16 @@ private struct WishlistRow: View {
 
             Spacer(minLength: 0)
 
-            // Cost leads at the top, the gauge sits quietly at the bottom —
-            // the brief puts it in the row's lower-right, unlabeled. The
-            // thumbnail sets the row's height, so this column has the space
-            // for both without the row growing.
-            VStack(alignment: .trailing, spacing: 0) {
-                // The arrow *after* the cost, so the cost's own explicit
-                // label still reads first in the combined row (plan §6).
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(item.estimatedCostCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))
-                        .font(theme.typography.monoValue)
-                        .foregroundStyle(theme.colors.textPrimary)
-                        .lineLimit(1)
-                        .accessibilityLabel("Estimated cost \(item.estimatedCostCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))")
+            // The arrow *after* the cost, so the cost's own explicit
+            // label still reads first in the combined row (plan §6).
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(item.estimatedCostCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))
+                    .font(theme.typography.monoValue)
+                    .foregroundStyle(theme.colors.textPrimary)
+                    .lineLimit(1)
+                    .accessibilityLabel("Estimated cost \(item.estimatedCostCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))")
 
-                    TrendArrow(trend: trend)
-                }
-
-                Spacer(minLength: theme.metrics.fieldGap)
-
-                // Legended per row since `010`'s stepped-ramp redesign — a
-                // deliberate reversal of `001`'s "unlabeled in list rows"
-                // call; tokens.md and plan.md's Resolved decisions carry it.
-                DesireGauge(value: .constant(item.desireToOwn), showsLegend: true)
+                TrendArrow(trend: trend)
             }
         }
         // One element again. It was split apart while the row held a button,
@@ -623,6 +609,21 @@ private struct WishlistRow: View {
         .padding(theme.metrics.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .extrudedPlate()
+    }
+
+    /// The category, then how much it's wanted, as `KeepLine` says an owned
+    /// item's.
+    private var desireLine: some View {
+        let level = DesireToOwnLevel(clamping: item.desireToOwn)
+        let category = CategoryPathHelper.trailingSegments(of: item.categoryPath)
+
+        return Text((category + [level.summary]).joined(separator: " · "))
+            .font(theme.typography.rowItalic)
+            .foregroundStyle(theme.colors.muted)
+            .accessibilityLabel(
+                (category + [level.summary, "\(level.rawValue) of \(DesireToOwnLevel.allCases.count)"])
+                    .joined(separator: ", ")
+            )
     }
 }
 

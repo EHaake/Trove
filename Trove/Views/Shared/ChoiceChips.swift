@@ -88,65 +88,15 @@ struct ChipScroll<Content: View>: View {
     }
 }
 
-/// The condition row: a mono label over ONE sideways-scrolling row of one
-/// chip per case (020 spec Decision 11, plan Amendment A) —
-/// `CategoryPickerField`'s row, copied. Not a picker: the capsules are the
-/// form's design.
-///
-/// The row's frame stays inside the gutter, so at offset 0 the first chip
-/// lines up with the label. `.scrollClipDisabled()` lets chips draw through
-/// the gutter to the screen edge, and because `chipSpacing` is less than the
-/// gutter a chip is always visible there on any side that has more to scroll
-/// to — the cut-off chip that says the row scrolls — with the field knowing
-/// nothing of the gutter.
-struct ConditionField: View {
-    static let chipSpacing: CGFloat = 8
-
-    let label: String
-    @Binding var selection: Condition
-
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text(label).monoLabel()
-
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Self.chipSpacing) {
-                        ForEach(Condition.allCases, id: \.self) { condition in
-                            ChoiceChip(
-                                title: condition.rawValue.capitalized,
-                                isSelected: selection == condition
-                            ) {
-                                selection = condition
-                            }
-                            .id(condition)
-                        }
-                    }
-                }
-                .scrollClipDisabled()
-                // An item saved as Fair or Broken opens with its grade off to
-                // the right, where a single row hides it. On appear only,
-                // never on a selection change, and without an animation.
-                .onAppear {
-                    proxy.scrollTo(selection, anchor: .center)
-                }
-            }
-        }
-    }
-}
-
 /// Bought / Looking for: a mono label over two chips (two need no wrapping,
 /// and the row does not scroll). Tapping goes through
 /// `NewOrUsed.selection(afterTapping:current:)`, so tapping the selected chip
 /// clears the field.
 ///
-/// Each chip is identified "<identifier>.new" / "<identifier>.used" — the
-/// condition row has a "New" chip too, so a label cannot address it. The
-/// field is an accessibility container labelled with its field label, so
-/// VoiceOver announces "Bought" before the two words it shares with the
-/// condition row.
+/// Each chip is identified "<identifier>.new" / "<identifier>.used": the item
+/// form's Bought and the wishlist form's Looking for use the same two words.
+/// The field is an accessibility container labelled with its field label, so
+/// VoiceOver announces "Bought" before them.
 struct NewOrUsedField: View {
     let label: String
     let identifier: String
@@ -172,5 +122,30 @@ struct NewOrUsedField: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
+    }
+}
+
+/// How much a wanted item is wanted: Someday, Soon or Next. The heading over
+/// them is the screen's.
+///
+/// Each chip is identified "desire.<word>", and VoiceOver hears its place on
+/// the scale after the word.
+struct DesireToOwnChips: View {
+    @Binding var value: Int
+
+    var body: some View {
+        let levels = DesireToOwnLevel.allCases
+
+        WrapLayout {
+            ForEach(levels, id: \.self) { level in
+                ChoiceChip(title: level.summary, isSelected: DesireToOwnLevel(clamping: value) == level) {
+                    value = level.rawValue
+                }
+                .accessibilityValue("\(level.rawValue) of \(levels.count)")
+                .accessibilityIdentifier("desire.\(level.summary.lowercased())")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Desire to own")
     }
 }

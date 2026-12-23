@@ -8,8 +8,8 @@ import SwiftUI
 /// differ — Condition instead of a note, and a comparison line under the
 /// price — and this spec's non-goals forbid changing the sale sheet. So this
 /// copies `SaleFormView`'s chrome, which `SaleFormView` itself copied from
-/// `ItemFormView`, the house precedent for exactly this; the condition row is
-/// the `ConditionField` both forms share (020), one scrolling row of capsules.
+/// `ItemFormView`, the house precedent for exactly this; the condition is set
+/// with the numerals both forms share, `RatingField`.
 ///
 /// It is hosted from the wishlist, the wanted-entry page and the Sell Plan,
 /// and it writes nothing itself: confirming hands
@@ -217,21 +217,20 @@ struct PurchaseFormView: View {
     }
 
     /// Bought new or used (020 plan §6) — the shared `NewOrUsedField`, the
-    /// one `ItemFormView` composes, between Bought from and Condition so the
-    /// two chip rows sit together. Which chip opens selected, if either, is
+    /// one `ItemFormView` composes, between Bought from and Condition. Which chip opens selected, if either, is
     /// the view model's (it seeds from what the wanted entry was looking
     /// for); this only places the field.
     private var boughtField: some View {
         NewOrUsedField(label: NewOrUsedCopy.boughtLabel, identifier: "bought", selection: $viewModel.bought)
     }
 
-    /// `ItemFormView`'s condition row — the same shared `ConditionField`
-    /// (020 plan §6), one sideways-scrolling row of capsules, one per case.
-    /// Not a picker: chosen while `013`'s rule forbade a system menu inside
-    /// page content, which `018` reversed (`MenuPolicyTests`); the capsules
-    /// stay as the form's design.
+    /// `ItemFormView`'s condition field, under the sheet's own label.
     private var conditionField: some View {
-        ConditionField(label: PurchaseCopy.conditionLabel, selection: $viewModel.condition)
+        RatingField(
+            title: PurchaseCopy.conditionLabel, count: Condition.allCases.count, value: $viewModel.condition.grade
+        ) {
+            Condition(grade: $0)?.title ?? ""
+        }
     }
 
     // MARK: - The plain fields

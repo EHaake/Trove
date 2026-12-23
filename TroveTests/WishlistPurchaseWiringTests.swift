@@ -29,7 +29,7 @@ struct WishlistPurchaseWiringTests {
     /// sheet's one column *composes* them in that order — two different
     /// edits, and either alone would move the comparison line out from under
     /// the price it comments on, or the Bought chips away from the condition
-    /// chips they sit above.
+    /// they sit above.
     ///
     /// **Rewritten in `020` (T007, guard G15), to the rule rather than
     /// loosened to it.** The sheet gained a fifth field, Bought, between

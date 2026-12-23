@@ -105,6 +105,7 @@ struct KeepLine: View {
 
 #Preview {
     @Previewable @State var keep = 4
+    @Previewable @State var condition = Condition.excellent
 
     ZStack {
         Theme.dark.colors.page.ignoresSafeArea()
@@ -113,6 +114,7 @@ struct KeepLine: View {
             RatingField(
                 title: "Keep", count: 5, value: $keep, word: { DesireLevel(clamping: $0).summary }, isInteractive: false
             )
+            RatingField(title: "Condition", count: 6, value: $condition.grade) { Condition(grade: $0)?.title ?? "" }
         }
         .padding(.horizontal, Theme.dark.metrics.gutter)
     }

@@ -128,7 +128,6 @@ extension ThemeColors {
     var textInactive: Color { label }
 
     var accentBrass: Color { brass }
-    var accentBrassMid: Color { brassFill }
     var accentBrassDim: Color { rule }
     var accentBrassTint: Color { tint }
 
@@ -136,6 +135,5 @@ extension ThemeColors {
     var accentMossText: Color { green }
 
     var categoryNeutral: Color { label }
-    var gaugeTrack: Color { rule }
     var plateEdgeShadow: Color { .clear }
 }

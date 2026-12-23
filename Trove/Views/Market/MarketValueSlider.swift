@@ -14,8 +14,7 @@ import SwiftUI
 /// statics, so the drag mapping, the median's snap and the whole-currency
 /// rounding are driven directly by tests rather than through a gesture no
 /// unit test can send: the `DragGesture` closure does nothing but call the
-/// seam and hand the result to `onChange`. The same reasoning
-/// `DesireGauge.value(atX:totalWidth:)` records — it is the piece with the
+/// seam and hand the result to `onChange`. It is the piece with the
 /// off-by-one in it, and a wrong answer's only symptom is a control that
 /// writes the wrong number.
 ///
@@ -116,8 +115,7 @@ struct MarketValueSlider: View {
             }
             knob.offset(x: knobX - Self.knobOuterRadius, y: Self.knobTop)
         }
-        // The whole row takes the touch, not the 20pt knob — the reasoning
-        // `DesireGauge`'s gesture records.
+        // The whole row takes the touch, not the 20pt knob.
         .contentShape(Rectangle())
         .gesture(drag(width: width))
         // The marks are decoration: what they say is spoken once, by the

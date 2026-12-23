@@ -169,29 +169,16 @@ struct WishlistFormView: View {
         }
     }
 
-    /// Labeled here, unlabeled in list rows — this is where the user sets the
-    /// value and learns what the three levels mean, so the word carries its
-    /// weight; repeating it down every row of a scrolling list wouldn't.
     private var desireField: some View {
         VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
             Text("How much do you want it").monoLabel()
-            DesireGauge(
-                value: $viewModel.desireToOwn,
-                maxSegmentHeight: 18,
-                segmentWidth: 30,
-                showsLabel: true,
-                isInteractive: true
-            )
-            .padding(.vertical, theme.metrics.fieldPaddingVertical)
-            .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(PlateSurface())
+            DesireToOwnChips(value: $viewModel.desireToOwn)
         }
     }
 
     /// 020: new or used, as a preference — optional, neither chip selected
     /// until the person picks one, and the selected one clears on a second
-    /// tap. Directly under the desire gauge (plan §6): the two say how the
+    /// tap. Directly under the desire chips (plan §6): the two say how the
     /// thing is wanted, before the fields that describe it.
     private var lookingForField: some View {
         NewOrUsedField(

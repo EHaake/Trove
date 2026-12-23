@@ -5,16 +5,11 @@ import Testing
 /// `020` G14's, G15's and G16's source scans (plan §6 and §7). Facts about
 /// view bodies only, which no view-model test can observe: which chip
 /// component a form composes, where the Bought and Looking for fields sit and
-/// what each is identified by, that the shared fields carry the two calls the
-/// design rests on, and that each page's Details row is built from its own
-/// item's field. What the
-/// chips *do* is elsewhere — that the row is one row, overflows,
-/// scrolls and opens on the selected grade is the UI suite's; that tapping
-/// the selected chip clears the field is `NewOrUsed`'s own tests'.
-///
-/// Deliberately absent: a scan for `ScrollView(.horizontal` (the UI tests
-/// reach that behaviour) and one for "no `FlowLayout(`" (the type is deleted;
-/// the compiler is the guard).
+/// what each is identified by, that the shared field asks the model what a tap
+/// selects, and that each page's Details row is built from its own item's
+/// field. What they *do* is elsewhere: that a tapped numeral sets the condition
+/// is the UI suite's; that tapping the selected chip clears the field is
+/// `NewOrUsed`'s own tests'.
 ///
 /// Each scan `#require`s its anchor before asserting anything about it, so a
 /// renamed or deleted declaration fails loudly here rather than passing over
@@ -28,37 +23,22 @@ struct ProvenanceWiringTests {
     private nonisolated static let itemPage = "Trove/Views/Items/ItemDetailView.swift"
     private nonisolated static let wishlistPage = "Trove/Views/Wishlist/WishlistDetailView.swift"
 
-    /// Both forms draw the condition row through the one shared field, and
-    /// neither draws a capsule of its own — which is what makes "the chips
-    /// match" structural rather than a thing to eyeball.
+    /// Both forms set the condition with the shared numerals, once each, and
+    /// draw no chip of their own. What a tap sets is the UI suite's.
     ///
-    /// Mutation: paste the old private chip back into either form → red
-    /// (its `Capsule()`).
+    /// Mutations: a second set of numerals in either form → red; a form's own
+    /// `Capsule()` → red.
     @Test(arguments: [itemForm, purchaseSheet])
-    func eachFormComposesTheSharedConditionFieldOnceAndDrawsNoChipOfItsOwn(path: String) throws {
+    func eachFormComposesTheSharedNumeralsOnceForItsConditionAndDrawsNoChipOfItsOwn(path: String) throws {
         let code = try SourceScan.production(path)
 
-        let fields = code.components(separatedBy: "ConditionField(").count - 1
-        try #require(fields > 0, "\(path) doesn't compose `ConditionField(` at all")
-        #expect(fields == 1, "\(path) composes `ConditionField(` \(fields) times, expected exactly 1")
+        let fields = SourceScan.argumentLists(of: "RatingField", in: code)
+            .filter { $0.contains("value: $viewModel.condition.grade") }
+        #expect(fields.count == 1, "\(path) sets the condition with `RatingField(` \(fields.count) times, expected exactly 1")
 
         #expect(
             !code.contains("Capsule()"),
             "\(path) draws a `Capsule()` of its own — the chips are `ChoiceChip`'s, in \(Self.chips)"
-        )
-    }
-
-    /// The condition row draws through the gutter rather than clipping at
-    /// it. **This pins a spelling, not the look**: whether a chip really does
-    /// show cut off at the screen edge is untested, and stays with eyes.
-    ///
-    /// Mutation: remove `.scrollClipDisabled()` → red.
-    @Test func theConditionRowIsNotClippedAtTheGutter() throws {
-        let field = try declaration("struct ConditionField: View")
-
-        #expect(
-            field.contains(".scrollClipDisabled()"),
-            "`ConditionField` doesn't carry `.scrollClipDisabled()` — the row would clip at the gutter, with no chip cut off at the screen edge:\n\(field)"
         )
     }
 
@@ -82,8 +62,7 @@ struct ProvenanceWiringTests {
     /// Each form that records how the thing was bought composes the shared
     /// `NewOrUsedField` exactly once, under the Bought label and the "bought"
     /// identifier. The identifier is what addresses the chips ("bought.new",
-    /// "bought.used"): the condition row on the same screen has a "New" chip
-    /// too, so a label cannot tell the two apart.
+    /// "bought.used"), as "lookingFor" does the wishlist form's two words.
     ///
     /// Where the field sits is the next test's on the item form, and
     /// `WishlistPurchaseWiringTests`' order test's on the purchase sheet.
@@ -109,15 +88,14 @@ struct ProvenanceWiringTests {
         )
     }
 
-    /// On the item form the Bought field sits directly above the condition
-    /// row, inside More details: the two chip rows read together, and
-    /// Condition keeps its notes beneath it (plan §6). Directly — nothing is
-    /// composed between the two — so a field moved up the section fails here
-    /// as one moved below Condition does.
+    /// On the item form the Bought field sits directly above Condition, inside
+    /// More details, and Condition keeps its notes beneath it (plan §6).
+    /// Directly — nothing is composed between the two — so a field moved up the
+    /// section fails here as one moved below Condition does.
     ///
     /// Mutations: move the field below Condition → red; move it anywhere
     /// else in More details → red; drop it → the anchor `#require` fails.
-    @Test func theItemFormsBoughtFieldSitsDirectlyAboveItsConditionRow() throws {
+    @Test func theItemFormsBoughtFieldSitsDirectlyAboveItsCondition() throws {
         let code = try SourceScan.production(Self.itemForm)
 
         let sections = SourceScan.closureBodies(after: "private var optionalFields: some View", in: code)
@@ -136,8 +114,8 @@ struct ProvenanceWiringTests {
 
         let next = section[call.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
         #expect(
-            next.hasPrefix("ConditionField("),
-            "the Bought field isn't directly above the condition row — what follows it is:\n\(next.prefix(120))"
+            next.hasPrefix("conditionField"),
+            "the Bought field isn't directly above the condition — what follows it is:\n\(next.prefix(120))"
         )
     }
 
@@ -180,9 +158,9 @@ struct ProvenanceWiringTests {
         )
     }
 
-    /// On the wishlist form Looking for sits directly after the desire gauge
+    /// On the wishlist form Looking for sits directly after the desire chips
     /// and before the photos (plan §6). Directly — nothing is composed
-    /// between the gauge and it — so a field moved up the form fails here as
+    /// between the chips and it — so a field moved up the form fails here as
     /// one moved below the photos does.
     ///
     /// Mutations: move the field below `PhotoPickerField` → red, on both

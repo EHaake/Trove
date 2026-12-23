@@ -5,7 +5,8 @@ import UIKit
 @testable import Trove
 
 /// `025` plan §5, G11 (spec criteria 6 and 7): the numerals a rating is set
-/// with, the word beside them, and what VoiceOver gets.
+/// with, the word beside them, the wishlist's three words, and what VoiceOver
+/// gets.
 ///
 /// VoiceOver is asked for real: each view is put in a window and its
 /// accessibility tree is read, and stepped, from there. A finger's tap is the
@@ -159,6 +160,48 @@ struct RatingFieldTests {
             let label = await screen.elements().compactMap(\.accessibilityLabel).first { $0.contains("Hasselblad") }
             #expect(label?.contains("Cameras, Medium format, Keep 4 of 5, Keeping") == true, "the row says \(label ?? "nothing")")
         }
+    }
+
+    // MARK: - The wishlist's three words
+
+    /// Its mutations: the chips without their value → red; the chosen chip read
+    /// from the stored number unclamped → red, from 9; a chip writing the level
+    /// before its own → red.
+    @Test(arguments: [(1, 1), (2, 2), (3, 3), (9, 3)])
+    func eachWordIsSpokenWithItsPlaceAndSetsItsLevel(from stored: Int, chosen: Int) async throws {
+        let rating = Rating(stored)
+        let screen = try AccessibleWindow(Words(rating: rating))
+        defer { screen.close() }
+
+        for (tapped, now) in [(nil, chosen), (1, 1), (3, 3), (2, 2)] as [(Int?, Int)] {
+            if let tapped {
+                let chips = await screen.elements()
+                try #require(chips.count == 3)
+                #expect(chips[tapped - 1].accessibilityActivate())
+                #expect(rating.value == tapped)
+            }
+            let chips = await screen.elements()
+            #expect(chips.map(\.accessibilityLabel) == ["Someday", "Soon", "Next"])
+            #expect(chips.map(\.accessibilityValue) == ["1 of 3", "2 of 3", "3 of 3"])
+            #expect(chips.map { $0.accessibilityTraits.contains(.selected) } == (1...3).map { $0 == now })
+        }
+    }
+
+    private struct Words: View {
+        @Bindable var rating: Rating
+        var body: some View { DesireToOwnChips(value: $rating.value) }
+    }
+
+    /// Its mutation: the row's line without its label → red.
+    @Test func aWishlistRowSaysTheWordWithItsPlace() async throws {
+        let wanted = WishlistItem(
+            name: "Leica M6", categoryPath: "Photography/Cameras", estimatedCostCents: 310_000, desireToOwn: 3
+        )
+        let screen = try AccessibleWindow(WishlistRow(item: wanted))
+        defer { screen.close() }
+
+        let label = await screen.elements().compactMap(\.accessibilityLabel).first { $0.contains("Leica M6") }
+        #expect(label?.contains("Photography, Cameras, Next, 3 of 3") == true, "the row says \(label ?? "nothing")")
     }
 }
 

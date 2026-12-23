@@ -13,8 +13,7 @@ import Foundation
 /// **not** stored under its own raw value: `Item` keeps `"good"` in
 /// `conditionRawValue` and `"very good"` beside it in `conditionRefinement`
 /// (`Item.storage(for:)`, 020 plan Q2). The raw value here is what the CSV
-/// writes and what `rawValue.capitalized` displays; declaration order is the
-/// order the chip rows draw.
+/// writes; `title` is what a person reads.
 enum Condition: String, Codable, CaseIterable {
     case new
     case excellent
@@ -22,4 +21,29 @@ enum Condition: String, Codable, CaseIterable {
     case good
     case fair
     case broken
+
+    /// The grade whose number on the scale is `grade`, or `nil` off the scale.
+    init?(grade: Int) {
+        guard let match = Self.allCases.first(where: { $0.grade == grade }) else { return nil }
+        self = match
+    }
+
+    /// Its number on the scale a person sets it with, 1 for Broken to 6 for
+    /// New. Written out, because the cases are declared the other way round.
+    /// Setting a number that isn't on the scale changes nothing.
+    var grade: Int {
+        get {
+            switch self {
+            case .broken: 1
+            case .fair: 2
+            case .good: 3
+            case .veryGood: 4
+            case .excellent: 5
+            case .new: 6
+            }
+        }
+        set { self = Condition(grade: newValue) ?? self }
+    }
+
+    var title: String { rawValue.capitalized }
 }

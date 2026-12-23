@@ -1938,6 +1938,82 @@ final class TroveUITests: XCTestCase {
         assertKeepReads("2 of 5, Leaning sell", "the sold page, after the taps")
     }
 
+    /// `025` G11 (criteria 6 and 7) for the condition: the item form sets the
+    /// two ends of the scale, Broken and New, with a tap, and what it saved is
+    /// on the item's page and on the form when it opens again.
+    ///
+    /// Its mutations: the form's condition on a constant → red, the first tap;
+    /// the numerals five to a line → red, Broken's tap.
+    @MainActor
+    func testBrokenAndNewAreSetFromTheItemForm() {
+        let app = launchApp()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        let name = "Rolleiflex \(UUID().uuidString.prefix(6))"
+        addItem(to: app, named: name)
+        openDetail(in: app, named: name)
+
+        var saved = "5 of 6, Excellent"
+        for (grade, word) in [(1, "Broken"), (6, "New")] {
+            openEditForm(in: app)
+            assertCondition(reads: saved, in: app)
+            tapCondition(grade, toRead: word, in: app)
+            XCTAssertTrue(app.staticTexts[word].exists, "the word beside the numerals didn't follow the tap")
+            app.buttons["Save changes"].tap()
+            XCTAssertTrue(app.buttons["Save changes"].waitForNonExistence(timeout: 5), "the form stayed up")
+            XCTAssertTrue(
+                detailRow(in: app, reading: "Condition, \(word)").waitForExistence(timeout: 5),
+                "the item's page should say \(word) — it reads \(detailRowLabels(in: app, beginning: "Condition"))"
+            )
+            saved = "\(grade) of 6, \(word)"
+        }
+    }
+
+    /// `025` criteria 6 and 12: how much a wanted item is wanted is set with
+    /// three chips, on its page and on its form, and is still set after leaving.
+    /// Its row says the word.
+    ///
+    /// Its mutations: the page's binding never writing → red, the first tap; the
+    /// form's chips on a constant → red, the form.
+    @MainActor
+    func testHowMuchItIsWantedIsSetOnThePageAndOnTheForm() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedLook"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        let someday = app.buttons["desire.someday"]
+        let soon = app.buttons["desire.soon"]
+        let next = app.buttons["desire.next"]
+        let name = "Roland JC-120"
+        func assertRowSays(_ words: String, line: UInt = #line) {
+            let row = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", name, words)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "no row for \(name) says \(words)", line: line)
+        }
+
+        app.buttons["Wishlist"].tap()
+        assertRowSays("Someday, 1 of 3")
+        openDetail(in: app, named: name)
+        XCTAssertTrue(someday.waitForExistence(timeout: 5), "the page must offer the three words")
+        XCTAssertTrue(someday.isSelected, "the seeded level")
+        scrollUntilHittable(next, in: app)
+        next.tap()
+        XCTAssertTrue(next.isSelected, "the tapped word must come back chosen")
+        XCTAssertFalse(someday.isSelected, "only one word is chosen")
+
+        app.buttons["Back"].tap()
+        assertRowSays("Next, 3 of 3")
+        openLeadingSwipe(on: app.staticTexts[name], in: app)
+        app.buttons["Edit"].tap()
+        XCTAssertTrue(app.buttons["Save changes"].waitForExistence(timeout: 5), "Edit must open the wishlist form")
+        XCTAssertTrue(next.isSelected, "the form must open on what the page saved")
+        scrollUntilHittable(soon, in: app)
+        soon.tap()
+        XCTAssertTrue(soon.isSelected, "the tapped word must come back chosen")
+        app.buttons["Save changes"].tap()
+        XCTAssertTrue(app.buttons["Save changes"].waitForNonExistence(timeout: 5), "the form stayed up")
+        assertRowSays("Soon, 2 of 3")
+    }
+
     /// `025` G16 (criterion 14): a chip and an outline button answer a tap away
     /// from their words. `ControlSizeTests` measures the exact area; this shows
     /// it survives a real form and a real page.
@@ -2209,16 +2285,8 @@ final class TroveUITests: XCTestCase {
         let price = app.textFields["purchase.sheet.price"]
         XCTAssertTrue(price.waitForExistence(timeout: 5), "Mark as bought… must open the purchase sheet")
 
-        // Criterion 5's condition, which is a row of capsule chips rather
-        // than a picker (chips, not a menu, by `013`'s design; since `018`
-        // `MenuPolicyTests` guards the header controls, not page content).
-        // The chip carries the selected trait,
-        // which is both how VoiceOver says which one is chosen and how this
-        // reads the selection back.
-        let good = app.buttons["Good"]
-        XCTAssertTrue(good.exists, "criterion 5: the sheet must ask for a condition")
-        good.tap()
-        XCTAssertTrue(good.isSelected, "the tapped condition chip must come back selected")
+        // Criterion 5's condition.
+        tapCondition(3, toRead: "Good", in: app)
 
         app.buttons["purchase.sheet.confirm"].tap()
         XCTAssertTrue(price.waitForNonExistence(timeout: 5), "Mark as bought must close the sheet")
@@ -2630,7 +2698,7 @@ final class TroveUITests: XCTestCase {
         XCTAssertTrue(buy.waitForExistence(timeout: 5), "the swipe must open a second time")
         buy.tap()
         XCTAssertTrue(price.waitForExistence(timeout: 5))
-        app.buttons["Good"].tap()
+        tapCondition(3, toRead: "Good", in: app)
         app.buttons["purchase.sheet.confirm"].tap()
         XCTAssertTrue(price.waitForNonExistence(timeout: 5), "Mark as bought must close the sheet")
         XCTAssertTrue(summicron.waitForNonExistence(timeout: 5), "a bought plan leaves Active")
@@ -2982,116 +3050,6 @@ final class TroveUITests: XCTestCase {
 
     // MARK: - 020 Purchase provenance
 
-    /// `020` criterion 18 on the item form (G14, plan §6 Amendment A): the six
-    /// condition chips are **one row that scrolls sideways**, and the row
-    /// opens with the selected grade in view.
-    ///
-    /// Four legs, on an item this test adds itself:
-    /// (i) all six chips exist at one `minY` and one height — one row, not two;
-    /// (ii) `Broken` is **not** hittable before any sideways gesture — the row
-    /// overflows the screen, so it is neither squeezed to fit nor trivially
-    /// wide enough;
-    /// (iii) after a `swipeLeft()` on a chip `Broken` is hittable, takes a tap
-    /// and comes back selected — the row scrolls;
-    /// (iv) saved as Broken and reopened, `Broken` is hittable and inside the
-    /// window before any sideways gesture — the row opened on it — and the
-    /// form's Name field is hittable before any gesture at all: opening on the
-    /// selected grade moved the row, not the form around it (`020` T010).
-    ///
-    /// **`isHittable` and `frame` are read before any `tap()`**, since `tap()`
-    /// may scroll an element into view by itself. The only gestures ahead of a
-    /// reading are `app.swipeUp()`s that bring the row up from below the fold;
-    /// they move the form, never the row.
-    ///
-    /// The *look* of the chip cut off at the screen edge is not tested here or
-    /// anywhere.
-    ///
-    /// Mutations: the row's `HStack` swapped for a two-row layout → (i) red;
-    /// the `ScrollView` removed, a plain `HStack` → (ii) red;
-    /// `.scrollDisabled(true)` → (iii) red; the `.onAppear` scroll deleted →
-    /// (iv) red.
-    @MainActor
-    func testTheConditionRowIsOneScrollingRowAndOpensOnTheSelectedGrade() {
-        let app = launchApp()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-
-        let name = "Rolleiflex \(UUID().uuidString.prefix(6))"
-        addItem(to: app, named: name)
-        openDetail(in: app, named: name)
-
-        openEditForm(in: app)
-        bringTheConditionRowOnScreen(in: app)
-        assertTheConditionRowIsOneScrollingRow(in: app, on: "the item form")
-
-        // (iv) Saved as Broken — leg (iii) tapped it — and reopened.
-        app.buttons["Save changes"].tap()
-        XCTAssertTrue(
-            app.buttons["Save changes"].waitForNonExistence(timeout: 5),
-            "The edit form stayed up — the save was probably rejected by validation"
-        )
-
-        openEditForm(in: app)
-        // Before any scroll: the row's scroll-to-selected on appear must move
-        // the row and never the form it sits in. Broken is the far end of the
-        // row, the grade that asks the most of that scroll — so the form's
-        // first field still being under a finger is the probe.
-        XCTAssertTrue(
-            app.textFields["Name"].isHittable,
-            "(iv) the reopened form must still open at its top — the Name field sits at \(app.textFields["Name"].frame) in a window \(app.frame), so opening on the selected grade moved the form as well as the row"
-        )
-        bringTheConditionRowOnScreen(in: app)
-
-        let broken = conditionChip("Broken", in: app)
-        XCTAssertTrue(broken.exists, "the reopened form must show the condition row")
-        let isHittable = broken.isHittable
-        let frame = broken.frame
-        XCTAssertTrue(broken.isSelected, "the item was saved as Broken, so the reopened form must select it")
-        XCTAssertTrue(
-            isHittable,
-            "(iv) the row must open with the selected grade in view — Broken sits at \(frame) in a window \(app.frame) and can't be tapped without scrolling to it"
-        )
-        XCTAssertTrue(
-            app.frame.contains(frame),
-            "(iv) the row must open with the selected grade in view — Broken sits at \(frame), outside the window \(app.frame)"
-        )
-    }
-
-    /// `020` criterion 18 on the Mark as bought sheet: legs (i)–(iii) of
-    /// `testTheConditionRowIsOneScrollingRowAndOpensOnTheSelectedGrade`, on
-    /// the other screen the row appears on.
-    ///
-    /// No leg (iv) here: the sheet always seeds Excellent, the second chip,
-    /// so there is no non-default grade for it to open on. If the sheet is
-    /// ever seeded with another grade, leg (iv) is owed here too.
-    ///
-    /// Mutations: as legs (i)–(iii) above — the field is the same one.
-    @MainActor
-    func testThePurchaseSheetsConditionRowIsOneScrollingRow() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-seedSellPlan"]
-        app.launch()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-
-        app.buttons["Wishlist"].tap()
-        let summicron = app.staticTexts["Summicron 35mm f/2"]
-        XCTAssertTrue(summicron.waitForExistence(timeout: 5), "the seed's one wanted item must be on the Wishlist")
-
-        openLeadingSwipe(on: summicron, in: app)
-
-        let buy = app.buttons
-            .matching(NSPredicate(format: "label == %@", "Mark as bought\u{2026}"))
-            .firstMatch
-        XCTAssertTrue(buy.waitForExistence(timeout: 5), "the leading swipe must offer Mark as bought…")
-        buy.tap()
-
-        XCTAssertTrue(
-            app.textFields["purchase.sheet.price"].waitForExistence(timeout: 5),
-            "Mark as bought… must open the purchase sheet"
-        )
-
-        assertTheConditionRowIsOneScrollingRow(in: app, on: "the purchase sheet")
-    }
-
     /// `020` criteria 1, 2, 3 and 6 on the item form and the item's page
     /// (G20, plan §10), on an item this test adds itself:
     /// the add form's **Bought** field opens with neither chip selected; Used
@@ -3100,8 +3058,7 @@ final class TroveUITests: XCTestCase {
     /// tapping the selected chip clears the field; saved again, the row reads
     /// plain **Bought**.
     ///
-    /// The Bought field's chips are addressed by identifier — the condition
-    /// row directly beneath it has a "New" chip of its own — and the selection
+    /// The Bought field's chips are addressed by identifier, and the selection
     /// is read through `isSelected`, the trait `ChoiceChip` carries.
     ///
     /// **The label is asserted on the date row, not on the page.** `DetailRow`
@@ -3319,11 +3276,6 @@ final class TroveUITests: XCTestCase {
         let boughtUsed = app.buttons["bought.used"]
         XCTAssertTrue(boughtUsed.waitForExistence(timeout: 5), "criterion 7: the purchase sheet must offer the Bought field")
         XCTAssertTrue(boughtNew.exists, "criterion 7: the purchase sheet must offer Bought's New chip")
-        // No scroll ahead of the reading or the tap: the sheet has five
-        // fields now, and at its opening detent the Bought chips and the
-        // condition row beneath them are both on screen (measured at T010 on
-        // the suite's simulator — the chips at y 709–742 and the condition
-        // chips at 786–819 in an 874-point window).
         XCTAssertTrue(
             boughtUsed.isSelected,
             "criterion 23: the entry is looking for Used, so the sheet must open with Bought's Used chip selected"
@@ -3334,6 +3286,7 @@ final class TroveUITests: XCTestCase {
         boughtNew.tap()
         XCTAssertTrue(boughtNew.isSelected, "criterion 23: the tapped New chip must come back selected")
         XCTAssertFalse(boughtUsed.isSelected, "criterion 23: picking New must unselect the preselected Used")
+        tapCondition(3, toRead: "Good", in: app)
 
         app.buttons["purchase.sheet.confirm"].tap()
         XCTAssertTrue(price.waitForNonExistence(timeout: 5), "Mark as bought must close the sheet")
@@ -3345,6 +3298,10 @@ final class TroveUITests: XCTestCase {
         XCTAssertTrue(
             detailRow(in: app, reading: "Bought new, \(today)").waitForExistence(timeout: 5),
             "criterion 7: the item bought as New must read \"Bought new, \(today)\" on its purchase-date row — the page's Bought rows read \(detailRowLabels(in: app, beginning: "Bought"))"
+        )
+        XCTAssertTrue(
+            detailRow(in: app, reading: "Condition, Good").exists,
+            "the item must carry the condition tapped on the sheet — its page reads \(detailRowLabels(in: app, beginning: "Condition"))"
         )
     }
 
@@ -3370,84 +3327,6 @@ final class TroveUITests: XCTestCase {
             .map(\.label)
     }
 
-    /// The six grades in the row's order, as the chips read.
-    private static let conditionTitles = ["New", "Excellent", "Very Good", "Good", "Fair", "Broken"]
-
-    /// One condition chip, by its grade's word.
-    ///
-    /// Matched on the label **and** on carrying no identifier: the Bought
-    /// field's two chips read "New" and "Used" too, and are told apart from
-    /// the condition row's by the identifier they carry and these don't.
-    @MainActor
-    private func conditionChip(_ title: String, in app: XCUIApplication) -> XCUIElement {
-        app.buttons
-            .matching(NSPredicate(format: "label == %@ AND identifier == ''", title))
-            .firstMatch
-    }
-
-    /// Legs (i)–(iii) of criterion 18, on whichever screen is showing the
-    /// condition row at its opening position with Excellent selected. Ends
-    /// with Broken tapped and selected.
-    ///
-    /// And criterion 10's order, on both screens that call this: the chips are
-    /// looked up by title in `conditionTitles`' order, and their leading edges
-    /// must ascend in it. Mutation: `veryGood` declared after `good` in
-    /// `Condition` → red.
-    @MainActor
-    private func assertTheConditionRowIsOneScrollingRow(in app: XCUIApplication, on screen: String) {
-        let chips = Self.conditionTitles.map { conditionChip($0, in: app) }
-        for (title, chip) in zip(Self.conditionTitles, chips) {
-            XCTAssertTrue(chip.waitForExistence(timeout: 5), "\(screen) must offer the \(title) condition chip")
-        }
-
-        // Every reading below is taken here, before any gesture on the row.
-        let frames = chips.map(\.frame)
-        let excellent = chips[1]
-        let broken = chips[5]
-        let excellentIsHittable = excellent.isHittable
-        let brokenIsHittable = broken.isHittable
-        let layout = zip(Self.conditionTitles, frames).map { "\($0) \($1)" }.joined(separator: ", ")
-
-        // Criterion 10: the six grades run left to right in the scale's order.
-        let leadingEdges = frames.map(\.minX)
-        XCTAssertTrue(
-            zip(leadingEdges, leadingEdges.dropFirst()).allSatisfy { $0 < $1 },
-            "on \(screen) the six condition chips must run New, Excellent, Very Good, Good, Fair, Broken from left to right: \(layout)"
-        )
-
-        // (i) One row.
-        for (title, frame) in zip(Self.conditionTitles, frames) {
-            XCTAssertEqual(
-                frame.minY, frames[0].minY, accuracy: 0.5,
-                "(i) on \(screen) the \(title) chip isn't on the first chip's row — the row must never wrap: \(layout)"
-            )
-            XCTAssertEqual(
-                frame.height, frames[0].height, accuracy: 0.5,
-                "(i) on \(screen) the \(title) chip isn't the first chip's height: \(layout)"
-            )
-        }
-
-        // (ii) The row overflows. Excellent being hittable is what makes
-        // Broken's not being so mean anything: the row is on screen.
-        XCTAssertTrue(
-            excellentIsHittable,
-            "on \(screen) the condition row isn't on screen, so nothing below can be read off it: \(layout)"
-        )
-        XCTAssertFalse(
-            brokenIsHittable,
-            "(ii) on \(screen) Broken can be tapped before any scrolling — the six chips fit the window \(app.frame), so the row is squeezed or doesn't overflow: \(layout)"
-        )
-
-        // (iii) The row scrolls.
-        excellent.swipeLeft()
-        XCTAssertTrue(
-            broken.isHittable,
-            "(iii) on \(screen) Broken still can't be tapped after swiping the row left — it sits at \(broken.frame) in a window \(app.frame)"
-        )
-        broken.tap()
-        XCTAssertTrue(broken.isSelected, "(iii) on \(screen) the tapped Broken chip must come back selected")
-    }
-
     /// The item page's "…" → Edit, waiting for the form with More details
     /// open — which an edit form opens by itself.
     @MainActor
@@ -3464,12 +3343,34 @@ final class TroveUITests: XCTestCase {
         )
     }
 
-    /// The condition row sits below the fold on the edit form. Swipes the
-    /// form up until the field directly beneath the row can be tapped — a
-    /// vertical gesture, which cannot move a row that scrolls sideways.
+    /// Taps the condition's numeral, 1 for Broken to 6 for New, and waits for
+    /// it to be the one chosen. The numerals are one element, so a numeral is
+    /// tapped by its place in it, as in `testKeepIsSetWithATapAndIsFixedOnASoldPage`.
+    ///
+    /// The purchase sheet opens at half height with the numerals at the screen's
+    /// bottom edge, where a tap is the home indicator's. So all of them are
+    /// brought up first.
     @MainActor
-    private func bringTheConditionRowOnScreen(in app: XCUIApplication) {
-        scrollUntilHittable(app.textFields["Condition notes"], in: app)
+    private func tapCondition(_ grade: Int, toRead word: String, in app: XCUIApplication, line: UInt = #line) {
+        let condition = element(in: app, identifiedBy: "rating.condition")
+        XCTAssertTrue(condition.waitForExistence(timeout: 5), "no condition to set", line: line)
+        for _ in 0..<3 where condition.frame.maxY > app.frame.maxY - 40 {
+            app.swipeUp()
+        }
+        scrollUntilHittable(condition, in: app)
+        condition.coordinate(withNormalizedOffset: CGVector(dx: (CGFloat(grade) - 0.9) / 6, dy: 0.15)).tap()
+        assertCondition(reads: "\(grade) of 6, \(word)", in: app, line: line)
+    }
+
+    @MainActor
+    private func assertCondition(reads value: String, in app: XCUIApplication, line: UInt = #line) {
+        let condition = element(in: app, identifiedBy: "rating.condition")
+        XCTAssertTrue(condition.waitForExistence(timeout: 5), "no condition on the screen", line: line)
+        let reads = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: condition)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [reads], timeout: 5), .completed,
+            "the condition should read \(value), and reads \(String(describing: condition.value))", line: line
+        )
     }
 
     // MARK: - 021 Two rows sharing one Trove ID
