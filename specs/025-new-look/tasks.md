@@ -115,7 +115,7 @@ No iCloud or two-device test: nothing here changes sync.
   'only those' half of G5 comes with T004b, which also drops the test's own list of
   names. No new crash reports.
 
-- [ ] **T004a — Colors. `review: per-task`, together with T004b.**
+- [x] **T004a — Colors. `review: per-task`, together with T004b.**
   Per plan §1, §7, Q2, Q4, Q7; criteria 2, 3, 4. `ThemeColors` rewritten to the plan's table, with
   the interim aliases and the category bar's swatches. The rust names are renamed at every
   use, to `red`, or `redFill` in a swipe. Every other swipe button on Items, the Wishlist
@@ -138,6 +138,16 @@ No iCloud or two-device test: nothing here changes sync.
   **Verify:** `scripts/verify.sh` green (orchestrator re-runs), the new suite in the count;
   G1–G4 and G13's mutations recorded; `grep -rn "accentRust" Trove TroveTests` empty;
   `grep -rnE "\.tint\(theme\.colors\.(divider|surfaceInset|accentBrassMid)" Trove` empty.
+  **Done**: no pair under 4.5: the lowest are label on page, light, 4.95, and label on
+  raise, dark, 5.13; onSoft on soft 5.13 light and 6.16 dark. The bar's starting
+  swatches stand (nearest neighbors 0.155 light, 0.136 dark). Eleven mutations, each
+  alone, each red. 2,120 tests in 264 suites, 0 failures, re-run by the orchestrator
+  (the dial's and gauge's color suites are gone). Captions in the Sell Plan's figures
+  card now wrap, so 'Covered · 3 of 5 items' isn't cut. Until converted: un-valued is
+  red (T011, T015), the SOLD tag is a dark block (T008a), the Overview ruler's lit
+  minor ticks and the slider's median mark show the rule color (T015, T018b). A task
+  that adds an owner of soft or tint adds its count in ContrastTests. No new crash
+  reports.
 
 - [ ] **T004b — Type, sizes and growth. `review: per-task`, together with T004a.**
   Per plan §2, §7; criteria 9, 10. `ThemeTypography` and `ThemeMetrics` rewritten to the
@@ -590,3 +600,4 @@ here too.
 | T001 (`sdd-implementer`) | implementation | 35,622 (3 tool uses, 0.4 min) | Clean |
 | T002 (`sdd-implementer`) | implementation | 173,045 (21 tool uses, 4.8 min) | Clean; a few sizes the plan leaves open, settled before the tasks that need them |
 | T003 (`sdd-implementer`) | implementation | 87,195 (15 tool uses, 13.5 min) | Clean; the worktree's place under /tmp broke 14 unrelated tests, fixed by moving it |
+| T004a (`sdd-implementer`) | implementation | 229,506 (43 tool uses, 30.0 min) | Clean; two mutation batches overlapped once, thrown away and re-run |
