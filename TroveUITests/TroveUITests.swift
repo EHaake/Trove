@@ -349,20 +349,20 @@ final class TroveUITests: XCTestCase {
 
     // MARK: - 004 Appearance
 
-    /// 004 criteria 2 and 6, the UI halves: Settings carries an Appearance
-    /// segmented control with three segments — System / Light / Dark — and it
-    /// opens on Dark, the default a fresh or upgrading install gets without
-    /// choosing. Tapping Light leaves Light selected, proving the control is
+    /// 004 criterion 2 and 025 criterion 11, the UI halves: Settings carries an
+    /// Appearance segmented control with three segments — Automatic / Light /
+    /// Dark — and it opens on Automatic, what an install with no saved choice
+    /// gets. Tapping Light leaves Light selected, proving the control is
     /// wired and settable.
     ///
     /// It launches with `-uiTesting` alone, which under T003's isolation gate
-    /// starts every run from Dark — so the "Dark selected" assertion is the
-    /// mutation guard (G12): defaulting `AppearanceStore` to `.system` or
-    /// `.light` turns it red. Selection state, not rendered pixels: the light
+    /// starts every run with nothing saved — so the "Automatic selected"
+    /// assertion turns red if `AppearanceStore` falls back to `.dark` or
+    /// `.light`. Selection state, not rendered pixels: the light
     /// palette's visual correctness is the person's device pass and the
     /// perceptual suites, never a fragile screenshot.
     @MainActor
-    func testAppearanceControlDefaultsToDarkAndOffersThreeChoices() {
+    func testAppearanceControlDefaultsToAutomaticAndOffersThreeChoices() {
         let app = launchApp()
         app.buttons["Items"].tap()
 
@@ -379,26 +379,26 @@ final class TroveUITests: XCTestCase {
 
         // A segmented Picker surfaces as a segmentedControl whose segments are
         // buttons read by their displayName; selection is `.isSelected`. Found
-        // by its "System" segment rather than as the first segmented control,
+        // by its "Automatic" segment rather than as the first segmented control,
         // so it can only ever be this control: the Items switch behind the
         // sheet was one too from 018 T007 until T009a made it a button.
-        let control = app.segmentedControls.containing(NSPredicate(format: "label == %@", "System")).firstMatch
+        let control = app.segmentedControls.containing(NSPredicate(format: "label == %@", "Automatic")).firstMatch
         XCTAssertTrue(control.waitForExistence(timeout: 5), "the Appearance segmented control must be on the screen")
 
-        let system = control.buttons["System"]
+        let automatic = control.buttons["Automatic"]
         let light = control.buttons["Light"]
         let dark = control.buttons["Dark"]
-        for segment in [system, light, dark] {
-            XCTAssertTrue(segment.exists, "the Appearance control must offer System / Light / Dark")
+        for segment in [automatic, light, dark] {
+            XCTAssertTrue(segment.exists, "the Appearance control must offer Automatic / Light / Dark")
         }
 
-        XCTAssertTrue(dark.isSelected, "a fresh install opens on Dark")
-        XCTAssertFalse(light.isSelected, "Dark, not Light, is the default")
-        XCTAssertFalse(system.isSelected, "Dark, not System, is the default")
+        XCTAssertTrue(automatic.isSelected, "with nothing saved, Automatic is selected")
+        XCTAssertFalse(light.isSelected, "Automatic, not Light, is the default")
+        XCTAssertFalse(dark.isSelected, "Automatic, not Dark, is the default")
 
         light.tap()
         XCTAssertTrue(light.isSelected, "tapping Light must leave Light selected — the control is wired and settable")
-        XCTAssertFalse(dark.isSelected, "picking Light must deselect Dark")
+        XCTAssertFalse(automatic.isSelected, "picking Light must deselect Automatic")
     }
 
     // MARK: - 002 Market (offline states only)

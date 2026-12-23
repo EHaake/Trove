@@ -43,5 +43,14 @@
 		<string>SourceSerif4Subhead-Regular.ttf</string>
 		<string>SourceSerif4Display-Regular.ttf</string>
 	</array>
+	<!--
+	  Drawn before Trove runs, so it can only follow the iPhone, not a choice
+	  saved in Settings. The color matches the `page` token.
+	-->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

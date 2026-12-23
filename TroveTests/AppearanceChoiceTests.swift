@@ -69,8 +69,16 @@ struct AppearanceChoiceTests {
         #expect(AppearanceChoice.dark.sheetColorScheme(device: .dark) == .dark)
     }
 
+    /// The words saved on people's phones, typed out: a renamed case would
+    /// drop their choice (025 G14).
+    @Test func theSavedWordsStayAsTheyWere() {
+        #expect(AppearanceChoice.system.rawValue == "system")
+        #expect(AppearanceChoice.light.rawValue == "light")
+        #expect(AppearanceChoice.dark.rawValue == "dark")
+    }
+
     @Test func displayNameIsTheUserFacingCopy() {
-        #expect(AppearanceChoice.system.displayName == "System")
+        #expect(AppearanceChoice.system.displayName == "Automatic")
         #expect(AppearanceChoice.light.displayName == "Light")
         #expect(AppearanceChoice.dark.displayName == "Dark")
     }

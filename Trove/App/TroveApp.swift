@@ -130,8 +130,8 @@ struct TroveApp: App {
             // The appearance choice lives in `UserDefaults`, read synchronously
             // so the first frame draws in the right palette. Under the in-memory
             // (`.ephemeral`) store a UI-test launch built, it reads from a
-            // volatile, isolated suite so each run starts from Dark regardless
-            // of what a previous run left — gated structurally on the mode of
+            // volatile, isolated suite so each run starts from Automatic
+            // whatever a previous run left — gated structurally on the mode of
             // the store that was actually built (the `UITestSeed` pattern), not
             // on a second read of the launch argument, so a persistent-store
             // launch can never pick up the volatile suite (plan.md §7, Q8).
