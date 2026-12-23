@@ -622,9 +622,10 @@ array of (phrase, drawing).
 2. Segments are tried from the last to the first, then the name. The first that matches wins.
 3. A phrase matches **whole words in a row**, never part of a word. The last word may be plural:
    `s`, `es`, or `y` as `ies`. So "Lamps" and "Preamps" aren't "amp" and "Bagpipes" isn't "bag".
-4. Inside one segment a specific phrase beats a general one (rule 6), then the longest wins,
-   then the one nearest the end, because English puts the thing last: "Camera Bags" is a bag,
-   "Electric Guitar Amps" an amp, "Rangefinder Cameras" a rangefinder.
+4. Inside one segment a specific phrase beats a general one (rule 6), then, in a
+   category, the one nearest the end, then the longest, because English puts the thing last:
+   "Camera Bags" is a bag, "Electric Guitar Amps" an amp, "Leica M Lenses" a lens. In a name the
+   longest comes before the nearest, because names list extras last: "Contax G2 with 45mm lens".
 5. Nothing matches: `case`.
 6. **A general word leaves the variant to the name.** `camera`, `film body`, `medium format`,
    `large format`, `guitar` and `electric guitar` say what a thing is, not which drawing. When
@@ -637,7 +638,7 @@ array of (phrase, drawing).
 |---|---|
 | `slr` | camera, slr, dslr, mirrorless, medium format, large format, film body |
 | `range` | rangefinder; models: leica m, leica mp, leica m2 to leica m11 (each written out), contax g1, contax g2, bessa, mamiya 6, mamiya 7 |
-| `compact` | compact, compact camera, point and shoot, instant camera; models: contax t2, contax t3, x100, x100s, x100t, x100f, x100v, x100vi, ricoh gr, olympus xa, mju, minilux, rollei 35 |
+| `compact` | compact, compact camera, point and shoot, point shoot, instant camera; models: contax t2, contax t3, x100, x100s, x100t, x100f, x100v, x100vi, ricoh gr, olympus xa, mju, minilux, rollei 35 |
 | `lens` | lens, camera lens, filter, teleconverter, extender |
 | `tripod` | tripod, monopod, light stand, mic stand |
 | `head` | ball head, tripod head, gimbal head, gimbal |
@@ -645,14 +646,14 @@ array of (phrase, drawing).
 | `bag` | bag, camera bag, backpack, sling, pouch, gig bag |
 | `strat` | guitar, electric guitar, acoustic guitar, bass, bass guitar, stratocaster, strat, telecaster, jazzmaster, ukulele (not "tele", which is also a lens) |
 | `lespaul` | les paul, single cut, sg |
-| `amp` | amp, amplifier, combo, amp head, guitar amp, bass amp |
+| `amp` | amp, amplifier, combo, amp head, guitar amp, guitar amplifier, bass amp, bass amplifier |
 | `pedal` | pedal, stompbox, effect, pedalboard |
 | `keyboard` | keyboard, synth, synthesizer, piano, organ |
 | `mic` | mic, microphone |
 | `headphones` | headphone, earphone, earbud, iem, in ear monitor, headset |
 | `turntable` | turntable, record player, cartridge, tonearm |
 | `speaker` | speaker, loudspeaker, subwoofer, studio monitor, cabinet, cab |
-| `hifi` | hi fi, hifi, stereo, receiver, preamp, phono stage, power amp, integrated amp, headphone amp, dac, streamer, cd player, tuner, tape deck, cassette deck |
+| `hifi` | hi fi, hifi, stereo, receiver, preamp, preamplifier, phono stage, power amp, power amplifier, integrated amp, integrated amplifier, headphone amp, headphone amplifier, dac, streamer, cd player, tuner, tape deck, cassette deck |
 | `computer` | computer, laptop, desktop, macbook, imac, tablet |
 | `display` | display, monitor, screen, tv, television |
 | `case` | case, flight case, and everything else |
@@ -670,7 +671,8 @@ the way out, they would stop the name from being asked.
 `Gear/<name>-large`, vectors kept, as `ActionSell.imageset` does. The originals are untouched.
 `scripts/gear-drawings.sh`, run by hand, writes the imagesets by text replacement alone:
 `currentColor` → `#000`; the root's `color="#000"` dropped; `style="fill: var(--tile, #F3E6D0)"`
-→ `fill="#fff"`. No reliance on Xcode resolving `currentColor` or a CSS variable.
+→ `fill="#fff"`; and `stroke="#000"` beside each `stroke-opacity`, which iOS ignores on an
+inherited stroke. No reliance on Xcode resolving `currentColor` or a CSS variable.
 
 **Drawing them.** Not as template images, which was the first idea: `range`, `slr`, `compact`
 and `head` cover the lines behind the lens with a shape in the tile's color, and a template
@@ -680,7 +682,7 @@ originals, and used as a mask:
 ```swift
 theme.colors.drawing.mask {
     Image(asset).resizable().scaledToFit()
-        .background(.white).colorInvert().luminanceToAlpha()
+        .background(white).compositingGroup().colorInvert().luminanceToAlpha()
 }
 ```
 
@@ -709,7 +711,7 @@ VoiceOver, the page's empty frame included.
 - **Tracking and line height come with the role.** One modifier, `.serif(_ role:)`, sets the
   font, the tracking and the line height, as `.eyebrow()` does for small caps: titles −0.022 em
   and line height 1.02 (it was 1.1); `total` −0.03 em; every other serif figure and heading
-  −0.012 em. Tracking is scaled with `@ScaledMetric` on the role's own curve. Titles and `total`
+  −0.012 em, except `barTitle`, `numeral` and `moneyInput`, which keep the font alone. Tracking is scaled with `@ScaledMetric` on the role's own curve. Titles and `total`
   start 2 pt left of the gutter, so the letters line up. Screens not converted keep `.font(…)`.
 - **`PageTitle(text)`** picks the size by measuring, with no state and no first wrong frame:
   `ViewThatFits(in: .vertical)` over the text at 47 and at 36, both
@@ -909,6 +911,7 @@ still true, unedited. No other test was found that reads the shapes (**check in 
 | The small title, always | a long name doesn't fit between the controls, and names are never cut | left out, D5 |
 | The label column at 98 | "Condition notes" and "Current value" don't fit | 112 |
 | Five numerals to 306 | condition has six grades (Decision 3) | six in the same 306 |
+| Two-line titles with even lines (`text-wrap: balance`) | SwiftUI has nothing like it | lines fill from the first |
 | Weights 380 and 550 | static files (Q1) | Regular and Medium |
 | "Update value", condition and the chart on the page | later stages, or the form | as today |
 
@@ -959,6 +962,8 @@ don't move, and the first row is the side's own). **Everything else in §12's un
 - **The category speaks first**, as the spec says; the name only picks the kind of camera or
   guitar under a general category. A model not in the table gets the SLR or the Strat. An
   acoustic guitar gets an electric one.
+- With no audio word in the path, "Headphones/Amps" gets a guitar amp, "Monitors" a computer screen
+  and "Tuners" a hi-fi unit.
 - Categories in other languages get the case, unless a word is shared.
 - `ScreenHost` can't drag; G33 and the feel of the scrolled header are the UI suite's and T013h's.
 - The unit tests compare sizes with numbers copied from `style.css`. Whether a screen looks like

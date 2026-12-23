@@ -667,6 +667,16 @@ once, and the screens not converted only have to work and pass.
   says four of Trove's controls wear glass; one does now, and why.
   **Look at**: the Wishlist, Plans, Settings and an item's Market section still lay out, in the
   hosted screens, at all three sizes.
+  **From the review of T013b1 and T013b2**, first: `GearDrawing` ranks a category's phrases by
+  specific, then nearest the end, then longest, and a name's as now (plan §14 D2, rule 4); the
+  new phrases of D2's table; pairs "Photography/Leica M Lenses" `lens`, "Music/Bass guitar
+  pedals" `pedal`, "Music/Bass guitar cases" `case`, "Cameras/Point & Shoot" `compact`,
+  "Audio/Preamplifiers" `hifi`, "Integrated amplifiers" `hifi`, "Audio/Guitar amplifiers"
+  `amp`. One rendered check that a row passes its own category and name (a Lenses row and a
+  Cameras row differ; break: `.case` in the row), for the item, sold and wish rows. Try an
+  unmasked, unhidden image in `RowThumbnail` against the row half of G24: name it as the break
+  if red, delete that half if not. Trim the interim alias comment in `ThemeTypography.swift`
+  and the middle sentence of `SerifRole.rise`'s.
   **Verify:** `scripts/verify.sh` green; mutations recorded; `grep -rnE
   "glassEffect|buttonStyle\(\.glass" Trove` finds `AddButton.swift` alone and, until T013d, `SideToggle.swift`.
 
@@ -771,6 +781,8 @@ once, and the screens not converted only have to work and pass.
   the agent then looks again at those points only. At most two rounds; what is left goes on the
   pause's list.
   Files: none; images to the scratchpad.
+  **From the review of T013b2**: scroll a list of 200 or more items without photos and measure
+  dropped frames; if it stutters, one rendered image is kept per drawing, mode and size.
   **Verify:** the difference list with its marks in the Done note; no "wrong" left unexplained.
 
 - [ ] **T013i — Independent review, the final sheets, and the pause. [three dispatches, in order]**
@@ -1149,3 +1161,5 @@ here too.
 | Amendment plan (`sdd-planner`, two rounds) | implementation | 353,353 then 409,639 cumulative (209 and 56 tool uses, 17.7 min) | §14 and nine tasks; three of the review's points corrected on the facts |
 | Amendment sign-off (`skeptical-reviewer`, with re-review) | top | 231,268 for the first round (44 tool uses, 4.2 min) | Six blocking findings, all fixed; signed off, judged against the prototype pictures too |
 | T013b1 (`sdd-implementer`) | implementation | 156,447 (32 tool uses, 18 min) | Green; no fix needed |
+| T013b2 (`sdd-implementer`) | implementation | 271,056 (57 tool uses, 47 min) | Green; one planned snippet needed a modifier |
+| T013b1 and T013b2 review (`skeptical-reviewer`) | top | 149,857 (31 tool uses, 2.6 min) | Signed off, eleven notes; into T013c, T013h and the plan |
