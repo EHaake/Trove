@@ -381,7 +381,7 @@ No iCloud or two-device test: nothing here changes sync.
   only `allowsHitTesting` changes nothing, since a sold page's binding is constant
   too. 2,157 unit tests, 48 known issues; the new UI test passes.
 
-- [ ] **T010 — The condition numerals and the wishlist's words; the gauge goes.**
+- [x] **T010 — The condition numerals and the wishlist's words; the gauge goes.**
   Per plan §5, R8; criteria 6, 7. `Condition.grade`, `init?(grade:)` and `title`;
   `RatingField` in the item form and the purchase sheet in place of the chip row, whose
   Very Good refinement still saves; three chips on the wishlist page and form, and the word
@@ -401,6 +401,11 @@ No iCloud or two-device test: nothing here changes sync.
   **From T009**: `WishlistDetailView`'s comments still compare it to the dial. The rows' spoken
   labels changed, so this task's full UI run is their first check.
   **Verify:** `scripts/verify.sh` green; mutations recorded; then `scripts/verify.sh ui`.
+  **Done**: Condition is six numerals in both forms; the wishlist has three chips and
+  a word in its row, spoken "Next, 3 of 3". Saved values unchanged, read back from an
+  old store. Twenty-two breaks, all red. The purchase UI tests tap a numeral; no other
+  UI test needed a change after T009's new row labels. 2,151 unit tests with 48 known
+  issues, 48 UI tests, 0 failures.
 
   **Phase 2 closes here — review, then run on.**
 
@@ -465,6 +470,7 @@ No iCloud or two-device test: nothing here changes sync.
   text's height (`ChoiceChip` can be compressed; `fixedSize` on the chip makes sure), and the +
   button overlaps the empty state's "Add an item". Whichever of T011 and T012 owns the piece.
   **From T009**: at the largest size "$3,850" breaks across two lines in the Worth now cell.
+  **From T010**: the Condition row spells `rawValue.capitalized`; use `Condition.title`.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T013 — Screenshots for the person. [a `general-purpose` agent with simulator tools]**
@@ -523,6 +529,10 @@ No iCloud or two-device test: nothing here changes sync.
   lines), the save bar takes a third of a small phone, the sale sheet's navigation title
   disappears and the wishlist form's ends in "…". The gap between label and content is 10 on
   fields but still 8 on the condition, Bought and Looking for chips.
+  **From T010**: Mark as bought opens at half height and the condition numerals are just below
+  the edge, so setting it takes a swipe (the chips used to fit): make them show as it opens. At
+  the largest size "PURCHASE" breaks inside the word in both paired labels. One overlong
+  comment line above `boughtField`.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T015 — The Overview.**
@@ -553,6 +563,8 @@ No iCloud or two-device test: nothing here changes sync.
   the suites named, `TroveUITests/TroveUITests.swift`.
   **From T007's review**: the page's last detail row, whichever fields are empty, has no rule.
   **From T008a**: check the title isn't overlapped by its controls at the largest size.
+  **From T010**: at the largest size the wishlist row stays side by side, so "Photography" and
+  "Someday" break inside the word and the cost is cut.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T017 — Plans and the Sell Plan.**
@@ -712,6 +724,7 @@ No iCloud or two-device test: nothing here changes sync.
   Then `scripts/verify.sh all`, then the pre-merge `skeptical-reviewer` sweep over
   `git diff main...HEAD`.
   Files: `specs/025-new-look/{spec,plan,main-docs-draft}.md`.
+  **From T010**: `README.md` still describes the dial and the gauge (lines 22-23 and 171).
   **Verify:** `scripts/verify.sh all` green with both count lines recorded; the sweep
   signed off or its findings resolved. **The merge waits for the person**, who tries the
   app and says whether the look matches (criterion 15).
@@ -782,3 +795,4 @@ here too.
 | T008a (`sdd-implementer`) | implementation | 398,787 (80 tool uses, 60.1 min) | Clean |
 | T008b (`sdd-implementer`) | implementation | about 340,000 (77+ tool uses; 24,604 s wall, most of it one hung mutation) | Green; two gaps closed on a second message |
 | T009 (`sdd-implementer`) | implementation | 300,310 (62 tool uses, 38.0 min) | Green; no fix needed |
+| T010 (`sdd-implementer`) | implementation | about 292,000 (59+ tool uses, about 62 min) | Green; no fix needed |
