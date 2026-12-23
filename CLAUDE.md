@@ -20,11 +20,13 @@ replacement for it, and never a sold price, because no source offers
 one to a non-partner app; eBay is its own follow-up spec with
 prerequisites of its own (amended 2026-09-03, spec `002` Decision 19).
 
-**A destructive action is always drawn in rust** (amended 2026-09-23, at
-the person's instruction, `009`): coloured on the control itself wherever
-the app draws it, since the root brass tint overrides the role's red; the
-role alone where the system draws it. `design/tokens.md`'s "Destructive
-actions" is the rule, `DestructiveColourPolicyTests` the guard.
+**A destructive action is always drawn in the redesign's red, and asks in
+words before anything is deleted**, so colour is never the only signal
+(amended 2026-12-22, `025`'s approved spec, Decision 4; it was rust from
+2026-09-23, `009`): coloured on the control itself wherever the app draws
+it, since the root brass tint overrides the role's red; the role alone
+where the system draws it. `design/tokens.md`'s "Destructive actions" is
+the rule, `DestructiveColourPolicyTests` the guard.
 
 ## Platform
 
@@ -111,7 +113,9 @@ actions" is the rule, `DestructiveColourPolicyTests` the guard.
   actual rendered pixels, not picked by eye. Same principle as the
   CloudKit test, different domain: a claim like "these five colors are
   each distinguishable" is exactly as testable as "this schema validates"
-  — write the test, don't just render it and glance.
+  — write the test, don't just render it and glance. (`025` retires the
+  dial, noted 2026-12-22; the example stays as history, and the lesson
+  stands.)
 - **A passing test is not evidence it can fail.** Four separate times in
   this project a test has been correct-looking, correctly named, green,
   and verifying nothing: a tie-break test that couldn't detect its own
