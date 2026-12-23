@@ -357,7 +357,7 @@ No iCloud or two-device test: nothing here changes sync.
   shows under the '0' hint until the field is left. 2,160 unit tests, 47 UI tests, 0
   failures.
 
-- [ ] **T009 — The keep numerals; the dial goes.**
+- [x] **T009 — The keep numerals; the dial goes.**
   Per plan §5; criteria 6, 7. `RatingField`; `DesireLevel.summary`'s five phrases; the
   item page (settable, and fixed on a sold page), the item form, and "Keep 4" in the item
   row and the Sell Plan's row. `DesireDial.swift` and its tests are deleted.
@@ -374,6 +374,12 @@ No iCloud or two-device test: nothing here changes sync.
   (deleted), the wiring suites, `TroveUITests/TroveUITests.swift`.
   **Verify:** `scripts/verify.sh` green; mutations recorded; `grep -rn DesireDial Trove
   TroveTests` empty.
+  **Done**: `RatingField` and the rows' `KeepLine`; the dial, its tests and its two
+  theme aliases are gone. The five phrases are the spec's; saved numbers unchanged.
+  Spoken labels are tested by reading and stepping the real accessibility tree.
+  Twenty-one breaks, all red (one was green at first and its test was fixed). Removing
+  only `allowsHitTesting` changes nothing, since a sold page's binding is constant
+  too. 2,157 unit tests, 48 known issues; the new UI test passes.
 
 - [ ] **T010 — The condition numerals and the wishlist's words; the gauge goes.**
   Per plan §5, R8; criteria 6, 7. `Condition.grade`, `init?(grade:)` and `title`;
@@ -392,6 +398,8 @@ No iCloud or two-device test: nothing here changes sync.
   is added there, `{ConditionFieldLayoutTests,DesireGaugeTests}.swift` (deleted), the
   wiring suites, `TroveUITests/TroveUITests.swift`.
   **From T008a**: the Condition row's own scroll view answers over 38 pt; it goes with the row.
+  **From T009**: `WishlistDetailView`'s comments still compare it to the dial. The rows' spoken
+  labels changed, so this task's full UI run is their first check.
   **Verify:** `scripts/verify.sh` green; mutations recorded; then `scripts/verify.sh ui`.
 
   **Phase 2 closes here — review, then run on.**
@@ -432,6 +440,8 @@ No iCloud or two-device test: nothing here changes sync.
   **From T008a**: the "…" and the glyphs now grow, so at xxxLarge the title "Items" is cut, and
   on the empty list at the largest size the controls overlap it, which the recorder can't see.
   Look at the picture, not only the test.
+  **From T009**: at the largest size "+1,500 vs paid" is cut (a known issue to clear).
+  `ItemListView` and `SoldItemRow` still mention the dial in comments.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the three probes' results in
   the Done note; `grep -n "025" specs/001-core-inventory/plan.md` shows the note.
 
@@ -454,6 +464,7 @@ No iCloud or two-device test: nothing here changes sync.
   **From T008b**, at the largest size: the pinned header squeezes the category chips below their
   text's height (`ChoiceChip` can be compressed; `fixedSize` on the chip makes sure), and the +
   button overlaps the empty state's "Add an item". Whichever of T011 and T012 owns the piece.
+  **From T009**: at the largest size "$3,850" breaks across two lines in the Worth now cell.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T013 — Screenshots for the person. [a `general-purpose` agent with simulator tools]**
@@ -471,6 +482,8 @@ No iCloud or two-device test: nothing here changes sync.
   off or overlapping. A failure goes to the `sdd-implementer` as a diagnosis bundle and is
   logged as a sub-lettered task, before the pause.
   Files: none; images to the scratchpad.
+  **Wording question for the person**: the Sell Plan still says "Lowest desire to keep first" and
+  "rated 3 or lower on desire to keep", while the control is now headed "Keep".
   **Verify:** the pass/fail list and the image paths in the Done note; `git status` clean
   after the 47 pt build.
 
@@ -567,6 +580,9 @@ No iCloud or two-device test: nothing here changes sync.
   takes an `Int`. Check the stacked figures don't squeeze the name.
   **From T008a**: at xxxLarge a sold row's date and "$1,400 on Reverb" are cut, and so is the
   title "Plans". "Mark as sold…" still has its own drawing.
+  **From T009**: at the largest size the Sell Plan row's text column is so narrow that
+  "Headphones" breaks mid-word; the recorder can't see it, so look at the picture. The two
+  "desire to keep" phrases wait for the person's answer at T013.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
 - [ ] **T018a — Settings and the import review.**
@@ -765,3 +781,4 @@ here too.
 | T007 re-review (`skeptical-reviewer`, resumed) | implementation | 156,169 cumulative (3 tool uses, 0.3 min) | Signed off |
 | T008a (`sdd-implementer`) | implementation | 398,787 (80 tool uses, 60.1 min) | Clean |
 | T008b (`sdd-implementer`) | implementation | about 340,000 (77+ tool uses; 24,604 s wall, most of it one hung mutation) | Green; two gaps closed on a second message |
+| T009 (`sdd-implementer`) | implementation | 300,310 (62 tool uses, 38.0 min) | Green; no fix needed |
