@@ -136,6 +136,18 @@ struct ThemeCompositionTests {
         #expect(Theme.light.typography == Theme.dark.typography)
     }
 
+    /// The sizes in `design/tokens.md`'s "Typography" table that `025` §14
+    /// moved, and which one the screens not yet converted keep.
+    ///
+    /// Its mutations: `title` at 46 → red; `listTitle` back on `title` → red.
+    @Test func titleRolesMatchTheTokenTable() {
+        let type = ThemeTypography.standard
+        #expect(type.title == ThemeTypography.font(.serifDisplay, size: 47, relativeTo: .largeTitle))
+        #expect(type.titleLong == ThemeTypography.font(.serifDisplay, size: 36, relativeTo: .largeTitle))
+        #expect(type.barTitle == ThemeTypography.font(.serifRegular, size: 18, relativeTo: .subheadline))
+        #expect(type.listTitle == type.titleLong)
+    }
+
     /// `025` plan §2: one curve for every animation, and none under Reduce
     /// Motion.
     ///

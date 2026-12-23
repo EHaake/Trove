@@ -324,7 +324,7 @@ struct ItemDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(item.categorySegments.joined(separator: " · ")).eyebrow()
             Text(item.name)
-                .font(theme.typography.title)
+                .font(theme.typography.titleLong)
                 // The face's own spacing is loose for a name on two lines.
                 .lineHeight(.multiple(factor: 1.1))
                 .foregroundStyle(theme.colors.ink)

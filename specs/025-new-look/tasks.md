@@ -591,7 +591,7 @@ picture. **Open the pictures** and compare the values with `style.css` before wr
 task touches a sheet, page or form the plan doesn't name; a shared piece changes for everyone at
 once, and the screens not converted only have to work and pass.
 
-- [ ] **T013b1 — Type and the page title. `review: per-task`, together with T013b2.**
+- [x] **T013b1 — Type and the page title. `review: per-task`, together with T013b2.**
   Per plan §14 D3; criteria 1, 8, 9. `title` 47, `titleLong`, `barTitle`, with all three present
   uses of `title` (`ListTitle`, the item page, the `listTitle` alias) on `titleLong`, so no title
   moves yet; the `.serif(_:)` modifier; `PageTitle`.
@@ -605,6 +605,14 @@ once, and the screens not converted only have to work and pass.
   text as when it measured it, or the two passes can pick different sizes.
   **Verify:** `scripts/verify.sh` green; mutations recorded; how many lines the 52-letter name
   takes at 36 on 375 pt, in the Done note.
+  **Done**: `SerifRole` and `.serif(_:)` set font, tracking, line height and lift the
+  letters inside their line, so the prototype's gaps can be copied as they are: M6
+  under its caps line is 19.7 pt here and 19.5 there. The 52-letter name takes three
+  lines at 36 on 375 pt, uncut; 4 at xxxLarge, 6 at the largest. Line heights of the
+  other roles come from style.css. `barTitle`, `numeral` and `moneyInput` have no
+  role: the prototype tracks none of them. Eleven breaks red; placing the title at its
+  own measured size stays green, because the taller text never changes the pick. 2,174
+  tests, 38 known issues.
 
 - [ ] **T013b2 — Colors and drawings. `review: per-task`, together with T013b1.**
   Per plan §14 D1, D2; criteria 1, 2, 8, 9. **First** the probe of G23 on `range` and `case`: is a
@@ -1132,3 +1140,4 @@ here too.
 | T013a (`sdd-implementer`) | implementation | 233,885 (53 tool uses, 44.2 min) | Green; asked for at the checkpoint, grew twice |
 | Amendment plan (`sdd-planner`, two rounds) | implementation | 353,353 then 409,639 cumulative (209 and 56 tool uses, 17.7 min) | §14 and nine tasks; three of the review's points corrected on the facts |
 | Amendment sign-off (`skeptical-reviewer`, with re-review) | top | 231,268 for the first round (44 tool uses, 4.2 min) | Six blocking findings, all fixed; signed off, judged against the prototype pictures too |
+| T013b1 (`sdd-implementer`) | implementation | 156,447 (32 tool uses, 18 min) | Green; no fix needed |

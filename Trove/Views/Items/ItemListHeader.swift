@@ -52,7 +52,7 @@ struct ItemsListHeader<Meta: View, Trailing: View>: View {
     }
 }
 
-/// The list screens' page title (`018` spec Decision 23): `title`, on
+/// The list screens' page title (`018` spec Decision 23): `titleLong`, on
 /// one line, shrinking to fit the width `TitleRowLayout` leaves it rather
 /// than ending in "…". Items and the Wishlist draw it through
 /// `ItemsListHeader`, Plans in its own title row — one view, so the three
@@ -74,7 +74,7 @@ struct ListTitle: View {
 
     var body: some View {
         Text(text)
-            .font(theme.typography.title)
+            .font(theme.typography.titleLong)
             .foregroundStyle(theme.colors.ink)
             .lineLimit(1)
             .minimumScaleFactor(Self.minimumScale)

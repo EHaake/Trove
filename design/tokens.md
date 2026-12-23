@@ -105,7 +105,9 @@ never subset or renamed inside.
 | Role | Face | Size (pt) | Grows like | For |
 |---|---|---|---|---|
 | `total` | Display | 58 | largeTitle | the Overview's total |
-| `title` | Display | 36 | largeTitle | page titles: lists, an item, a category's Overview |
+| `title` | Display | 47 | largeTitle | page titles, on a line of their own: lists, an item, a category's Overview |
+| `titleLong` | Display | 36 | largeTitle | a title that would take more than two lines at 47, or has a word wider than the page; and, until they convert, every title beside its controls and the item page's |
+| `barTitle` | Regular | 18 | subheadline | the small title of a scrolled header |
 | `figure` | Subhead | 26 | title | a large figure |
 | `heading` | Subhead | 25 | title | a heading, and the TROVE wordmark |
 | `numeral` | Subhead | 27 | title | the rating numerals |
@@ -131,6 +133,17 @@ never subset or renamed inside.
   about 1.7 times at the largest size, where body text grows about 2.9.
   `eyebrow` grows on a gentler curve because tracked capitals are wide, and
   its tracking scales with it.
+- **Serif titles and figures carry their own tracking and line height**,
+  through `.serif(_:)`, as shares of the type: `total` −0.03 em and 1;
+  `title` and `titleLong` −0.022 em and 1.02; `figure` −0.012 em and 1.1;
+  `heading` and `stat` −0.012 em and 1.15; `rowFigure` −0.012 em and 1.2.
+  The letters stand in the middle of the line, as a browser sets them.
+  `total` and the titles start 2 left of the gutter, so the letters line up
+  with what is under them. A screen not yet converted still takes the bare
+  font.
+- **A page title picks its size by measuring** (`PageTitle`): `title` on up
+  to two lines, else `titleLong` on as many as it needs. A word is never
+  broken at 47.
 - **Money stays on one line.** `total`, `figure`, `stat` and `rowFigure`
   have `minimumScaleFactor(0.5)`, so a figure shrinks before it could be
   shortened.
@@ -373,7 +386,7 @@ them. `025` changed the type and what happens when the text grows.
 
 | Property | Value |
 |---|---|
-| Title | `title` on one line, shrinking to fit the width the controls leave (`minimumScaleFactor` `0.7`) rather than ending in "…". The Overview's TROVE wordmark takes `heading`, tracked; a category's Overview takes `title` |
+| Title | `titleLong` on one line, shrinking to fit the width the controls leave (`minimumScaleFactor` `0.7`) rather than ending in "…". The Overview's TROVE wordmark takes `heading`, tracked; a category's Overview takes `title` |
 | Title row | `TitleRowLayout`: the title at the leading edge, the controls at their ideal width, the title's line box centered on the controls' middle. The row is the controls' height, the title overhanging it equally, so a bigger title moves nothing under it; with no controls, the row is the title's own line box (Decision 23) |
 | When it doesn't fit | if the controls plus the title at its smallest scale are too wide, the title goes above and the controls below, wrapped |
 | Control row | **Sort By · side toggle · "…"** (Decision 20): Sort By only while the side has rows, the toggle and the "…" always, so the two always-present controls never move |
@@ -452,7 +465,7 @@ On a sold item the sold mark sits under the title.
 | Photo | `240` tall, radius 12, no outline; with no photo, a `108` tall `soft` frame saying "No photos" in `onSoft` |
 | Pager dots | `6` circles, `6` gap; the current one `brass`, the rest `ink` at 45%, on a small capsule `10` from the photo's bottom edge: the badge's ground, `page` at 90% with a thin `rule` outline, so they show on any photo. No caption: the dots carry the position, and VoiceOver reads it from the element's accessibility value |
 | Adding photos | on the edit form only (`PhotoPickerField`), whose strip of tiles is also where one is removed. The detail screens are read-only |
-| Eyebrow and title | `eyebrow` in `label`, then `title` in `ink`, wrapping, with lines `1.1` of the type apart; `22` under the photo |
+| Eyebrow and title | `eyebrow` in `label`, then `titleLong` in `ink`, wrapping, with lines `1.1` of the type apart; `22` under the photo |
 | Worth now and Paid | two `stat` figures in `ink`, side by side and `18` apart, each a `DetailSection`: its label, a rule, then the figure. Stacked at the accessibility sizes. With no value, "Not yet valued" in `italic`, on the other figure's baseline |
 | Difference | under Paid, a signed supporting line, `green` or `red`: "+900 · +31%" |
 | Keep | `RatingField`, headed "Keep", with the hint in italic beneath |
@@ -649,7 +662,7 @@ The purchase sheet is the sale sheet's twin.
 |---|---|
 | **Tab icon** | `TabPlans` — `design/icons/tab-plans.svg`, in the tab set's language (24 viewBox, flat `#000` fills, the `scale(1.2)` group, round-capped `1.5` strokes): a tipped scale — a post on a base carrying a beam that rises to the right, a block at 0.45 opacity on the low end and a solid block on the high end. The faint block is what's set aside, the solid one what's wanted. Template, vector preserved |
 | **Plans screen header** | |
-| Title | "Plans" in `title` |
+| Title | "Plans" in `titleLong` |
 | Trailing | the *List header* control row: **Sort By** while the side has rows, the **side toggle**, then the **"…"** (`moreActions.plans`) **always**, over an empty side too, since Settings is never gated (spec Decision 17). Its system menu holds one row, **Settings** |
 | **Row** | |
 | Head | a ruled row: the thumbnail, then the name and the category |

@@ -195,8 +195,8 @@ struct WrapLayoutTests {
     @Test(arguments: [DynamicTypeSize.large, .accessibility5])
     func aDeepPathWrapsBetweenItsSegments(size: DynamicTypeSize) throws {
         let type = ThemeTypography.standard
-        let label = CategoryPathLabel(path: "Photography/Cameras/Medium format").font(type.title)
-        let segment = try Drawing(Text("Photography").font(type.title), .light, size)
+        let label = CategoryPathLabel(path: "Photography/Cameras/Medium format").font(type.titleLong)
+        let segment = try Drawing(Text("Photography").font(type.titleLong), .light, size)
         let path = try Drawing(label.frame(maxWidth: .infinity, alignment: .leading).frame(width: room), .light, size)
         // One segment to a line. At the largest size "Medium format" takes two,
         // and "Photography", with 5 pt to spare, isn't broken by its arrow.

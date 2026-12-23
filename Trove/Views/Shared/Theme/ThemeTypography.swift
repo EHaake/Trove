@@ -13,8 +13,8 @@ nonisolated enum FontFace: String, CaseIterable, Sendable {
     case sansRegular = "Inter-Regular"
     case sansMedium = "Inter-Medium"
     case sansSemiBold = "Inter-SemiBold"
-    /// No role on screen: every serif role is an italic, a Subhead or a
-    /// Display. It is for the PDF, which takes the new faces at `025` T019.
+    /// `barTitle` on screen, and the PDF, which takes the new faces at `025`
+    /// T019.
     case serifRegular = "SourceSerif4-Regular"
     case serifItalic = "SourceSerif4-It"
     case serifSubhead = "SourceSerif4Subhead-Regular"
@@ -27,8 +27,13 @@ nonisolated enum FontFace: String, CaseIterable, Sendable {
 struct ThemeTypography: Sendable, Equatable {
     /// The Overview's total, and only that.
     let total: Font
-    /// Page titles: the lists, an item, a category's Overview.
+    /// A page's title, on up to two lines. Drawn through `PageTitle`.
     let title: Font
+    /// A name too long for `title`, and the titles that share a line with
+    /// their controls.
+    let titleLong: Font
+    /// The small title of a scrolled header.
+    let barTitle: Font
     /// A large figure.
     let figure: Font
     /// A heading, and the TROVE wordmark.
@@ -72,6 +77,10 @@ struct ThemeTypography: Sendable, Equatable {
     static func font(_ face: FontFace, size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
         .custom(face.rawValue, size: size, relativeTo: style)
     }
+
+    private static func font(_ face: FontFace, _ role: SerifRole) -> Font {
+        font(face, size: role.size, relativeTo: role.growsLike)
+    }
 }
 
 extension ThemeTypography {
@@ -86,13 +95,15 @@ extension ThemeTypography {
     /// slider. The others don't, because the same switch widens Inter's
     /// hyphen, which shows in prose and in a name like "NT1-A".
     static let standard = ThemeTypography(
-        total: font(.serifDisplay, size: 58, relativeTo: .largeTitle),
-        title: font(.serifDisplay, size: 36, relativeTo: .largeTitle),
-        figure: font(.serifSubhead, size: 26, relativeTo: .title),
-        heading: font(.serifSubhead, size: 25, relativeTo: .title),
+        total: font(.serifDisplay, .total),
+        title: font(.serifDisplay, .title),
+        titleLong: font(.serifDisplay, .titleLong),
+        barTitle: font(.serifRegular, size: 18, relativeTo: .subheadline),
+        figure: font(.serifSubhead, .figure),
+        heading: font(.serifSubhead, .heading),
         numeral: font(.serifSubhead, size: 27, relativeTo: .title),
-        stat: font(.serifSubhead, size: 23, relativeTo: .title2),
-        rowFigure: font(.serifSubhead, size: 19, relativeTo: .title3),
+        stat: font(.serifSubhead, .stat),
+        rowFigure: font(.serifSubhead, .rowFigure),
         moneyInput: font(.serifSubhead, size: 19, relativeTo: .title3),
         italic: font(.serifItalic, size: 14.5, relativeTo: .subheadline),
         rowItalic: font(.serifItalic, size: 13, relativeTo: .footnote),
@@ -110,16 +121,78 @@ extension ThemeTypography {
     )
 }
 
+// MARK: - Serif roles
+
+/// A serif role with what comes with its font: the tracking and the line
+/// height, both shares of the type (`design/tokens.md`, "Typography").
+struct SerifRole {
+    let font: KeyPath<ThemeTypography, Font>
+    let size: CGFloat
+    let growsLike: Font.TextStyle
+    let tracking: CGFloat
+    let lineHeight: CGFloat
+    /// How far the text starts left of its place. A large letter has room of
+    /// its own at the left, and would stand inside the gutter.
+    var hang: CGFloat = 0
+
+    /// How far the letters move up in their line. SwiftUI puts the baseline of
+    /// a line with a set height one type size under its top, so in a tight one
+    /// the letters hang out at the bottom. The prototype centers them: half the
+    /// line and half of Source Serif's ascent less its descent, 1.036 and 0.335.
+    var rise: CGFloat { 1 - (lineHeight / 2 + (1.036 - 0.335) / 2) }
+
+    static let total = SerifRole(font: \.total, size: 58, growsLike: .largeTitle, tracking: -0.03, lineHeight: 1, hang: 2)
+    static let title = SerifRole(font: \.title, size: 47, growsLike: .largeTitle, tracking: -0.022, lineHeight: 1.02, hang: 2)
+    static let titleLong = SerifRole(font: \.titleLong, size: 36, growsLike: .largeTitle, tracking: -0.022, lineHeight: 1.02, hang: 2)
+    static let figure = SerifRole(font: \.figure, size: 26, growsLike: .title, tracking: -0.012, lineHeight: 1.1)
+    static let heading = SerifRole(font: \.heading, size: 25, growsLike: .title, tracking: -0.012, lineHeight: 1.15)
+    static let stat = SerifRole(font: \.stat, size: 23, growsLike: .title2, tracking: -0.012, lineHeight: 1.15)
+    static let rowFigure = SerifRole(font: \.rowFigure, size: 19, growsLike: .title3, tracking: -0.012, lineHeight: 1.2)
+}
+
+private struct SerifStyle: ViewModifier {
+    let role: SerifRole
+
+    @Environment(\.theme) private var theme
+    /// Tracking is a length, so it grows here by hand. The type is what is
+    /// scaled, since a metric is rounded and the tracking is under a point.
+    @ScaledMetric private var size: CGFloat
+
+    init(role: SerifRole) {
+        self.role = role
+        _size = ScaledMetric(wrappedValue: role.size, relativeTo: role.growsLike)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .font(theme.typography[keyPath: role.font])
+            .tracking(size * role.tracking)
+            .lineHeight(.multiple(factor: role.lineHeight))
+            // Padding, so that a row lined up on its baselines follows.
+            .padding(.top, -size * role.rise)
+            .padding(.bottom, size * role.rise)
+            .padding(.leading, -role.hang)
+    }
+}
+
+extension View {
+    /// A serif title, heading or figure: the font, its tracking and its line
+    /// height, as `eyebrow(color:)` is for small caps.
+    func serif(_ role: SerifRole) -> some View {
+        modifier(SerifStyle(role: role))
+    }
+}
+
 // MARK: - Interim aliases (025)
 
 /// The names the screens not yet converted still use, each drawing a new
 /// role. `025` T019 deletes this extension, so the compiler proves no use is
 /// left. New code never names one.
 extension ThemeTypography {
-    /// A category's Overview takes `title` once its path can wrap. At `title`'s
-    /// size today, "Music, Guitars, Electric" breaks in the middle of a word.
+    /// A category's Overview takes `title` once its path can wrap. At
+    /// `titleLong`'s size today, "Music, Guitars, Electric" breaks in the middle of a word.
     var screenTitle: Font { heading }
-    var listTitle: Font { title }
+    var listTitle: Font { titleLong }
     var heroFigureDashboard: Font { total }
     var heroFigureSymbol: Font { figure }
     var wordmark: Font { heading }
