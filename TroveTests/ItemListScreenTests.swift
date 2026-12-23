@@ -92,4 +92,41 @@ struct ItemListScreenTests {
         #expect(heights.count == 2 && heights.first == heights.last, "\(figure) is drawn \(heights) pt tall, in the row and alone")
         #expect(texts.filter(\.isShortened).isEmpty)
     }
+
+    /// At the largest ordinary size a sale's outcome takes two lines, so the
+    /// name beside it doesn't break inside a word.
+    ///
+    /// Its mutation: the outcome on one line at every size → red, both names at
+    /// `xxxLarge`.
+    @Test(arguments: [DynamicTypeSize.large, .xxxLarge], ["Sennheiser", "Hasselblad"])
+    func besideALossANameKeepsItsWordsWhole(size: DynamicTypeSize, name: String) async throws {
+        let item = Item(name: name, purchasePriceCents: 249_900)
+        item.sale = Sale(date: .now, priceCents: 145_000, location: nil, note: nil)
+        let host = try ScreenHost(over: makeInMemoryContainer()) {
+            SoldItemRow(item: item).padding(.horizontal, ThemeMetrics.standard.gutter)
+        }
+        defer { host.close() }
+        host.set(size)
+        let lines = Dictionary(uniqueKeysWithValues: try await host.texts(awaiting: [name]).map { ($0.string, $0.lineCount) })
+
+        #expect(lines[name] == 1, "\(name) breaks inside the word")
+        #expect(lines["$1,450"] == 1)
+        #expect(lines["Loss $1,049 vs paid"] == (size == .large ? 1 : 2), "the outcome takes \(lines["Loss $1,049 vs paid"] ?? 0) lines")
+    }
+
+    /// Each row says its own item's market trend, and an item without one says
+    /// nothing.
+    ///
+    /// Its mutation: the row built without its trend → red.
+    @Test func aRowSaysItsItemsTrend() async throws {
+        let host = try await HostedScreen.itemsWithAskingPrices.host()
+        defer { host.close() }
+        _ = try await host.texts(awaiting: ["NT1-A"])
+
+        let rows = await host.elements().compactMap(\.accessibilityLabel)
+        for (name, trend) in [("Telecaster", MarketCopy.trendUp), ("NT1-A", MarketCopy.trendDown), ("Squier Classic Vibe", nil)] {
+            let row = try #require(rows.first { $0.hasPrefix(name + ",") }, "no \(name) among \(rows)")
+            #expect([MarketCopy.trendUp, MarketCopy.trendDown].filter(row.contains) == [trend].compactMap(\.self), "the row says \(row)")
+        }
+    }
 }

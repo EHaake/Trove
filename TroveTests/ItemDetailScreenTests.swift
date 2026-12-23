@@ -112,6 +112,24 @@ struct ItemDetailScreenTests {
         }
     }
 
+    /// Each figure is spoken with its label, as one element, and Paid with its
+    /// difference.
+    ///
+    /// Its mutations: either section left as separate elements → red, that one.
+    @Test(arguments: [
+        (HostedScreen.itemPage, ["Worth now, $3,850", "Paid, $2,950, +900 · +31%"]),
+        (.itemPageUnvalued, ["Worth now, Not yet valued", "Paid, $180"]),
+    ])
+    func eachFigureIsSpokenWithItsLabel(on screen: HostedScreen, expected: [String]) async throws {
+        let host = try await screen.host()
+        defer { host.close() }
+        _ = try await host.texts(awaiting: screen.expected)
+
+        let spoken = await host.elements().compactMap(\.accessibilityLabel)
+        let figures = spoken.filter { $0.contains("$") || $0.contains("valued") || ["worth now", "paid"].contains($0.lowercased()) }
+        #expect(figures == expected, "VoiceOver finds \(spoken)")
+    }
+
     // MARK: - The Sold mark
 
     /// Criterion 4: the word says which it is and the color repeats it.

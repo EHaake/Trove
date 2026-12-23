@@ -221,15 +221,12 @@ struct TrendArrowWiringTests {
         #expect(arrows[0].lowerBound > cost.upperBound, "the arrow reads before the cost, whose own label should come first")
     }
 
-    @Test(arguments: [
-        "Trove/Views/Items/ItemListView.swift",
-        "Trove/Views/Wishlist/WishlistView.swift",
-    ])
-    func bothListsHandTheirRowsTheViewModelsTrend(file: String) throws {
-        let code = try SourceScan.production(file)
+    /// The Items list's is read from its rows, in `ItemListScreenTests`.
+    @Test func theWishlistHandsItsRowsTheViewModelsTrend() throws {
+        let code = try SourceScan.production("Trove/Views/Wishlist/WishlistView.swift")
         #expect(
             code.contains("trend: viewModel.trend(for:"),
-            "\(file): the row is built without a trend, so every arrow would be the parameter's nil default"
+            "the row is built without a trend, so every arrow would be the parameter's nil default"
         )
     }
 }

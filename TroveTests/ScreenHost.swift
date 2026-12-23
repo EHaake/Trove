@@ -108,6 +108,9 @@ final class ScreenHost {
         return previous
     }
 
+    /// What VoiceOver would find on the screen.
+    func elements() async -> [NSObject] { await window.accessibilityElementsAtRest() }
+
     /// Types into the screen's first text field, focusing it if it isn't.
     func type(_ text: String) throws {
         let field = try #require(textField, "the screen has no text field")
@@ -180,6 +183,33 @@ final class ScreenHost {
                 // toggle has just replaced would be read as on the screen.
                 .transaction { $0.disablesAnimations = true }
         }
+    }
+}
+
+extension UIWindow {
+    /// What VoiceOver would find in the window. Read until two readings in a row
+    /// agree, so a change has arrived.
+    func accessibilityElementsAtRest() async -> [NSObject] {
+        var previous: [String] = []
+        for _ in 0..<100 {
+            layoutIfNeeded()
+            CATransaction.flush()
+            try? await Task.sleep(for: .milliseconds(20))
+            let found = elements(in: self)
+            let said = found.map { "\($0.accessibilityLabel ?? "") \($0.accessibilityValue ?? "")" }
+            if !said.isEmpty, said == previous { return found }
+            previous = said
+        }
+        return []
+    }
+
+    private func elements(in object: NSObject) -> [NSObject] {
+        if object.isAccessibilityElement { return [object] }
+        let count = object.accessibilityElementCount()
+        if count != NSNotFound, count > 0 {
+            return (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }.flatMap(elements(in:))
+        }
+        return (object as? UIView)?.subviews.flatMap(elements(in:)) ?? []
     }
 }
 

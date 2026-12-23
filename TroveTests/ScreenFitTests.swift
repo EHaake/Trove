@@ -144,7 +144,7 @@ enum HostedScreen: CaseIterable {
     case overview, overviewOfACategory, overviewWithAskingPrices, overviewEmpty
     case items, itemsSold, itemsWithAskingPrices, itemsEmpty
     case itemsNoMatch, itemsNoneInCategory, itemsAllValued, itemsNoneSold, itemsAllSold, itemsSyncing
-    case itemPage, itemPageUnvalued, itemPageSold, itemPageWithAskingPrice, itemPageStockPhoto, itemPageLongName
+    case itemPage, itemPageUnvalued, itemPageSold, itemPageWithAskingPrice, itemPageRefreshDue, itemPageStockPhoto, itemPageLongName
     case itemForm, itemFormLongName, itemFormNew, saleSheet, purchaseSheet
     case wishlist, wishlistEmpty, wantedPage, wantedForm
     case plans, plansEmpty, sellPlan, sellPlanCompleted, sellPlanWithAskingPrices
@@ -180,6 +180,7 @@ enum HostedScreen: CaseIterable {
         case .itemPageUnvalued: ["Olympus OM-1", "Not yet valued", "$180", "On the fence", "Won't appear in a sell plan until it has a value."]
         case .itemPageSold: ["Fender Blues Junior IV", "SOLD", "Gain $150 vs paid", "Apr 28, 2026 · $600 · Reverb", "Not yet valued", "$450", "KEEP", "Leaning sell", "2", "Sold with the cover and the footswitch."]
         case .itemPageWithAskingPrice: ["Telecaster", "$600", "−300 · −33%", "$1,400", "12 listed", "$1,120–$1,680", "View on Reverb", "Use as my value", "Change match…", "Remove match"]
+        case .itemPageRefreshDue: ["Telecaster", "A refresh is due.", "as of 40 days ago", "View on Reverb", "Refresh", "Change match…", "Remove match"]
         // The symbol at the end of the credit is a character of its own.
         case .itemPageStockPhoto: ["Leica Noctilux-M 50mm f/0.95 ASPH.", "STOCK PHOTO", "Photo: An Example Photographer · CC BY 4.0 · Wikimedia Commons\u{FFFC}",
                                    "Find a photo…", "$12,400", "$10,900", "Find on Reverb…"]
@@ -299,6 +300,8 @@ extension HostedScreen {
             )
         case .overviewWithAskingPrices, .itemsWithAskingPrices, .itemsAllValued, .itemPageWithAskingPrice, .sellPlanWithAskingPrices:
             try UITestSeed.sellPlan(into: context, now: .now)
+        // Past the thirty days a figure is shown for.
+        case .itemPageRefreshDue: try UITestSeed.sellPlan(into: context, now: .now - 40 * 24 * 60 * 60)
         default: try UITestSeed.look(into: context, now: Self.now)
         }
 
@@ -350,7 +353,7 @@ extension HostedScreen {
         case .itemPage: return try itemPage("Hasselblad 500C/M")
         case .itemPageUnvalued: return try itemPage("Olympus OM-1")
         case .itemPageSold: return try itemPage("Fender Blues Junior IV")
-        case .itemPageWithAskingPrice: return try itemPage("Telecaster")
+        case .itemPageWithAskingPrice, .itemPageRefreshDue: return try itemPage("Telecaster")
         case .itemPageStockPhoto: return try itemPage("Leica Noctilux-M 50mm f/0.95 ASPH.")
         case .itemPageLongName: return try itemPage(UITestSeed.lookLongName)
 

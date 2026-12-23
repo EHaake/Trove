@@ -9,9 +9,11 @@ import Testing
 /// reversed three times on the way here.
 @Suite("Reorder wiring")
 struct ReorderWiringTests {
+    /// Each list, and how it spells the gate. Items reads it once, outside its
+    /// rows (`025` T012b).
     private nonisolated static let lists = [
-        "Trove/Views/Items/ItemListView.swift",
-        "Trove/Views/Wishlist/WishlistView.swift",
+        ("Trove/Views/Items/ItemListView.swift", "canReorder"),
+        ("Trove/Views/Wishlist/WishlistView.swift", "viewModel.canReorder"),
     ]
 
     /// T028a's final decision: no edit-mode UI — drag handles, Reorder
@@ -30,13 +32,16 @@ struct ReorderWiringTests {
     /// is on — `.onMove` handed a nil action detaches the gesture entirely,
     /// which is what keeps swipe actions working under every other sort.
     @Test(arguments: lists)
-    func theDragGatesOnCanReorder(path: String) throws {
+    func theDragGatesOnCanReorder(path: String, gate: String) throws {
         let code = try SourceScan.production(path)
-        let gated = code.ranges(of: ".onMove(perform: viewModel.canReorder ?").count
+        let gated = code.ranges(of: ".onMove(perform: \(gate) ?").count
         let any = code.ranges(of: ".onMove").count
 
         #expect(any == 1, "\(path) has \(any) .onMove modifiers, expected exactly 1")
-        #expect(gated == 1, "\(path)'s .onMove is not gated on viewModel.canReorder")
+        #expect(gated == 1, "\(path)'s .onMove is not gated on \(gate)")
+        if gate == "canReorder" {
+            #expect(code.ranges(of: "let canReorder = viewModel.canReorder").count == 1, "\(path)'s gate isn't the view model's")
+        }
     }
 
     /// T029b's invariant, the actual cause of a shipped defect: the
@@ -46,12 +51,12 @@ struct ReorderWiringTests {
     /// order. The ends of the list are handled by `moveUp`/`moveDown`'s own
     /// no-ops, so both actions are always offered together.
     @Test(arguments: lists)
-    func accessibilityActionsAreNotPositionConditional(path: String) throws {
+    func accessibilityActionsAreNotPositionConditional(path: String, gate: String) throws {
         let bodies = SourceScan.closureBodies(after: ".accessibilityActions", in: try SourceScan.production(path))
 
         #expect(bodies.count == 1, "\(path) has \(bodies.count) .accessibilityActions blocks, expected exactly 1")
         for body in bodies {
-            #expect(body.contains("if viewModel.canReorder"), "\(path)'s AX actions aren't gated on canReorder")
+            #expect(body.contains("if \(gate) {"), "\(path)'s AX actions aren't gated on \(gate)")
             #expect(body.contains("Move up") && body.contains("Move down"),
                     "\(path) doesn't offer both move actions")
             #expect(!body.contains("canMoveUp") && !body.contains("canMoveDown") && !body.contains("firstIndex"),

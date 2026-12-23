@@ -100,9 +100,15 @@ struct SoldItemRow: View {
             }
 
             if let outcomeText {
-                Text(outcomeText)
-                    .font(theme.typography.rowItalic)
-                    .foregroundStyle(outcomeColor)
+                // The money comes before the name. The words don't: at the
+                // largest ordinary size their one line left the name too little
+                // for "Sennheiser", which broke inside the word.
+                ShareOfWidth(share: typeSize.isAccessibilitySize ? 1 : 0.5) {
+                    Text(outcomeText)
+                        .font(theme.typography.rowItalic)
+                        .foregroundStyle(outcomeColor)
+                        .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+                }
             }
         }
     }
@@ -113,6 +119,20 @@ struct SoldItemRow: View {
     private var outcomeColor: Color {
         guard let outcome, outcome.deltaCents != 0 else { return theme.colors.muted }
         return outcome.isLoss ? theme.colors.red : theme.colors.green
+    }
+}
+
+/// Offers its one view a share of the width there is, and is as wide as that
+/// view turns out.
+private struct ShareOfWidth: Layout {
+    let share: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width.map { $0 * share }, height: proposal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

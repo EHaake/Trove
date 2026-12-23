@@ -454,7 +454,7 @@ On a sold item the sold mark sits under the title.
 | Adding photos | on the edit form only (`PhotoPickerField`), whose strip of tiles is also where one is removed. The detail screens are read-only |
 | Eyebrow and title | `eyebrow` in `label`, then `title` in `ink`, wrapping, with lines `1.1` of the type apart; `22` under the photo |
 | Worth now and Paid | two `stat` figures in `ink`, side by side and `18` apart, each a `DetailSection`: its label, a rule, then the figure. Stacked at the accessibility sizes. With no value, "Not yet valued" in `italic`, on the other figure's baseline |
-| Difference | under Paid, a signed supporting line, `green` or `red`: "+$550 · +19%" |
+| Difference | under Paid, a signed supporting line, `green` or `red`: "+900 · +31%" |
 | Keep | `RatingField`, headed "Keep", with the hint in italic beneath |
 | Details and Notes | `DetailSection` with `DetailRow`s, and `note` for the notes |
 

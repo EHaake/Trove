@@ -2704,6 +2704,93 @@ final class TroveUITests: XCTestCase {
         }
     }
 
+    /// Each side opens at its first row, however far down the other was scrolled
+    /// (`025` T012b). Four seeds at once, because none has a Sold side longer
+    /// than the screen.
+    ///
+    /// Its mutation: the list without the side as its identity → red, coming
+    /// back to Owned.
+    @MainActor
+    func testEachSideOpensAtItsFirstRow() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedLook", "-seedSold", "-seedPlans", "-seedSharedID"]
+        app.launch()
+        app.buttons["Items"].tap()
+        let toggle = element(in: app, identifiedBy: "items.sideSwitch")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+
+        func firstRow() -> (label: String, top: CGFloat) {
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            return app.collectionViews.firstMatch.cells.allElementsBoundByIndex
+                .map { (label: $0.staticTexts.firstMatch.label, top: $0.frame.minY) }
+                .min { $0.top < $1.top } ?? ("no row", .nan)
+        }
+        let owned = firstRow()
+        XCTAssertTrue(owned.label.hasPrefix("Leica M6,"), "Owned opens on \(owned)")
+
+        for (side, first) in [("Sold", "Blues Junior, "), ("Owned", owned.label)] {
+            for _ in 0..<4 { app.swipeUp(velocity: .fast) }
+            let end = firstRow()
+            showSide(side, on: toggle)
+            let row = firstRow()
+            print("T012b \(side): opens on \(row), the other side was at \(end)")
+            XCTAssertTrue(row.label.hasPrefix(first), "\(side) opens on \(row)")
+            XCTAssertEqual(row.top, owned.top, accuracy: 0.5, "\(side) opens on \(row)")
+        }
+        for _ in 0..<4 { app.swipeUp(velocity: .fast) }
+        XCTAssertNotEqual(firstRow().label, owned.label, "the list is no longer than the screen, so nothing was scrolled")
+    }
+
+    /// At the largest size the header is a row of the same list. A row dropped
+    /// right under it goes first. One dropped on it goes back where it was, as
+    /// one dropped on the pinned header does at every other size.
+    ///
+    /// Its mutation: the rows without `onMove` → red.
+    @MainActor
+    func testARowIsDraggedToTheTopAtTheLargestSize() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-uiTesting", "-seedSellPlan", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        app.launch()
+        app.buttons["Items"].tap()
+        let badge = app.buttons["sortOptions.items"]
+        XCTAssertTrue(badge.waitForExistence(timeout: 5))
+        badge.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Custom'")).firstMatch.tap()
+        waitForLabel(badge, "Sort by Custom")
+
+        let cells = app.collectionViews.firstMatch.cells
+        /// The header, then the rows in order, as far down as the screen shows.
+        func shown() -> [String] {
+            cells.allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
+                .map { String($0.staticTexts.firstMatch.label.prefix { $0 != "," }) }
+        }
+        func row(_ name: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
+        }
+        /// The second row, dropped `distance` below the header's lower edge.
+        func drag(_ second: String, over first: String, to distance: CGFloat) {
+            for _ in 0..<6 { app.swipeDown(velocity: .fast) }
+            app.swipeUp(velocity: .slow)
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            XCTAssertEqual(shown(), ["Items", first, second])
+            row(second).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).press(
+                forDuration: 1,
+                thenDragTo: row(first).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+                    .withOffset(CGVector(dx: 0, dy: distance)),
+                withVelocity: 250, thenHoldForDuration: 0.5
+            )
+            RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        }
+
+        drag("Blues Junior", over: "Telecaster", to: 10)
+        XCTAssertEqual(shown().filter { $0 != "Items" }, ["Blues Junior", "Telecaster", "Squier Classic Vibe"], "as it settled")
+        // Reads the order again from the top, with the header over it.
+        drag("Telecaster", over: "Blues Junior", to: -60)
+        XCTAssertEqual(shown().filter { $0 != "Items" }.prefix(2), ["Blues Junior", "Telecaster"], "dropped on the header")
+    }
+
     /// A row stays where it is dropped (`001` T029b, `025` T011): the last taken
     /// to the top, one taken into last place, the first taken to the end. Their
     /// numbers, and which is last, change while the drop settles.

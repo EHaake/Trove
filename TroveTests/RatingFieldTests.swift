@@ -243,27 +243,5 @@ private final class AccessibleWindow {
         window.rootViewController = nil
     }
 
-    /// Read until two readings in a row agree, so a change has arrived.
-    func elements() async -> [NSObject] {
-        var previous: [String] = []
-        for _ in 0..<100 {
-            window.layoutIfNeeded()
-            CATransaction.flush()
-            try? await Task.sleep(for: .milliseconds(20))
-            let found = elements(in: window)
-            let said = found.map { "\($0.accessibilityLabel ?? "") \($0.accessibilityValue ?? "")" }
-            if !said.isEmpty, said == previous { return found }
-            previous = said
-        }
-        return []
-    }
-
-    private func elements(in object: NSObject) -> [NSObject] {
-        if object.isAccessibilityElement { return [object] }
-        let count = object.accessibilityElementCount()
-        if count != NSNotFound, count > 0 {
-            return (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }.flatMap(elements(in:))
-        }
-        return (object as? UIView)?.subviews.flatMap(elements(in:)) ?? []
-    }
+    func elements() async -> [NSObject] { await window.accessibilityElementsAtRest() }
 }

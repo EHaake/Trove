@@ -115,7 +115,10 @@ struct ItemListView: View {
                                 .bottom, roomForAddButton - theme.metrics.emptyStateFoot, for: .scrollContent
                             )
                     } else {
-                        list { rows }
+                        // A list for each side, so each opens at its first row
+                        // and not where the other was scrolled to. Never above,
+                        // where it would build the search field again.
+                        list { rows }.id(viewModel.side)
                     }
                 }
             }
@@ -341,7 +344,7 @@ struct ItemListView: View {
     /// button. `001` had no margin here, on purpose, when the button hid the
     /// keep dial. Now a row's money sits there (025 Q11). It is the button, its
     /// distance from the tab bar, and a little air.
-    private var roomForAddButton: CGFloat { 56 + theme.metrics.addButtonBottom + 12 }
+    private var roomForAddButton: CGFloat { AddButton.size + theme.metrics.addButtonBottom + 12 }
 
     /// The header or the empty state as a row of the list: edge to edge, and
     /// nothing of the list's own.
@@ -361,19 +364,16 @@ struct ItemListView: View {
     /// Numbered by place in the list as shown, and identified by the store row:
     /// two items can share an id (`021`).
     ///
-    /// The items are read once, out here. A row that reads `viewModel.items`
-    /// itself is redrawn on its own when a drag changes them, ahead of the
-    /// list, which then moves the rows a second time and leaves them in the
-    /// wrong order (measured at `025` T011).
+    /// The view model is read out here, once, and never by a row. A row that
+    /// reads `viewModel.items` itself is redrawn on its own when a drag changes
+    /// them, ahead of the list, which then moves the rows a second time and
+    /// leaves them in the wrong order (measured at `025` T011).
     private var ownedRows: some View {
-        let items = viewModel.items
-        return ForEach(Array(items.enumerated()), id: \.element.persistentModelID) { index, item in
-            ItemRow(
-                item: item,
-                trend: viewModel.trend(for: item.id),
-                number: index + 1,
-                isLast: index == items.count - 1
-            )
+        let rows = viewModel.items.map { (item: $0, trend: viewModel.trend(for: $0.id)) }
+        let canReorder = viewModel.canReorder
+        return ForEach(Array(rows.enumerated()), id: \.element.item.persistentModelID) { index, row in
+            let item = row.item
+            ItemRow(item: item, trend: row.trend, number: index + 1, isLast: index == rows.count - 1)
                 // The screen's own background, not `.clear`, and not
                 // decoration: at rest they're pixel-identical (the screen
                 // shows through either way), but the reorder lift
@@ -464,7 +464,7 @@ struct ItemListView: View {
                 // bisect pinned it). The ends of the list are handled
                 // inside `moveUp`/`moveDown`, which no-op there.
                 .accessibilityActions {
-                    if viewModel.canReorder {
+                    if canReorder {
                         Button("Move up") { viewModel.moveUp(id: item.id) }
                         Button("Move down") { viewModel.moveDown(id: item.id) }
                     }
@@ -474,7 +474,7 @@ struct ItemListView: View {
         // `nil` detaches the gesture entirely, so reordering is hidden,
         // not just disabled, everywhere it wouldn't be meaningful (T027).
         // The view model's own guard stays as the second line of defense.
-        .onMove(perform: viewModel.canReorder ? { source, destination in
+        .onMove(perform: canReorder ? { source, destination in
             viewModel.move(fromOffsets: source, toOffset: destination)
         } : nil)
     }

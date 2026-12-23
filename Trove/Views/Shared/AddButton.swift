@@ -24,6 +24,9 @@ import SwiftUI
 /// Positioning is the caller's: this is just the button, so each screen
 /// states its own `.overlay(alignment: .bottomTrailing)` and insets.
 struct AddButton: View {
+    /// The circle's width and height, which a list leaves room for.
+    static let size: CGFloat = 56
+
     /// What the button adds, for VoiceOver — "Add item", "Add wanted item".
     let label: String
     let action: () -> Void
@@ -32,14 +35,12 @@ struct AddButton: View {
 
     var body: some View {
         Button(action: action) {
-            // Sized so the rendered circle is 56 × 56, the disc's size: the
-            // prominent glass circle adds 7 pt around its label, so a 42 pt
-            // label comes out at 56 (measured on the iOS 27.0 simulator; a
-            // 60 pt label came out at 74).
+            // The prominent glass circle adds 7 pt around its label (measured
+            // on the iOS 27.0 simulator: 42 comes out at 56, 60 at 74).
             Image(systemName: "plus")
                 .font(.system(size: 22, weight: .medium))
                 .foregroundStyle(theme.colors.onBrass)
-                .frame(width: 42, height: 42)
+                .frame(width: Self.size - 14, height: Self.size - 14)
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.circle)

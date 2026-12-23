@@ -334,7 +334,8 @@ struct ItemDetailView: View {
     // MARK: - Value
 
     /// Worth now and Paid as two figures, each under its label and a rule
-    /// (`design/tokens.md`, "Item detail").
+    /// (`design/tokens.md`, "Item detail"). VoiceOver reads each with its label
+    /// as one.
     private func statPair(for item: Item) -> some View {
         StackingRow(alignment: .top, spacing: 18) {
             DetailSection(title: "Worth now") {
@@ -351,6 +352,7 @@ struct ItemDetailView: View {
                     }
                 }
             }
+            .accessibilityElement(children: .combine)
 
             DetailSection(title: "Paid") {
                 VStack(alignment: .leading, spacing: 4) {
@@ -363,6 +365,7 @@ struct ItemDetailView: View {
                     }
                 }
             }
+            .accessibilityElement(children: .combine)
             // Under the other figure it needs more room than a stacked row gives.
             .padding(.top, typeSize.isAccessibilitySize ? 16 : 0)
         }
@@ -376,7 +379,7 @@ struct ItemDetailView: View {
             .minimumScaleFactor(0.5)
     }
 
-    /// Design's "+$550 · +19%". The percentage is skipped when the item was
+    /// "+900 · +31%". The percentage is skipped when the item was
     /// free, since everything is an infinite gain over nothing.
     private func deltaSummary(delta: Int, paid: Int) -> String {
         let amount = "\(delta.formattedAsSignedWholeAmount)"
