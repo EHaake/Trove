@@ -703,7 +703,7 @@ no line: in all four, both sizes, the next shape after the cover is the same cir
 **Where.** `GearDrawingView(drawing:size:)` is the only file that names the assets.
 `RowThumbnail`, `PhotoCarousel` and `PhotoPickerField` take a `drawing:` argument with no
 default, so the compiler finds every caller. The drawing fills a 4:3 tile (56 × 42, and
-104 × 78 in a form) and is 286 wide in the page's frame, 240 in a sold page's. A photo, stock included, always wins; one that won't
+104 × 78 (118 × 88.5 since D12) in a form) and is 286 wide in the page's frame, 240 in a sold page's. A photo, stock included, always wins; one that won't
 decode shows the drawing. On a sold item the drawing is at 0.6, the photo is not dimmed. The
 outlined tile for a wish waits for T016.
 
@@ -882,7 +882,7 @@ switch: T014 and T016 set it on the last three forms, and T016 deletes the stack
 everything but Notes. `FieldStyle`, `MoneyField` and their rules (§4) don't change; only who
 draws the rule does.
 
-**Photos** lead the form when editing: tiles 104 × 78, 10 apart, the drawing when there is
+**Photos** lead the form when editing: tiles 104 × 78 (118 × 88.5 since D12), 10 apart, the drawing when there is
 none, then an outlined "Add photo" tile with a camera glyph and `brass` words, then Find a
 photo… as D7 draws it. **When adding** they stay inside More details, first, as today: the form has to stay quick
 (`001`), and the prototype pictures only the edit sheet. The wishlist's form gets the new tiles
@@ -950,7 +950,9 @@ sentence stood screens away. On every refusal:
   sentence pinned under Save as today; at the accessibility sizes the sentence leaves the form's
   foot, stands directly under that field, and is scrolled to with `anchor: .bottom`, just above
   Save. It stays there while the person types and leaves when it does today;
-- focus and keyboard stay as they are;
+- focus and keyboard stay as they are, and a note that has the focus doesn't pull the form back:
+  only taking focus and the keyboard's coming bring a note into view, never a change of the
+  sentence's height (G51, UI, normal size: from Notes, Price empty and a wrong year);
 - VoiceOver is told the sentence, at high priority so that "Save" doesn't cut it off.
 G44, view model: a refusal marks the fields and names the first in form order; changing one
 field's text clears only its mark; a second refusal fires again; a fake announcer gets the

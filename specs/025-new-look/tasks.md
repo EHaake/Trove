@@ -949,6 +949,12 @@ once, and the screens not converted only have to work and pass.
   sale's outcome in USD (ExportSchema, about line 274); the two picker fields stand
   exactly one gutter from the edge.
 
+- [ ] **T013h4 — A refused Save isn't pulled back to the note.**
+  The re-review's one blocker. Per plan §14 D11. **First** show it: normal size, cursor in Notes,
+  Price empty, year "12", Save. Tests: **G51**. Files: `Trove/Views/Shared/FieldStyle.swift`,
+  `TroveUITests.swift`.
+  **Verify:** `scripts/verify.sh` green; G45, G50 and G51 green; the mutation red.
+
 - [ ] **T013i — Independent review, the final sheets, and the pause. [three dispatches, in order]**
   **(a) Review** (`skeptical-reviewer`): the diff since T013a, plan §14, the amendment and its
   criteria, **and the pictures**. The reviewer opens T013h's app pictures and the prototype's and
@@ -1003,6 +1009,11 @@ once, and the screens not converted only have to work and pass.
   the largest size "PURCHASE" breaks inside the word in both paired labels. One overlong
   comment line above `boughtField`.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
+  **From T013i's reviews**: when the store refuses a save, the form's caption goes back to "Saves
+  to your library…" and nothing says it failed (`saveFailureMessage` is never drawn, in the item
+  and wishlist forms; older than this spec). Draw and speak it with the pieces of §14 D11.
+  Not here: the PDF writes a sale's outcome in USD whatever the item's currency, which only an
+  imported file can set. It gets its own fix; criterion 13 keeps the PDF as it is.
 
 - [ ] **T015 — The Overview.**
   Per plan §1 (the category bar), §2 (`total`), Q3, Q6, Q8; criteria 1, 2, 4, 8, 9, 12. The
@@ -1349,3 +1360,4 @@ here too.
 | T013i review (`skeptical-reviewer`) | top | 369,898 (56 tool uses, 4 min) | Not signed off: two small blockers, five things T013h missed; plan §14 D12 |
 | T013h3 (`sdd-implementer`) | implementation | 289,396 (66 tool uses, 45 min) | Green; no fix needed |
 | T013h2 (`sdd-implementer`) | implementation | 425,451 (143 tool uses, 143 min) | Green after one follow-up: the form follows a growing note |
+| T013i re-review (`skeptical-reviewer`) | top | see the commit | Not signed off: one blocker, new in T013h2 (T013h4); no third review |
