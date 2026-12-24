@@ -598,8 +598,8 @@ struct ItemListView: View {
     }
 
     /// The sold summary with its realised part in a gain or loss color — the Design
-    /// pass's one emphasis in this line, applied the way `SoldMark` lifts the
-    /// price inside `SaleCopy.saleLine`: to the composed string's third
+    /// pass's one emphasis in this line, applied the way `SoldCard` lifts its
+    /// proceeds: to the composed string's third
     /// component, rather than by formatting a second copy of the figure here
     /// where it could drift from the one the Dashboard card shows.
     ///

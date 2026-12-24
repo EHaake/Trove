@@ -90,26 +90,31 @@ struct ControlSizeTests {
         }
     }
 
-    /// The header's two menus are words and dots on the page, with no shape to
-    /// aim at (G34). `ImageRenderer` can't draw a menu, so they aren't in
+    enum HeaderMenu: CaseIterable { case sort, overflow, itemPage }
+
+    /// The header's two menus and the item page's are words and dots on the page,
+    /// with no shape to aim at (G34). `ImageRenderer` can't draw a menu, so they aren't in
     /// `Control`.
     ///
-    /// Its mutation: either one's 44 pt frame removed → red, that one. Without
+    /// Its mutation: any one's 44 pt frame removed → red, that one. Without
     /// its `contentShape` a menu stays green: the system answers over a menu's
     /// whole frame.
-    @Test(arguments: [false, true], [DynamicTypeSize.large, .accessibility5])
-    func aHeaderMenuAnswersOver44Points(isSort: Bool, at size: DynamicTypeSize) async throws {
+    @Test(arguments: HeaderMenu.allCases, [DynamicTypeSize.large, .accessibility5])
+    func aHeaderMenuAnswersOver44Points(menu: HeaderMenu, at size: DynamicTypeSize) async throws {
         let (drawn, reached) = try await measure(
             Group {
-                if isSort {
-                    SortMenu(options: ["Date", "Value"], selection: "Date", label: { $0 }) { _ in }
-                } else {
-                    OverflowMenu { Button("Settings") {} }
+                switch menu {
+                case .sort: SortMenu(options: ["Date", "Value"], selection: "Date", label: { $0 }) { _ in }
+                case .overflow: OverflowMenu { Button("Settings") {} }
+                case .itemPage:
+                    DetailOverflowMenu(
+                        noun: "item", edit: .init(title: "Edit", systemImage: "pencil") {}, middle: nil, isPlain: true, delete: {}
+                    )
                 }
             },
             at: size
         )
-        print("\(isSort ? "Sort" : "The \"…\"") at \(size): drawn \(drawn), reached \(reached)")
+        print("The menu \(menu) at \(size): drawn \(drawn), reached \(reached)")
         #expect(reached.width >= 44 - step && reached.height >= 44 - step, "it answers over \(reached)")
         #expect(reached.insetBy(dx: -step, dy: -step).contains(drawn), "it is laid out at \(drawn) and answers only over \(reached)")
     }

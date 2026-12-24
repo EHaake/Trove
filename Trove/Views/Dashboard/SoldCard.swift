@@ -75,8 +75,7 @@ struct SoldCard: View {
     }
 
     /// The count and the proceeds in one mono line with the money lifted —
-    /// the artboard's one emphasis inside the line, applied the way `SoldMark`
-    /// lifts the price inside `SaleCopy.saleLine`: to the composed string's
+    /// the artboard's one emphasis inside the line, applied to the composed string's
     /// second component, rather than by formatting a second copy of the figure
     /// here where it could drift from the one the Sold side shows.
     ///

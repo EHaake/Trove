@@ -1,9 +1,9 @@
 import SwiftData
 import SwiftUI
 
-/// A single item (`design/tokens.md`, "Item detail"): photos, what it's worth
-/// against what it cost, how much its owner wants to keep it, then the
-/// remaining fields.
+/// A single item (`design/tokens.md`, "Item detail"): its name, its photos, what
+/// it's worth against what it cost, how much its owner wants to keep it, then
+/// the remaining fields.
 struct ItemDetailView: View {
     @State private var viewModel: ItemDetailViewModel
     @State private var selectedPhotoIndex = 0
@@ -14,6 +14,10 @@ struct ItemDetailView: View {
     @State private var isConfirmingReturn = false
     /// The match sheet's detent, driven by which phase it is showing.
     @State private var matchDetent: PresentationDetent = .medium
+    @State private var scroll = HeaderScroll()
+
+    /// The page's content, which the title's place is measured from.
+    private static let pageID = "page"
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -34,11 +38,25 @@ struct ItemDetailView: View {
                 missingItem
             }
         }
+        // The bar is the system's, with its back button: hiding either one costs
+        // the drag back to the list (`025` T013e tried both). Its ground and its
+        // hairline are the Items list's.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).barGround(scroll)
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Only once there is a name: the bar keeps an item that starts out
+            // empty at no width.
+            if let name = viewModel.item?.name {
+                ToolbarItem(placement: .principal) {
+                    BarTitle(text: name, scroll: scroll)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 overflowMenu
             }
+            .sharedBackgroundVisibility(.hidden)
         }
         .sheet(isPresented: $isEditing, onDismiss: viewModel.load) {
             NavigationStack {
@@ -120,6 +138,7 @@ struct ItemDetailView: View {
             noun: "item",
             edit: viewModel.isSold ? editSaleRow : editItemRow,
             middle: viewModel.isSold ? returnRow : markAsSoldRow,
+            isPlain: true,
             delete: { isConfirmingDelete = true }
         )
     }
@@ -247,19 +266,17 @@ struct ItemDetailView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// Find a photo… — outlined, because it fetches, as Find on Reverb… is
-    /// (plan §6). Sits directly beneath the hero, shown only while
-    /// `canFindPhoto` (no owned photo yet).
+    /// Find a photo…, directly beneath the hero and only while `canFindPhoto`
+    /// (no owned photo yet). A plain text button, though it fetches: it belongs
+    /// to the picture above it (`025` plan §14 D7).
     private var findPhotoAction: some View {
-        Button(action: viewModel.findPhoto) {
-            Text(StockPhotoCopy.findAPhoto).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(TroveButtonStyle(.outline))
-        .accessibilityIdentifier("stockphoto.find")
+        Button(StockPhotoCopy.findAPhoto, action: viewModel.findPhoto)
+            .buttonStyle(TroveButtonStyle(.text))
+            .accessibilityIdentifier("stockphoto.find")
     }
 
     /// The page, in its two states (006 plan §5, Q8). The sold one is the
-    /// same page with the Sold mark stamped above it and everything that
+    /// same page with its sale where its value was and everything that
     /// would *act* left out: no Find a photo…, no Market section — a sold
     /// item has no market value to track — and the keep rating along for the
     /// read only.
@@ -269,36 +286,42 @@ struct ItemDetailView: View {
     /// something can be scanned against (`SoldStateWiringTests`) instead of
     /// a rule assembled from four places.
     private func content(for item: Item) -> some View {
-        // The photo and what names it are one block: closer than two sections.
-        let headGap: CGFloat = 22
+        let headGap: CGFloat = 22, figureGap: CGFloat = 32
 
         return ScrollView {
             VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
                 if viewModel.isSold {
-                    VStack(alignment: .leading, spacing: headGap) {
-                        photoHero(for: item)
+                    VStack(alignment: .leading, spacing: 0) {
                         titleBlock(for: item)
+                        photoHero(for: item)
+                            .padding(.top, headGap)
 
                         if let sale = viewModel.sale, let outcome = viewModel.saleOutcome {
-                            SoldMark(sale: sale, outcome: outcome)
+                            SoldMark(sale: sale, outcome: outcome, currencyCode: item.currencyCode)
+                                .padding(.top, figureGap)
                         }
+
+                        statPair(for: item)
+                            .padding(.top, 26)
                     }
 
-                    statPair(for: item)
                     keepSection(for: item, isInteractive: false)
                     details(for: item)
                 } else {
-                    VStack(alignment: .leading, spacing: headGap) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        titleBlock(for: item)
                         photoHero(for: item)
+                            .padding(.top, headGap)
 
                         if viewModel.canFindPhoto {
                             findPhotoAction
+                                .padding(.top, 4)
                         }
 
-                        titleBlock(for: item)
+                        valueSection(for: item)
+                            .padding(.top, viewModel.canFindPhoto ? 24 : figureGap)
                     }
 
-                    statPair(for: item)
                     keepSection(for: item, isInteractive: true)
                     details(for: item)
                     marketSection(for: item)
@@ -310,6 +333,11 @@ struct ItemDetailView: View {
             }
             .padding(.horizontal, theme.metrics.gutter)
             .padding(.bottom, theme.metrics.sectionGap)
+            .coordinateSpace(.named(Self.pageID))
+        }
+        .scrollEdgeEffectHidden(true, for: .top)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
+            scroll.distance = distance
         }
     }
 
@@ -324,31 +352,65 @@ struct ItemDetailView: View {
 
     private func titleBlock(for item: Item) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(item.categorySegments.joined(separator: " · ")).eyebrow()
-            Text(item.name)
-                .font(theme.typography.titleLong)
-                // The face's own spacing is loose for a name on two lines.
-                .lineHeight(.multiple(factor: 1.1))
-                .foregroundStyle(theme.colors.ink)
+            Text(item.categorySegments.joined(separator: " · "))
+                .eyebrow()
+                .frame(minHeight: 14)
+                // As far from the clock as on the Items list, whose bar is 6
+                // lower than the system's.
+                .padding(.top, -2)
+            PageTitle(item.name)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.pageID)).maxY } action: {
+                    scroll.titleBottom = $0
+                }
         }
     }
 
     // MARK: - Value
 
-    /// Worth now and Paid as two figures, each under its label and a rule
-    /// (`design/tokens.md`, "Item detail"). VoiceOver reads each with its label
-    /// as one.
-    private func statPair(for item: Item) -> some View {
-        StackingRow(alignment: .top, spacing: 18) {
-            DetailSection(title: "Worth now") {
-                if let worth = item.currentValueCents {
-                    figure(worth, in: item.currencyCode)
+    /// What it is worth, and that against what it cost. VoiceOver reads it as
+    /// one (`design/tokens.md`, "Item detail").
+    private func valueSection(for item: Item) -> some View {
+        let copy = ValueCopy(
+            valueCents: item.currentValueCents, paidCents: item.purchasePriceCents, currencyCode: item.currencyCode
+        )
+        var sentence = AttributedString(copy.sentence)
+        if let change = copy.change, let delta = item.valueDeltaCents {
+            // Only the amount takes the color of a gain or a loss.
+            var amount = AttributedString(change)
+            amount.foregroundColor = theme.colors.color(for: GainOrLoss(deltaCents: delta))
+            sentence = amount + sentence
+        }
+        return DetailSection(title: ValueCopy.label) {
+            VStack(alignment: .leading, spacing: 8) {
+                if let figure = copy.figure {
+                    PageFigure(text: figure)
                 } else {
                     // A value is optional at creation, so most items start here.
+                    Text(ValueCopy.notYetValued)
+                        .serif(.heading)
+                        .foregroundStyle(theme.colors.ink)
+                }
+
+                Text(sentence)
+                    .font(theme.typography.italic)
+                    .foregroundStyle(theme.colors.muted)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// On a sold page, what it was worth and what it cost, side by side.
+    /// VoiceOver reads each with its label as one.
+    private func statPair(for item: Item) -> some View {
+        StackingRow(alignment: .top, spacing: 18) {
+            StatColumn(label: "Worth now") {
+                if let worth = item.currentValueCents {
+                    stat(worth, in: item.currencyCode)
+                } else {
                     // The words stand on the line the figure beside them does.
                     ZStack(alignment: .leadingFirstTextBaseline) {
-                        figure(0, in: item.currencyCode).hidden()
-                        Text("Not yet valued")
+                        stat(0, in: item.currencyCode).hidden()
+                        Text(ValueCopy.notYetValued)
                             .font(theme.typography.italic)
                             .foregroundStyle(theme.colors.muted)
                     }
@@ -356,16 +418,8 @@ struct ItemDetailView: View {
             }
             .accessibilityElement(children: .combine)
 
-            DetailSection(title: "Paid") {
-                VStack(alignment: .leading, spacing: 4) {
-                    figure(item.purchasePriceCents, in: item.currencyCode)
-
-                    if let delta = item.valueDeltaCents {
-                        Text(deltaSummary(delta: delta, of: item))
-                            .font(theme.typography.italic)
-                            .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: delta)))
-                    }
-                }
+            StatColumn(label: "Paid") {
+                stat(item.purchasePriceCents, in: item.currencyCode)
             }
             .accessibilityElement(children: .combine)
             // Under the other figure it needs more room than a stacked row gives.
@@ -373,22 +427,12 @@ struct ItemDetailView: View {
         }
     }
 
-    private func figure(_ cents: Int, in currencyCode: String) -> some View {
+    private func stat(_ cents: Int, in currencyCode: String) -> some View {
         Text(cents.formattedAsWholeCurrency(currencyCode: currencyCode))
-            .font(theme.typography.stat)
+            .serif(.stat)
             .foregroundStyle(theme.colors.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-    }
-
-    /// "+$900 · +31%". The percentage is skipped when the item was
-    /// free, since everything is an infinite gain over nothing.
-    private func deltaSummary(delta: Int, of item: Item) -> String {
-        let paid = item.purchasePriceCents
-        let amount = delta.formattedAsSignedWholeCurrency(currencyCode: item.currencyCode)
-        guard paid > 0 else { return "\(amount) vs paid" }
-        let percent = (Double(delta) / Double(paid) * 100).rounded()
-        return "\(amount) · \(delta < 0 ? "−" : "+")\(abs(Int(percent)))%"
     }
 
     // MARK: - Keep
@@ -433,7 +477,7 @@ struct ItemDetailView: View {
 
     // MARK: - Remaining fields
 
-    /// No money in here: the two figures above already say it.
+    /// No money in here: the figures above already say it.
     @ViewBuilder
     private func details(for item: Item) -> some View {
         let rows: [(label: String, value: String)] = [

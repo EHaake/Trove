@@ -144,7 +144,7 @@ enum HostedScreen: CaseIterable {
     case overview, overviewOfACategory, overviewWithAskingPrices, overviewEmpty
     case items, itemsSold, itemsWithAskingPrices, itemsEmpty
     case itemsNoMatch, itemsNoneInCategory, itemsAllValued, itemsNoneSold, itemsAllSold, itemsSyncing
-    case itemPage, itemPageUnvalued, itemPageSold, itemPageWithAskingPrice, itemPageRefreshDue, itemPageStockPhoto, itemPageLongName
+    case itemPage, itemPageUnvalued, itemPagePaidNothing, itemPageSold, itemPageWithAskingPrice, itemPageRefreshDue, itemPageStockPhoto, itemPageLongName
     case itemForm, itemFormLongName, itemFormNew, itemFormRejected, saleSheet, purchaseSheet
     case wishlist, wishlistByHowSoon, wishlistEmpty, wantedPage, wantedForm
     case plans, plansEmpty, sellPlan, sellPlanCompleted, sellPlanWithAskingPrices, sellPlanOfKeepers
@@ -175,15 +175,16 @@ enum HostedScreen: CaseIterable {
         case .itemsNoneSold: ["Items", "0 SOLD · $0", SaleCopy.nothingSoldHeadline, SaleCopy.nothingSoldDetail]
         case .itemsAllSold: ["Items", SaleCopy.everythingSoldHeadline, SaleCopy.everythingSoldDetail]
         case .itemsSyncing: ["Items", "Catching up with iCloud"]
-        case .itemPage: ["Hasselblad 500C/M", "WORTH NOW", "$3,850", "PAID", "$2,950", "+$900 · +31%", "KEEP", "Never selling", "1", "5", "Never offered up. This one stays.",
+        case .itemPage: ["PHOTOGRAPHY · CAMERAS · MEDIUM FORMAT", "Hasselblad 500C/M", "YOUR VALUE", "$3,850", "+$900 since you paid $2,950", "KEEP", "Never selling", "1", "5", "Never offered up. This one stays.",
                           "UP 1 348 221", "A camera fair, from its second owner"]
-        case .itemPageUnvalued: ["Olympus OM-1", "Not yet valued", "$180", "On the fence", "Won't appear in a sell plan until it has a value."]
-        case .itemPageSold: ["Fender Blues Junior IV", "SOLD", "Gain $150 vs paid", "Apr 28, 2026 · $600 · Reverb", "Not yet valued", "$450", "KEEP", "Leaning sell", "2", "Sold with the cover and the footswitch."]
-        case .itemPageWithAskingPrice: ["Telecaster", "$600", "−$300 · −33%", "$1,400", "12 listed", "$1,120–$1,680", "View on Reverb", "Use as my value", "Change match…", "Remove match"]
+        case .itemPageUnvalued: ["Olympus OM-1", "Find a photo…", "YOUR VALUE", "Not yet valued", "You paid $180", "On the fence", "Won't appear in a sell plan until it has a value."]
+        case .itemPagePaidNothing: ["Kodak Retina IIIc", "YOUR VALUE", "$300", "You paid nothing for it"]
+        case .itemPageSold: ["Fender Blues Junior IV", "SOLD FOR", "SOLD", "$600", "Gain $150 vs paid", "Apr 28, 2026 · Reverb", "Worth now", "Not yet valued", "Paid", "$450", "KEEP", "Leaning sell", "2", "Sold with the cover and the footswitch."]
+        case .itemPageWithAskingPrice: ["Telecaster", "$600", "−$300 since you paid $900", "$1,400", "12 listed", "$1,120–$1,680", "View on Reverb", "Use as my value", "Change match…", "Remove match"]
         case .itemPageRefreshDue: ["Telecaster", "A refresh is due.", "as of 40 days ago", "View on Reverb", "Refresh", "Change match…", "Remove match"]
         // The symbol at the end of the credit is a character of its own.
         case .itemPageStockPhoto: ["Leica Noctilux-M 50mm f/0.95 ASPH.", "STOCK PHOTO", "Photo: An Example Photographer · CC BY 4.0 · Wikimedia Commons\u{FFFC}",
-                                   "Find a photo…", "$12,400", "$10,900", "Find on Reverb…"]
+                                   "Find a photo…", "$12,400", "+$1,500 since you paid $10,900", "Find on Reverb…"]
         case .itemPageLongName: [longName, "MUSIC · GUITARS · ELECTRIC", "$1,650", "Very Good"]
         case .itemForm:
             ["Edit item", "Name", "Hasselblad 500C/M", "Add photo", "Price paid", "2,950", "KEEP", "Never selling", "1", "5", "Current value", "3,850",
@@ -304,6 +305,9 @@ extension HostedScreen {
             try ItemSaleStore.markSold(
                 item, sale: Sale(date: Self.now, priceCents: 60_000, location: nil, note: nil), toward: nil, at: Self.now, in: context
             )
+        case .itemPagePaidNothing:
+            context.insert(Item(name: "Kodak Retina IIIc", categoryPath: "Photography/Cameras", purchasePriceCents: 0, currentValueCents: 30_000))
+            try context.save()
         case .sellPlanOfKeepers:
             context.insert(Item(name: "Contax T2", purchasePriceCents: 80_000, currentValueCents: 120_000, desireToKeep: 5))
             context.insert(WishlistItem(name: "Leica M6", estimatedCostCents: 310_000))
@@ -362,6 +366,7 @@ extension HostedScreen {
 
         case .itemPage: return try itemPage("Hasselblad 500C/M")
         case .itemPageUnvalued: return try itemPage("Olympus OM-1")
+        case .itemPagePaidNothing: return try itemPage("Kodak Retina IIIc")
         case .itemPageSold: return try itemPage("Fender Blues Junior IV")
         case .itemPageWithAskingPrice, .itemPageRefreshDue: return try itemPage("Telecaster")
         case .itemPageStockPhoto: return try itemPage("Leica Noctilux-M 50mm f/0.95 ASPH.")

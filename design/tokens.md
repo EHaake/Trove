@@ -106,9 +106,9 @@ never subset or renamed inside.
 
 | Role | Face | Size (pt) | Grows like | For |
 |---|---|---|---|---|
-| `total` | Display | 58 | largeTitle | the Overview's total |
+| `total` | Display | 58 | largeTitle | the main figure of the Overview and of an item's page |
 | `title` | Display | 47 | largeTitle | page titles, on a line of their own: lists, an item, a category's Overview |
-| `titleLong` | Display | 36 | largeTitle | a title that would take more than two lines at 47, or has a word wider than the page; and, until they convert, every title beside its controls and the item page's |
+| `titleLong` | Display | 36 | largeTitle | a title that would take more than two lines at 47, or has a word wider than the page; and, until they convert, every title beside its controls |
 | `barTitle` | Regular | 18 | subheadline | the small title of a scrolled header |
 | `figure` | Subhead | 26 | title | a large figure |
 | `heading` | Subhead | 25 | title | a heading, and the TROVE wordmark |
@@ -125,6 +125,7 @@ never subset or renamed inside.
 | `body` | Inter Regular | 15 | subheadline | body text |
 | `chip` | Inter Regular | 14 | subheadline | chips |
 | `note` | Inter Regular | 14.5 | subheadline | notes |
+| `statLabel` | Inter Regular | 13 | footnote | the label over one of two or three figures side by side |
 | `input` | Inter Regular | 17 | body | text fields |
 | `eyebrow` | Inter SemiBold | 11 | title2 | small caps: all capitals, tracked 0.115 em |
 | `marginNumber` | It | 11 | caption2 | the number beside a row |
@@ -169,7 +170,7 @@ never subset or renamed inside.
 | Small button height | 36, radius 18 |
 | Chip height | 38, radius 19 |
 | Thumbnail | 56 × 42, radius 8 |
-| Photo | 236 tall, radius 12 |
+| Photo | 236 tall, 200 on a sold item's page, radius 12 |
 | Bar | 5 tall, radius 3 |
 | Checkbox | 24 |
 | `addButtonBottom` | 24, the + button above the tab bar; its trailing inset is the gutter |
@@ -224,6 +225,9 @@ under the label, and the rule takes the full width.
 at the right, 11 above and below them and a rule 62% wide
 beneath; a section's last row has none.
 Both are Inter; no money is shown there.
+
+`StatColumn` is one of two or three figures side by side, `18` apart: a
+`statLabel` in `muted`, 8 over a rule, then 8 and the figure.
 
 ### Buttons
 
@@ -295,7 +299,7 @@ It has no navigation bar.
 
 | Piece | Look |
 |---|---|
-| Photo frame | 236 tall, radius 12; a thumbnail 56 × 42 with radius 8; no outline and no shadow |
+| Photo frame | 236 tall (200 on a sold item's page), radius 12; a thumbnail 56 × 42 with radius 8; no outline and no shadow |
 | No photo | the gear drawing, in `drawing` on `tile`. A photo that won't decode shows it too |
 | Bar | 5 tall, radius 3; `soft` track, `brass` fill |
 | `SOLD` tag | `tint` with `onTint`, in both places it is drawn |
@@ -526,19 +530,25 @@ Where a table names no size, the shared pieces above decide it.
 | Sell plans (`009`) | the same shape, below Sold: the count line and the `arrow.right`. On the root Overview only, and absent on the first-run screen |
 | By category | the category bar, then one row per category |
 
-### Item detail (`010` refresh, 2026-08-29)
+### Item detail (`010` refresh, 2026-08-29; `025`)
 
-In order: photo, title, Worth now and Paid, Keep, Details, Market, Notes.
-On a sold item the sold mark sits under the title.
+In order: bar, category, title, photo, Your value, Keep, Details, Market,
+Notes, the sections 38 apart. On a sold item the sale stands where the value
+was: *Mark as sold*, below.
 
 | Property | Value |
 |---|---|
-| Photo | `236` tall, radius 12, no outline; with no photo, the gear drawing in a frame of the same height |
+| Bar | the system's, `54` tall, on the *List header*'s ground: `page`, solid up through the clock, with its hairline once scrolled and its small title once the page's own is under it. Left out where it doesn't fit |
+| Back | the system's button in its glass. Hiding it, or the bar, costs the drag back to the list (`025` T013e tried both) |
+| "…" | three plain dots in `ink`, no glass, ending within 3 of the gutter; the area is 44 |
+| Eyebrow and title | the whole category path in `eyebrow`, `52` under the clock as on the Items list; `8`; `PageTitle` |
+| Photo | `22` under the title, `236` tall, radius 12, no outline; with no photo, the gear drawing in a frame of the same height |
 | Pager dots | `6` circles, `6` gap; the current one `brass`, the rest `ink` at 45%, on a small capsule `10` from the photo's bottom edge: the badge's ground, `page` at 90% with a thin `rule` outline, so they show on any photo. No caption: the dots carry the position, and VoiceOver reads it from the element's accessibility value |
 | Adding photos | on the edit form only, whose strip of tiles is also where one is removed (*Photos in a form*). The detail screens are read-only |
-| Eyebrow and title | `eyebrow` in `label`, then `titleLong` in `ink`, wrapping, with lines `1.1` of the type apart; `22` under the photo |
-| Worth now and Paid | two `stat` figures in `ink`, side by side and `18` apart, each a `DetailSection`: its label, a rule, then the figure. Stacked at the accessibility sizes. With no value, "Not yet valued" in `italic`, on the other figure's baseline |
-| Difference | under Paid, a signed supporting line, `green` or `red`: "+$900 · +31%" |
+| Find a photo… | while there is no photo of one's own: a `.text` button at the gutter, `4` under the picture, with Your value `24` below it |
+| Your value | `32` under the photo: a section with the figure in `total` and `ink`, `8`, and a sentence in `italic`. Not yet valued, those words stand there in `heading` |
+| The sentence | "+$900 since you paid $2,950": the amount in `green` or `red`, the rest `muted`. "No change since you paid $900" when the difference rounds to nothing, "You paid $180" with no value, "You paid nothing for it" for a gift. No percentage. `ValueCopy` |
+| VoiceOver | the label, the figure and the sentence are one element |
 | Keep | `RatingField`, headed "Keep", with the hint in italic beneath |
 | Details and Notes | `DetailSection` with `DetailRow`s, and `note` for the notes |
 
@@ -549,7 +559,7 @@ and owned items are picked into it from there.
 
 | Property | Value |
 |---|---|
-| Eyebrow and title | as the item page's ("Wanted · …") |
+| Eyebrow and title | `eyebrow` ("Wanted · …"), `titleLong`, `22` under the photo, until `025` T016 |
 | Estimated cost | the page's main figure, `figure` in `ink`, with "Your estimate · Added …" in italic beneath |
 | How much it's wanted | the three chips |
 | Details and Notes | as the item page's; rows Category and Added only. The cost is already the page's main figure and isn't repeated |
@@ -569,12 +579,12 @@ button). A section like the others, headed "Market".
 |---|---|
 | Source line | "On Reverb · {title} · {year}", a supporting line in `muted`; wraps |
 | All-years line | the same, `4` under the source line; drawn only over a **current** figure, never over a withheld one |
-| Median | `rowFigure` in `ink`, a size below Worth now and Paid. Never brass: it is an asking price, not the person's value |
+| Median | `rowFigure` in `ink`, far below the page's own figure. Never brass: it is an asking price, not the person's value |
 | Count | after the median, `muted`, on its baseline |
 | Reading row | the spread at the left, its age at the right; a withheld or stale reading puts its sentence on the left. A withheld sentence takes its own line with the age beneath |
 | Link | "View on Reverb" with `arrow.up.right`, a text button in `brass`, `44` tall to a tap; visually distinct from the buttons that act in place |
 | Failure line | `red`, with its sentence, between the link and the actions; the reading beneath unchanged |
-| Button rule | `.solid` = writes the person's data (the adopt action only, "Use as my value" or "Use as estimated cost"); `.outline` = fetches (Refresh, Find on Reverb…); `.text` = manages the match, `red` for Remove match |
+| Button rule | `.solid` = writes the person's data (the adopt action only, "Use as my value" or "Use as estimated cost"); `.outline` = fetches (Refresh, Find on Reverb…); `.text` = manages the match, `red` for Remove match. One exception, on the item's page: Find a photo… fetches and is a text button, because it belongs to the picture above it |
 | At the accessibility sizes | everything side by side stacks: the median and its count (without the dot), the spread and its age, Refresh and the solid button, Change match… and Remove match |
 | Solid button | fills the row; disabled while a refresh is running |
 | Outline button | hugs its label, and fills the row when no solid button sits beside it |
@@ -681,7 +691,7 @@ Every string is a `SaleCopy` string. The original drawings are in
 `design/elements/006-mark-as-sold/`.
 
 **Decision 10 — the outcome's form.** Words first, then the amount, then
-the basis; the same strings on a row and on the page, the page larger.
+the basis; the same strings on a row and on the page.
 `Gain $350 vs paid` (`green`) / `Loss $150 vs paid` (`red`) / `At cost`
 (`muted`). The color only repeats the word. Totals (the Overview's Sold
 section, the Sold side's summary) keep the signed `+$200 vs paid` form.
@@ -693,11 +703,13 @@ section, the Sold side's summary) keep the signed `+$200 vs paid` form.
 | Header | nothing is hidden: search, the category chips and Sort By stay in the Owned side's places once anything has been sold (`014`). The order is that side's own ("Date sold" by default), and the chips are the sold categories only, with no un-valued chip. The meta line is the sold summary, its realized part in `green` or `red` |
 | Row | the Owned row with no keep rating and no trend arrow: name, the sale date, the price and the outcome. The stock mark is kept |
 | Empty | `EmptyStateView`, no action, SF `tag` |
-| **Sold mark (detail)** | |
-| Position | directly under the title, then the figures (`014` Decision 6) |
-| Tag | `SOLD` in `eyebrow`, `onTint` on `tint` |
-| Outcome | on the tag's line, `10` after it, in `green`, `red` or `muted` |
-| Sale line | `8` below, supporting text, the price in `ink` |
+| **Sold page (detail)** | |
+| Order | the owned page's: category, title, photo at `200` tall, the sale, Worth now and Paid, Keep, Details, Notes |
+| The sale | `32` under the photo: a section headed "Sold for" with the `SOLD` tag at its right, centered on the rule; the price in `total` and `ink` |
+| Outcome | `8` under the price, in `italic`, in `green`, `red` or `muted` |
+| Sale line | `2` under that, in `italic` and `muted`: the date and the place, without the price. The sale's note follows in `note` |
+| Tag | `SOLD` in `eyebrow`, `onTint` on `tint`; hidden from VoiceOver here, where "Sold for" says it |
+| Worth now and Paid | `26` under the sale: two `StatColumn`s with `stat` figures in `ink`, stacked at the accessibility sizes. With no value, "Not yet valued" in `italic` on the other figure's baseline |
 | Read-only page | the keep numerals fixed, with no hint; no Market section; no Find a photo… |
 | **Sell Plan** | |
 | Figures | Selected and Estimated cost, with Sold between them once there are sales. All `figure`, one line each, shrinking to fit |

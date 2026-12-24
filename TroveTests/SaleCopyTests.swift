@@ -49,6 +49,7 @@ struct SaleCopyTests {
         #expect(SaleCopy.owned == "Owned")
         #expect(SaleCopy.sold == "Sold")
         #expect(SaleCopy.soldMark == "Sold")
+        #expect(SaleCopy.soldFor == "Sold for")
         #expect(SaleCopy.cardHeader == "Sold")
         #expect(SaleCopy.sellPlanFigureHeader == "Sold")
         #expect(SaleCopy.sellPlanSectionTitle == "Sold")
@@ -134,8 +135,7 @@ struct SaleCopyTests {
         #expect(SaleCopy.atCost == "At cost")
     }
 
-    /// The page says exactly what the row says (Decision 11) — it only sets
-    /// it larger. Pinned as its own strings rather than as
+    /// The page says exactly what the row says (Decision 11). Pinned as its own strings rather than as
     /// `pageOutcome == rowOutcome`, which today's forwarding body could not
     /// make false: give `pageOutcome` a body of its own and this goes red.
     @Test func thePageOutcomeReadsTheSameAsTheRow() {
@@ -177,13 +177,16 @@ struct SaleCopyTests {
     /// row's formatter — so the expectation composes it the same way rather
     /// than pinning one locale's order. Changing the style in `SaleCopy`
     /// turns this red; changing the device's locale does not. The line opens
-    /// on the date: the word "Sold" is gone (Decision 11).
+    /// on the date: the word "Sold" is gone (Decision 11), and so is the price,
+    /// which is the page's figure above it (`025` plan §14 D7).
+    ///
+    /// Its mutation: the price back in the line → red, all three.
     @Test func theSaleLineWithAPlace() {
         let date = Date(timeIntervalSince1970: 1_789_000_000)
         let sale = Sale(date: date, priceCents: 120_000, location: "eBay", note: nil)
         let day = date.formatted(date: .abbreviated, time: .omitted)
 
-        #expect(SaleCopy.saleLine(sale) == "\(day) · $1,200 · eBay")
+        #expect(SaleCopy.saleLine(sale) == "\(day) · eBay")
     }
 
     /// No place, no trailing separator — and the note never appears in the
@@ -193,7 +196,7 @@ struct SaleCopyTests {
         let sale = Sale(date: date, priceCents: 120_000, location: nil, note: "Paid in cash")
         let day = date.formatted(date: .abbreviated, time: .omitted)
 
-        #expect(SaleCopy.saleLine(sale) == "\(day) · $1,200")
+        #expect(SaleCopy.saleLine(sale) == day)
         #expect(!SaleCopy.saleLine(sale).contains("Sold"))
         #expect(!SaleCopy.saleLine(sale).contains("Paid in cash"))
     }
@@ -205,7 +208,7 @@ struct SaleCopyTests {
         let sale = Sale(date: date, priceCents: 120_000, location: "", note: nil)
         let day = date.formatted(date: .abbreviated, time: .omitted)
 
-        #expect(SaleCopy.saleLine(sale) == "\(day) · $1,200")
+        #expect(SaleCopy.saleLine(sale) == day)
     }
 
     // MARK: - Helpers

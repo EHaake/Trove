@@ -108,7 +108,8 @@ struct GainOrLossTests {
         let sign = deltaCents < 0 ? "\u{2212}" : "+"
         let amount = abs(deltaCents) / 100
         return switch place {
-        case .itemPage: deltaCents > 0 ? "+$200 · +20%" : deltaCents < 0 ? "\u{2212}$200 · \u{2212}14%" : "+$0 · +0%"
+        case .itemPage:
+            deltaCents == 0 ? "No change since you paid $1,200" : "\(sign)$\(amount) since you paid $\(deltaCents > 0 ? "1,000" : "1,400")"
         case .soldMark: deltaCents > 0 ? "Gain $200 vs paid" : deltaCents < 0 ? "Loss $200 vs paid" : "At cost"
         case .soldTotals: "1 SOLD · $1,200 · \(sign)$\(amount) VS PAID"
         case .overviewGain: "\(sign)$\(amount)"

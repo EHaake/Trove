@@ -1,69 +1,84 @@
 import SwiftUI
 
-/// What a sold item's page says about its sale, under the title block —
-/// below the photo and above the paid/value stats (`014` Decision 6; it sat
-/// first in the scroll content through `006`). `006` plan §5 and
-/// `design/tokens.md`'s "Mark as sold" have the rest: the SOLD tag, the
-/// outcome beside it, the sale line beneath, and the sale's note under that
-/// when there is one (`006` spec Decision 11).
+/// What a sold item's page says about its sale, under the photo where an owned
+/// one says what it is worth (`design/tokens.md`, "Mark as sold"; `025` plan §14
+/// D7): the price as the page's figure, with the SOLD tag at the section's
+/// right, then the outcome, when and where, and the sale's note if it has one
+/// (`006` spec Decision 11).
 ///
-/// It has no heading, so it reads as a stamp on the page rather than another
-/// section: the page below it is the familiar one, read-only.
+/// The words come from `SaleCopy` — the same `pageOutcome` the Sold side's row
+/// reads, so the two can't drift apart. The *colour* is `GainOrLoss`'s, as on
+/// every other gain or loss. A sale at cost takes neither.
 ///
-/// Every word comes from `SaleCopy` — the same `pageOutcome` and `saleLine`
-/// the Sold-side row reads, so a row and the page can't drift apart. The
-/// *colour* is not `SaleCopy`'s business (it is a `Trove/Models/` file and
-/// names none): it is `GainOrLoss`'s, as on every other gain or loss. A sale
-/// at cost takes neither.
-///
-/// One element to VoiceOver (criterion 16): "Sold", the outcome and the sale
-/// line arrive as one announcement rather than three stops.
+/// One element to VoiceOver (`006` criterion 16).
 struct SoldMark: View {
     let sale: Sale
     let outcome: SaleOutcome
+    let currencyCode: String
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        DetailSection(title: SaleCopy.soldFor) {
+            VStack(alignment: .leading, spacing: 8) {
+                PageFigure(text: sale.priceCents.formattedAsWholeCurrency(currencyCode: currencyCode))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(SaleCopy.pageOutcome(deltaCents: outcome.deltaCents))
+                        .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: outcome.deltaCents)))
+                    Text(SaleCopy.saleLine(sale))
+                        .foregroundStyle(theme.colors.muted)
+                }
+                .font(theme.typography.italic)
+
+                if let note = sale.note, !note.isEmpty {
+                    Text(note)
+                        .font(theme.typography.note)
+                        .foregroundStyle(theme.colors.muted)
+                }
+            }
+        } aside: {
+            // "Sold for" has said it.
+            Text(SaleCopy.soldMark).soldTag().accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("sold.mark")
+    }
+}
+
+/// The one large figure of an item's page.
+struct PageFigure: View {
+    let text: String
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Text(text)
+            .serif(.total)
+            .foregroundStyle(theme.colors.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+    }
+}
+
+/// One of two or three figures side by side: its label over a rule, then the
+/// figure.
+struct StatColumn<Figure: View>: View {
+    let label: String
+    @ViewBuilder let figure: Figure
 
     @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Under the tag when the two don't fit on one line.
-            WrapLayout(spacing: 10) {
-                Text(SaleCopy.soldMark).soldTag()
-                Text(SaleCopy.pageOutcome(deltaCents: outcome.deltaCents))
-                    .font(theme.typography.rowFigure)
-                    .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: outcome.deltaCents)))
-            }
-
-            Text(saleLine)
-                .font(theme.typography.italic)
+            Text(label)
+                .font(theme.typography.statLabel)
                 .foregroundStyle(theme.colors.muted)
-
-            if let note = sale.note, !note.isEmpty {
-                Text(note)
-                    .font(theme.typography.note)
-                    .foregroundStyle(theme.colors.muted)
-            }
+            theme.colors.rule
+                .frame(height: theme.metrics.hairline)
+            figure
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("sold.mark")
-    }
-
-    /// "Sep 12, 2026 · $1,200 · eBay" with the price lifted — the Design
-    /// pass's one emphasis inside the line.
-    ///
-    /// The string stays `SaleCopy`'s: the lift is applied to the second
-    /// component, which is the price by `SaleCopy.saleLine`'s own order
-    /// (date, price, place), rather than by formatting a second copy of the
-    /// money here where it could drift from the one on the row.
-    private var saleLine: AttributedString {
-        let line = SaleCopy.saleLine(sale)
-        var attributed = AttributedString(line)
-        let parts = line.components(separatedBy: SaleCopy.separator)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-        guard parts.count > 1, let price = attributed.range(of: parts[1]) else { return attributed }
-        attributed[price].foregroundColor = theme.colors.ink
-        return attributed
     }
 }
 
@@ -93,15 +108,18 @@ private struct SoldTag: ViewModifier {
     VStack(alignment: .leading, spacing: 24) {
         SoldMark(
             sale: Sale(date: .now, priceCents: 120_000, location: "eBay", note: nil),
-            outcome: SaleOutcome(salePriceCents: 120_000, purchasePriceCents: 85_000)
+            outcome: SaleOutcome(salePriceCents: 120_000, purchasePriceCents: 85_000),
+            currencyCode: "USD"
         )
         SoldMark(
             sale: Sale(date: .now, priceCents: 54_000, location: nil, note: "Kept the footswitch."),
-            outcome: SaleOutcome(salePriceCents: 54_000, purchasePriceCents: 69_000)
+            outcome: SaleOutcome(salePriceCents: 54_000, purchasePriceCents: 69_000),
+            currencyCode: "USD"
         )
         SoldMark(
             sale: Sale(date: .now, priceCents: 66_000, location: nil, note: nil),
-            outcome: SaleOutcome(salePriceCents: 66_000, purchasePriceCents: 66_000)
+            outcome: SaleOutcome(salePriceCents: 66_000, purchasePriceCents: 66_000),
+            currencyCode: "USD"
         )
     }
     .padding(24)

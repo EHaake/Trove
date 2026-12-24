@@ -2035,9 +2035,10 @@ final class TroveUITests: XCTestCase {
     ///
     /// A tap is as wide as a finger, and the system lets it reach a word or an
     /// outline several points away. So the button is tapped 60 pt in from its
-    /// leading edge, far from both. No part of a chip is that far from its word,
-    /// so the chip is tapped 2 pt inside the edge it shares with its neighbor,
-    /// and must be the one chosen.
+    /// leading edge, far from both: it is the Not now of the notice that Find on
+    /// Reverb… opens, because no outline button on the page is wide enough. No
+    /// part of a chip is that far from its word, so the chip is tapped 2 pt
+    /// inside the edge it shares with its neighbor, and must be the one chosen.
     ///
     /// Its mutations: `contentShape` removed from `tapReach(pastHeight:)` → red,
     /// the button; the shape there reaching 12 pt past each side → red, the chip.
@@ -2066,16 +2067,16 @@ final class TroveUITests: XCTestCase {
         let name = "Rolleiflex \(UUID().uuidString.prefix(6))"
         addItem(to: app, named: name)
         openDetail(in: app, named: name)
-        let find = app.buttons["stockphoto.find"]
-        XCTAssertTrue(find.waitForExistence(timeout: 5), "an item with no photo must offer Find a photo…")
+        let find = app.buttons["market.find"]
+        XCTAssertTrue(find.waitForExistence(timeout: 5), "an unmatched item must offer Find on Reverb…")
         scrollUntilHittable(find, in: app)
-        find.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        find.tap()
+        let notNow = app.buttons["market.notice.notNow"]
+        XCTAssertTrue(notNow.waitForExistence(timeout: 5), "the first find must open the notice")
+        notNow.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
             .withOffset(CGVector(dx: 60, dy: 0))
             .tap()
-        XCTAssertTrue(
-            app.buttons["stockphoto.notice.notNow"].waitForExistence(timeout: 5),
-            "a tap on the outline button's clear ground must open the notice"
-        )
+        XCTAssertTrue(notNow.waitForNonExistence(timeout: 5), "a tap on the outline button's clear ground must close the notice")
     }
 
     /// `009` T014a, the person's instruction after T009c ("Fix it now"): the
@@ -2794,6 +2795,51 @@ final class TroveUITests: XCTestCase {
         tabs.buttons["Owned"].tap()
         assertShows("Owned", on: tabs)
         XCTAssertTrue(app.buttons["All"].isSelected, "the Owned side keeps its own chip")
+    }
+
+    /// `025` G33: an item's page goes back to the list by a drag from the edge, by
+    /// a drag from the middle of the page and by its Back button, at rest and
+    /// scrolled.
+    ///
+    /// Its mutations: the page put up with `fullScreenCover` instead of pushed →
+    /// red at the first drag, where the test ends; the system's back button hidden
+    /// behind one of the page's own → red, both drags, at rest and scrolled; that
+    /// button's action emptied too → red, and the test can't leave the page.
+    @MainActor
+    func testAnItemsPageGoesBackByEitherDragAndByItsButton() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedLook"]
+        app.launch()
+        app.buttons["Items"].tap()
+        let page = app.buttons["More actions for this item"], list = app.buttons["Add item"]
+
+        /// Below the photo, whose own drag turns to the next one. The finger
+        /// must not rest first: the middle of the page then takes a drag for
+        /// something else.
+        func drag(from x: CGFloat) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.72))
+                .press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.72)))
+        }
+        let ways: [(name: String, go: () -> Void)] = [
+            ("a drag from the edge", { drag(from: 0) }),
+            ("a drag from the middle", { drag(from: 0.3) }),
+            ("Back", { app.buttons["Back"].tap() }),
+        ]
+        for isScrolled in [false, true] {
+            for way in ways {
+                let place = "\(way.name), \(isScrolled ? "scrolled" : "at rest")"
+                openDetail(in: app, named: "Sennheiser HD 800 S")
+                XCTAssertTrue(page.waitForExistence(timeout: 5), "\(place): the page didn't open")
+                XCTAssertTrue(list.waitForNonExistence(timeout: 5), "\(place): the list is still there")
+                let back = app.buttons["Back"].frame
+                XCTAssertTrue(back.width >= 44 && back.height >= 44, "\(place): Back is \(back)")
+                if isScrolled { app.swipeUp() }
+                way.go()
+                let isBack = list.waitForExistence(timeout: 5) && page.waitForNonExistence(timeout: 5)
+                XCTAssertTrue(isBack, "\(place) doesn't go back")
+                if !isBack { app.buttons["Back"].tap() }
+            }
+        }
     }
 
     /// At the largest size the header is a row of the same list. A row dropped

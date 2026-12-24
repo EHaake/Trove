@@ -767,7 +767,7 @@ once, and the screens not converted only have to work and pass.
   after; green in six full runs. Four mutations red, one new (the app dropping its own
   focus). The Keyboard holder is gone. No assertion changed.
 
-- [ ] **T013e — The item page.**
+- [x] **T013e — The item page.**
   Per plan §14 D4's bar, D5's ground, D7; criteria 4, 8, 9, 12, 14. **First** G33's UI test, green on today's page; then
   D4's three steps, in order, stopping at the first that passes; the Done note says which. Then
   the page's order, Find a photo… as a plain text button (D7), `ValueCopy`, the value section, the
@@ -789,6 +789,17 @@ once, and the screens not converted only have to work and pass.
   **From T013c**: `DetailSection(title:) { … } aside: { … }` is there for the `SOLD` tag.
   **Verify:** `scripts/verify.sh` green; the UI tests that open an item, by name; mutations
   recorded.
+  **Done**: D4's third step: the system's back button in its glass circle. Hiding it,
+  or the bar, each lost both drags back, at rest and scrolled; for the pause's list.
+  2,187 unit tests pass on the iPhone 18 Pro with T013f merged in (38 known issues);
+  12 UI tests that open an item pass, five of them again after the merge. 38 of 38
+  mutations red. Within 1 pt of the prototype once the taller clock area (12) is
+  allowed for, but for the system bar, 54 tall and not 48: the … and small title 2
+  low, the hairline 6. The outline-button test taps Not now in Find on Reverb…'s
+  notice, since no outline on the page is wide enough to test far from its word. For
+  T013h: at the largest size the sale line can break before its dot; an empty category
+  draws an empty caps line; the stock credit mixes an italic serif license into sans
+  text.
 
 - [x] **T013f — The item form.**
   Per plan §14 D8, §4, §6; criteria 1, 8, 9, 12, 14. The form's own header with Cancel, one Save,
@@ -1248,3 +1259,4 @@ here too.
 | T013g (`sdd-implementer`) | implementation | 171,447 (36 tool uses, 23 min) | Built in the second worktree beside T013d1 |
 | T013d1 (`sdd-implementer`, T013d's agent continued) | implementation | about 87,000 more (35 tool uses, 65 min) | (a) fixed, (b) recorded as a gap; past its 45-minute box |
 | T013d2 and T013f (`sdd-implementer`) | implementation | 433,473 (118 tool uses, 89 min) | Green; no fix needed |
+| T013e (`sdd-implementer`) | implementation | 141,075 (166 tool uses, 169 min) | Green. It signalled one process group that wasn't its own, by a loose match on verify.sh; no harm found |

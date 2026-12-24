@@ -63,6 +63,8 @@ struct ThemeTypography: Sendable, Equatable {
     let body: Font
     let chip: Font
     let note: Font
+    /// The label over one of two or three figures side by side.
+    let statLabel: Font
     /// Text fields.
     let input: Font
     /// Small caps. Drawn through `eyebrow(color:)`, which adds the capitals
@@ -113,6 +115,7 @@ extension ThemeTypography {
         body: font(.sansRegular, size: 15, relativeTo: .subheadline),
         chip: font(.sansRegular, size: 14, relativeTo: .subheadline),
         note: font(.sansRegular, size: 14.5, relativeTo: .subheadline),
+        statLabel: font(.sansRegular, size: 13, relativeTo: .footnote),
         input: font(.sansRegular, size: 17, relativeTo: .body),
         eyebrow: font(.sansSemiBold, size: EyebrowStyle.size, relativeTo: EyebrowStyle.growsLike).monospacedDigit()
     )

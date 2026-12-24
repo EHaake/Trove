@@ -117,10 +117,10 @@ struct PhotoCarouselTests {
     // MARK: - The frame
 
     /// With no photos, a drawing on its tile: 236 tall with 12 pt corners and no
-    /// outline, the drawing 286 wide in the middle, or 240 and at 0.6 on a sold
-    /// thing's page. The camera's body runs from 20 to 140 of 160 across.
+    /// outline, the drawing 286 wide in the middle. On a sold thing's page the
+    /// frame is 200 tall and the drawing 240 wide and at 0.6. The camera's body runs from 20 to 140 of 160 across.
     ///
-    /// Its mutations: the frame 108 tall → red; the corner at 8 → red; the card
+    /// Its mutations: the frame 108 tall → red; 236 on a sold thing's page → red; the corner at 8 → red; the card
     /// behind the frame again → red; the drawing 240 at every time → red; the
     /// sold page's at full strength → red.
     @Test(arguments: [false, true], [false, true])
@@ -131,11 +131,12 @@ struct PhotoCarouselTests {
                 .frame(width: Self.renderWidth),
             theme, .large
         )
-        #expect(frame.size == CGSize(width: Self.renderWidth, height: 236))
+        let height: CGFloat = isSold ? 200 : 236
+        #expect(frame.size == CGSize(width: Self.renderWidth, height: height))
 
         let tile = frame.pixel(atX: 160, y: 8)
         #expect(Perceptual.distance(tile, theme.colors.tile) < 0.004, "the frame is \(tile)")
-        #expect(frame.pixel(atX: 0.2, y: 118) == tile, "the frame has an outline")
+        #expect(frame.pixel(atX: 0.2, y: height / 2) == tile, "the frame has an outline")
         // 2.8 pt in from both edges is outside a 12 pt corner and inside an 8,
         // so a smaller corner or a card behind the frame would show there.
         let corner = frame.pixel(atX: 2.8, y: 2.8)
@@ -145,7 +146,7 @@ struct PhotoCarouselTests {
         // The line under the camera's top plate, at 51 of 120, from side to side.
         let (width, strength): (CGFloat, Double) = isSold ? (240, 0.6) : (286, 1)
         let color = GearDrawingAssetTests.blend(theme.colors.drawing, [strength], over: theme.colors.tile)
-        let y = 118 + (51 - 60) * width / 160
+        let y = height / 2 + (51 - 60) * width / 160
         let line = stride(from: CGFloat(0), to: Self.renderWidth, by: 1 / 3)
             .filter { GearDrawingAssetTests.difference(frame.pixel(atX: $0, y: y), color) <= 3 }
         let (start, end) = (try #require(line.min(), "no line in \(color)"), try #require(line.max()))

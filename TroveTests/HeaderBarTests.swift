@@ -4,8 +4,8 @@ import Testing
 import UIKit
 @testable import Trove
 
-/// The Items list's pinned bar and the tabs under its title (`025` plan §14 D4
-/// and D5), as the phone draws them.
+/// The Items list's pinned bar and the tabs under its title, and the item page's
+/// bar (`025` plan §14 D4 and D5), as the phone draws them.
 @Suite("Header bar", .serialized)
 struct HeaderBarTests {
     /// G32 and G34. Scrolled, nothing shows through the bar or the clock, and
@@ -48,8 +48,10 @@ struct HeaderBarTests {
         }
         let heights = stride(from: clock, to: clock + 120, by: 1.0 / 3).map { $0 + 1.0 / 6 }
         let line = try #require(heights.first { isLine(scrolled, at: $0) }, "no hairline")
-        #expect(!isLine(rest, at: line), "a hairline at rest")
-        #expect(isLine(started, at: line), "no hairline once the scroll has started")
+        // Out here, or a failure would spend minutes describing the picture.
+        let (isLinedAtRest, isLinedOnceStarted) = (isLine(rest, at: line), isLine(started, at: line))
+        #expect(!isLinedAtRest, "a hairline at rest")
+        #expect(isLinedOnceStarted, "no hairline once the scroll has started")
         if size == .large { #expect(abs(line - clock - 48) < 0.5, "the bar is \(line - clock) pt tall") }
 
         // The middle holds the small title; around it the bar is as it was at
@@ -89,6 +91,96 @@ struct HeaderBarTests {
         // A "D" stands that far inside its own box.
         #expect((0..<(size == .large ? 2 : 4.5)).contains(sort.minX - gutter), "sort starts at \(sort.minX)")
         #expect(abs(width - gutter - dots.maxX) <= 3, "the \"…\" ends at \(dots.maxX)")
+    }
+
+    /// The same for the item page, in the system's bar: solid once scrolled, with
+    /// its hairline and the small title, and neither at rest. The "…" is plain
+    /// dots in `ink` that end within 3 of the gutter. The system's back button is
+    /// its own, in its glass (T013e).
+    ///
+    /// Its mutations, each red: the ground not reaching the top edge; the
+    /// hairline or the title shown at rest; the title never shown; the title
+    /// without its smallest fit, over a long name; the dots not moved out to the
+    /// gutter; the "…" in the system's glass.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5], [UIUserInterfaceStyle.light, .dark])
+    func theItemPagesBarIsSolidToo(size: DynamicTypeSize, mode: UIUserInterfaceStyle) async throws {
+        let colors = mode == .light ? ThemeColors.light : .dark, width = ScreenHost.width
+        for (name, fits) in [("Hasselblad 500C/M", true), (UITestSeed.lookLongName, false)] {
+            let container = try makeInMemoryContainer()
+            try UITestSeed.look(into: container.mainContext, now: .now)
+            let item = try #require(try container.mainContext.fetch(FetchDescriptor<Item>()).first { $0.name == name })
+            // Pushed, so the bar holds the back button.
+            let host = try ScreenHost(over: container, height: 667) {
+                NavigationStack(path: .constant([item.id])) {
+                    Color.clear.navigationDestination(for: UUID.self) { id in
+                        ItemDetailView(modelContext: container.mainContext, itemID: id)
+                    }
+                }
+                .tint(colors.brass)
+            }
+            defer { host.close() }
+            host.set(size, mode)
+            _ = try await host.texts(awaiting: [name, "YOUR VALUE"])
+            let clock = host.safeArea.top
+            try #require(clock > 0, "nothing could show through the clock here")
+
+            /// A pushed page's fades run even here, so the picture is taken once
+            /// they are over.
+            func scrolled(by distance: CGFloat) async throws -> Drawing {
+                try host.scroll(to: distance)
+                _ = try await host.texts()
+                try await Task.sleep(for: .milliseconds(500))
+                return try Drawing(host.picture())
+            }
+            let rest = try await scrolled(by: 0)
+            let started = try await scrolled(by: 40)
+            // Far enough to take the longest name under the bar.
+            let scrolled = try await scrolled(by: size == .large ? 300 : 800)
+
+            func isLine(_ drawing: Drawing, at y: CGFloat) -> Bool {
+                stride(from: 0.5, to: width, by: 1).allSatisfy { Perceptual.distance(drawing.pixel(atX: $0, y: y), colors.rule) < 0.02 }
+            }
+            let heights = stride(from: clock, to: clock + 120, by: 1.0 / 3).map { $0 + 1.0 / 6 }
+            let line = try #require(heights.first { isLine(scrolled, at: $0) }, "no hairline")
+            // Out here, or a failure would spend minutes describing the picture.
+            let (isLinedAtRest, isLinedOnceStarted) = (isLine(rest, at: line), isLine(started, at: line))
+            #expect(!isLinedAtRest, "a hairline at rest")
+            #expect(isLinedOnceStarted, "no hairline once the scroll has started")
+
+            // Between the back button's glass, which reads what is behind it, and
+            // the small title; and on the title's other side.
+            let middle = CGRect(x: 72, y: clock, width: 252, height: line - clock)
+            let ground = rest.pixel(atX: 0.5, y: clock / 2)
+            #expect(Perceptual.distance(ground, colors.page) < 0.01, "the clock stands on \(ground)")
+            var changed = 0
+            for y in stride(from: 0.5, to: line - 0.5, by: 1) {
+                for x in stride(from: 0.5, to: width, by: 1) where !middle.contains(CGPoint(x: x, y: y)) && (x > middle.minX || y < clock - 8) {
+                    let pixel = scrolled.pixel(atX: x, y: y)
+                    if pixel != rest.pixel(atX: x, y: y) || (y < clock - 8 && pixel != ground) { changed += 1 }
+                }
+            }
+            #expect(changed == 0, "\(changed) points of the bar show something else once scrolled")
+
+            #expect(rest.box(of: colors.ink, in: middle) == nil, "the small title at rest")
+            #expect(started.box(of: colors.ink, in: middle) == nil, "the small title beside the page's own")
+            let title = scrolled.box(of: colors.ink, in: middle)
+            if fits {
+                let title = try #require(title, "no small title")
+                #expect(abs(title.midX - width / 2) < 2, "the small title is at \(title)")
+            } else {
+                #expect(title == nil, "a small title where there is no room for it: \(String(describing: title))")
+            }
+            // Nothing else is there, in any color.
+            let shown = scrolled.ink(on: colors.page, from: middle.minX, to: middle.maxX, above: line - 1)
+            #expect(shown.map { abs($0.width - (title?.width ?? 0)) < 5 } ?? !fits, "the bar shows \(String(describing: shown))")
+
+            let right = CGRect(x: middle.maxX, y: clock, width: width - middle.maxX, height: line - clock - 1)
+            let dots = try #require(rest.box(of: colors.ink, in: right), "the \"…\" isn't in ink")
+            let whole = try #require(rest.ink(on: colors.page, from: right.minX, to: right.maxX, above: right.maxY))
+            print("Page bar, \(size), \(name): \(line - clock) tall, \"…\" \(dots) of \(whole), title \(String(describing: title))")
+            #expect(abs(width - ThemeMetrics.standard.gutter - whole.maxX) <= 3, "the \"…\" ends at \(whole.maxX)")
+            #expect(whole.height < 8 && whole.width - dots.width < 2, "the \"…\" isn't plain dots: \(whole)")
+        }
     }
 
     /// The word for the side showing is `ink` over a 2 pt `brass` line as wide

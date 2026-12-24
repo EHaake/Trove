@@ -32,7 +32,6 @@ struct HeaderBar<Leading: View, Trailing: View>: View {
     @ViewBuilder let trailing: Trailing
 
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HeaderBarLayout {
@@ -40,36 +39,69 @@ struct HeaderBar<Leading: View, Trailing: View>: View {
             // from there, to the 14 the "…" has at the other side.
             HStack(spacing: 0) { leading }
                 .padding(.leading, theme.metrics.gutter)
-            smallTitle
+            BarTitle(text: title, scroll: scroll)
             HStack(spacing: 0) { trailing }
                 .padding(.trailing, 14)
         }
-        .background(theme.colors.page, ignoresSafeAreaEdges: .top)
-        .overlay(alignment: .bottom) {
-            theme.colors.rule
-                .frame(height: theme.metrics.hairline)
-                .offset(y: theme.metrics.hairline)
-                .opacity(scroll.isScrolled ? 1 : 0)
-                .animation(theme.metrics.motion(reduceMotion: reduceMotion), value: scroll.isScrolled)
-        }
+        .barGround(scroll)
     }
+}
 
-    /// Left out where it doesn't fit at 0.8 of its size. The page's own title
-    /// has said it, so VoiceOver doesn't hear it again.
-    private var smallTitle: some View {
+/// The page's title, small, once the large one is under the bar. The item's
+/// page puts it in the system's bar.
+///
+/// Left out where it doesn't fit at 0.8 of its size. The page's own title has
+/// said it, so VoiceOver doesn't hear it again.
+struct BarTitle: View {
+    let text: String
+    let scroll: HeaderScroll
+
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         ViewThatFits(in: .horizontal) {
             ForEach([1, 0.9, 0.8], id: \.self) { scale in
-                Text(title)
+                Text(text)
                     .font(theme.typography.barTitle.scaled(by: scale))
                     .fixedSize()
             }
             Color.clear.frame(width: 0, height: 0)
         }
         .foregroundStyle(theme.colors.ink)
+        // A serif line's letters stand lower in it than the controls' do.
+        .offset(y: -2)
         .opacity(scroll.isTitleGone ? 1 : 0)
         .animation(theme.metrics.motion(reduceMotion: reduceMotion), value: scroll.isTitleGone)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// What a bar stands on: solid up through the clock, with a hairline under
+    /// it once the content has scrolled.
+    func barGround(_ scroll: HeaderScroll) -> some View {
+        modifier(BarGround(scroll: scroll))
+    }
+}
+
+private struct BarGround: ViewModifier {
+    let scroll: HeaderScroll
+
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .background(theme.colors.page, ignoresSafeAreaEdges: .top)
+            .overlay(alignment: .bottom) {
+                theme.colors.rule
+                    .frame(height: theme.metrics.hairline)
+                    .offset(y: theme.metrics.hairline)
+                    .opacity(scroll.isScrolled ? 1 : 0)
+                    .animation(theme.metrics.motion(reduceMotion: reduceMotion), value: scroll.isScrolled)
+            }
     }
 }
 
@@ -89,8 +121,7 @@ private struct HeaderBarLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let offers = offers(within: bounds.width, subviews: subviews)
         subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: offers[0])
-        // A serif line's letters stand lower in it than the controls' do.
-        subviews[1].place(at: CGPoint(x: bounds.midX, y: bounds.midY - 2), anchor: .center, proposal: offers[1])
+        subviews[1].place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: offers[1])
         subviews[2].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: offers[2])
     }
 

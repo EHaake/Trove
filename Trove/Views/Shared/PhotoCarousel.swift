@@ -24,7 +24,8 @@ struct PhotoCarousel: View {
     /// against "Wishlist photos". Only the wording differs.
     var noun: String = "Item"
 
-    /// Makes the drawing smaller and fainter. A photo is never dimmed.
+    /// Makes the frame lower, and the drawing smaller and fainter. A photo is
+    /// never dimmed.
     var isSold = false
 
     @Environment(\.theme) private var theme
@@ -57,9 +58,11 @@ struct PhotoCarousel: View {
 
     // MARK: - Hero
 
+    private var height: CGFloat { isSold ? 200 : theme.metrics.photoHeight }
+
     private var hero: some View {
         heroPager
-            .frame(height: theme.metrics.photoHeight)
+            .frame(height: height)
             .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: theme.metrics.photoRadius))
             .overlay(alignment: .bottom) {
@@ -129,7 +132,7 @@ struct PhotoCarousel: View {
                             }
                         }
                         .containerRelativeFrame(.horizontal)
-                        .frame(height: theme.metrics.photoHeight)
+                        .frame(height: height)
                         // Each page clips itself — a filled landscape image
                         // is wider than its page and would lie over its
                         // neighbors mid-swipe otherwise.
