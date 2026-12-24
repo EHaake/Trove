@@ -1006,6 +1006,13 @@ once, and the screens not converted only have to work and pass.
   Their findings are logged as sub-lettered tasks and applied to the shared pieces before
   Phase 4.
 
+- [ ] **T013j — "No change" in the list, and an unreadable price refuses the Save.**
+  Per plan §14 D13. Asked for by the project's coordinator on 2026-12-24, during the pause; the
+  person's verdict on the look is still open, and Phase 4 waits for it.
+  Pattern: `ValueCopy` for the rule; `ItemFormViewModel`'s refusals and `MoneyField`.
+  Tests: **G52**, **G53**; the row's words, seen and spoken.
+  **Verify:** `scripts/verify.sh` green; the UI tests that type a price, by name; mutations recorded.
+
 ## Phase 4 — Every other screen, and the PDF · walkthrough: none — the same look the person has just approved, on the rest of the app; they try it all before the merge
 
 - [ ] **T014 — The sale sheet and the purchase sheet.** (§14: the item form is T013f.)

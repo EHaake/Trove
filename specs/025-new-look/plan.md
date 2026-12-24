@@ -992,6 +992,18 @@ message in `ItemFormViewModel`, where it now lives. Those are the exceptions to 
 - One home for the name's line spacing; `PageFigure` and `StatColumn` leave `SoldMark.swift`.
 - **Left**: search at 17 pt is the prototype's own size.
 
+### D13. Two answers at the pause (the project's coordinator, 2026-12-24; not the person's words)
+
+- **"No change" in the Items list**, where the value equals the price paid, in place of "+$0 vs
+  paid" (D6), by the same rule as the page's sentence: when the difference rounds to nothing. It is
+  what VoiceOver reads there too. A sold row's words stay.
+- **An optional price that can't be read refuses the Save**, as a missing one does (D11): a red
+  rule, a sentence at the field, spoken; never saved silently without it. The typed text stays in
+  the field until the person changes it. An empty field still means no value. In the item form
+  now, for Current value; the other forms' optional prices with T014 and T016, through the same
+  pieces. G52: view model, unreadable text refuses, empty saves as none, a corrected price saves;
+  G53, UI: text put in Current value and Save shows the sentence, and the form stays open.
+
 ### Conflicts with the amendment
 
 | What | Why not | Nearest thing |
