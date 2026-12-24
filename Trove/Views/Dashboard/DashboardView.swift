@@ -117,12 +117,14 @@ struct DashboardView: View {
                 }
                 .frame(minHeight: viewModel.isEmpty ? scrollHeight : nil, alignment: .top)
                 .coordinateSpace(.named(Self.pageID))
+                .id(Self.pageID)
             }
             .scrollEdgeEffectHidden(true, for: .top)
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
                 scroll.distance = distance
             }
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { scrollHeight = $0 }
+            .returnsToTop(on: .overview, to: Self.pageID)
             .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
         .tabBarFade()
@@ -135,7 +137,7 @@ struct DashboardView: View {
                 }
             }
         }
-        .navigationDestination(for: DashboardScope.self) { destination in
+        .tabDestination(for: DashboardScope.self) { destination in
             DashboardView(modelContext: modelContext, scope: destination.path, syncMonitor: syncMonitor)
         }
         // Values change on the item screens, so the figures refetch whenever

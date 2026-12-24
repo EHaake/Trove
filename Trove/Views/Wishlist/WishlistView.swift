@@ -19,7 +19,6 @@ import UniformTypeIdentifiers
 struct WishlistView: View {
     @State private var viewModel: WishlistViewModel
     @State private var isAddingItem = false
-    @State private var selectedItemID: UUID?
 
     /// Whether 012's file picker is up — see `ItemListView`'s twin.
     @State private var isPickingImportFile = false
@@ -51,6 +50,7 @@ struct WishlistView: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.modelContext) private var modelContext
+    @Environment(AppRouter.self) private var router
     @Environment(\.storageMode) private var storageMode
     @Environment(\.storageFallbackReason) private var storageFallbackReason
     @Environment(\.seededImportFiles) private var seededImportFiles
@@ -117,7 +117,7 @@ struct WishlistView: View {
         // The item's own screen is the only thing this list pushes. The Sell
         // Plan is reached from there, not from here — `WishlistDetailView`
         // declares that destination.
-        .navigationDestination(item: $selectedItemID) { itemID in
+        .tabDestination(item: Bindable(router).wishlistItemID) { itemID in
             WishlistDetailView(modelContext: modelContext, itemID: itemID)
         }
         .sheet(isPresented: $isAddingItem, onDismiss: viewModel.load) {
@@ -354,7 +354,7 @@ struct WishlistView: View {
                     // go; now that the detail screen exists it's the row's
                     // destination, and editing is one step further in — the
                     // same shape as the item list.
-                    .onTapGesture { selectedItemID = item.id }
+                    .onTapGesture { router.wishlistItemID = item.id }
                     // `.swipeActions` rather than `.onDelete` (T016), so both
                     // lists delete through one mechanism — and so T036 can put
                     // custom iconography in a button `.onDelete` doesn't let
@@ -435,12 +435,8 @@ struct WishlistView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        // No bottom margin, deliberately. The add button and the tab bar are
-        // meant to sit over the last row or two when scrolled fully down —
-        // that overlap is what gives iOS 26's glass material something to
-        // refract. A margin here would buy clearance at the cost of the
-        // effect it exists to enable. plan.md says so explicitly, because
-        // this was once "fixed" the other way.
+        // No bottom margin of its own yet: `025` T016 brings the Items list's.
+        .returnsToTop(on: .wishlist, to: viewModel.items.first?.persistentModelID)
     }
 
     // MARK: - Filter

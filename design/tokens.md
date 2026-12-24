@@ -18,7 +18,7 @@ in both.
 | Token | Light | Dark | For |
 |---|---|---|---|
 | `page` | `#FAF7F1` | `#25221D` | the screen |
-| `raise` | `#FFFDF9` | `#302C26` | sheets, floating messages |
+| `raise` | `#FFFDF9` | `#302C26` | sheets, floating messages, the tab bar |
 | `soft` | `#F1EBDF` | `#322E27` | a disabled button, the ground of a photo still loading, a bar's track |
 | `onSoft` | `#6A6153` | `#B8AE9D` | text on `soft` |
 | `rule` | `#DDD3C1` | `#48423A` | rules, thin outlines |
@@ -27,7 +27,7 @@ in both.
 | `label` | `#756A5A` | `#A79C8A` | small caps, unchosen numerals, placeholders |
 | `brass` | `#86581A` | `#DBA850` | the main action, links, the chosen underline |
 | `onBrass` | `#FFFBF3` | `#25221D` | text on `brass` |
-| `tint` | `#F0DFBB` | `#4D3F27` | a chosen chip, the `SOLD` tag |
+| `tint` | `#F0DFBB` | `#4D3F27` | a chosen chip, the chosen tab, the `SOLD` tag |
 | `onTint` | `#3A280B` | `#F7E6C4` | text on `tint` |
 | `green` | `#2E6B3F` | `#76C892` | a gain; the Sell Plan's covered total |
 | `red` | `#A3412A` | `#EE8D73` | a loss, a deletion, a rejected field, or something that failed |
@@ -153,8 +153,8 @@ never subset or renamed inside.
 - **Names wrap without a limit**, at every size. In a row their lines stand 19
   apart, with a line spacing of 0.9 (`RowName`).
 - **The system's own text keeps the system's font**: menus, alerts,
-  navigation titles, tab labels. Trove's fonts are for what Trove draws,
-  the header controls' labels included.
+  navigation titles. Trove's fonts are for what Trove draws, the header
+  controls' labels and the tab bar's words included.
 
 ## Metrics
 
@@ -425,10 +425,11 @@ Plan row and the Overview's not-yet-valued callout among them.
 
 ## The system's controls
 
-Menus, alerts, the tab bar, the navigation bar and the + button are the
-system's, colored by the app's `brass` tint. The rule is in `brief.md`,
-*System controls, Trove content*. One exception: the appearance choice in
-Settings is three chips, because the system's switch can't be tinted.
+Menus, alerts, the navigation bar and the + button are the system's, colored
+by the app's `brass` tint. The rule is in `brief.md`, *System controls, Trove
+content*. Two exceptions, because the chosen part of the system's own can't be
+colored: the appearance choice in Settings is three chips, and the *Tab bar* is
+Trove's.
 
 ### Sort picker (`010`) — a system menu since `018`, plain since `025`
 
@@ -501,6 +502,22 @@ under it.
 | Glyph | SF `plus`, `22` medium, in `onBrass` |
 | Place | bottom-right, `addButtonBottom` (24) above the tab bar and the gutter (26) from the edge, each screen's own `.overlay(alignment: .bottomTrailing)`; the rows scroll under it |
 
+### Tab bar (`025`)
+
+`WordTabBar`: Overview, Items, Wishlist, Plans, in words alone. It lies over the
+system's `TabView`, whose own bar is hidden.
+
+| Property | Value |
+|---|---|
+| Bar | a capsule `56` high in `raise`, with a 1 pt `rule` outline and a soft shadow; no glass. `27` above the screen's bottom edge, centered, inside the gutters |
+| Words | Inter Medium `14.5` in `ink`, each centered in its place. One size at every text size, as in the system's bar; the large-content viewer shows them bigger |
+| Chosen | `onTint` on a `tint` capsule `46` high, `5` inside the bar |
+| Beside each word | `17`, less on a narrow phone. The words never shrink |
+| Tap area | each place is a full rectangle, `46` high, with no gap to the next |
+| Tap | another tab opens as it was left. The current one goes back to its first screen, and there to its top |
+| Room | `83` at the bottom of every screen above it: `roomForTabBar()` on a tab's first screen, `tabDestination` for every push. The keyboard covers the bar |
+| VoiceOver | a tab bar named "Tab Bar", each word a button, the chosen one selected |
+
 ### Side tabs (`025`)
 
 `SideTabs`: Owned and Sold on Items, Active and Completed on Plans. They
@@ -529,7 +546,7 @@ replaced `018`'s glass side toggle.
 | Label | white, drawn by the system |
 | Sell glyph (`014`) | `ActionSell` — a price-tag outline in `action-edit.svg`'s house style (24 viewBox, 1.5 stroke, template, vector preserved); the "…" menu row wears SF `tag`, so the swipe wears the same sign |
 | Buy glyph (`015`) | `ActionBuy` — a bag outline in `action-sell.svg`'s house style (24 viewBox, 1.5 stroke, `#000`, template, vector preserved); the wanted page's "…" menu row wears SF `bag`, so the swipe wears the same sign. The button's visible word is **Buy** and its spoken name is **Mark as bought…** |
-| Icon box | `20`, `1.5` stroke — matches the tab-bar icon convention |
+| Icon box | `20`, `1.5` stroke — matches the four tab marks |
 
 Leading actions avoid red, so it stays the only **consequential** color on
 a swiped-open row and nothing competes with Delete. Two neutrals with one
@@ -777,7 +794,7 @@ The purchase sheet is the sale sheet's twin.
 
 | Property | Value |
 |---|---|
-| **Tab icon** | `TabPlans` — `design/icons/tab-plans.svg`, in the tab set's language (24 viewBox, flat `#000` fills, the `scale(1.2)` group, round-capped `1.5` strokes): a tipped scale — a post on a base carrying a beam that rises to the right, a block at 0.45 opacity on the low end and a solid block on the high end. The faint block is what's set aside, the solid one what's wanted. Template, vector preserved |
+| **Mark** (the tab's icon until `025`) | `TabPlans` — `design/icons/tab-plans.svg`, in the tab set's language (24 viewBox, flat `#000` fills, the `scale(1.2)` group, round-capped `1.5` strokes): a tipped scale — a post on a base carrying a beam that rises to the right, a block at 0.45 opacity on the low end and a solid block on the high end. The faint block is what's set aside, the solid one what's wanted. Template, vector preserved |
 | **Plans screen header** | |
 | Title | "Plans" in `titleLong` |
 | Trailing | the *List header* control row: **Sort By** while the side has rows, then the **"…"** (`moreActions.plans`) **always**, over an empty side too, since Settings is never gated (spec Decision 17). Its system menu holds one row, **Settings** |

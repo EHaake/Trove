@@ -125,7 +125,7 @@ struct WishlistDetailView: View {
         } message: {
             Text(WishlistDeleteCopy.message)
         }
-        .navigationDestination(item: $sellPlanRoute) { route in
+        .tabDestination(item: $sellPlanRoute) { route in
             SellPlanView(
                 modelContext: modelContext,
                 wishlistItemID: route.wishlistItemID,

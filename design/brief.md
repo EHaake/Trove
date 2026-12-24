@@ -23,7 +23,7 @@ rules as defaults that weren't about the subject. The person has since
 chosen them for this app, so that ban no longer stands.
 
 **Flat, and not skeuomorphic.** Content sits on the page, separated by
-space and rules. Only sheets and floating messages are raised. No row,
+space and rules. Only sheets, floating messages and the tab bar are raised. No row,
 figure, field or photo gets a card, a bevel or a shadow. Nothing imitates
 a physical material or instrument: no metallic gradients, no wood or
 leather grain, no fake screws or stitching.
@@ -74,7 +74,7 @@ ones are here; `tokens.md` has the full table and the contrast rules.
 
 They replaced Archivo and IBM Plex in `025`.
 
-Menus, alerts, navigation titles and tab labels keep the system's font.
+Menus, alerts and navigation titles keep the system's font.
 All text follows the iPhone's text-size setting. The largest figures grow
 less than body text, because they start large.
 
@@ -199,21 +199,20 @@ wore it too. They stand on the page and float over nothing, and as capsules
 they looked like another app's beside the serif titles, so **Sort By** is now
 its order's name with a small chevron and the **"…"** three dots, both plain
 and in `ink`. The **side toggle** (Owned / Sold, Active / Completed) became two
-underlined words. The system's own bars, the tab bar among them, keep the
-system's glass.
+underlined words. The system's own bars keep the system's glass.
 
-**One exception, from `025`: the appearance choice in Settings.**
-Automatic, Light and Dark are three of Trove's own chips rather than the
-system's switch, because the switch's selected part can't be tinted and
-the chosen option has to be the pale brass every other choice uses.
+**Two exceptions, from `025`: the appearance choice in Settings and the tab
+bar.** Automatic, Light and Dark are three of Trove's own chips rather than
+the system's switch, and the tab bar is Trove's own four words, painted and
+not glass. In the system's switch and in its tab bar the chosen part can't be
+colored, and a chosen option has to be the pale brass every other choice uses.
 
 What sits in the body keeps Trove's drawing: the search field, the
-Dashboard's "By value" order label, the rows and their rules. The bars
-are the system's, as they always were — the tab bar, the navigation bar's
-back chevron and the detail screens' "…", a sheet's Done. They take
-`brass` from the app's tint and keep the system's font. `MenuPolicyTests`
-holds the line, now pointed the other way: no bespoke menu surface inside
-a page.
+Dashboard's "By value" order label, the rows and their rules. The other
+bars are the system's, as they always were — the navigation bar's back
+chevron and the detail screens' "…", a sheet's Done. They take `brass` from
+the app's tint and keep the system's font. `MenuPolicyTests` holds the
+line, now pointed the other way: no bespoke menu surface inside a page.
 
 **This rule superseded `013` Amendment A.** From `013` to `018` the rule
 was the reverse, and read, in its words: "**Bespoke inside the page, system

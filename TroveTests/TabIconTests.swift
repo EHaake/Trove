@@ -2,15 +2,18 @@ import Testing
 import UIKit
 @testable import Trove
 
-/// The tab icons fail the way custom fonts do — silently, and looking like
-/// nothing more than "the design isn't applied yet". Same reasoning as
+/// The four tabs' marks. Since `025` the tab bar has words alone, and these are
+/// what the empty states draw.
+///
+/// They fail the way custom fonts do — silently, and looking like nothing more
+/// than "the design isn't applied yet". Same reasoning as
 /// `FontRegistrationTests`, so the same treatment.
 ///
 /// Two ways to lose them without a compiler error. Misname an asset and
-/// `Tab(_:image:value:)` draws an empty slot: an unlabelled gap in the bar,
-/// no warning. Lose the template intent and the glyph renders in the black it
-/// was authored in — invisible against `background`, and identical to the
-/// misnamed case at a glance.
+/// `Image(_:)` draws nothing: a gap above the headline, no warning. Lose the
+/// template intent and the glyph can render in the black it was authored in —
+/// invisible against a dark page, and identical to the misnamed case at a
+/// glance.
 ///
 /// **Uses `UIImage` deliberately**, a flagged exception under CLAUDE.md's
 /// SwiftUI-only rule. `Image` has no way to ask whether an asset resolved or
@@ -19,7 +22,7 @@ import UIKit
 /// Confined to this test file.
 @Suite("Tab icons")
 struct TabIconTests {
-    /// The names `ContentView` passes to `Tab(_:image:value:)`.
+    /// The names the four tabs' screens pass to `EmptyStateView`.
     ///
     /// `nonisolated` because `@Test(arguments:)` evaluates its arguments
     /// outside the actor, and this target defaults to `MainActor` isolation.
@@ -33,12 +36,12 @@ struct TabIconTests {
     func theAssetResolves(name: String) throws {
         #expect(
             icon(name) != nil,
-            "No asset named \"\(name)\" — the tab draws an empty slot, not a failure"
+            "No asset named \"\(name)\" — the empty state draws a gap, not a failure"
         )
     }
 
-    /// The tint on `TabView` is what colours these, in both states. A glyph
-    /// that isn't template-rendered ignores it and keeps its authored black.
+    /// `EmptyStateView` colors these. A glyph that isn't template-rendered
+    /// ignores that and keeps its authored black.
     @Test(arguments: assetNames)
     func theAssetIsTemplateRendered(name: String) throws {
         let image = try #require(icon(name), "No asset named \"\(name)\"")
@@ -56,14 +59,14 @@ struct TabIconTests {
     /// Four distinct marks, not one asset wired up twice. Catches a
     /// copy-paste in `Contents.json`, or in the `.svg` beside it, that the two
     /// checks above can't see — each would resolve, each would be a template,
-    /// and the bar would show the same glyph in two slots.
+    /// and two empty screens would show the same glyph.
     @Test func theFourIconsAreFourDifferentMarks() throws {
         let data = try Self.assetNames.map { name in
             let image = try #require(icon(name), "No asset named \"\(name)\"")
             return try #require(image.pngData(), "\(name) has no raster representation")
         }
 
-        #expect(Set(data).count == data.count, "Two or more tabs are showing the same mark")
+        #expect(Set(data).count == data.count, "Two or more tabs' screens are showing the same mark")
     }
 }
 

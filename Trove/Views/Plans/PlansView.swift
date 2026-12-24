@@ -80,7 +80,7 @@ struct PlansView: View {
         // Dashboard's `showActivePlans()` pop clears whatever is open —
         // `ItemListView`'s T039 lesson. The Sell Plan decides for itself
         // whether it is the live plan or the completed record.
-        .navigationDestination(for: UUID.self) { wishlistItemID in
+        .tabDestination(for: UUID.self) { wishlistItemID in
             SellPlanView(modelContext: modelContext, wishlistItemID: wishlistItemID, syncMonitor: syncMonitor)
         }
         // The Buy swipe's sheet (plan Q13): the shared purchase form, seeded
@@ -268,8 +268,7 @@ struct PlansView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        // No bottom margin — the list screens' reason: the tab bar sits over
-        // the last row when scrolled fully down, for the glass to refract.
+        .returnsToTop(on: .plans, to: viewModel.rows.first?.rowID)
     }
 
     // MARK: - Empty

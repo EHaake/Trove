@@ -5,11 +5,14 @@ import UIKit
 @testable import Trove
 
 /// G38 (`025` plan §14 D10): what scrolls fades to the page before it reaches
-/// the tab bar, on the Items list and an item's page. A real tab bar stands
-/// under each. That the fade catches no tap is the UI suite's.
+/// the tab bar, on the Items list and an item's page. Each is given the bar's
+/// room and no bar, so nothing hides what it draws there. That the fade catches
+/// no tap is the UI suite's.
 @Suite("Tab bar fade", .serialized)
 struct TabBarFadeTests {
     private static let height: CGFloat = 812
+    /// Where the bar's top would be.
+    private static let edge: CGFloat = height - 83
 
     /// Over a ground of `ink`: nothing 45 above the bar's top, then evenly more,
     /// the page alone from 23 below it to the bottom.
@@ -19,17 +22,18 @@ struct TabBarFadeTests {
     @Test(arguments: [UIUserInterfaceStyle.light, .dark])
     func theFadeRunsFrom45AboveTheBarTo23Below(mode: UIUserInterfaceStyle) async throws {
         let colors = mode == .light ? ThemeColors.light : .dark
-        let (host, edge) = try await Self.overATabBar(mode) {
+        let edge = Self.edge
+        let host = try await Self.screen(mode) {
             ZStack {
                 colors.ink.ignoresSafeArea()
                 Text("Contax T2")
             }
             .tabBarFade()
+            .roomForTabBar()
         } awaiting: { ["Contax T2"] }
         defer { host.close() }
 
         let picture = try Drawing(host.picture())
-        // Beside the bar, which stands 20 or so in from the edges.
         func share(at distance: CGFloat) -> Double {
             let pixel = picture.pixel(atX: 3, y: edge + distance)
             let (ink, page) = (colors.ink.resolve(in: .init()), colors.page.resolve(in: .init()))
@@ -52,13 +56,17 @@ struct TabBarFadeTests {
         let container = try makeInMemoryContainer()
         try UITestSeed.look(into: container.mainContext, now: .now)
         let item = try #require(try container.mainContext.fetch(FetchDescriptor<Item>()).first { $0.name == "Hasselblad 500C/M" })
-        let (host, edge) = try await Self.overATabBar(mode, container: container) {
+        let edge = Self.edge
+        let host = try await Self.screen(mode, container: container) {
             NavigationStack {
-                if isPage {
-                    ItemDetailView(modelContext: container.mainContext, itemID: item.id)
-                } else {
-                    ItemListView(modelContext: container.mainContext)
+                Group {
+                    if isPage {
+                        ItemDetailView(modelContext: container.mainContext, itemID: item.id)
+                    } else {
+                        ItemListView(modelContext: container.mainContext)
+                    }
                 }
+                .roomForTabBar()
             }
         } awaiting: { isPage ? ["YOUR VALUE", "$3,850"] : ["Items", "Contax T2"] }
         defer { host.close() }
@@ -68,9 +76,7 @@ struct TabBarFadeTests {
             try host.scroll(to: distance)
             _ = try await host.texts()
             let picture = try Drawing(host.picture())
-            // At both sides of the bar and its shadow, where the rows' pictures
-            // and money pass.
-            let columns = Array(stride(from: 0.5, to: 75, by: 1)) + Array(stride(from: 300.5, to: ScreenHost.width, by: 1))
+            let columns = Array(stride(from: 0.5, to: ScreenHost.width, by: 1))
             let shown = stride(from: edge + 23.5, to: Self.height, by: 1).flatMap { y in columns.map { picture.pixel(atX: $0, y: y) } }
                 .filter { Perceptual.distance($0, colors.page) > 0.01 }
             #expect(shown.isEmpty, "\(shown.count) points under the bar aren't the page, scrolled \(distance)")
@@ -88,25 +94,13 @@ struct TabBarFadeTests {
         }
     }
 
-    /// The content as one of two tabs, and where the bar's top is: the lower edge
-    /// of the room the content is given.
-    private static func overATabBar(
+    private static func screen(
         _ mode: UIUserInterfaceStyle, container: ModelContainer? = nil,
         @ViewBuilder content: () -> some View, awaiting: () -> [String]
-    ) async throws -> (ScreenHost, CGFloat) {
-        let edge = Edge()
-        let host = try ScreenHost(over: container ?? makeInMemoryContainer(), height: height) {
-            TabView {
-                Tab("Items", image: "TabItems") {
-                    content().onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { edge.y = $0 }
-                }
-                Tab("Plans", image: "TabPlans") { Color.clear }
-            }
-        }
+    ) async throws -> ScreenHost {
+        let host = try ScreenHost(over: container ?? makeInMemoryContainer(), height: height, content: content)
         host.set(.large, mode)
         _ = try await host.texts(awaiting: awaiting())
-        return (host, edge.y)
+        return host
     }
-
-    private final class Edge { var y: CGFloat = 0 }
 }

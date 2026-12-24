@@ -1119,6 +1119,13 @@ final class TroveUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// The app's own tab bar (`025` plan §14 D14), which XCUITest calls "Other"
+    /// rather than a tab bar.
+    @MainActor
+    private func tabBar(in app: XCUIApplication) -> XCUIElement {
+        app.otherElements["Tab Bar"].firstMatch
+    }
+
     /// Shows a list screen's `side` by tapping its tab (`025` plan §14 D4),
     /// which reads as selected once it shows. `tabs` is the pair.
     @MainActor
@@ -1332,7 +1339,13 @@ final class TroveUITests: XCTestCase {
     /// does.
     @MainActor
     private func scrollUntilHittable(_ element: XCUIElement, in app: XCUIApplication, attempts: Int = 6) {
-        for _ in 0..<attempts where !element.isHittable {
+        // What shows below the tab bar counts as hittable, though its middle is
+        // under the bar. A sheet over the bar has no such trouble.
+        let bar = tabBar(in: app)
+        func isUnderTheBar() -> Bool {
+            bar.buttons.firstMatch.exists && bar.buttons.firstMatch.isHittable && element.frame.midY > bar.frame.minY
+        }
+        for _ in 0..<attempts where !element.isHittable || isUnderTheBar() {
             app.swipeUp()
         }
         XCTAssertTrue(element.isHittable, "couldn't scroll \(element) into reach")
@@ -2929,7 +2942,7 @@ final class TroveUITests: XCTestCase {
             app.buttons[tab].tap()
             let button = app.buttons[label]
             XCTAssertTrue(button.waitForExistence(timeout: 5), "\(tab) must offer \"\(label)\"")
-            let tabBar = app.tabBars.firstMatch
+            let tabBar = tabBar(in: app)
             XCTAssertTrue(tabBar.exists, "the tab bar must be on screen to read the bottom edge against")
 
             let frame = button.frame
@@ -2979,7 +2992,7 @@ final class TroveUITests: XCTestCase {
                 XCTAssertTrue(row.exists, "\(side), \(name): the last row isn't on screen")
                 print("T011 \(side), \(name): last row \(row.frame), + \(add.frame)")
                 // Clear of the fade as well, which begins 45 above the bar (G38).
-                XCTAssertLessThanOrEqual(row.frame.maxY, app.tabBars.firstMatch.frame.minY - 45, "\(side), \(name): the last row ends under the fade")
+                XCTAssertLessThanOrEqual(row.frame.maxY, tabBar(in: app).frame.minY - 45, "\(side), \(name): the last row ends under the fade")
                 XCTAssertLessThanOrEqual(
                     row.frame.maxY, add.frame.minY,
                     "\(side), \(name): the last row ends at \(row.frame.maxY), under the + button's \(add.frame.minY)"
@@ -3002,7 +3015,7 @@ final class TroveUITests: XCTestCase {
         app.buttons["Items"].tap()
         let list = app.buttons["Add item"]
         XCTAssertTrue(list.waitForExistence(timeout: 5))
-        let bar = app.tabBars.firstMatch.frame.minY
+        let bar = tabBar(in: app).frame.minY
 
         // Past the 45 where the fade begins, and clear of the bar.
         let y = bar - 14
@@ -3018,6 +3031,195 @@ final class TroveUITests: XCTestCase {
         print("T013h1 the bar's top is at \(bar); the tap was at \(y), on \(name); the page's last button \(last.frame)")
         // The outline, 36 tall in the middle of that.
         XCTAssertLessThanOrEqual(last.frame.midY + 18, bar - 45, "the page ends under the fade")
+    }
+
+    /// `025` G55: the four tabs in order, the one showing selected and no other,
+    /// and the system's own bar on none of them.
+    ///
+    /// Its mutations: `.isSelected` removed → red; the system's bar left on Plans
+    /// → red.
+    @MainActor
+    func testTheTabBarIsFourWordsWithTheChosenOneSelected() {
+        let app = launchApp()
+        let bar = tabBar(in: app), names = ["Overview", "Items", "Wishlist", "Plans"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "no tab bar")
+
+        for name in ["Overview", "Plans", "Wishlist", "Items", "Overview"] {
+            bar.buttons[name].tap()
+            assertShows(name, on: bar)
+            XCTAssertEqual(bar.buttons.allElementsBoundByIndex.map(\.label), names)
+            XCTAssertEqual(app.tabBars.count, 0, "the system's tab bar is there on \(name)")
+        }
+    }
+
+    /// `025` G55: a tap on the current tab goes back to its first screen from
+    /// whatever is open on it, two screens deep from a wanted item included.
+    ///
+    /// Its mutation: `tapTab` returning early for the current tab → red.
+    @MainActor
+    func testTheCurrentTabGoesBackToItsFirstScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedLook"]
+        app.launch()
+        let bar = tabBar(in: app)
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        let back = app.buttons["Back"]
+
+        func assertGoesBack(_ tab: String, from place: String) {
+            XCTAssertTrue(back.waitForExistence(timeout: 5), "\(place) didn't open")
+            bar.buttons[tab].tap()
+            XCTAssertTrue(back.waitForNonExistence(timeout: 5), "\(tab) doesn't go back from \(place)")
+            assertShows(tab, on: bar)
+        }
+
+        let category = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Photography")).firstMatch
+        XCTAssertTrue(category.waitForExistence(timeout: 5))
+        scrollUntilHittable(category, in: app)
+        category.tap()
+        assertGoesBack("Overview", from: "a category")
+
+        bar.buttons["Items"].tap()
+        openDetail(in: app, named: "Hasselblad 500C/M")
+        assertGoesBack("Items", from: "an item")
+
+        bar.buttons["Plans"].tap()
+        openDetail(in: app, named: "Leica M6")
+        assertGoesBack("Plans", from: "a plan")
+
+        bar.buttons["Wishlist"].tap()
+        openDetail(in: app, named: "Leica M6")
+        let plan = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "View your sell plan")).firstMatch
+        XCTAssertTrue(plan.waitForExistence(timeout: 5))
+        scrollUntilHittable(plan, in: app)
+        plan.tap()
+        XCTAssertTrue(app.navigationBars["Sell plan"].waitForExistence(timeout: 5))
+        assertGoesBack("Wishlist", from: "a wanted item's sell plan")
+        XCTAssertTrue(app.buttons["Add wanted item"].isHittable, "the Wishlist itself must show")
+    }
+
+    /// `025` G55: at its first screen, scrolled to the end, a tap on the current
+    /// tab brings back what the screen began with. At a large text size, where all
+    /// four are longer than the phone.
+    ///
+    /// Its mutations: `returnsToTop` off the Wishlist → red; off Plans → red.
+    @MainActor
+    func testTheCurrentTabScrollsToItsTop() {
+        let app = launchFourLongTabs()
+        let bar = tabBar(in: app)
+
+        for tab in ["Overview", "Items", "Wishlist", "Plans"] {
+            bar.buttons[tab].tap()
+            assertShows(tab, on: bar)
+            let first = firstScrollingText(in: app)
+            let name = first.label, place = first.frame
+            let text = app.staticTexts.matching(NSPredicate(format: "label == %@", name)).firstMatch
+            for _ in 0..<4 { app.swipeUp(velocity: .fast) }
+            XCTAssertFalse(text.exists && text.frame.minY > place.minY - 40, "\(tab) didn't scroll, so a tap would prove nothing")
+
+            bar.buttons[tab].tap()
+            let isBack = expectation(for: NSPredicate { _, _ in text.exists && abs(text.frame.minY - place.minY) < 2 }, evaluatedWith: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [isBack], timeout: 5), .completed, "\(tab) didn't go back to \"\(name)\" at \(place.minY)")
+        }
+    }
+
+    /// `025` G58: scrolled to its end, no screen ends under the bar, a tab's first
+    /// or one opened on it.
+    ///
+    /// Its mutations: the room off Plans' first screen → red; off
+    /// `tabDestination(for:)` → red; off `tabDestination(item:)` → red.
+    @MainActor
+    func testEveryScreenEndsAboveTheTabBar() {
+        let app = launchFourLongTabs()
+        let bar = tabBar(in: app)
+
+        func assertEndsAboveTheBar(_ place: String) {
+            for _ in 0..<8 { app.swipeUp(velocity: .fast) }
+            let end = scrollingContent(in: app).map(\.frame.maxY).max() ?? .infinity
+            print("T014a \(place) ends at \(end), the bar's top is at \(bar.frame.minY)")
+            XCTAssertLessThanOrEqual(end, bar.frame.minY + 0.5, "\(place) ends under the bar")
+        }
+
+        XCTAssertTrue(app.staticTexts["Trove"].waitForExistence(timeout: 5))
+        assertEndsAboveTheBar("the Overview")
+
+        bar.buttons["Plans"].tap()
+        XCTAssertTrue(element(in: app, identifiedBy: "plans.sideSwitch").waitForExistence(timeout: 5))
+        assertEndsAboveTheBar("Plans")
+
+        bar.buttons["Items"].tap()
+        XCTAssertTrue(app.buttons["Add item"].waitForExistence(timeout: 5))
+        app.collectionViews.firstMatch.cells.element(boundBy: 1).staticTexts.firstMatch.tap()
+        XCTAssertTrue(app.buttons["More actions for this item"].waitForExistence(timeout: 5))
+        assertEndsAboveTheBar("an item's page")
+
+        bar.buttons["Wishlist"].tap()
+        XCTAssertTrue(app.buttons["Add wanted item"].waitForExistence(timeout: 5))
+        app.collectionViews.firstMatch.cells.firstMatch.staticTexts.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 5))
+        assertEndsAboveTheBar("a wanted item's page")
+    }
+
+    /// `025` D14: the keyboard covers the tab bar rather than lifting it, and a
+    /// searched list still ends above the keyboard.
+    ///
+    /// Its mutations, each red: the bar not ignoring the keyboard; the list
+    /// ignoring it too; the bar's room kept above the keyboard.
+    @MainActor
+    func testTheKeyboardCoversTheTabBarAndNotTheSearchedList() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedLook"]
+        app.launch()
+        let bar = tabBar(in: app)
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        bar.buttons["Items"].tap()
+        let place = bar.frame
+
+        let search = app.textFields["Search name or serial"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        // In four of the names, so the list stays longer than its room.
+        search.typeText("a")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "no keyboard, so nothing covers anything")
+        XCTAssertEqual(bar.frame.minY, place.minY, accuracy: 1, "the keyboard lifted the bar")
+
+        // Dragged above the keyboard, a little at a time.
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        for _ in 0..<8 {
+            top.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)))
+        }
+        let end = scrollingContent(in: app).map(\.frame.maxY).max() ?? .infinity
+        print("T014a searched list ends at \(end), the keyboard's top is at \(keyboard.frame.minY)")
+        XCTAssertLessThanOrEqual(end, keyboard.frame.minY, "the last row ends under the keyboard")
+        // The + button's room and the keyboard's own top row are 136 of it.
+        XCTAssertGreaterThan(end, keyboard.frame.minY - 160, "room is left above the keyboard for the bar it covers")
+    }
+
+    /// Launches with enough in every tab, and text large enough, that all four
+    /// scroll. At the largest size of all a swipe in the middle of the Wishlist
+    /// moves nothing: its header is pinned until `025` T016.
+    @MainActor
+    private func launchFourLongTabs() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-uiTesting", "-seedLook", "-seedPlans",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",
+        ]
+        app.launch()
+        XCTAssertTrue(tabBar(in: app).waitForExistence(timeout: 10))
+        return app
+    }
+
+    /// Every text and button inside what the screen scrolls.
+    @MainActor
+    private func scrollingContent(in app: XCUIApplication) -> [XCUIElement] {
+        let list = app.collectionViews.firstMatch, scrolling = list.exists ? list : app.scrollViews.firstMatch
+        return scrolling.staticTexts.allElementsBoundByIndex + scrolling.buttons.allElementsBoundByIndex
+    }
+
+    @MainActor
+    private func firstScrollingText(in app: XCUIApplication) -> XCUIElement {
+        scrollingContent(in: app).filter { $0.elementType == .staticText }.min { $0.frame.minY < $1.frame.minY } ?? app.staticTexts.firstMatch
     }
 
     /// Scrolled to its end, back up to the tabs and switched, each side opens at

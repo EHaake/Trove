@@ -20,32 +20,43 @@ struct ContentView: View {
     @State private var router = AppRouter()
 
     var body: some View {
-        // Design's four marks, not SF Symbols: a tachometer for the dashboard,
-        // a 2×2 grid for items, three ramping bars for the wishlist, and for
-        // plans a tipped scale — a faint block on the low end (what's set aside)
-        // and a solid one on the high end (what's wanted). Each is a single
-        // template-rendered glyph, so the tint below draws both states and
-        // there's no separate selected variant to keep in step with this one.
+        // The system's bar is hidden on every tab, and `WordTabBar` lies where it
+        // was. The tabs carry no label: nothing would draw it.
         TabView(selection: $router.selectedTab) {
-            Tab("Overview", image: "TabDashboard", value: AppRouter.Tab.overview) {
-                NavigationStack { DashboardView(modelContext: modelContext, syncMonitor: syncMonitor) }
+            Tab(value: AppRouter.Tab.overview) {
+                NavigationStack(path: $router.overviewPath) {
+                    DashboardView(modelContext: modelContext, syncMonitor: syncMonitor).roomForTabBar()
+                }
+                .toolbarVisibility(.hidden, for: .tabBar)
             }
-            Tab("Items", image: "TabItems", value: AppRouter.Tab.items) {
+            Tab(value: AppRouter.Tab.items) {
                 NavigationStack(path: $router.itemsPath) {
-                    ItemListView(modelContext: modelContext, syncMonitor: syncMonitor)
+                    ItemListView(modelContext: modelContext, syncMonitor: syncMonitor).roomForTabBar()
                 }
+                .toolbarVisibility(.hidden, for: .tabBar)
             }
-            Tab("Wishlist", image: "TabWishlist", value: AppRouter.Tab.wishlist) {
-                NavigationStack { WishlistView(modelContext: modelContext, syncMonitor: syncMonitor) }
+            Tab(value: AppRouter.Tab.wishlist) {
+                NavigationStack {
+                    WishlistView(modelContext: modelContext, syncMonitor: syncMonitor).roomForTabBar()
+                }
+                .toolbarVisibility(.hidden, for: .tabBar)
             }
-            Tab(SellPlanCopy.tab, image: "TabPlans", value: AppRouter.Tab.plans) {
+            Tab(value: AppRouter.Tab.plans) {
                 NavigationStack(path: $router.plansPath) {
-                    PlansView(modelContext: modelContext, syncMonitor: syncMonitor)
+                    PlansView(modelContext: modelContext, syncMonitor: syncMonitor).roomForTabBar()
                 }
+                .toolbarVisibility(.hidden, for: .tabBar)
             }
         }
-        // The selected tab was drawing in the system blue, which is the one
-        // thing on screen that isn't from `tokens.md`.
+        .overlay {
+            WordTabBar()
+                .padding(.bottom, WordTabBar.bottom)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                // To the screen's edge, and under the keyboard. The screens
+                // themselves still make way for it.
+                .ignoresSafeArea(edges: .bottom)
+        }
+        // The app's own brass, where a control would be the system's blue.
         .tint(theme.colors.accentBrass)
         .environment(router)
     }

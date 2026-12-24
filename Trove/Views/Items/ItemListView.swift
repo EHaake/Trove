@@ -112,6 +112,7 @@ struct ItemListView: View {
                 .onAppear { returnToTop(using: proxy) }
                 .onChange(of: returnsToTop) { returnToTop(using: proxy) }
             }
+            .returnsToTop(on: .items, to: Self.headerID)
             .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
         .tabBarFade()
@@ -132,7 +133,7 @@ struct ItemListView: View {
         // couldn't see, so `popToItemsRoot()` left a tapped-open detail
         // sitting on top of the narrowed list the dashboard had asked for.
         // One path, one destination, and the router's pop clears everything.
-        .navigationDestination(for: UUID.self) { itemID in
+        .tabDestination(for: UUID.self) { itemID in
             ItemDetailView(modelContext: modelContext, itemID: itemID)
         }
         // Owned here rather than by a parent so dismissing the form can

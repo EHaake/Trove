@@ -100,12 +100,13 @@ struct ContrastTests {
             "Trove/Views/Items/SoldRows.swift": ["redFill": 1],
             "Trove/Views/Wishlist/WishlistView.swift": ["redFill": 1, "brassFill": 1, "neutralFill": 2],
             "Trove/Views/Plans/PlansView.swift": ["redFill": 1, "brassFill": 1],
-            // A disabled button, a chosen chip, and the SOLD tag.
+            // A disabled button, a chosen chip, the SOLD tag, and the chosen tab.
             "Trove/Views/Shared/TroveButtonStyle.swift": ["soft": 1],
             "Trove/Views/Shared/ChoiceChips.swift": ["tint": 1],
             "Trove/Views/Items/SoldMark.swift": ["tint": 1],
             // The track of the value bar.
             "Trove/Views/Dashboard/ValueRuler.swift": ["soft": 1],
+            "Trove/App/WordTabBar.swift": ["tint": 1],
             // The drawing where there is no photo, and its lines, which are no
             // text color (G21).
             "Trove/Views/Shared/GearDrawingView.swift": ["tile": 1, "drawing": 1],
