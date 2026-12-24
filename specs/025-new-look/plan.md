@@ -310,8 +310,8 @@ signed difference, muted, and the trend arrow (§14 D6).
 **A row's closure never reads the view model (measured in T011).** Working out "is this the
 last row" from `viewModel.items.count` inside the row left 7 of 8 drags drawn in a different
 order from the saved one. Read the items once, outside the `ForEach`; `ItemListView.ownedRows`
-is the pattern, and `testADraggedRowStaysWhereItIsDropped` the guard, for the items read only: a trend read
-moved back inside the row stays green, so this rule and the code's comment hold that one. Every ruled list from
+is the pattern. No test guards it: since the list became one `List` (T013d) no drag test turns
+red, so the owned rows are a view that is never given the view model (§14 D12). Every ruled list from
 here on does the same. Also measured there: an alert's default button is brass in both modes,
 so `AccentColor` stays empty; a swipe action's word is drawn by the system in gray beneath a
 colored circle, 3.34 to 1 in light, which we don't control.
@@ -967,6 +967,22 @@ a word is typed into it, for each of the three fields.
 
 **A minus sign stays with its figure**, in the list's summary and wherever an amount can wrap.
 G48: no break is possible between the sign and "$".
+
+### D12. What the independent review changed (T013i)
+
+- **A row that scrolls sideways in a form reaches the screen's edges**, with the margin inside it:
+  the category chips and the photo tiles, as `ChipScroll(inset: gutter)` does on the lists. Drawn
+  past a frame that stops at the margin, a chip or a tile's × there can't be tapped. G49: a tap in
+  the form's side margin on a chip, and on a photo's ×, works.
+- **Items' owned rows are a view of their own** that is given the rows, whether they can be
+  reordered, and closures, and never the view model. That, and not a drag test, is what keeps the
+  rows from reading it: T013d and T013d1 found that no drag test turns red. Phase 4's lists copy it.
+- **The form's tiles are 118 × 88.5**, not 104 × 78, 10 apart. In the prototype the values start
+  under the second tile's left edge, at 114. The wider label column moved the values to 128, so the
+  tiles follow and the two edges meet again.
+- A sold page's outcome is written in the item's own currency, as its price is.
+- One home for the name's line spacing; `PageFigure` and `StatColumn` leave `SoldMark.swift`.
+- **Left**: search at 17 pt is the prototype's own size.
 
 ### Conflicts with the amendment
 

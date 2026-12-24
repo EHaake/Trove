@@ -919,6 +919,16 @@ once, and the screens not converted only have to work and pass.
   **Verify:** `scripts/verify.sh` green; the UI tests that type into the item and sale forms, by
   name; mutations recorded.
 
+- [ ] **T013h3 — What the independent review found.**
+  Per plan §14 D12. **First** show the fault with one tap in the form's margin.
+  Pattern: `ChipScroll(inset:)` on the lists; `RuledRow`'s callers for a rows view.
+  Tests: **G49**; the drag tests and G19 unedited; the comments at `testADraggedRowStaysWhereItIsDropped`
+  and the one that calls the header pinned at every other size corrected.
+  Files: `Trove/Views/Shared/{CategoryPickerField,PhotoPickerField}.swift`,
+  `Trove/Views/Items/{ItemListView,ItemRow,SoldItemRow,SoldMark}.swift` and new files for what moves,
+  `Trove/Models/SaleCopy.swift`, their suites, `TroveUITests.swift`, `design/tokens.md`.
+  **Verify:** `scripts/verify.sh` green; the UI tests touched, by name; mutations recorded.
+
 - [ ] **T013i — Independent review, the final sheets, and the pause. [three dispatches, in order]**
   **(a) Review** (`skeptical-reviewer`): the diff since T013a, plan §14, the amendment and its
   criteria, **and the pictures**. The reviewer opens T013h's app pictures and the prototype's and
@@ -942,6 +952,8 @@ once, and the screens not converted only have to work and pass.
   - adding an item keeps photos under More details, while editing shows them first;
   - a sold item's page leads with the sale price;
   - condition is still set in the form, not on the page;
+  - the + button covers a row's price until stage 3 gives it its new place;
+  - "+$0 vs paid" in the list, where the page says "No change": keep the words?
   - from T013h, at the largest size only: a caps line or sale line can break beside its "·", and
     Cancel scrolls away with the form's title;
   - letters pasted into an optional money field are dropped without a word when saving, leave
@@ -1312,4 +1324,6 @@ here too.
 | T013h decision review (`skeptical-reviewer`) | top | 86,976 (10 tool uses, 1.6 min) | Plan §14 D10 |
 | T013h fit and scrolling (`general-purpose`) | implementation | 319,833 (235 tool uses, 15 min) | Three wrong, all fixed in T013h2 |
 | T013h, a refused Save (`skeptical-reviewer`, continued) | top | about 5,700 more (3 tool uses, 0.4 min) | Plan §14 D11 |
-| T013h1 (`sdd-implementer`) | implementation | see the next commit | Green; no fix needed |
+| T013h1 (`sdd-implementer`) | implementation | 319,139 (74 tool uses, 60 min) | Green; no fix needed |
+| Final pictures (`general-purpose`) | implementation | 170,147 (66 tool uses, 4 min) | Seven sheets |
+| T013i review (`skeptical-reviewer`) | top | 369,898 (56 tool uses, 4 min) | Not signed off: two small blockers, five things T013h missed; plan §14 D12 |
