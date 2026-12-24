@@ -873,6 +873,20 @@ once, and the screens not converted only have to work and pass.
   dropped frames; if it stutters, one rendered image is kept per drawing, mode and size.
   **Verify:** the difference list with its marks in the Done note; no "wrong" left unexplained.
 
+- [ ] **T013h1 — What the comparison beside the prototype found.**
+  Per plan §14 D10. The fade above the tab bar on the Items list and the item page; the small
+  "Find on Reverb…"; the chosen chip's weight; true half circles; the name's line pitch; the stock
+  photo's credit.
+  Pattern: `HeaderBar`'s ground for the fade; `TroveButtonStyle`'s `.small`.
+  Tests: **G38** to **G43**; **G19** tightened. **First** confirm on the simulator where the tab
+  bar's top edge is.
+  Files: a new shared modifier for the fade, `Trove/Views/Items/{ItemListView,ItemDetailView}.swift`,
+  `Trove/Views/Shared/{TroveButtonStyle,ChoiceChips,PhotoCarousel}.swift`, the row's name, the
+  market section, `Theme/ThemeTypography.swift`, their suites, `TroveUITests.swift`,
+  `design/tokens.md`.
+  **Verify:** `scripts/verify.sh` green; the UI tests touched, by name; mutations recorded;
+  pictures of the list, the page and the credit looked at beside the prototype.
+
 - [ ] **T013i — Independent review, the final sheets, and the pause. [three dispatches, in order]**
   **(a) Review** (`skeptical-reviewer`): the diff since T013a, plan §14, the amendment and its
   criteria, **and the pictures**. The reviewer opens T013h's app pictures and the prototype's and
@@ -1260,3 +1274,5 @@ here too.
 | T013d1 (`sdd-implementer`, T013d's agent continued) | implementation | about 87,000 more (35 tool uses, 65 min) | (a) fixed, (b) recorded as a gap; past its 45-minute box |
 | T013d2 and T013f (`sdd-implementer`) | implementation | 433,473 (118 tool uses, 89 min) | Green; no fix needed |
 | T013e (`sdd-implementer`) | implementation | 141,075 (166 tool uses, 169 min) | Green. It signalled one process group that wasn't its own, by a loose match on verify.sh; no harm found |
+| T013h comparison (`general-purpose`) | implementation | 246,697 (82 tool uses, 7 min) | Six small differences, three open points |
+| T013h decision review (`skeptical-reviewer`) | top | 86,976 (10 tool uses, 1.6 min) | Plan §14 D10 |

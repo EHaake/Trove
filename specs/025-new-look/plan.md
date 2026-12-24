@@ -278,7 +278,7 @@ and none under Reduce Motion.
 right, exactly where a row's figure and difference now sit. On Items (both sides) and the
 Wishlist the scroll content therefore ends with room to clear it, at every size:
 `.contentMargins(.bottom, 56 + addButtonBottom + 12, for: .scrollContent)`, a starting value
-that the UI test settles. Rows still pass under the glass while scrolling, which is what
+that the UI test settles. Rows still pass under the glass while scrolling (until §14 D10: they fade out before it), which is what
 `001` wanted to keep. Plans and the Sell Plan have no + button, but Plans' comment says the
 tab bar sits over the last row; T017 checks that its last row can clear the tab bar.
 
@@ -907,6 +907,36 @@ and, for the Contax T2, `compact`. `UITestSeedTests` holds one
 item with no photo, one with stock, three on the Hasselblad and that each picture decodes: all
 still true, unedited. No other test was found that reads the shapes (**check in T013g**:
 `ScreenFitTests` and the UI suite).
+
+### D10. What the comparison beside the prototype changed (T013h, decision review)
+
+- **The fade above the tab bar.** Content fades to `page` before it reaches the bar, on every
+  scrolling screen above the tab bar: the Items list and the item page now, the rest in Phase 4,
+  no sheets. One modifier. Measured from the bottom safe-area edge (the bar's top): opacity 0 at
+  45 above it, rising evenly to 1 at 23 below it, solid to the screen's bottom. Over the content,
+  under the + button, no hit testing, hidden from VoiceOver, never lifted by the keyboard. No
+  branch for Reduce Transparency or Increase Contrast: it is paint. The bar isn't touched.
+  Content ends at least 48 above the edge; the item page's 38 becomes 48. This replaces §3's
+  "Rows still pass under the glass while scrolling". Not `scrollEdgeEffectStyle(.soft)`: it takes
+  no color and no height. G38: light and dark, scrolled mid-list, the strip under the bar is
+  `page`; at the end of the scroll the last content is at least 45 above the bar; a tap on a row
+  inside the fade opens it.
+- **A button inside a section, or beside its rule, is `.small(solid: false)`**: 36 high, tap area
+  44. "Find on Reverb…" now; Refresh and the like in Phase 4. Full-width buttons, sheet feet and
+  empty states stay 48. G39: its outline is 36 high; a tap 3 pt above the outline works.
+- **A chosen chip's word is Inter Medium** at `chip`'s size and scaling (`chipChosen`; amends §2).
+  A neighbor may move a point or two. G40: wider when chosen, by 3 pt at most.
+- **Chips and buttons**: `RoundedRectangle(cornerRadius:style: .circular)` at today's radii, in
+  `TroveButtonStyle` and `ChipStyle` only. Not `Capsule()`: on a two-line chip its curve would cut
+  into the words. G41: a 48 pt button's left edge lies within 0.5 of a 24 pt circle.
+- **A row's name** takes `.lineSpacing(0.9)`. G42: a second line adds 19.2 ± 0.4.
+- **A stock photo's credit** is `italic` 13 throughout, on two lines of its own: "Photo: author ·
+  CC BY 4.0", then "Wikimedia Commons ↗", the arrow 4 after the word. The break stands for the
+  second dot. No-break spaces after the "·" and inside the license name, so no line ends in a
+  dot. Colors, links, tap heights and what is spoken stay. G43: every visible "·" is followed by a
+  no-break space; a long author at 320 pt and at the largest size isn't cut; each link still opens.
+- **Left**: "Add photo" at 13.5, not 13; the drawing's lines on the form's 104-wide tile, 0.7
+  and not 0.9, which would need a third set of assets.
 
 ### Conflicts with the amendment
 
