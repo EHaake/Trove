@@ -1393,4 +1393,4 @@ here too.
 | T013i re-review (`skeptical-reviewer`) | top | about 96,000 more (15 tool uses, 1.4 min) | Not signed off: one blocker, new in T013h2 (T013h4); no third review |
 | T013h4 (`sdd-implementer`, T013h2's agent continued) | implementation | about 29,000 more (16 tool uses, 27 min) | Green |
 | Final pictures, retaken (`general-purpose`, continued) | implementation | about 116,000 more (91 tool uses, 6 min) | Eight sheets, 11 to 18 |
-| T013j (`sdd-implementer`) | implementation | see the next entry | Green; no fix needed |
+| T013j (`sdd-implementer`) | implementation | 188,013 (44 tool uses, 50 min) | Green; no fix needed |
