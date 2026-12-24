@@ -963,7 +963,7 @@ once, and the screens not converted only have to work and pass.
   On Trove SE alone the credit's arrow measures 4.67 from its word against the test's
   4.5.
 
-- [ ] **T013i — Independent review, the final sheets, and the pause. [three dispatches, in order]**
+- [x] **T013i — Independent review, the final sheets, and the pause. [three dispatches, in order]**
   **(a) Review** (`skeptical-reviewer`): the diff since T013a, plan §14, the amendment and its
   criteria, **and the pictures**. The reviewer opens T013h's app pictures and the prototype's and
   makes the same comparison itself, before reading T013h's list, then says what that list missed.
@@ -975,6 +975,13 @@ once, and the screens not converted only have to work and pass.
   `design/elements/025-new-look/checkpoint/`, numbered on from 10, invented data only.
   **(c)** `scripts/verify.sh ui` in full on the final commit, and the crash check.
   **Verify:** the reviewer's sign-off; the sheets listed; the UI suite's count and 0 failures.
+  **Done**: (a) The reviewer judged the pictures first: the list and page have the
+  prototype's cohesion, the form is close. Two blockers, fixed in T013h3; the
+  re-review confirmed them and found one new, fixed in T013h4 and shown by G51 red and
+  then green, with no third round, as the cap says. (b) Sheets 11 to 18. (c) The full
+  UI suite on 09c70a4: 60 of 60, in two halves on two simulators; the unit suite 2,206
+  with 38 known issues. No new crash reports since the three of 18:25 to 18:29, which
+  were a probe's. **Paused for the person, 2026-12-23.**
 
   **Phase 3 closes here — PAUSE.** The person gets the final sheets, and what to try: the Items
   list scrolled down and back, Owned and Sold, an item's page and a sold one's, editing and
