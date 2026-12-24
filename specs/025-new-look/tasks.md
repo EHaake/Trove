@@ -1023,7 +1023,7 @@ once, and the screens not converted only have to work and pass.
 
 ## Phase 4 — Every other screen, and the PDF · walkthrough: none — the same look the person has just approved, on the rest of the app; they try it all before the merge
 
-- [ ] **T014a — Words in the tab bar.** (spec amendment, 2026-12-24)
+- [x] **T014a — Words in the tab bar.** (spec amendment, 2026-12-24)
   Per plan §14 D14; criteria 1, 2, 3, 8, 9, 14, 16. Probed and decided 2026-12-24; the probe's
   `fallback.diff` is the start.
   Know first: the probe passes an optional id to `scrollTo`, which may be why the Wishlist and Plans
@@ -1039,6 +1039,15 @@ once, and the screens not converted only have to work and pass.
   `WishlistDetailView`, `PlansView`; `TroveTests/{WordTabBarTests,AppRouterTests,TabBarFadeTests,TabIconTests}.swift`,
   `TroveUITests/TroveUITests.swift`; `design/{tokens,brief}.md`. README lines 166 and 224 wait for the close-out.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that switch tabs.
+  **Done**: WordTabBar over the system TabView, its own bar hidden; every push through
+  tabDestination; the current tab goes back, then to the top, on all four. The room is
+  read with a GeometryReader, so the + button has no wrong first frame (untested). 20
+  mutations red. On Trove Look 2,217 unit and all 66 UI tests pass; with the Overview
+  merged in, 2,248 unit and seven UI tests; no crash reports. scrollUntilHittable now
+  also scrolls when an element's middle is under the bar: the system's bar was opaque
+  to XCUITest, ours isn't. Not guarded: the 46 pt touch height. For T020:
+  EmptyStateView's 'tab icons' comment is stale; the audit flagged the four words'
+  contrast, which G56 measures as passing.
 
 - [x] **T014 — The sale sheet and the purchase sheet.** (§14: the item form is T013f.)
   Per plan §14 D8, §4, §6; criteria 1, 8, 9, 12, 14. Both take the item form's arrangement: their
@@ -1454,3 +1463,4 @@ here too.
 | T014 (`sdd-implementer`) | implementation | 423,312 (82 tool uses, 78 min), plus a follow-up | Green; amounts pasted in another country's form are now refused |
 | T015 (`sdd-implementer`) | implementation | 423,010 (69 tool uses, 59 min) | Green; no fix needed |
 | T018a (`sdd-implementer`) | implementation | 410,829 (70 tool uses, 51 min) | Green; no fix needed |
+| T014a (`sdd-implementer`) | implementation | 300,978 (68 tool uses, 155 min) | Green; merged by the orchestrator with T015 |
