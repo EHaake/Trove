@@ -787,7 +787,7 @@ once, and the screens not converted only have to work and pass.
   **Verify:** `scripts/verify.sh` green; the UI tests that open the form, by name; mutations
   recorded.
 
-- [ ] **T013g — The example pictures.**
+- [x] **T013g — The example pictures.**
   Per plan §14 D9, §10. **First** list every test that reads the seed's photos. Then the four
   drawn forms and who has a photo.
   Pattern: `UITestSeed.drawing`, which they replace.
@@ -796,6 +796,14 @@ once, and the screens not converted only have to work and pass.
   `TroveTests/UITestSeedTests.swift`.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the four pictures written to the
   scratchpad as PNG by a temporary test, looked at, and their paths in the Done note.
+  **Done**: Six pictures in four forms, 800 × 600, drawn once per launch in 0.87 s;
+  looked at whole and at thumbnail size. Only
+  theLookSeedHoldsOneOfEverythingAScreenDraws read the seed's photos, and it passes
+  unedited. Three mutations red. 2,175 unit tests: one full run green on the iPhone 18
+  Pro, one red only at FieldStyleTests' focus test (T013d2). Trove Look 2 can't give a
+  green unit run: accessibility is off there, so ten tests that read the spoken
+  elements fail with or without this change. Box camera, amp and rangefinder are
+  turned slightly to show a side.
 
 - [ ] **T013h — Beside the prototype, before any final picture. [a `general-purpose` agent with
   simulator tools]**
@@ -1199,3 +1207,4 @@ here too.
 | T013c (`sdd-implementer`) | implementation | 426,255 (92 tool uses, 54 min) | Green; no fix needed |
 | T013c review (`skeptical-reviewer`) | top | 222,434 (49 tool uses, 2.5 min) | Signed off, five notes; into T013d, T013e and the plan |
 | T013d (`sdd-implementer`) | implementation | 143,100 (122 tool uses, 129 min) | Built; two old UI-test positions corrected by the orchestrator from its tested patches |
+| T013g (`sdd-implementer`) | implementation | 171,447 (36 tool uses, 23 min) | Built in the second worktree beside T013d1 |

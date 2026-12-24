@@ -1,8 +1,5 @@
-import CoreGraphics
 import Foundation
-import ImageIO
 import SwiftData
-import UniformTypeIdentifiers
 
 /// The collection one UI test needs and no device can have yet (spec 003,
 /// Decision 9): a Sell Plan whose candidates are one rising, one flat, one
@@ -581,6 +578,8 @@ enum UITestSeed {
     ///   candidates are set aside and are worth more than it costs.
     /// - **One completed plan**: the Contax, bought, which is also the eighth
     ///   owned item.
+    /// - **Photos** on the Hasselblad (three), the Vox, the Noctilux (a stock
+    ///   one) and the wanted Leica M6. Everything else shows its drawing.
     ///
     /// Nothing is matched on Reverb, so no screen drawn from it has a figure
     /// to refresh. `sellPlan` is the seed with market rows.
@@ -595,8 +594,7 @@ enum UITestSeed {
             currentValueCents: 165_000,
             desireToKeep: 2,
             condition: .veryGood,
-            sortOrder: 0,
-            photos: [try photo(.disc, 0.55, 0.30, 0.18)]
+            sortOrder: 0
         )
         let hasselblad = Item(
             name: "Hasselblad 500C/M",
@@ -618,9 +616,9 @@ enum UITestSeed {
             """,
             sortOrder: 1,
             photos: [
-                try photo(.square, 0.20, 0.24, 0.30),
-                try photo(.disc, 0.42, 0.46, 0.50, sortOrder: 1),
-                try photo(.triangle, 0.62, 0.52, 0.34, sortOrder: 2),
+                try photo(.boxCamera),
+                try photo(.boxCameraCloser, sortOrder: 1),
+                try photo(.boxCameraOtherLight, sortOrder: 2),
             ],
             year: 1978,
             bought: .used
@@ -632,8 +630,7 @@ enum UITestSeed {
             purchaseDate: now - 60 * day,
             desireToKeep: 3,
             condition: .fair,
-            sortOrder: 2,
-            photos: [try photo(.triangle, 0.36, 0.40, 0.28)]
+            sortOrder: 2
         )
         let sennheiser = Item(
             name: "Sennheiser HD 800 S",
@@ -654,7 +651,7 @@ enum UITestSeed {
             desireToKeep: 2,
             condition: .broken,
             sortOrder: 4,
-            photos: [try photo(.square, 0.48, 0.20, 0.16)]
+            photos: [try photo(.amp)]
         )
         let rega = Item(
             name: "Rega Planar 3",
@@ -676,7 +673,7 @@ enum UITestSeed {
             condition: .new,
             sortOrder: 6,
             photos: [.fetched(
-                imageData: try drawing(.disc, 0.16, 0.18, 0.22),
+                imageData: try UITestSeedPicture.lens.data(),
                 attribution: StockPhotoAttribution(
                     author: "An Example Photographer",
                     licenseName: "CC BY 4.0",
@@ -697,7 +694,7 @@ enum UITestSeed {
             notes: "A 0.72 finder, and a service record if there is one. No engraving.",
             desireToOwn: 3,
             sortOrder: 0,
-            photos: [try photo(.square, 0.12, 0.12, 0.14)],
+            photos: [try photo(.rangefinder)],
             year: 1986,
             lookingFor: .used
         )
@@ -721,8 +718,7 @@ enum UITestSeed {
             categoryPath: "Photography/Cameras",
             estimatedCostCents: 120_000,
             desireToOwn: 3,
-            sortOrder: 3,
-            photos: [try photo(.disc, 0.58, 0.54, 0.44)]
+            sortOrder: 3
         )
         for wanted in [leica, nikkor, roland, contax] {
             // Before either plan, which can't be older than its entry.
@@ -761,8 +757,7 @@ enum UITestSeed {
                 purchasePriceCents: 249_900,
                 purchaseDate: now - 800 * day,
                 desireToKeep: 1,
-                sortOrder: 8,
-                photos: [try photo(.square, 0.26, 0.26, 0.28)]
+                sortOrder: 8
             ),
             for: Sale(date: now - 75 * day, priceCents: 145_000, location: "eBay", note: nil),
             toward: nil, now: now, into: context
@@ -781,54 +776,10 @@ enum UITestSeed {
         try ItemSaleStore.markSold(item, sale: sale, toward: plan, at: now, in: context)
     }
 
-    private enum Shape { case disc, square, triangle }
-
-    /// One of the person's own photos: a plain shape on a plain ground, in the
-    /// one color given.
-    private static func photo(
-        _ shape: Shape, _ red: CGFloat, _ green: CGFloat, _ blue: CGFloat, sortOrder: Int = 0
-    ) throws -> Photo {
-        Photo(imageData: try drawing(shape, red, green, blue), sortOrder: sortOrder)
+    /// One of the person's own photos.
+    private static func photo(_ picture: UITestSeedPicture, sortOrder: Int = 0) throws -> Photo {
+        Photo(imageData: try picture.data(), sortOrder: sortOrder)
     }
-
-    /// The PNG behind an example photo, drawn here so that the app ships no
-    /// picture only a test launch uses.
-    private static func drawing(_ shape: Shape, _ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) throws -> Data {
-        let size = CGSize(width: 800, height: 600)
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(
-                  data: nil, width: Int(size.width), height: Int(size.height),
-                  bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-              )
-        else { throw DrawingFailure() }
-
-        context.setFillColor(red: 0.86, green: 0.84, blue: 0.80, alpha: 1)
-        context.fill(CGRect(origin: .zero, size: size))
-        context.setFillColor(red: red, green: green, blue: blue, alpha: 1)
-        let bounds = CGRect(x: 220, y: 120, width: 360, height: 360)
-        switch shape {
-        case .disc: context.fillEllipse(in: bounds)
-        case .square: context.fill(bounds)
-        case .triangle:
-            context.addLines(between: [
-                CGPoint(x: bounds.minX, y: bounds.minY),
-                CGPoint(x: bounds.maxX, y: bounds.minY),
-                CGPoint(x: bounds.midX, y: bounds.maxY),
-            ])
-            context.fillPath()
-        }
-
-        let data = NSMutableData()
-        guard let image = context.makeImage(),
-              let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
-        else { throw DrawingFailure() }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { throw DrawingFailure() }
-        return data as Data
-    }
-
-    private struct DrawingFailure: Error {}
 
     /// `table` as a CSV in the temporary directory, with a last column of the
     /// person's own that Trove doesn't know.

@@ -1,4 +1,6 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import SwiftData
 import SwiftUI
 import Testing
@@ -660,7 +662,68 @@ struct UITestSeedTests {
         }
     }
 
+    /// `025` G36: the example collection shows both a photo and a drawing on
+    /// every kind of screen, and the drawings aren't all alike. Mutation: a
+    /// photo on every item → red.
+    @Test func theLookSeedShowsPhotosAndDrawings() throws {
+        let context = try seedLook()
+        func counted<T>(_ things: [T], _ name: (T) -> String, _ photos: (T) -> [Photo]?) -> [String: Int] {
+            Dictionary(uniqueKeysWithValues: things.map { (name($0), (photos($0) ?? []).count) }).filter { $0.value > 0 }
+        }
+
+        let items = try context.fetch(FetchDescriptor<Item>())
+        #expect(counted(items, \.name, \.photos) == [
+            "Hasselblad 500C/M": 3, "Vox AC15 Custom": 1, "Leica Noctilux-M 50mm f/0.95 ASPH.": 1,
+        ])
+        let entries = try context.fetch(FetchDescriptor<WishlistItem>())
+        #expect(counted(entries, \.name, \.photos) == ["Leica M6": 1])
+
+        let drawn = items.filter { !$0.isSold && ($0.photos ?? []).isEmpty }
+            .map { GearDrawing.matching(categoryPath: $0.categoryPath, name: $0.name) }
+        #expect(drawn.count == 5)
+        #expect(Set(drawn) == [.strat, .slr, .headphones, .turntable, .compact])
+    }
+
+    /// `025` G36: no example photo is a flat shape, and no two are the same
+    /// file. 500 colors is a floor, not a measure of how one looks. Mutation:
+    /// one picture filled with one color → red.
+    @Test func noExamplePhotoIsFlat() throws {
+        let photos = try seedLook().fetch(FetchDescriptor<Photo>())
+        #expect(photos.count == 6)
+        #expect(Set(photos.map(\.imageData)).count == photos.count)
+        for photo in photos {
+            let colors = try colorCount(photo.imageData)
+            #expect(colors > 500, "\(photo.item?.name ?? photo.wishlistItem?.name ?? "a photo") has \(colors) colors")
+        }
+    }
+
     // MARK: - Private
+
+    /// The example collection through the container the app builds for a UI test
+    /// launch, on a second context for the reason `seed()` gives.
+    private func seedLook() throws -> ModelContext {
+        let store = try TroveStore.make(isUITesting: true)
+        try #require(store.mode == .ephemeral)
+        try UITestSeed.look(into: ModelContext(store.container), now: now)
+        return ModelContext(store.container)
+    }
+
+    private func colorCount(_ data: Data) throws -> Int {
+        let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        var pixels = [UInt32](repeating: 0, count: image.width * image.height)
+        let drawn = pixels.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: image.width, height: image.height,
+                bitsPerComponent: 8, bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return context != nil
+        }
+        try #require(drawn)
+        return Set(pixels).count
+    }
 
     /// The Plans seed through the container the app builds for a UI test
     /// launch, handed back as a *second* context for the reason `seed()`
