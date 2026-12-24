@@ -1,3 +1,4 @@
+import CoreText
 import Foundation
 import Testing
 @testable import Trove
@@ -56,10 +57,38 @@ struct WholeCurrencyFormattingTests {
 @Suite("Int+Currency signed differences")
 struct SignedAmountFormattingTests {
     @Test(arguments: [
-        (55_000, "USD", "+$550"), (-15_000, "USD", "\u{2212}$150"), (1_250_000, "USD", "+$12,500"), (0, "USD", "+$0"),
-        (90_000, "EUR", "+€900"), (-74_900, "GBP", "\u{2212}£749"), (12_345_600, "JPY", "+¥123,456"),
+        (55_000, "USD", "+$550"), (-15_000, "USD", "\u{2212}\u{2060}$150"), (1_250_000, "USD", "+$12,500"), (0, "USD", "+$0"),
+        (90_000, "EUR", "+€900"), (-74_900, "GBP", "\u{2212}\u{2060}£749"), (12_345_600, "JPY", "+¥123,456"),
     ])
     func aDifferenceHasItsSignAndItsOwnSymbol(cents: Int, currencyCode: String, expected: String) {
         #expect(cents.formattedAsSignedWholeCurrency(currencyCode: currencyCode) == expected)
+    }
+
+    /// G48: at no width does a line end between a minus and what follows it,
+    /// where the whole figure fits on one. The bare one is what says that a line
+    /// could.
+    ///
+    /// Its mutation: the word joiner removed → red.
+    @Test(arguments: ["USD", "EUR", "GBP", "JPY"])
+    func aLineNeverEndsAtAMinusSign(currencyCode: String) {
+        let figure = (-104_900).formattedAsSignedWholeCurrency(currencyCode: currencyCode)
+
+        func endsAtTheSign(_ figure: String) -> Bool {
+            func line(_ text: String) -> CTLine {
+                CTLineCreateWithAttributedString(NSAttributedString(string: text))
+            }
+            let text = NSAttributedString(string: "2 sold · $2,050 · \(figure) vs paid")
+            let setter = CTTypesetterCreateWithAttributedString(text)
+            let least = CTLineGetTypographicBounds(line(figure), nil, nil, nil)
+            let whole = CTLineGetTypographicBounds(line(text.string), nil, nil, nil)
+            return stride(from: least + 1, to: whole, by: 0.5).contains { width in
+                let end = CTTypesetterSuggestLineBreak(setter, 0, width)
+                let shown = (text.string as NSString).substring(to: end)
+                return shown.hasSuffix("\u{2212}") || shown.hasSuffix("\u{2060}")
+            }
+        }
+        let bare = figure.replacing("\u{2060}", with: "")
+        #expect(endsAtTheSign(bare), "no width here can tell")
+        #expect(!endsAtTheSign(figure))
     }
 }

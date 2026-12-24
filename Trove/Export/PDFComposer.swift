@@ -381,13 +381,19 @@ nonisolated enum PDFComposer {
             drawTotal(label: "TOTAL PAID", cents: paidCents, color: PrintPalette.ink, on: writer)
             drawTotal(
                 label: "REALISED",
-                text: SaleCopy.realised(deltaCents: realisedDeltaCents),
+                text: realisedText(deltaCents: realisedDeltaCents),
                 color: PrintPalette.ink,
                 on: writer
             )
         case .wishlist(let estimatedCostCents):
             drawTotal(label: "TOTAL ESTIMATED COST", cents: estimatedCostCents, color: PrintPalette.brass, on: writer)
         }
+    }
+
+    /// The card's words, without the hidden character that holds a minus to its
+    /// figure on screen: a file gets none.
+    static func realisedText(deltaCents: Int) -> String {
+        SaleCopy.realised(deltaCents: deltaCents).replacing("\u{2060}", with: "")
     }
 
     private static func drawTotal(label: String, cents: Int, color: CGColor, on writer: PageWriter) {

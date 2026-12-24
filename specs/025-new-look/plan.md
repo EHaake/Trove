@@ -962,11 +962,17 @@ More details is closed. G46, render: a focused, refused field's rule is red.
 line breaks into spaces, before this spec too. Notes, Condition notes and a sale's note become
 growing fields (`axis: .vertical`), as the wishlist's Notes is; the prototype's Notes is an area
 of several lines. Return adds a line in them. Every other field stays one line, with Return as it
-is (G20). G47: a note with blank lines, opened and saved, is unchanged, and still has them after
+is (G20). A growing note
+stays above Save: on focus, once the keyboard has settled, the form scrolls just far enough to show
+the note, and by one line for each line that would pass its foot; a tap or a new line in the middle
+of a long note doesn't jump. G50, UI, small phone. G47: a note with blank lines, opened and saved, is unchanged, and still has them after
 a word is typed into it, for each of the three fields.
 
 **A minus sign stays with its figure**, in the list's summary and wherever an amount can wrap.
-G48: no break is possible between the sign and "$".
+G48: no break is possible between the sign and "$". The sign is
+followed by a word joiner, which the PDF drops and CSV and saved data never get; four copy and
+currency suites' expected strings gain it, and `MarketVocabularyTests` looks for the year's
+message in `ItemFormViewModel`, where it now lives. Those are the exceptions to §12's list.
 
 ### D12. What the independent review changed (T013i)
 

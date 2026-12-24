@@ -908,7 +908,7 @@ once, and the screens not converted only have to work and pass.
   before the + button; Refresh and Use as my value become small; the other lists'
   names take the 0.9; the picker's compact credit.
 
-- [ ] **T013h2 — A refused Save that shows, notes that keep their lines, and a minus sign.**
+- [x] **T013h2 — A refused Save that shows, notes that keep their lines, and a minus sign.**
   Per plan §14 D11, from T013h's look at the largest size. The Notes fix was asked for by the
   project's coordinator on 2026-12-24, as part of matching the prototype's notes area.
   Pattern: `WishlistFormView`'s Notes; `SaveCaption`; an injected protocol for the announcer.
@@ -918,6 +918,17 @@ once, and the screens not converted only have to work and pass.
   the money text that carries the sign, their suites, `TroveUITests.swift`, `design/tokens.md`.
   **Verify:** `scripts/verify.sh` green; the UI tests that type into the item and sale forms, by
   name; mutations recorded.
+  **Done**: 2,206 unit tests pass on the iPhone 18 Pro with T013h3 merged in (38 known
+  issues). Each fault was reproduced first: a three-paragraph note opened as one line
+  and saved so after one word; the refused Save's sentence stood at y 1010 with Save
+  at 344; a line could break after the minus. All three gone. A growing note also slid
+  its cursor behind Save, a plain system field's behavior; the form now follows it
+  (G50). defaultScrollAnchor alone held only at the normal size. 30 mutations red. Not
+  tested: VoiceOver by ear. For Phase 4: .refusable and keepsNotesInView/staysInView
+  are ready for the other forms, and the wishlist's Notes still goes behind its Save;
+  the marking logic is in ItemFormViewModel until a second form needs it. Found, not
+  from this spec: when the store refuses a save the item form shows nothing, since
+  saveFailureMessage is never drawn. A + can still part from its figure.
 
 - [x] **T013h3 — What the independent review found.**
   Per plan §14 D12. **First** show the fault with one tap in the form's margin.
@@ -1336,4 +1347,5 @@ here too.
 | T013h1 (`sdd-implementer`) | implementation | 319,139 (74 tool uses, 60 min) | Green; no fix needed |
 | Final pictures (`general-purpose`) | implementation | 170,147 (66 tool uses, 4 min) | Seven sheets |
 | T013i review (`skeptical-reviewer`) | top | 369,898 (56 tool uses, 4 min) | Not signed off: two small blockers, five things T013h missed; plan §14 D12 |
-| T013h3 (`sdd-implementer`) | implementation | see the next commit | Green; no fix needed |
+| T013h3 (`sdd-implementer`) | implementation | 289,396 (66 tool uses, 45 min) | Green; no fix needed |
+| T013h2 (`sdd-implementer`) | implementation | 425,451 (143 tool uses, 143 min) | Green after one follow-up: the form follows a growing note |

@@ -105,7 +105,7 @@ struct GainOrLossTests {
     }
 
     private func words(at place: Place, deltaCents: Int) -> String {
-        let sign = deltaCents < 0 ? "\u{2212}" : "+"
+        let sign = deltaCents < 0 ? "\u{2212}\u{2060}" : "+"
         let amount = abs(deltaCents) / 100
         return switch place {
         case .itemPage:

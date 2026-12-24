@@ -70,9 +70,11 @@ nonisolated extension Int {
     }
 
     /// A signed difference, as every gain or loss is written: "+$1,515",
-    /// "−$150". A real minus sign rather than a hyphen.
+    /// "−$150". A real minus sign rather than a hyphen, and a word joiner after
+    /// it: a line may otherwise end between a minus and a currency sign. For the
+    /// screen only; a file drops the joiner (`PDFComposer.realisedText`).
     func formattedAsSignedWholeCurrency(currencyCode: String) -> String {
         let magnitude = abs(self).formattedAsWholeCurrency(currencyCode: currencyCode)
-        return "\(self < 0 ? "−" : "+")\(magnitude)"
+        return "\(self < 0 ? "−\u{2060}" : "+")\(magnitude)"
     }
 }

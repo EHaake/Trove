@@ -26,6 +26,7 @@ struct SaleFormView: View {
     private let cancel: () -> Void
 
     @State private var showsDatePicker = false
+    @FocusState private var isTypingNote: Bool
 
     @Environment(\.theme) private var theme
 
@@ -57,6 +58,7 @@ struct SaleFormView: View {
                     .padding(.top, theme.metrics.sectionGap)
                     .padding(.bottom, theme.metrics.sectionGap)
                 }
+                .keepsNotesInView()
                 // Four short fields don't fill the medium detent, and a form
                 // that rubber-bands over empty space reads as broken.
                 .scrollBounceBehavior(.basedOnSize)
@@ -157,8 +159,9 @@ struct SaleFormView: View {
 
     private var noteField: some View {
         LabelledField(SaleCopy.noteLabel) {
-            plainTextField(SaleCopy.notePlaceholder, label: SaleCopy.noteLabel, text: $viewModel.note)
+            plainTextField(SaleCopy.notePlaceholder, label: SaleCopy.noteLabel, text: $viewModel.note, axis: .vertical, focus: $isTypingNote)
         }
+        .staysInView(whileFocused: isTypingNote, id: "note")
     }
 
     // MARK: - The plain fields
@@ -166,15 +169,18 @@ struct SaleFormView: View {
     /// - Parameter label: what the field *is*, for VoiceOver. Separate from
     ///   the prompt on purpose: "eBay, Reverb, a friend…" is a hint, and it's
     ///   the only thing someone would hear without this.
+    /// - Parameter axis: vertical for the note, as in the item form.
     private func plainTextField(
         _ prompt: String,
         label: String,
-        text: Binding<String>
+        text: Binding<String>,
+        axis: Axis = .horizontal,
+        focus: FocusState<Bool>.Binding? = nil
     ) -> some View {
-        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt, theme))
+        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt, theme), axis: axis)
             .autocorrectionDisabled()
             .accessibilityLabel(label)
-            .fieldStyle(text.wrappedValue, hint: prompt)
+            .fieldStyle(text.wrappedValue, hint: prompt, focus: focus)
     }
 }
 

@@ -66,12 +66,23 @@ struct HostedWindow {
     func prepareToType() async throws {
         try await settle()
         views(UITextField.self).forEach { $0.typeWithoutTheSystemKeyboard() }
+        views(UITextView.self).forEach { $0.inputView = UIView() }
         window.makeKey()
     }
 
     func close() {
         window.isHidden = true
         window.rootViewController = nil
+    }
+
+    /// At 3×.
+    func picture() throws -> CGImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        return try #require(image.cgImage)
     }
 
     func settle() async throws {

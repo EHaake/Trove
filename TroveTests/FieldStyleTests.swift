@@ -215,6 +215,129 @@ struct FieldStyleTests {
         }
     }
 
+    /// G46: a field that a Save has just refused is red even while it is typed
+    /// in, on its own line and on its row's, until it is changed.
+    ///
+    /// Its mutations: focus winning over the mark → red; the mark not read by
+    /// the field → red.
+    @Test(arguments: [ContrastTests.Palette.light, .dark], [FieldArrangement.stacked, .beside])
+    func aRefusedFieldIsRedWhileItIsFocused(palette: ContrastTests.Palette, arrangement: FieldArrangement) throws {
+        let theme: Theme = palette == .light ? .light : .dark
+        for (isMarked, expected) in [(true, theme.colors.red), (false, theme.colors.brass)] {
+            let drawing = try Drawing(
+                LabelledField("Price paid") {
+                    Text("0").fieldLine(isFocused: true, isInvalid: true)
+                }
+                .environment(\.fieldRefusal, FieldRefusal(isMarked: isMarked))
+                .environment(\.fieldArrangement, arrangement)
+                .frame(width: 338),
+                theme, .large
+            )
+            let rule = drawing.pixel(atX: 100, y: drawing.size.height - 0.5)
+            #expect(Perceptual.distance(rule, expected) < 0.02, "marked \(isMarked): \(rule)")
+        }
+    }
+
+    enum Note: CaseIterable { case notes, conditionNotes, sale }
+
+    /// G47: a note with blank lines is the same after a Save, and keeps them
+    /// when a word is typed into it.
+    ///
+    /// Its mutation: any one of the three a one-line field again → red, that
+    /// one, typed in.
+    @Test(arguments: Note.allCases, ["", " more"])
+    func aNoteKeepsItsBlankLines(note: Note, typed: String) async throws {
+        let text = "Meter serviced in 2023.\n\nNew seals.\n\nComes with its box."
+        let container = try makeInMemoryContainer()
+        let item = Item(
+            name: "Leica M6", categoryPath: "Photography/Cameras", purchasePriceCents: 222_200,
+            conditionNotes: note == .conditionNotes ? text : nil, notes: note == .notes ? text : nil
+        )
+        container.mainContext.insert(item)
+        let sale = SaleFormViewModel(
+            mode: .edit, prefill: Sale(date: .now, priceCents: 100, location: nil, note: text), currentValueCents: nil
+        )
+        let host = try ScreenHost(over: container, inSheet: true) {
+            if note == .sale {
+                SaleFormView(viewModel: sale, confirm: { _ in }, cancel: {})
+            } else {
+                NavigationStack { ItemFormView(modelContext: container.mainContext, editing: item) }
+            }
+        }
+        defer { host.close() }
+        _ = try await host.texts(awaiting: [note == .sale ? "NOTE" : "NOTES"])
+
+        if !typed.isEmpty { try await host.type(typed, after: "Meter") }
+        _ = try await host.texts()
+        if note != .sale {
+            let save = try #require(await host.elements().first { $0.accessibilityLabel == "Save changes" })
+            #expect(save.accessibilityActivate())
+        }
+        let saved = switch note {
+        case .notes: item.notes
+        case .conditionNotes: item.conditionNotes
+        case .sale: sale.sale()?.note
+        }
+        #expect(saved == text + typed)
+    }
+
+    private struct NoteField: View {
+        @Bindable var form: Form
+        let arrangement: FieldArrangement
+
+        var body: some View {
+            LabelledField("Name") {
+                TextField("Note", text: $form.name, prompt: FieldStyle.prompt("If it has one", .light), axis: .vertical)
+                    .fieldStyle(form.name, hint: "If it has one")
+            }
+            .environment(\.fieldArrangement, arrangement)
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
+    }
+
+    /// A growing field is typed in where its words are at rest, on the hint's
+    /// line and on every line after it, so a tap moves nothing.
+    ///
+    /// Its mutations: the empty field's baseline kept → red, beside its name;
+    /// the two laid on one baseline → red; the lines' height on the resting
+    /// words alone → red, the prose.
+    @Test(arguments: [FieldArrangement.stacked, .beside, .prose], [DynamicTypeSize.large, .accessibility5])
+    func aGrowingFieldIsTypedInWhereItsWordsAre(arrangement: FieldArrangement, size: DynamicTypeSize) async throws {
+        let frame = CGRect(x: 0, y: 0, width: 375, height: size == .large ? 200 : 500), colors = ThemeColors.light
+        func open(_ text: String) async throws -> (window: HostedWindow, view: UITextView) {
+            let form = Form()
+            form.name = text
+            let window = try HostedWindow(frame) {
+                NoteField(form: form, arrangement: arrangement).environment(\.dynamicTypeSize, size)
+            }
+            try await window.prepareToType()
+            return (window, try #require(window.views(UITextView.self).first, "not a growing field"))
+        }
+
+        // Only what the cursor isn't: the words, and the name beside or over them.
+        func words(_ window: HostedWindow, in ink: Color) throws -> CGRect? { try Drawing(window.picture()).box(of: ink) }
+        let (empty, blank) = try await open("")
+        defer { empty.close() }
+        let hintTop = blank.convert(blank.bounds, to: nil).minY
+        let nameAndHint = try words(empty, in: arrangement == .beside ? colors.muted : colors.label)
+        let (short, one) = try await open("A meter")
+        defer { short.close() }
+        #expect(abs(one.convert(one.bounds, to: nil).minY - hintTop) < 0.5, "the cursor isn't on the hint's line")
+        if arrangement == .beside, size == .large {
+            let name = try #require(nameAndHint), hint = try #require(try words(empty, in: colors.label))
+            #expect(abs(name.maxY - hint.maxY) < 0.7, "the name stands at \(name), the hint at \(hint)")
+        }
+
+        let (several, view) = try await open("One line\n\nof several")
+        defer { several.close() }
+        let atRest = try words(several, in: colors.ink)
+        #expect(view.becomeFirstResponder())
+        try await several.settle()
+        let inUse = try #require(try words(several, in: colors.ink))
+        #expect(abs(inUse.minY - (atRest?.minY ?? 0)) < 0.7 && abs(inUse.maxY - (atRest?.maxY ?? 0)) < 0.7,
+                "at rest \(String(describing: atRest)), in use \(inUse)")
+    }
+
     /// G35, the item form's rows: the name at the left of its value on one line,
     /// 48 tall, and over it at the largest size. One rule runs under both, 62 %
     /// of the way, and turns with the field.

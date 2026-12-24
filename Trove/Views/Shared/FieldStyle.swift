@@ -3,10 +3,10 @@ import SwiftUI
 /// Draws a `TextField` as one of Trove's (`design/tokens.md`, "Fields"): its
 /// words over a rule, with the whole of them shown while nobody is typing.
 ///
-/// The field itself stays the system's one-line field, so typing, Return,
-/// focus, the keyboard and what VoiceOver says are the system's. A one-line
-/// field cuts a long value or hint off, so at rest its own text is clear and
-/// the same words are drawn as wrapping `Text` in the same place.
+/// The field itself stays the system's, so typing, Return, focus, the keyboard
+/// and what VoiceOver says are too. It has one line, but for the notes. A
+/// one-line field cuts a long value or hint off, so at rest its own text is
+/// clear and the same words are drawn as wrapping `Text` in the same place.
 ///
 /// Clear ink, not zero opacity: a view at zero opacity is gone for VoiceOver
 /// and the UI tests. The caller's `prompt:` is `FieldStyle.prompt(hint, theme)`, never
@@ -158,10 +158,9 @@ private struct RestingText: ViewModifier {
         // Year has no hint, and a space still holds its line.
         let words = value.isEmpty ? (hint.isEmpty ? " " : hint) : value
 
-        ZStack(alignment: .leadingFirstTextBaseline) {
+        ZStack(alignment: isMoney ? .leadingFirstTextBaseline : .topLeading) {
             // Always laid out, so the height is the same at rest and in use.
             Text(verbatim: words)
-                .lineHeight(arrangement == .prose ? .multiple(factor: 1.45) : nil)
                 .foregroundStyle(value.isEmpty ? theme.colors.label : theme.colors.ink)
                 .lineLimit(isMoney ? 1 : nil)
                 .minimumScaleFactor(isMoney ? 0.5 : 1)
@@ -172,12 +171,37 @@ private struct RestingText: ViewModifier {
                 .accessibilityHidden(true)
             // One view whether it has the focus or not: a focused field that is
             // swapped out loses what is being typed (`001` T044).
-            content
-                .focused(focus)
-                .foregroundStyle(isFocused ? theme.colors.ink : theme.colors.clearInk)
-                .tint(theme.colors.brass)
+            FieldPlace(keepsBaseline: isMoney) {
+                content
+                    .focused(focus)
+                    .foregroundStyle(isFocused ? theme.colors.ink : theme.colors.clearInk)
+                    .tint(theme.colors.brass)
+            }
         }
         .font(font)
+        .lineHeight(arrangement == .prose ? .multiple(factor: 1.45) : nil)
+    }
+}
+
+/// A field where its resting words are. A growing field that is empty gives its
+/// top as its baseline, which would draw its cursor under the hint and its name
+/// over it. Only an amount needs the field's own, to stand beside its sign.
+private struct FieldPlace: Layout {
+    let keepsBaseline: Bool
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews[0].sizeThatFits(proposal)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+
+    func explicitAlignment(
+        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> CGFloat? {
+        guard keepsBaseline else { return nil }
+        return subviews[0].dimensions(in: ProposedViewSize(bounds.size))[explicit: guide].map { bounds.minY + $0 }
     }
 }
 
@@ -191,10 +215,11 @@ struct FieldLine: ViewModifier {
 
     @Environment(\.theme) private var theme
     @Environment(\.fieldArrangement) private var arrangement
+    @Environment(\.fieldRefusal) private var refusal
 
     func body(content: Content) -> some View {
         let fillsHeight = fillsHeight && arrangement == .stacked
-        let state = FieldState(isFocused: isFocused, isInvalid: isInvalid)
+        let state = FieldState(isFocused: isFocused, isInvalid: isInvalid, isMarked: refusal.isMarked)
 
         content
             .padding(padding)
@@ -241,17 +266,136 @@ private struct FieldState: PreferenceKey, Equatable {
 
     var isFocused = false
     var isInvalid = false
+    /// Refused, and not changed since.
+    var isMarked = false
 
     static func reduce(value: inout FieldState, nextValue: () -> FieldState) {
         let next = nextValue()
-        value = FieldState(isFocused: value.isFocused || next.isFocused, isInvalid: value.isInvalid || next.isInvalid)
+        value = FieldState(
+            isFocused: value.isFocused || next.isFocused, isInvalid: value.isInvalid || next.isInvalid,
+            isMarked: value.isMarked || next.isMarked
+        )
     }
 
-    /// Focus wins over a rejection: once the person is fixing the field,
-    /// telling them it is still wrong is noise.
+    /// Focus wins over a rejection once the person has begun to fix the field:
+    /// telling them it is still wrong is noise. Until then the refusal wins,
+    /// or a Save tapped from the very field it refuses would show nothing.
     func rule(in colors: ThemeColors) -> Color {
+        if isMarked { return colors.red }
         if isFocused { return colors.brass }
         return isInvalid ? colors.red : colors.rule
+    }
+}
+
+/// What a refused Save puts on a field (`025` plan §14 D11).
+struct FieldRefusal {
+    /// What a form scrolls to, to show the sentence and the field above it.
+    static let sentenceID = "refusal.sentence"
+
+    /// Until the field's text changes.
+    var isMarked = false
+    /// Right under the field, when it stands there and not under Save.
+    var sentence: String?
+}
+
+extension EnvironmentValues {
+    @Entry var fieldRefusal = FieldRefusal()
+}
+
+extension View {
+    /// Around a field and its name, whatever kind of field it is.
+    ///
+    /// - Parameter id: what the form scrolls to, to show the field.
+    func refusable(_ refusal: FieldRefusal, id: some Hashable) -> some View {
+        environment(\.fieldRefusal, refusal).id(id)
+    }
+}
+
+// MARK: - A note that grows
+
+extension View {
+    /// On the scroll view of a form with growing notes: the one that is typed in
+    /// stays clear of what stands at the form's foot. The system doesn't see to
+    /// it as a note grows.
+    func keepsNotesInView() -> some View {
+        modifier(NotesInView())
+    }
+
+    /// On a growing note and its name, inside `keepsNotesInView`.
+    func staysInView(whileFocused isFocused: Bool, id: String) -> some View {
+        modifier(NoteInView(isFocused: isFocused, id: id))
+    }
+}
+
+private struct NoteScroll {
+    var show: (String) -> Void = { _ in }
+    var move: (CGFloat) -> Void = { _ in }
+}
+
+private extension EnvironmentValues {
+    @Entry var noteScroll = NoteScroll()
+}
+
+private struct NotesInView: ViewModifier {
+    @State private var position = ScrollPosition()
+    @State private var offset = Offset()
+
+    /// Not observed: it changes with every frame of a scroll.
+    private final class Offset { var y: CGFloat = 0 }
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content
+                .scrollPosition($position)
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { offset.y = $1 }
+                .environment(\.noteScroll, NoteScroll(
+                    show: { proxy.scrollTo($0) }, move: { position.scrollTo(y: offset.y + $0) }
+                ))
+        }
+    }
+}
+
+private struct NoteInView: ViewModifier {
+    let isFocused: Bool
+    let id: String
+
+    /// The note, and what is on the screen in the note's own measure.
+    private nonisolated struct Room: Equatable {
+        var height: CGFloat = 0
+        var form: CGFloat = 0
+        var foot: CGFloat = 0
+    }
+
+    @State private var room = Room()
+    @Environment(\.noteScroll) private var scroll
+
+    func body(content: Content) -> some View {
+        content
+            .id(id)
+            .onGeometryChange(for: Room.self) {
+                let shown = $0.bounds(of: .scrollView) ?? .zero
+                return Room(height: $0.size.height, form: shown.height, foot: shown.maxY)
+            } action: { old, new in
+                room = new
+                // One line more: what is above the cursor moves, wherever in the
+                // note it stands.
+                if isFocused, new.form == old.form, new.height != old.height, new.height > new.foot {
+                    scroll.move(new.height - old.height)
+                }
+            }
+            .task(id: Occasion(isFocused: isFocused, form: room.form)) {
+                guard isFocused else { return }
+                // Until the keyboard has stopped: a long note fits the form as
+                // it was, and showing all of it there would leave the cursor.
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled, room.height <= room.form else { return }
+                scroll.show(id)
+            }
+    }
+
+    private struct Occasion: Equatable {
+        let isFocused: Bool
+        let form: CGFloat
     }
 }
 
@@ -286,6 +430,7 @@ struct LabelledField<Content: View>: View {
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.fieldArrangement) private var arrangement
+    @Environment(\.fieldRefusal) private var refusal
 
     /// - Parameter isLast: a group's last row has no rule at rest.
     init(_ label: String, isLast: Bool = false, @ViewBuilder content: () -> Content) {
@@ -296,7 +441,12 @@ struct LabelledField<Content: View>: View {
 
     var body: some View {
         if arrangement == .beside {
-            row
+            VStack(alignment: .leading, spacing: 0) {
+                row
+                if let sentence = refusal.sentence {
+                    SaveCaption(text: sentence, isRejected: true, isUnderField: true).id(FieldRefusal.sentenceID)
+                }
+            }
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 Text(label).eyebrow()

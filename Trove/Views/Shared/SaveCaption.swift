@@ -19,20 +19,23 @@ extension EnvironmentValues {
 /// — the kind of sentence that goes stale silently, because nothing about a
 /// hardcoded string knows the store underneath it changed.
 ///
-/// A rejected save puts what is missing in the same place, in red.
+/// A rejected save puts what is missing in the same place, in red. In a form
+/// at the accessibility sizes it stands under the field instead, on its edge.
 struct SaveCaption: View {
     let text: String
     let isRejected: Bool
+    var isUnderField = false
 
     @Environment(\.theme) private var theme
 
     var body: some View {
         Text(text)
             .eyebrow(color: isRejected ? theme.colors.red : nil)
-            .multilineTextAlignment(.center)
+            .multilineTextAlignment(isUnderField ? .leading : .center)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, theme.metrics.gutter)
-            .padding(.bottom, 4)
+            .padding(.horizontal, isUnderField ? 0 : theme.metrics.gutter)
+            .padding(.top, isUnderField ? 10 : 0)
+            .padding(.bottom, isUnderField ? 10 : 4)
     }
 
     /// - Parameter noun: "library" or "wishlist" — the two screens keep their

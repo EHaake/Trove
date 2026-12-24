@@ -35,9 +35,10 @@ struct MarketVocabularyTests {
 
     /// The two forms carrying the Year field (T009a). Kept apart from
     /// `viewFiles` on purpose — see `bothFormsReadTheYearFieldsCopyFromMarketCopy`.
+    /// The item form's message is its view model's, which has it spoken too.
     private static let yearFieldFiles = [
-        "Trove/Views/Items/ItemFormView.swift",
-        "Trove/Views/Wishlist/WishlistFormView.swift",
+        (label: "Trove/Views/Items/ItemFormView.swift", message: "Trove/ViewModels/ItemFormViewModel.swift"),
+        (label: "Trove/Views/Wishlist/WishlistFormView.swift", message: "Trove/Views/Wishlist/WishlistFormView.swift"),
     ]
 
     /// "your value" covers "Your value" and "Set your value"; "as my value"
@@ -143,14 +144,14 @@ struct MarketVocabularyTests {
     /// from `MarketCopy`, and neither form types the word itself.
     @Test func bothFormsReadTheYearFieldsCopyFromMarketCopy() throws {
         for file in Self.yearFieldFiles {
-            let code = try SourceScan.production(file)
-            #expect(code.contains("MarketCopy.yearLabel"), "\(file): the year label isn't wired")
+            let (label, message) = try (SourceScan.production(file.label), SourceScan.production(file.message))
+            #expect(label.contains("MarketCopy.yearLabel"), "\(file.label): the year label isn't wired")
             #expect(
-                code.contains("MarketCopy.yearValidationError"),
-                "\(file): the year validation message isn't wired"
+                message.contains("MarketCopy.yearValidationError"),
+                "\(file.message): the year validation message isn't wired"
             )
 
-            let inlined = SourceScan.stringLiterals(in: code).filter {
+            let inlined = SourceScan.stringLiterals(in: label + message).filter {
                 $0 == "Year" || $0.hasPrefix("Year should")
             }
             #expect(inlined.isEmpty, "\(file): the year copy is typed inline: \(inlined)")

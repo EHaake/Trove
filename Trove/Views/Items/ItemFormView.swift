@@ -9,9 +9,10 @@ import SwiftUI
 /// through fields they don't have to hand.
 struct ItemFormView: View {
     @State private var viewModel: ItemFormViewModel
-    @State private var showsMoreDetails = false
     @State private var showsDatePicker = false
     @State private var scroll = HeaderScroll()
+    @FocusState private var isTypingNotes: Bool
+    @FocusState private var isTypingConditionNotes: Bool
     /// What the item was called when the form opened.
     private let savedName: String?
 
@@ -19,6 +20,7 @@ struct ItemFormView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.storageMode) private var storageMode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(modelContext: ModelContext, editing item: Item? = nil) {
         _viewModel = State(initialValue: ItemFormViewModel(modelContext: modelContext, editing: item))
@@ -36,36 +38,44 @@ struct ItemFormView: View {
             if !isLargest {
                 header
             }
-            ScrollView {
-                VStack(spacing: 0) {
-                    if isLargest {
-                        header
-                    }
-                    fields
-                        // Not around the photo sheet, whose search field stands alone.
-                        .environment(\.fieldArrangement, .beside)
-                        .padding(EdgeInsets(
-                            top: 4, leading: theme.metrics.gutter, bottom: 8, trailing: theme.metrics.gutter
-                        ))
-                    if isLargest {
-                        caption.padding(.top, 24)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        if isLargest {
+                            header
+                        }
+                        fields
+                            // Not around the photo sheet, whose search field stands alone.
+                            .environment(\.fieldArrangement, .beside)
+                            .padding(EdgeInsets(
+                                top: 4, leading: theme.metrics.gutter, bottom: 8, trailing: theme.metrics.gutter
+                            ))
+                        // Refused, it stands under the field instead.
+                        if isLargest, viewModel.refusal == nil {
+                            caption.padding(.top, 24)
+                        }
                     }
                 }
-            }
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
-                scroll.distance = distance
+                .keepsNotesInView()
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
+                    scroll.distance = distance
+                }
+                .onChange(of: viewModel.refusal) { _, refusal in
+                    guard let refusal else { return }
+                    withAnimation(theme.metrics.motion(reduceMotion: reduceMotion)) {
+                        if isLargest {
+                            proxy.scrollTo(FieldRefusal.sentenceID, anchor: .bottom)
+                        } else {
+                            proxy.scrollTo(refusal.first)
+                        }
+                    }
+                }
             }
             saveBar
         }
         .background(theme.colors.raise, ignoresSafeAreaEdges: .all)
         .toolbarVisibility(.hidden, for: .navigationBar)
-        .onAppear {
-            viewModel.loadCategorySuggestions()
-            // An item being edited usually has optional fields filled in
-            // already, so hiding them behind a closed disclosure would make
-            // them look lost.
-            showsMoreDetails = viewModel.isEditing
-        }
+        .onAppear(perform: viewModel.loadCategorySuggestions)
         // 005 (plan §6): the stock-photo sheet, two phases — the one-time
         // notice in front of the picker, or the picker itself. Mirrors the
         // detail screen's `photoSheet`; the form has no `load()` to run on
@@ -133,6 +143,7 @@ struct ItemFormView: View {
                 categoryPath: $viewModel.categoryPath,
                 isInvalid: viewModel.validationErrors.contains(.categoryMissing)
             )
+            .refusable(refusal(of: .category), id: ItemFormViewModel.Field.category)
             priceField
             dateField
             keepField.padding(.top, Self.sectionGap)
@@ -152,6 +163,7 @@ struct ItemFormView: View {
                 isInvalid: viewModel.validationErrors.contains(.nameMissing)
             )
         }
+        .refusable(refusal(of: .name), id: ItemFormViewModel.Field.name)
     }
 
     private var priceField: some View {
@@ -162,6 +174,7 @@ struct ItemFormView: View {
                     || viewModel.validationErrors.contains(.priceMissing)
             )
         }
+        .refusable(refusal(of: .price), id: ItemFormViewModel.Field.price)
     }
 
     /// A plain button on the same line as every other field, with the
@@ -223,7 +236,7 @@ struct ItemFormView: View {
             // would mean measuring the section's height and animating that,
             // which is a bigger change than this glitch warrants.
             Button {
-                showsMoreDetails.toggle()
+                viewModel.showsMoreDetails.toggle()
             } label: {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -235,7 +248,7 @@ struct ItemFormView: View {
                             .foregroundStyle(theme.colors.muted)
                     }
                     Spacer()
-                    Image(systemName: showsMoreDetails ? "minus" : "plus")
+                    Image(systemName: viewModel.showsMoreDetails ? "minus" : "plus")
                         .font(.system(size: 15, weight: .regular))
                         .foregroundStyle(theme.colors.brass)
                 }
@@ -246,9 +259,9 @@ struct ItemFormView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(showsMoreDetails ? "Hide more details" : "Show more details")
+            .accessibilityLabel(viewModel.showsMoreDetails ? "Hide more details" : "Show more details")
 
-            if showsMoreDetails {
+            if viewModel.showsMoreDetails {
                 optionalFields
             }
         }
@@ -267,6 +280,7 @@ struct ItemFormView: View {
                         isInvalid: viewModel.validationErrors.contains(.currentValueNegative)
                     )
                 }
+                .refusable(refusal(of: .currentValue), id: ItemFormViewModel.Field.currentValue)
 
                 // 020 (plan §6): bought new or used, directly above Condition,
                 // which keeps its notes beneath it. Unselected until the person
@@ -277,8 +291,9 @@ struct ItemFormView: View {
             }
 
             LabelledField("Condition notes") {
-                plainTextField("Any specifics", label: "Condition notes", text: $viewModel.conditionNotes)
+                plainTextField("Any specifics", label: "Condition notes", text: $viewModel.conditionNotes, axis: .vertical, focus: $isTypingConditionNotes)
             }
+            .staysInView(whileFocused: isTypingConditionNotes, id: "conditionNotes")
             LabelledField("Serial number") {
                 plainTextField("If it has one", label: "Serial number", text: $viewModel.serialNumber)
             }
@@ -292,13 +307,15 @@ struct ItemFormView: View {
                 )
                 .keyboardType(.numberPad)
             }
+            .refusable(refusal(of: .year), id: ItemFormViewModel.Field.year)
             LabelledField("Bought from", isLast: true) {
                 plainTextField("Reverb, a shop, a person", label: "Bought from",
                                text: $viewModel.purchaseLocation)
             }
             LabelledField("Notes") {
-                plainTextField("Anything worth remembering", label: "Notes", text: $viewModel.notes)
+                plainTextField("Anything worth remembering", label: "Notes", text: $viewModel.notes, axis: .vertical, focus: $isTypingNotes)
             }
+            .staysInView(whileFocused: isTypingNotes, id: "notes")
             .environment(\.fieldArrangement, .prose)
             .padding(.top, Self.sectionGap)
         }
@@ -333,35 +350,22 @@ struct ItemFormView: View {
     }
 
     private var caption: some View {
-        SaveCaption(text: saveCaption, isRejected: validationSummary != nil)
+        SaveCaption(text: saveCaption, isRejected: viewModel.refusalSentence != nil)
     }
 
     /// Design's caption says where the item goes. When something's missing,
     /// that slot says what instead of adding a second message somewhere else.
     private var saveCaption: String {
-        validationSummary ?? SaveCaption.text(for: storageMode, noun: "library")
+        viewModel.refusalSentence ?? SaveCaption.text(for: storageMode, noun: "library")
     }
 
-    private var validationSummary: String? {
-        let errors = viewModel.validationErrors
-        guard !errors.isEmpty else { return nil }
-
-        var missing: [String] = []
-        if errors.contains(.nameMissing) { missing.append("name") }
-        if errors.contains(.categoryMissing) { missing.append("category") }
-        if errors.contains(.priceMissing) { missing.append("a price") }
-        if errors.contains(.priceNegative) { missing.append("a price of zero or more") }
-        if errors.contains(.currentValueNegative) { missing.append("a value of zero or more") }
-
-        // The year's message is a whole sentence from MarketCopy rather than
-        // one more item for the "Needs" list, so it's appended to the caption
-        // instead of folded into it. The caption is still the form's only
-        // error surface.
-        let needs = missing.isEmpty ? nil : "Needs \(missing.formatted(.list(type: .and)))"
-        let year = errors.contains(.yearInvalid)
-            ? MarketCopy.yearValidationError(nextYear: viewModel.maximumYear)
-            : nil
-        return [needs, year].compactMap { $0 }.joined(separator: " ")
+    /// At the accessibility sizes the sentence stands under the first field
+    /// refused, since the end of the form can be screens away.
+    private func refusal(of field: ItemFormViewModel.Field) -> FieldRefusal {
+        FieldRefusal(
+            isMarked: viewModel.refusedFields.contains(field),
+            sentence: isLargest && viewModel.refusal?.first == field ? viewModel.refusalSentence : nil
+        )
     }
 
     private func save() {
@@ -375,16 +379,20 @@ struct ItemFormView: View {
     ///     on purpose: these prompts are hints, not names. "If it has one"
     ///     tells someone nothing about a serial number, and it's the only thing
     ///     they'd hear without this.
+    ///   - axis: vertical for a note, which grows and keeps its line breaks. A
+    ///     one-line field turns them into spaces at the first key.
     private func plainTextField(
         _ prompt: String,
         label: String,
         text: Binding<String>,
+        axis: Axis = .horizontal,
+        focus: FocusState<Bool>.Binding? = nil,
         isInvalid: Bool = false
     ) -> some View {
-        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt, theme))
+        TextField(prompt, text: text, prompt: FieldStyle.prompt(prompt, theme), axis: axis)
             .autocorrectionDisabled()
             .accessibilityLabel(label)
-            .fieldStyle(text.wrappedValue, hint: prompt, isInvalid: isInvalid)
+            .fieldStyle(text.wrappedValue, hint: prompt, isInvalid: isInvalid, focus: focus)
     }
 }
 

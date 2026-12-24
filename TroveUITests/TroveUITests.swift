@@ -236,6 +236,145 @@ final class TroveUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Save item"].waitForNonExistence(timeout: 5), "Cancel left the form up")
     }
 
+    /// `025` G45: at the largest size a refused Save shows the first field it
+    /// refused with the sentence under it, both above Save, wherever the form
+    /// was. A year refused inside a closed More details opens it.
+    ///
+    /// Its mutations: no scroll → red; the sentence left at the form's foot →
+    /// red; More details left closed → red.
+    @MainActor
+    func testARefusedSaveShowsWhatItRefusedAtTheLargestSize() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-uiTesting", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        app.launch()
+        app.buttons["Items"].tap()
+        app.buttons["Add item"].tap()
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "the add-item sheet didn't present")
+        name.tap()
+        name.typeText("Leica M6\n")
+        let category = app.textFields["Category"]
+        category.tap()
+        category.typeText("Photography/Cameras\n")
+        let price = app.textFields["Price paid"], save = app.buttons["Save item"]
+        price.tap()
+        price.typeText("18")
+        price.typeText(XCUIKeyboardKey.delete.rawValue + XCUIKeyboardKey.delete.rawValue)
+
+        func assertShows(_ field: XCUIElement, saying words: String, _ from: String, line: UInt = #line) {
+            let sentence = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", words)).firstMatch
+            XCTAssertTrue(sentence.waitForExistence(timeout: 5), "\(from): nothing says \(words)", line: line)
+            let shown = NSPredicate { _, _ in
+                field.exists && field.frame.minY >= 0 && field.frame.maxY <= sentence.frame.minY + 1
+                    && sentence.frame.maxY <= save.frame.minY + 1
+            }
+            let arrives = XCTNSPredicateExpectation(predicate: shown, object: nil)
+            XCTAssertEqual(
+                XCTWaiter.wait(for: [arrives], timeout: 5), .completed,
+                "\(from): the field is at \(field.exists ? field.frame : .null), the sentence at \(sentence.frame) and Save at \(save.frame)",
+                line: line
+            )
+        }
+
+        /// `typeText` puts the keyboard away for a moment, and it comes back
+        /// late: a Save tapped in between scrolls a form that is still to shrink.
+        func waitForTheKeyboard(line: UInt = #line) {
+            var steady = 0
+            for _ in 0..<20 where steady < 3 {
+                Thread.sleep(forTimeInterval: 0.3)
+                steady = save.frame.maxY <= app.keyboards.firstMatch.frame.minY ? steady + 1 : 0
+            }
+            XCTAssertEqual(steady, 3, "the keyboard didn't come back", line: line)
+        }
+
+        waitForTheKeyboard()
+        save.tap()
+        assertShows(price, saying: "Needs a price", "from Price")
+
+        app.buttons["Show more details"].tap()
+        let notes = app.textFields["Notes"]
+        XCTAssertTrue(notes.waitForExistence(timeout: 5), "no Notes")
+        notes.tap()
+        notes.typeText("Meter serviced\n\nNew seals")
+        XCTAssertEqual(notes.value as? String, "Meter serviced\n\nNew seals", "Return must add a line to a note")
+        waitForTheKeyboard()
+        save.tap()
+        assertShows(price, saying: "Needs a price", "from Notes")
+
+        price.tap()
+        price.typeText("1850")
+        let year = app.textFields["Year"]
+        year.tap()
+        year.typeText("12")
+        let details = app.buttons["Hide more details"]
+        for _ in 0..<12 where !details.isHittable { app.swipeDown() }
+        details.tap()
+        XCTAssertTrue(year.waitForNonExistence(timeout: 5), "More details didn't close")
+        save.tap()
+        assertShows(year, saying: "Year should be", "from a closed More details")
+        XCTAssertTrue(details.exists, "More details stayed closed")
+    }
+
+    /// `025` §14 D11: a note at the form's foot stays above Save as it grows, at
+    /// both ends of the text sizes. A tap or a new line in the middle of a long
+    /// one doesn't take the form to its end.
+    ///
+    /// The screen's own keys, because `typeText` puts the keyboard away.
+    ///
+    /// Its mutations: the note not shown on taking the focus → red; the form not
+    /// moved as it grows → red; shown before the keyboard has stopped → red, the
+    /// long one.
+    @MainActor
+    func testANoteStaysAboveSaveAsItGrows() {
+        for size in ["UICTContentSizeCategoryAccessibilityXXXL", "UICTContentSizeCategoryL"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-UIPreferredContentSizeCategoryName", size]
+            app.launch()
+            app.buttons["Items"].tap()
+            app.buttons["Add item"].tap()
+            let details = app.buttons["Show more details"], notes = app.textFields["Notes"], save = app.buttons["Save item"]
+            XCTAssertTrue(details.waitForExistence(timeout: 5), "the add-item sheet didn't present")
+            details.tap()
+            notes.tap()
+
+            func typeALine() {
+                app.keys.matching(NSPredicate(format: "label ==[c] 'a'")).firstMatch.tap()
+                app.keyboards.buttons.matching(NSPredicate(format: "label ==[c] 'return'")).firstMatch.tap()
+            }
+            for line in 1...3 {
+                typeALine()
+                let isAbove = XCTNSPredicateExpectation(
+                    predicate: NSPredicate { _, _ in notes.frame.maxY <= save.frame.minY }, object: nil
+                )
+                XCTAssertEqual(
+                    XCTWaiter.wait(for: [isAbove], timeout: 3), .completed,
+                    "\(size), line \(line): the note ends at \(notes.frame.maxY), under Save's \(save.frame.minY)"
+                )
+            }
+            XCTAssertEqual(notes.value as? String, "A\nA\nA\n")
+            guard size == "UICTContentSizeCategoryL" else { app.terminate(); continue }
+
+            for _ in 0..<13 { typeALine() }
+            app.textFields["Bought from"].tap()
+            app.textFields["Bought from"].typeText("\n")
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "Return must put the keyboard away")
+            app.swipeUp()
+            let title = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Notes'")).firstMatch
+            let atRest = title.frame.minY
+            // A line the keyboard and Save won't cover, or the system has to move it.
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: title.frame.maxY + 90)).tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertEqual(title.frame.minY, atRest, accuracy: 40, "a tap in the middle of the note moved the form")
+            let tapped = title.frame.minY
+            typeALine()
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertEqual(title.frame.minY, tapped, accuracy: 30, "a line in the middle of the note moved the form")
+        }
+    }
+
     @MainActor
     private func assertEveryTextFieldIsNamed(
         in app: XCUIApplication,

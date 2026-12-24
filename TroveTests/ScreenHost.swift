@@ -173,6 +173,20 @@ final class ScreenHost {
         (view as? UITextField) ?? view.subviews.lazy.compactMap(textField(in:)).first
     }
 
+    /// Types at the end of the field that begins with these words, whichever
+    /// kind it is.
+    func type(_ text: String, after start: String) async throws {
+        func find(in view: UIView) -> UIView? {
+            let words = (view as? UITextField)?.text ?? (view as? UITextView)?.text
+            return words?.hasPrefix(start) == true ? view : view.subviews.lazy.compactMap(find(in:)).first
+        }
+        let field = try #require(find(in: window), "no field begins \"\(start)\"")
+        (field as? UITextField)?.typeWithoutTheSystemKeyboard()
+        (field as? UITextView)?.inputView = UIView()
+        try #require(field.becomeFirstResponder(), "the field took no focus")
+        try #require(field as? any UIKeyInput).insertText(text)
+    }
+
     /// The window as drawn, at 3×.
     func picture() throws -> CGImage {
         let format = UIGraphicsImageRendererFormat()

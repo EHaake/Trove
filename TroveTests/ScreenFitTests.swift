@@ -165,7 +165,7 @@ enum HostedScreen: CaseIterable {
         case .items:
             ["Items", "Search name or serial", longName, "Hasselblad 500C/M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
              "Rega Planar 3", "Leica Noctilux-M 50mm f/0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued",
-             "Medium format, Keep\u{00A0}5", "Headphones, Keep\u{00A0}1", "+$1,500 vs paid", "−$749 vs paid", "01", "07"]
+             "Medium format, Keep\u{00A0}5", "Headphones, Keep\u{00A0}1", "+$1,500 vs paid", "−\u{2060}$749 vs paid", "01", "07"]
         case .itemsSold: ["Items", "Fender Blues Junior IV", "$600", "Sold Apr 28, 2026", "Gain $150 vs paid", "Canon EOS R6", "$1,450", "01", "02"]
         case .itemsWithAskingPrices: ["Items", "Telecaster", "Blues Junior", "Squier Classic Vibe", "NT1-A"]
         case .itemsEmpty: ["Items", "No gear yet", "Add an item"]
@@ -180,7 +180,7 @@ enum HostedScreen: CaseIterable {
         case .itemPageUnvalued: ["Olympus OM-1", "Find a photo…", "YOUR VALUE", "Not yet valued", "You paid $180", "On the fence", "Won't appear in a sell plan until it has a value."]
         case .itemPagePaidNothing: ["Kodak Retina IIIc", "YOUR VALUE", "$300", "You paid nothing for it"]
         case .itemPageSold: ["Fender Blues Junior IV", "SOLD FOR", "SOLD", "$600", "Gain $150 vs paid", "Apr 28, 2026 · Reverb", "Worth now", "Not yet valued", "Paid", "$450", "KEEP", "Leaning sell", "2", "Sold with the cover and the footswitch."]
-        case .itemPageWithAskingPrice: ["Telecaster", "$600", "−$300 since you paid $900", "$1,400", "12 listed", "$1,120–$1,680", "View on Reverb", "Use as my value", "Change match…", "Remove match"]
+        case .itemPageWithAskingPrice: ["Telecaster", "$600", "−\u{2060}$300 since you paid $900", "$1,400", "12 listed", "$1,120–$1,680", "View on Reverb", "Use as my value", "Change match…", "Remove match"]
         case .itemPageRefreshDue: ["Telecaster", "A refresh is due.", "as of 40 days ago", "View on Reverb", "Refresh", "Change match…", "Remove match"]
         // The arrow after the credit's source is a character of its own.
         case .itemPageStockPhoto: ["Leica Noctilux-M 50mm f/0.95 ASPH.", "STOCK PHOTO", "Photo: An Example Photographer ·\u{00A0}CC\u{00A0}BY\u{00A0}4.0", "Wikimedia Commons\u{FFFC}",
@@ -255,7 +255,7 @@ enum HostedScreen: CaseIterable {
             [KnownIssue("a category's name and value share one line", ["Photography", "$17,400"], at: largest)]
         case .overviewOfACategory:
             [KnownIssue("a category's name and value share one line", ["Cameras", "Medium format"], at: largest),
-             KnownIssue("the Sold card's outcome is held to one line", ["−$1,049 vs paid"], at: largest)]
+             KnownIssue("the Sold card's outcome is held to one line", ["−\u{2060}$1,049 vs paid"], at: largest)]
         case .wishlist, .wishlistByHowSoon:
             [KnownIssue(name, ["Nikon NIKKOR Z 70-200mm f/2.8 VR S"], at: all),
              KnownIssue(name, ["Leica M6", "Roland JC-120"], at: largest),

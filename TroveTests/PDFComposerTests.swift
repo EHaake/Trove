@@ -114,6 +114,13 @@ struct PDFComposerTests {
         #expect(!text.contains("not yet valued"))
     }
 
+    /// `025` G48's other half. A page's own text can't show it: PDFKit leaves the
+    /// character out of what it reads back. Its mutation: the replacing dropped
+    /// → red.
+    @Test func aRealisedLossHasNoHiddenCharacter() {
+        #expect(PDFComposer.realisedText(deltaCents: -35_000) == "\u{2212}$350 vs paid")
+    }
+
     /// The count line reads for one sale as the items cover's does for one
     /// item — "1 sold", not "1 solds" or a bare figure.
     @Test func soldCoverCountLineIsSingularForOneSale() throws {

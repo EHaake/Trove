@@ -90,7 +90,7 @@ struct SaleCopyTests {
     /// real minus sign, not a hyphen, like every other signed figure.
     @Test func theRealisedLineAtAGainALossAndZero() {
         #expect(SaleCopy.realised(deltaCents: 35_000) == "+$350 vs paid")
-        #expect(SaleCopy.realised(deltaCents: -15_000) == "−$150 vs paid")
+        #expect(SaleCopy.realised(deltaCents: -15_000) == "−\u{2060}$150 vs paid")
         #expect(SaleCopy.realised(deltaCents: 0) == "+$0 vs paid")
     }
 
@@ -98,7 +98,7 @@ struct SaleCopyTests {
         #expect(SaleCopy.soldSideSummary(totals(count: 3, proceeds: 240_000, delta: 35_000))
             == "3 sold · $2,400 · +$350 vs paid")
         #expect(SaleCopy.soldSideSummary(totals(count: 3, proceeds: 240_000, delta: -15_000))
-            == "3 sold · $2,400 · −$150 vs paid")
+            == "3 sold · $2,400 · −\u{2060}$150 vs paid")
         #expect(SaleCopy.soldSideSummary(totals(count: 3, proceeds: 240_000, delta: 0))
             == "3 sold · $2,400 · +$0 vs paid")
     }

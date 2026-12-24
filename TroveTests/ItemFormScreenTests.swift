@@ -147,6 +147,42 @@ struct ItemFormScreenTests {
         #expect(open.contains("Add photo") && open.contains("PHOTOS") && open.contains(StockPhotoCopy.findAPhoto))
     }
 
+    /// A refused Save at an ordinary size brings the field into view, and moves
+    /// the form no further than that. The sentence stays under Save.
+    ///
+    /// Its mutations: no scroll → red; the field brought to the middle → red.
+    @Test func aRefusedSaveScrollsToItsFieldAndNoFurther() async throws {
+        let item = item()
+        item.name = ""
+        let host = try open(item, height: 667)
+        defer { host.close() }
+        _ = try await host.texts(awaiting: ["Edit item", "Save"])
+        func name() throws -> CGRect {
+            let field = try #require(host.textField)
+            return field.convert(field.bounds, to: nil)
+        }
+        let atTop = try name()
+        try host.scroll(to: 40)
+        _ = try await host.texts()
+        let shown = try name()
+        #expect(abs(atTop.minY - shown.minY - 40) < 1)
+
+        let save = try #require(await host.elements().first { $0.accessibilityLabel == "Save changes" })
+        #expect(save.accessibilityActivate())
+        _ = try await host.texts(awaiting: ["NEEDS NAME"])
+        #expect(try name() == shown, "the field was on the screen, and the form moved")
+
+        try host.scroll(to: host.scrollRoom())
+        _ = try await host.texts()
+        #expect(try name().maxY < 0, "Name can't leave the screen, so this says nothing")
+        #expect(save.accessibilityActivate())
+        let texts = try await host.texts(awaiting: ["NEEDS NAME"]).map(\.string)
+        #expect(texts.contains("NEEDS NAME") && !texts.contains("name"))
+        let header = try #require(await host.elements().first { $0.accessibilityLabel == "Edit item" }).accessibilityFrame.maxY
+        let end = try name()
+        #expect(end.minY > header && end.minY < header + 40, "Name is at \(end), and the header ends at \(header)")
+    }
+
     /// Text, category, both money fields and the year: a value that can't be
     /// saved turns that field's rule red, whatever kind it is.
     ///

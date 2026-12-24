@@ -267,7 +267,8 @@ Bought and Looking for are two chips, not a rating: they have no scale.
 
 A field's name, what it holds, and a 1 pt rule beneath: `rule` at rest,
 `brass` in focus, `red` when rejected. The save bar's sentence still names
-what is missing, so the red is never alone. Money is typed in `moneyInput`,
+what is missing, so the red is never alone. A field that a Save has just
+refused is `red` in focus too, until its text changes. Money is typed in `moneyInput`,
 after its currency sign. Search takes the line alone, with its icon, in
 `input`.
 
@@ -289,7 +290,10 @@ name stands at the left of the field:
 **On the forms not yet converted** the name is an `eyebrow` over a line of
 `input` text, with the rule across the whole field.
 
-Each field stays the system's one-line `TextField`. When it isn't focused,
+Each field stays the system's one-line `TextField`, except Notes, Condition
+notes, a sale's note and the wishlist's Notes, which grow downwards and where
+Return adds a line. In the item form and the sale sheet a growing note stays
+clear of the form's foot: a new line moves what is above the cursor. When a field isn't focused,
 its whole value is shown as wrapping text in the same place, and an empty
 field shows its whole hint the same way, so neither is cut off. A tap
 anywhere on that text focuses the field, and the height doesn't jump. A
@@ -306,6 +310,7 @@ It has no navigation bar.
 | Save | the one button that saves: `.solid`, as wide as the page, `22` under the end of the form. It reads "Save", and is spoken "Save item" or "Save changes". No line above it: the one there is Notes' own |
 | Sentence | `10` under Save: where the item goes, or in `red` what is missing |
 | At the accessibility sizes | Save alone is pinned. The header, with Cancel over the title, and the sentence scroll with the form |
+| A refused Save | More details opens if a field in it was refused, and the form scrolls to the first one refused, no further than it has to. At the accessibility sizes the sentence leaves the form's foot and stands `10` under that field, on its left edge, just above Save. VoiceOver says it |
 
 ### Photo frames, bars, the tag and empty states
 
