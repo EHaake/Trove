@@ -124,6 +124,7 @@ never subset or renamed inside.
 | `buttonSmall` | Inter Medium | 13.5 | footnote | small buttons |
 | `body` | Inter Regular | 15 | subheadline | body text |
 | `chip` | Inter Regular | 14 | subheadline | chips |
+| `chipChosen` | Inter Medium | 14 | subheadline | a chosen chip |
 | `note` | Inter Regular | 14.5 | subheadline | notes |
 | `statLabel` | Inter Regular | 13 | footnote | the label over one of two or three figures side by side |
 | `input` | Inter Regular | 17 | body | text fields |
@@ -149,7 +150,8 @@ never subset or renamed inside.
 - **Money stays on one line.** `total`, `figure`, `stat` and `rowFigure`
   have `minimumScaleFactor(0.5)`, so a figure shrinks before it could be
   shortened.
-- **Names wrap without a limit**, at every size.
+- **Names wrap without a limit**, at every size. In a row their lines stand 19
+  apart, with a line spacing of 0.9.
 - **The system's own text keeps the system's font**: menus, alerts,
   navigation titles, tab labels. Trove's fonts are for what Trove draws,
   the header controls' labels included.
@@ -203,7 +205,15 @@ There are no cards. `RuledRow` draws every list row.
 **Room under the last row.** On Items and the Wishlist the scroll content
 ends with 56 + `addButtonBottom` + 12 under it, so the + button never
 covers the last row's money. The 12 is a starting value that a UI test
-settles. Rows still pass under the glass while scrolling.
+settles.
+
+**The fade above the tab bar** (`tabBarFade()`, `025`). What scrolls fades to
+`page` before it reaches the bar: nothing 45 above the bar's top, evenly more to
+solid 23 below it, and solid to the screen's bottom. It goes on every scrolling
+screen above the tab bar and on no sheet, under the + button. It catches no tap,
+VoiceOver doesn't find it, and the keyboard doesn't lift it. What scrolls ends
+at least 48 above the bar. On the Items list and the item's page now; the other
+screens take it in Phase 4.
 
 **When text no longer fits.** `StackingRow` turns a side-by-side pair into
 a stack at the accessibility sizes: list rows, the figure pair, detail
@@ -238,15 +248,17 @@ Both are Inter; no money is shown there.
 | `.solid` | `brass` fill, `onBrass` text | the main action |
 | `.outline` | 1 pt `rule` outline | other actions |
 | `.danger` | 1.5 pt `red` outline, `red` text | a destructive action |
-| `.small(solid:)` | either of the first two at 36 tall, `buttonSmall` | an action beside a section or in a row |
+| `.small(solid:)` | either of the first two at 36 tall, `buttonSmall` | an action inside a section or beside its rule, or in a row. Buttons that fill the width, sheet feet and empty states stay 48 |
 | `.text` | no shape, `brass` | links and quiet actions |
 
-A disabled button is `soft` with `onSoft` text.
+A disabled button is `soft` with `onSoft` text. The ends of buttons and chips
+are half circles: a `RoundedRectangle` with the `.circular` style, not
+`Capsule()`, whose curve would cut into the words of a chip on two lines.
 
 ### Chips
 
-A chosen `ChoiceChip` is `tint` with `onTint` text. An unchosen one has a
-thin `rule` outline. Never a dark fill. A chosen chip carries `.isSelected`
+A chosen `ChoiceChip` is `tint` with `onTint` text in `chipChosen`, a point
+or so wider. An unchosen one has a thin `rule` outline. Never a dark fill. A chosen chip carries `.isSelected`
 for VoiceOver.
 
 Bought and Looking for are two chips, not a rating: they have no scale.
@@ -584,7 +596,7 @@ button). A section like the others, headed "Market".
 | Reading row | the spread at the left, its age at the right; a withheld or stale reading puts its sentence on the left. A withheld sentence takes its own line with the age beneath |
 | Link | "View on Reverb" with `arrow.up.right`, a text button in `brass`, `44` tall to a tap; visually distinct from the buttons that act in place |
 | Failure line | `red`, with its sentence, between the link and the actions; the reading beneath unchanged |
-| Button rule | `.solid` = writes the person's data (the adopt action only, "Use as my value" or "Use as estimated cost"); `.outline` = fetches (Refresh, Find on Reverb…); `.text` = manages the match, `red` for Remove match. One exception, on the item's page: Find a photo… fetches and is a text button, because it belongs to the picture above it |
+| Button rule | `.solid` = writes the person's data (the adopt action only, "Use as my value" or "Use as estimated cost"); `.outline` = fetches (Refresh, and Find on Reverb…, which is `.small`: the others follow in `025` Phase 4); `.text` = manages the match, `red` for Remove match. One exception, on the item's page: Find a photo… fetches and is a text button, because it belongs to the picture above it |
 | At the accessibility sizes | everything side by side stacks: the median and its count (without the dot), the spread and its age, Refresh and the solid button, Change match… and Remove match |
 | Solid button | fills the row; disabled while a refresh is running |
 | Outline button | hugs its label, and fills the row when no solid button sits beside it |
@@ -675,8 +687,8 @@ image.
 
 | Property | Value |
 |---|---|
-| Line | "Photo: {author} · {license} · Wikimedia Commons", a supporting line in `muted` |
-| Link | "Wikimedia Commons" in `brass` with the `arrow.up.right` glyph; opens the Commons file page; hint "Opens Wikimedia Commons in your browser" |
+| Lines | two, both in `rowItalic`: "Photo: {author} · {license}", the license in `label` and the rest in `muted`, then "Wikimedia Commons". The break stands for a second dot. No-break spaces after the dot and inside the license keep a line from ending in the dot |
+| Link | "Wikimedia Commons" in `brass` with the `arrow.up.right` glyph, `4` after the word; opens the Commons file page; the whole credit is one link to VoiceOver; hint "Opens Wikimedia Commons in your browser" |
 
 **The list-row stock mark**, only when the leading photo is the fetched
 one.

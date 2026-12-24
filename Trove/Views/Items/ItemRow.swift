@@ -26,6 +26,7 @@ struct ItemRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.name)
                         .font(theme.typography.rowTitle)
+                        .lineSpacing(0.9)
                         .foregroundStyle(theme.colors.ink)
 
                     KeepLine(item: item)

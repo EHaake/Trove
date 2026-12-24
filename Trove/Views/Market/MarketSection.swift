@@ -205,7 +205,7 @@ struct MarketSection: View {
 
     private var findButton: some View {
         Button(MarketCopy.findOnReverb, action: actions.find)
-            .buttonStyle(TroveButtonStyle(.outline))
+            .buttonStyle(TroveButtonStyle(.small(solid: false)))
             .accessibilityIdentifier("market.find")
     }
 

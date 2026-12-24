@@ -2070,9 +2070,12 @@ final class TroveUITests: XCTestCase {
         let find = app.buttons["market.find"]
         XCTAssertTrue(find.waitForExistence(timeout: 5), "an unmatched item must offer Find on Reverb…")
         scrollUntilHittable(find, in: app)
-        find.tap()
+        // Its outline is 36 tall inside a frame of 44, and 3 pt above it still
+        // answers (G39).
+        XCTAssertEqual(find.frame.height, 44, accuracy: 0.5, "Find on Reverb… answers over \(find.frame)")
+        find.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: -21)).tap()
         let notNow = app.buttons["market.notice.notNow"]
-        XCTAssertTrue(notNow.waitForExistence(timeout: 5), "the first find must open the notice")
+        XCTAssertTrue(notNow.waitForExistence(timeout: 5), "a tap just above Find on Reverb… must open the notice")
         notNow.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
             .withOffset(CGVector(dx: 60, dy: 0))
             .tap()
@@ -2704,6 +2707,8 @@ final class TroveUITests: XCTestCase {
                 for _ in 0..<4 { app.swipeUp(velocity: .fast) }
                 XCTAssertTrue(row.exists, "\(side), \(name): the last row isn't on screen")
                 print("T011 \(side), \(name): last row \(row.frame), + \(add.frame)")
+                // Clear of the fade as well, which begins 45 above the bar (G38).
+                XCTAssertLessThanOrEqual(row.frame.maxY, app.tabBars.firstMatch.frame.minY - 45, "\(side), \(name): the last row ends under the fade")
                 XCTAssertLessThanOrEqual(
                     row.frame.maxY, add.frame.minY,
                     "\(side), \(name): the last row ends at \(row.frame.maxY), under the + button's \(add.frame.minY)"
@@ -2711,6 +2716,37 @@ final class TroveUITests: XCTestCase {
             }
             app.terminate()
         }
+    }
+
+    /// `025` G38: the fade above the tab bar lets a tap through to the row under
+    /// it, and an item's page ends 45 above the bar at least.
+    ///
+    /// Its mutations: `allowsHitTesting(false)` removed from the fade → red; the
+    /// page ending at the bar → red.
+    @MainActor
+    func testARowInsideTheFadeOpensAndItsPageEndsClearOfIt() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedLook"]
+        app.launch()
+        app.buttons["Items"].tap()
+        let list = app.buttons["Add item"]
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        let bar = app.tabBars.firstMatch.frame.minY
+
+        // Past the 45 where the fade begins, and clear of the bar.
+        let y = bar - 14
+        let row = app.collectionViews.firstMatch.cells.allElementsBoundByIndex.first { $0.frame.minY < y && $0.frame.maxY > y }
+        guard let row else { return XCTFail("no row at \(y)") }
+        let name = String(row.staticTexts.firstMatch.label.prefix { $0 != "," })
+        row.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 150, dy: y - row.frame.minY)).tap()
+        XCTAssertTrue(app.buttons["More actions for this item"].waitForExistence(timeout: 5), "a tap at \(y), inside the fade, must open \(name)")
+        XCTAssertTrue(app.staticTexts[name].exists, "the tap must open \(name)")
+
+        let last = app.buttons["market.find"]
+        for _ in 0..<4 { app.swipeUp(velocity: .fast) }
+        print("T013h1 the bar's top is at \(bar); the tap was at \(y), on \(name); the page's last button \(last.frame)")
+        // The outline, 36 tall in the middle of that.
+        XCTAssertLessThanOrEqual(last.frame.midY + 18, bar - 45, "the page ends under the fade")
     }
 
     /// Scrolled to its end, back up to the tabs and switched, each side opens at

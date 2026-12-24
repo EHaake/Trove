@@ -182,8 +182,8 @@ enum HostedScreen: CaseIterable {
         case .itemPageSold: ["Fender Blues Junior IV", "SOLD FOR", "SOLD", "$600", "Gain $150 vs paid", "Apr 28, 2026 · Reverb", "Worth now", "Not yet valued", "Paid", "$450", "KEEP", "Leaning sell", "2", "Sold with the cover and the footswitch."]
         case .itemPageWithAskingPrice: ["Telecaster", "$600", "−$300 since you paid $900", "$1,400", "12 listed", "$1,120–$1,680", "View on Reverb", "Use as my value", "Change match…", "Remove match"]
         case .itemPageRefreshDue: ["Telecaster", "A refresh is due.", "as of 40 days ago", "View on Reverb", "Refresh", "Change match…", "Remove match"]
-        // The symbol at the end of the credit is a character of its own.
-        case .itemPageStockPhoto: ["Leica Noctilux-M 50mm f/0.95 ASPH.", "STOCK PHOTO", "Photo: An Example Photographer · CC BY 4.0 · Wikimedia Commons\u{FFFC}",
+        // The arrow after the credit's source is a character of its own.
+        case .itemPageStockPhoto: ["Leica Noctilux-M 50mm f/0.95 ASPH.", "STOCK PHOTO", "Photo: An Example Photographer ·\u{00A0}CC\u{00A0}BY\u{00A0}4.0", "Wikimedia Commons\u{FFFC}",
                                    "Find a photo…", "$12,400", "+$1,500 since you paid $10,900", "Find on Reverb…"]
         case .itemPageLongName: [longName, "MUSIC · GUITARS · ELECTRIC", "$1,650", "Very Good"]
         case .itemForm:

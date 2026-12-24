@@ -126,6 +126,23 @@ struct ItemListScreenTests {
         #expect(texts.filter(\.isShortened).isEmpty)
     }
 
+    /// G42 (`025` plan §14 D10): each line a name takes past its first adds 19.2,
+    /// the prototype's.
+    ///
+    /// Its mutations: either row without its line spacing → red, that one.
+    @Test(arguments: [false, true])
+    func aNamesLinesStandAsFarApartAsThePrototypes(isSold: Bool) throws {
+        let heights = try (2...4).map { lines in
+            let item = Item(name: Array(repeating: "Hasselblad Distagon", count: lines).joined(separator: "\n"), purchasePriceCents: 100)
+            item.sale = isSold ? Sale(date: .now, priceCents: 100, location: nil, note: nil) : nil
+            let row = isSold ? AnyView(SoldItemRow(item: item)) : AnyView(ItemRow(item: item))
+            return try Drawing(row.frame(width: 323), .light, .large).size.height
+        }
+        let added = (heights[2] - heights[0]) / 2
+        print("A name's next line adds \(added)")
+        #expect(abs(added - 19.2) <= 0.4, "a line adds \(added)")
+    }
+
     /// At the largest ordinary size a sale's outcome takes two lines, so the
     /// name beside it doesn't break inside a word.
     ///

@@ -38,6 +38,7 @@ struct ItemDetailView: View {
                 missingItem
             }
         }
+        .tabBarFade()
         // The bar is the system's, with its back button: hiding either one costs
         // the drag back to the list (`025` T013e tried both). Its ground and its
         // hairline are the Items list's.
@@ -332,7 +333,7 @@ struct ItemDetailView: View {
                 }
             }
             .padding(.horizontal, theme.metrics.gutter)
-            .padding(.bottom, theme.metrics.sectionGap)
+            .padding(.bottom, TabBarFade.contentEnd)
             .coordinateSpace(.named(Self.pageID))
         }
         .scrollEdgeEffectHidden(true, for: .top)

@@ -91,7 +91,11 @@ private struct TroveButtonBody: View {
 
     @ViewBuilder
     private var ground: some View {
-        let shape = RoundedRectangle(cornerRadius: isSmall ? theme.metrics.smallButtonRadius : theme.metrics.buttonRadius)
+        // Half circles at the ends: the default corner runs further along the
+        // sides and flattens them.
+        let shape = RoundedRectangle(
+            cornerRadius: isSmall ? theme.metrics.smallButtonRadius : theme.metrics.buttonRadius, style: .circular
+        )
         switch kind {
         case .text:
             EmptyView()

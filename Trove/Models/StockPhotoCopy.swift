@@ -53,10 +53,16 @@ nonisolated enum StockPhotoCopy {
     static let creditSeparator = "\u{00B7}"
 
     /// The full plain-text credit — used by the PDF export (T013) and
-    /// VoiceOver. The view (T007) draws the last segment as a link using
-    /// `creditSource`.
+    /// VoiceOver. On screen it is `creditLine` over a link, `creditSource`.
     static func credit(author: String, licenseName: String) -> String {
         "Photo: \(author) \(creditSeparator) \(licenseName) \(creditSeparator) \(creditSource)"
+    }
+
+    /// The credit's first line on screen. The source stands on the next, so the
+    /// break takes the second dot's place, and no-break spaces keep a line from
+    /// ending in the first.
+    static func creditLine(author: String, licenseName: String) -> String {
+        "Photo: \(author) \(creditSeparator)\u{00A0}\(licenseName.replacingOccurrences(of: " ", with: "\u{00A0}"))"
     }
 
     // MARK: - The replace/keep alert (Decision 4a)

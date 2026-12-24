@@ -884,7 +884,7 @@ once, and the screens not converted only have to work and pass.
   works; the header turns solid with no flash; the example photos read well small, a
   little like renders at full width. No new crash reports.
 
-- [ ] **T013h1 — What the comparison beside the prototype found.**
+- [x] **T013h1 — What the comparison beside the prototype found.**
   Per plan §14 D10. The fade above the tab bar on the Items list and the item page; the small
   "Find on Reverb…"; the chosen chip's weight; true half circles; the name's line pitch; the stock
   photo's credit.
@@ -897,6 +897,16 @@ once, and the screens not converted only have to work and pass.
   `design/tokens.md`.
   **Verify:** `scripts/verify.sh` green; the UI tests touched, by name; mutations recorded;
   pictures of the list, the page and the credit looked at beside the prototype.
+  **Done**: 2,193 unit tests pass (38 known issues) and 16 UI tests, by name. The
+  bar's top is level with the safe-area edge, 791 of 874. A tap 14 above the bar,
+  inside the fade, opens the row. 25 of 25 mutations red; two corner ones were green
+  until G41 measured along each row. A second line adds 19.0; chosen chips are 0.3 to
+  1.3 wider. The credit's arrow takes 1.5 of space, not 4, since the symbol has its
+  own margin: 4.3 is seen. G43 replaces three source scans of the arrow with a render
+  test. No automated test: the keyboard not lifting the fade (seen in pictures) and a
+  real tap on the credit's link (done once by hand). For Phase 4: .tabBarFade() goes
+  before the + button; Refresh and Use as my value become small; the other lists'
+  names take the 0.9; the picker's compact credit.
 
 - [ ] **T013h2 — A refused Save that shows, notes that keep their lines, and a minus sign.**
   Per plan §14 D11, from T013h's look at the largest size. The Notes fix was asked for by the
@@ -1301,4 +1311,5 @@ here too.
 | T013h comparison (`general-purpose`) | implementation | 246,697 (82 tool uses, 7 min) | Six small differences, three open points |
 | T013h decision review (`skeptical-reviewer`) | top | 86,976 (10 tool uses, 1.6 min) | Plan §14 D10 |
 | T013h fit and scrolling (`general-purpose`) | implementation | 319,833 (235 tool uses, 15 min) | Three wrong, all fixed in T013h2 |
-| T013h, a refused Save (`skeptical-reviewer`, continued) | top | see the commit | Plan §14 D11 |
+| T013h, a refused Save (`skeptical-reviewer`, continued) | top | about 5,700 more (3 tool uses, 0.4 min) | Plan §14 D11 |
+| T013h1 (`sdd-implementer`) | implementation | see the next commit | Green; no fix needed |

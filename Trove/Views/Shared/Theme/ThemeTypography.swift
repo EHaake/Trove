@@ -62,6 +62,7 @@ struct ThemeTypography: Sendable, Equatable {
     let textButton: Font
     let body: Font
     let chip: Font
+    let chipChosen: Font
     let note: Font
     /// The label over one of two or three figures side by side.
     let statLabel: Font
@@ -114,6 +115,7 @@ extension ThemeTypography {
         textButton: font(.sansMedium, size: 14.5, relativeTo: .subheadline),
         body: font(.sansRegular, size: 15, relativeTo: .subheadline),
         chip: font(.sansRegular, size: 14, relativeTo: .subheadline),
+        chipChosen: font(.sansMedium, size: 14, relativeTo: .subheadline),
         note: font(.sansRegular, size: 14.5, relativeTo: .subheadline),
         statLabel: font(.sansRegular, size: 13, relativeTo: .footnote),
         input: font(.sansRegular, size: 17, relativeTo: .body),

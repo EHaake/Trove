@@ -114,6 +114,7 @@ struct ItemListView: View {
             }
             .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
+        .tabBarFade()
         // Floats over the rows on purpose: they pass under its glass as they
         // scroll, and end clear of it (`roomForAddButton`).
         .overlay(alignment: .bottomTrailing) {

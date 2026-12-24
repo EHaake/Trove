@@ -217,6 +217,54 @@ struct ControlSizeTests {
         #expect(Perceptual.distance(edge, line) < 0.02, "\(control)'s edge in \(palette) is \(edge)")
     }
 
+    /// G41 (`025` plan §14 D10): the ends are half circles. In each row the
+    /// shape or its outline starts within 0.5 of where the circle does; the
+    /// default corner starts 1.5 later near the top.
+    ///
+    /// Its mutations: the default corner for the buttons → red, both sizes; for
+    /// the chips → red.
+    @Test(arguments: [Control.solid, .outline, .smallOutline, .chip, .chosenChip])
+    func theEndsAreHalfCircles(of control: Control) throws {
+        let colors = ThemeColors.light
+        let drawing = try Drawing(control.view, .light, .large)
+        let drawn = try #require(control.ground(in: colors) ?? control.outline(in: colors))
+        let radius = control.height / 2
+        // The first pixel is part page all along.
+        let off = try stride(from: 0.5, to: control.height - 0.4, by: 1.0 / 3).map { y in
+            let edge = try #require(stride(from: 1.0 / 6, to: control.height, by: 1.0 / 3).first { x in
+                let pixel = drawing.pixel(atX: x, y: y)
+                return Perceptual.distance(pixel, drawn) < Perceptual.distance(pixel, colors.page)
+            })
+            return abs(edge - (radius - (radius * radius - (radius - y) * (radius - y)).squareRoot()))
+        }
+        let most = try #require(off.max())
+        print("\(control): \(most) off a half circle")
+        #expect(most < 0.5, "the end is \(most) off a half circle")
+    }
+
+    /// G40: a chosen chip's word is Medium, and its neighbors move 3 pt at most.
+    ///
+    /// Its mutation: the chosen word in Regular → red.
+    @Test(arguments: ["All", "Used", "Photography", "Headphones", "Turntables", "Medium format", "Music/Amps"])
+    func aChosenChipIsALittleWider(path: String) throws {
+        let widths = try [false, true].map { try Drawing(CategoryChip(path: path, isSelected: $0) {}, .light, .large).size.width }
+        print("The chip \(path): \(widths[0]), chosen \(widths[1])")
+        #expect(widths[1] > widths[0] && widths[1] - widths[0] <= 3, "\(path) is \(widths[0]) wide, and \(widths[1]) chosen")
+    }
+
+    /// G39: Find on Reverb… stands inside a section, so it is the small button,
+    /// 36 tall. `aTapReachesTheWholeShape` has its 44 to a tap.
+    ///
+    /// Its mutation: `.outline` again → red.
+    @Test func findOnReverbIsASmallButton() throws {
+        let actions = MarketSectionActions(find: {}, refresh: {}, adopt: {}, changeMatch: {}, removeMatch: {})
+        let section = MarketSection(state: .unmatched, isWanted: false, canRefresh: false, canAdopt: false, actions: actions)
+        let drawing = try Drawing(section.frame(width: 323), .light, .large)
+        let rule = try #require(drawing.box(of: ThemeColors.light.rule, in: CGRect(x: 300, y: 0, width: 23, height: 100)))
+        let outline = try #require(drawing.box(of: ThemeColors.light.rule, below: rule.maxY + 1), "no outline")
+        #expect(abs(outline.height - 36) < 0.5 && outline.minX < 0.5, "the outline is \(outline)")
+    }
+
     // MARK: - The instrument
 
     private let step: CGFloat = 0.5

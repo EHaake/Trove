@@ -29,9 +29,9 @@ private struct ChipStyle: ButtonStyle {
     @Environment(\.theme) private var theme
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: theme.metrics.chipRadius)
+        let shape = RoundedRectangle(cornerRadius: theme.metrics.chipRadius, style: .circular)
         configuration.label
-            .font(theme.typography.chip)
+            .font(isSelected ? theme.typography.chipChosen : theme.typography.chip)
             .multilineTextAlignment(.center)
             .foregroundStyle(isSelected ? theme.colors.onTint : theme.colors.ink)
             .padding(.horizontal, 14)
