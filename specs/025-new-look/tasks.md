@@ -852,7 +852,7 @@ once, and the screens not converted only have to work and pass.
   elements fail with or without this change. Box camera, amp and rangefinder are
   turned slightly to show a side.
 
-- [ ] **T013h — Beside the prototype, before any final picture. [a `general-purpose` agent with
+- [x] **T013h — Beside the prototype, before any final picture. [a `general-purpose` agent with
   simulator tools]**
   Per plan §14, "the prototype wins"; criteria 5, 8, 15. On "Trove Look", `-uiTesting -seedLook`,
   light then dark. **Before any final photograph**, scale each app screen to the prototype
@@ -872,6 +872,17 @@ once, and the screens not converted only have to work and pass.
   **From the review of T013b2**: scroll a list of 200 or more items without photos and measure
   dropped frames; if it stutters, one rendered image is kept per drawing, mode and size.
   **Verify:** the difference list with its marks in the Done note; no "wrong" left unexplained.
+  **Done**: In two passes on the build of 0acd096. Beside the prototype: the three
+  screens hold together as it does; colors match; six small differences and three open
+  points, decided in plan §14 D10 (T013h1). Agreed differences: the glass back circle,
+  the clock area, the tab bar and +, weights, the 112 label column. Small phone and
+  largest size: three things wrong, a refused Save that shows nothing, a minus sign
+  apart from its figure, and notes that lose their paragraphs (D11, T013h2); the rest
+  on the pause's list or left. 240 drawn rows at 60 Hz in Release: 0.3 to 0.7 % of
+  frames dropped against 0.1 to 0.3 % for plain color, 1.2 ms more a frame; no kept
+  image needed, though a 120 Hz phone is worth one fast scroll. Back by the left edge
+  works; the header turns solid with no flash; the example photos read well small, a
+  little like renders at full width. No new crash reports.
 
 - [ ] **T013h1 — What the comparison beside the prototype found.**
   Per plan §14 D10. The fade above the tab bar on the Items list and the item page; the small
@@ -886,6 +897,17 @@ once, and the screens not converted only have to work and pass.
   `design/tokens.md`.
   **Verify:** `scripts/verify.sh` green; the UI tests touched, by name; mutations recorded;
   pictures of the list, the page and the credit looked at beside the prototype.
+
+- [ ] **T013h2 — A refused Save that shows, notes that keep their lines, and a minus sign.**
+  Per plan §14 D11, from T013h's look at the largest size. The Notes fix was asked for by the
+  project's coordinator on 2026-12-24, as part of matching the prototype's notes area.
+  Pattern: `WishlistFormView`'s Notes; `SaveCaption`; an injected protocol for the announcer.
+  Tests: **G44** to **G48**; G20's return test and the UI tests that type into the forms unedited.
+  Files: `Trove/Views/Items/{ItemFormView,SaleFormView}.swift`,
+  `Trove/ViewModels/ItemFormViewModel.swift`, `Trove/Views/Shared/{FieldStyle,SaveCaption}.swift`,
+  the money text that carries the sign, their suites, `TroveUITests.swift`, `design/tokens.md`.
+  **Verify:** `scripts/verify.sh` green; the UI tests that type into the item and sale forms, by
+  name; mutations recorded.
 
 - [ ] **T013i — Independent review, the final sheets, and the pause. [three dispatches, in order]**
   **(a) Review** (`skeptical-reviewer`): the diff since T013a, plan §14, the amendment and its
@@ -910,8 +932,10 @@ once, and the screens not converted only have to work and pass.
   - adding an item keeps photos under More details, while editing shows them first;
   - a sold item's page leads with the sale price;
   - condition is still set in the form, not on the page;
-  - letters pasted into an optional money field are dropped without a word when saving, and nothing
-    is spoken when a price is missing: leave it, or say so?
+  - from T013h, at the largest size only: a caps line or sale line can break beside its "·", and
+    Cancel scrolls away with the form's title;
+  - letters pasted into an optional money field are dropped without a word when saving, leave
+    it, or say so?
   - the back button, if it kept its glass circle, and why; anything T013h left;
   - already told at the first look, and unchanged: the Sell Plan's green, brass for "un-valued",
     the system's gray swipe words in light mode, room under the last row, a long name sliding
@@ -1276,3 +1300,5 @@ here too.
 | T013e (`sdd-implementer`) | implementation | 141,075 (166 tool uses, 169 min) | Green. It signalled one process group that wasn't its own, by a loose match on verify.sh; no harm found |
 | T013h comparison (`general-purpose`) | implementation | 246,697 (82 tool uses, 7 min) | Six small differences, three open points |
 | T013h decision review (`skeptical-reviewer`) | top | 86,976 (10 tool uses, 1.6 min) | Plan §14 D10 |
+| T013h fit and scrolling (`general-purpose`) | implementation | 319,833 (235 tool uses, 15 min) | Three wrong, all fixed in T013h2 |
+| T013h, a refused Save (`skeptical-reviewer`, continued) | top | see the commit | Plan §14 D11 |

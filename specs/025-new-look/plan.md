@@ -343,7 +343,7 @@ in focus, `red` when rejected. The save bar's sentence still names what is missi
 the red is never alone. Search takes the same line, with its icon. In the item form the label
 stands at the left of its value instead (§14 D8); the other forms follow in T014 and T016.
 
-**Long text and long hints (Q12).** Each field stays the system's one-line `TextField`, so
+**Long text and long hints (Q12).** Each field but the notes (§14 D11) stays the system's one-line `TextField`, so
 typing, Return, focus, the keyboard, saving and its VoiceOver name are exactly today's. While
 it isn't focused, `FieldStyle` draws the field's own text in clear ink and shows the value
 as wrapping `Text` in the same place: hidden from VoiceOver and taking no taps. Clear ink,
@@ -937,6 +937,36 @@ still true, unedited. No other test was found that reads the shapes (**check in 
   no-break space; a long author at 320 pt and at the largest size isn't cut; each link still opens.
 - **Left**: "Add photo" at 13.5, not 13; the drawing's lines on the form's 104-wide tile, 0.7
   and not 0.9, which would need a third set of assets.
+
+### D11. A refused Save, and notes that keep their lines (T013h, decision review)
+
+**A refused Save**, in the item form now and in the other forms in Phase 4, through shared
+pieces. At the largest size it could show nothing: brass beat red on the focused field, and the
+sentence stood screens away. On every refusal:
+- the rule is red on each rejected field, focused or not, until that field's text changes; then
+  §4's rules apply again;
+- More details opens first if the year (or another field in it) is rejected;
+- the form scrolls to the first rejected field: at the normal sizes the least it can, with the
+  sentence pinned under Save as today; at the accessibility sizes the sentence leaves the form's
+  foot, stands directly under that field, and is scrolled to with `anchor: .bottom`, just above
+  Save. It stays there while the person types and leaves when it does today;
+- focus and keyboard stay as they are;
+- VoiceOver is told the sentence, at high priority so that "Save" doesn't cut it off.
+G44, view model: a refusal marks the fields and names the first in form order; changing one
+field's text clears only its mark; a second refusal fires again; a fake announcer gets the
+sentence once for each. G45, UI, small phone, largest size: Price cleared and Save tapped, the
+sentence and the field are both on screen above Save; again from Notes, and with a bad year while
+More details is closed. G46, render: a focused, refused field's rule is red.
+
+**Notes.** §4 kept every field the system's one-line `TextField`. In one, editing a note turns its
+line breaks into spaces, before this spec too. Notes, Condition notes and a sale's note become
+growing fields (`axis: .vertical`), as the wishlist's Notes is; the prototype's Notes is an area
+of several lines. Return adds a line in them. Every other field stays one line, with Return as it
+is (G20). G47: a note with blank lines, opened and saved, is unchanged, and still has them after
+a word is typed into it, for each of the three fields.
+
+**A minus sign stays with its figure**, in the list's summary and wherever an amount can wrap.
+G48: no break is possible between the sign and "$".
 
 ### Conflicts with the amendment
 
