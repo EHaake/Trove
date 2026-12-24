@@ -1010,22 +1010,46 @@ message in `ItemFormViewModel`, where it now lives. Those are the exceptions to 
 `onTint` on a `tint` capsule 46 high, 5 inside a `raise` bar 56 high; each word centered in
 its place, top to bottom. Four words fit 375 pt whole.
 
-**Steps, in order; stop at the first that looks right.** (1) The system `TabView` with
-title-only tabs, its item appearance set for font, color, offset and selection. The system may
-draw the ground and the chosen shape in its own glass and height: that is fine if the shape
-reads as pale brass and the words are centered. (2) The system `TabView` still holding the tabs and their
-state, its bar hidden, and one small bar of ours in a bottom safe-area inset. It then owes everything the
-system's gave: the tab role and "selected", "1 of 4", the large-content viewer at the accessibility
-sizes, tapping the current tab going to the root and then to the top, staying under the
-keyboard, hiding wherever the system's did, a 44 pt area. Which step, and what
-it had to do, is recorded here from a probe on the simulator before it is built.
+**Built as step 2: a small bar of ours** (probe and decision review, 2026-12-24). The system's bar
+can center words, but iOS 27 ignores every public setting for the color of the chosen shape: gray
+in light, near black in dark. So it can't be pale brass.
 
-`SyncMonitor`, `AppRouter` and every screen's bottom room (`TabBarFade`, the + button 24 above the bar)
-are read against the bar's real top, so they are measured again after it. The icons' assets stay: empty
-states draw them. G54: no tab item has an image and all four words are drawn whole, both modes,
-375 pt, default and largest size. G55, UI: each tab is still a button in the tab bar, one selected;
-tapping the current one goes back from a pushed screen. G56: the chosen word is on `tint` within
-0.05, in light and dark, and passes 4.5 to 1.
+The system `TabView` still holds the four tabs and their state, its bar hidden on each tab.
+`WordTabBar` lies over it: 56 high, 27 from the screen's bottom, so its top is 83 up, where the
+system's was. The names are written once, there; the `Tab`s carry no label. It is paint, not glass.
+The words stay one size, as the system's do, and the large-content viewer shows them bigger. Each
+place is a full rectangle to the finger.
+
+**Room.** An inset around the stack or the `TabView` doesn't reach the screens inside. So each root
+takes `.roomForTabBar()` in `ContentView`, and every push goes through `tabDestination(for:)` or
+`tabDestination(item:)`, which add it. No screen calls `navigationDestination` itself. The room is 83
+less the safe area already there, and nothing above the keyboard, which covers the bar.
+
+**Tapping.** `AppRouter.tapTab` decides. Another tab opens as it was left. The current tab goes back
+to its first screen, from any depth; at its first screen it scrolls to the top, on all four, through
+one modifier, `returnsToTop(on:to:)`, which holds a `ScrollViewReader`. The Overview's and the
+Wishlist's open screens move into the router. Nothing is stored.
+
+**VoiceOver.** A container with the tab bar trait and the label "Tab Bar"; each word a button, the
+chosen one selected. UI tests see it as "Other" and find it through one helper. What VoiceOver says
+("tab, 2 of 4") is the person's to hear.
+
+The icons' assets stay for the empty states. Stage 3 changes the names and width here, not the screens.
+
+- **G54**, `ContentView` hosted at 375 pt, both modes, default and largest: four names whole, one line
+  each; the bar inside the gutters; in each place the ink is 13 high at most and centered within 1;
+  the container has the tab bar trait. Red: the word at 20 pt; an icon above it; moved by 3; no trait.
+- **G55**, UI and `AppRouterTests`: four buttons in order, one selected after each switch,
+  `app.tabBars.count` 0 on every tab; the current tab returns from an Overview category, an item, a
+  plan, and the Sell Plan two deep from a wish; again when scrolled, its first content is back, on all
+  four. Red: `tapTab` returning early; `.isSelected` removed; the hidden bar back on Plans;
+  `returnsToTop` off the Wishlist, then Plans.
+- **G56**, hosted, each tab chosen in turn, both modes: behind the chosen word `tint` within 0.05, behind
+  the others `raise`; every word 4.5 to 1. Red: fill as `raise`; all on `tint`; the chosen word in `raise`.
+- **G58**, no screen forgets its room. A scan: `.navigationDestination(` only in `WordTabBar.swift`, every
+  `NavigationLink` is `NavigationLink(value:` (no running test reaches a push nobody has written).
+  And UI: at the end of the scroll the last content is above the bar on the Overview, Plans, an item and a
+  wish. Red: Plans' push put back; the room off each `tabDestination`; off the Plans root.
 
 ### D15. Prices as people paste them (spec amendment, 2026-12-24)
 

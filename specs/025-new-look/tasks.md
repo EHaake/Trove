@@ -1024,13 +1024,20 @@ once, and the screens not converted only have to work and pass.
 ## Phase 4 — Every other screen, and the PDF · walkthrough: none — the same look the person has just approved, on the rest of the app; they try it all before the merge
 
 - [ ] **T014a — Words in the tab bar.** (spec amendment, 2026-12-24)
-  Per plan §14 D14; criteria 1, 2, 3, 8, 9, 14, 16. A probe by a `general-purpose` agent first: step 1
-  in every way the system allows, pictured beside the prototype, light and dark, default and
-  largest size. Then the step chosen, built.
-  Tests: **G54–G56**; `TabIconTests` keeps the assets the empty states draw; `TabBarFadeTests` hosts the
-  new bar; UI suites that tap a tab unedited.
-  Files: `Trove/App/ContentView.swift`, at most one new file beside it, `design/{tokens,brief}.md`,
-  the suites named.
+  Per plan §14 D14; criteria 1, 2, 3, 8, 9, 14, 16. Probed and decided 2026-12-24; the probe's
+  `fallback.diff` is the start.
+  Know first: the probe passes an optional id to `scrollTo`, which may be why the Wishlist and Plans
+  weren't seen to scroll. Keep four literal `Tab(` closures with each root's `…View(` inside
+  (`MenuPolicyTests`, `SettingsWiringTests` find roots by them). `TabBarFadeTests` hosts its content with
+  `.roomForTabBar()` and no bar, the bar's top at the height less 83. With a search open on Items, the last
+  row still scrolls clear of the keyboard; else only the bar ignores the keyboard. The + button
+  doesn't jump at launch.
+  Tests: **G54–G56, G58**; `TabIconTests` comments only; the three `app.tabBars` lookups become one
+  helper, their assertions unchanged; no test that taps a tab changes.
+  Files: `Trove/App/{ContentView,WordTabBar}.swift`, `Trove/ViewModels/AppRouter.swift`; for the push, the
+  return to top and stale comments only: `DashboardView`, `ItemListView`, `WishlistView`,
+  `WishlistDetailView`, `PlansView`; `TroveTests/{WordTabBarTests,AppRouterTests,TabBarFadeTests,TabIconTests}.swift`,
+  `TroveUITests/TroveUITests.swift`; `design/{tokens,brief}.md`. README lines 166 and 224 wait for the close-out.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that switch tabs.
 
 - [ ] **T014 — The sale sheet and the purchase sheet.** (§14: the item form is T013f.)
@@ -1409,3 +1416,5 @@ here too.
 | T013h4 (`sdd-implementer`, T013h2's agent continued) | implementation | about 29,000 more (16 tool uses, 27 min) | Green |
 | Final pictures, retaken (`general-purpose`, continued) | implementation | about 116,000 more (91 tool uses, 6 min) | Eight sheets, 11 to 18 |
 | T013j (`sdd-implementer`) | implementation | 188,013 (44 tool uses, 50 min) | Green; no fix needed |
+| T014a probe (`general-purpose`) | implementation | 217,362 (46 tool uses, 26 min) | The system's bar can't be colored; a small bar of ours |
+| T014a decision review (`skeptical-reviewer`) | top | not reported | Plan §14 D14 |
