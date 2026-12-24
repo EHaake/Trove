@@ -162,7 +162,7 @@ never subset or renamed inside.
 |---|---|
 | Screen gutter | 26 |
 | Row padding | 12 above and below |
-| Row least height | 66 |
+| Row least height | 66; 58 for a slim row, with 9 above and below |
 | Row gap, thumbnail to text | 13 |
 | Section gap | 38, with 8 above a section's rule and 14 under it |
 | Row rule | stops 100 short of the trailing edge |
@@ -794,8 +794,38 @@ The purchase sheet is the sale sheet's twin.
 | Completed plan | **Delete alone**, with no stray gap before it |
 | **Completed plan's record** | the active heading's shape with **Completed** as its state word, then "Bought <date>" quietly beneath, then `006`'s Sold section or "Nothing was sold toward it.", in a `ScrollView`. No figures (R1), no candidates |
 | **Settings** | |
+| Delete All Sell Plans… | the third row under Delete, above the unchanged footer |
+
+### Settings (`013`, `025`)
+
+A sheet over every tab, on `raise`.
+
+| Property | Value |
+|---|---|
+| Bar | the system's, on the sheet's own ground with the *List header*'s hairline and small title once scrolled. **Done** at the right, a plain word in `body` and `ink`, ending at the gutter. Never disabled |
+| Title | `PageTitle`, scrolling with the page; the first section `30` under it |
+| Order | Appearance, Export, Templates, Market, iCloud, Delete, About, each a `DetailSection` |
 | Appearance | Automatic, Light and Dark as three chips |
-| Delete All Sell Plans… | the third row under Delete, above the unchanged footer. Red through `SettingsActionRow(isDestructive: true)`, and dimmed with no plans |
+| Rows | `RuledRow`'s slim kind, without a number: `58` tall at least, `9` above and below. The group is drawn `10` past its own edges, so that the first name stands about as far under the section's rule as in the prototype |
+| A row | its name in `rowTitle` and `ink`; a chevron at the right when it opens the share sheet; while it works, "3 of 12" in `italic` and a small spinner |
+| Delete | the three names in `red`, no chevron, over one line in `body` and `muted` |
+| Nothing to act on | the name in `label` at full strength, never faded further |
+| iCloud | the state in italic at the right of the rule, what it means under it in `body` and `muted`. One element to VoiceOver |
+| About | "Trove" in `heading`, the tagline in `italic`, the version in `rowItalic`, the attribution in `body` and `muted`, two text buttons |
+
+### Import review (`021`, `025`)
+
+A screen of its own, on `page`, over either list.
+
+| Property | Value |
+|---|---|
+| Bar | as Settings'. **Cancel** (or Close) at the left in `body` and `ink`, **Import** at the right in `button` and `brass`; both always in reach |
+| Notice | under the bar, pinned with it at every size: `rowTitle` in `ink` over a rule across the whole width |
+| Title and counts | `PageTitle`, `18`, then a line each in `body` and `muted` |
+| Between sections | a rule `2` tall across the page, `38` above it and `14` under it, then the section's `eyebrow` |
+| Between items | `RuledRow`'s rule, `1` tall and stopping 100 short, `12` above and below it |
+| An update | the item's name in `rowTitle`; per field, its name in `muted` in a column `112` wide, and beside it "Was …" in `italic` and `muted` over "Now …" in `body` and `ink`. Stacked at the accessibility sizes |
+| An addition | its name in `rowTitle`. Skipped rows and notes in `body` and `muted` |
 
 ## Print palette and type — PDF export (`011`)
 

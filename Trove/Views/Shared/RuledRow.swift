@@ -10,6 +10,8 @@ struct RuledRow<Content: View>: View {
     /// The row's place in the list as shown, or nil in a list without numbers.
     let number: Int?
     let isLast: Bool
+    /// The prototype's lower row, for one without a picture.
+    var isSlim = false
     @ViewBuilder let content: Content
 
     @Environment(\.theme) private var theme
@@ -28,8 +30,8 @@ struct RuledRow<Content: View>: View {
             }
             content
         }
-        .padding(.vertical, theme.metrics.rowPadding)
-        .frame(maxWidth: .infinity, minHeight: theme.metrics.rowMinHeight, alignment: .leading)
+        .padding(.vertical, isSlim ? 9 : theme.metrics.rowPadding)
+        .frame(maxWidth: .infinity, minHeight: isSlim ? 58 : theme.metrics.rowMinHeight, alignment: .leading)
         // With no card behind it, the space between a row's texts would take
         // no tap.
         .contentShape(Rectangle())

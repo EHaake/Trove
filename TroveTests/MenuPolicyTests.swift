@@ -28,6 +28,10 @@ import Testing
 /// (`SideTabs`), whose taps each show a side. G12a pins that they are
 /// `Button`s hosting no `Menu`.
 ///
+/// **One choice outside a header isn't the system's, by decision** (`025` plan
+/// Q9): the appearance in Settings is three chips, because the system's
+/// segmented switch can't be tinted from SwiftUI.
+///
 /// **What it does not claim**: a bespoke control built some other way — an
 /// `HStack` of buttons with a selected trait — is invisible to these scans.
 /// G12a's positive half (each named control composes the system menu) and

@@ -81,20 +81,23 @@ struct BarTitle: View {
 extension View {
     /// What a bar stands on: solid up through the clock, with a hairline under
     /// it once the content has scrolled.
-    func barGround(_ scroll: HeaderScroll) -> some View {
-        modifier(BarGround(scroll: scroll))
+    ///
+    /// - Parameter ground: the screen's own, where that isn't `page`.
+    func barGround(_ scroll: HeaderScroll, on ground: Color? = nil) -> some View {
+        modifier(BarGround(scroll: scroll, ground: ground))
     }
 }
 
 private struct BarGround: ViewModifier {
     let scroll: HeaderScroll
+    let ground: Color?
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
-            .background(theme.colors.page, ignoresSafeAreaEdges: .top)
+            .background(ground ?? theme.colors.page, ignoresSafeAreaEdges: .top)
             .overlay(alignment: .bottom) {
                 theme.colors.rule
                     .frame(height: theme.metrics.hairline)

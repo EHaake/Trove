@@ -1177,7 +1177,7 @@ once, and the screens not converted only have to work and pass.
   **From T013**: "COVERED · 3 OF 5 ITEMS" wraps at the default size and unbalances the card.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
 
-- [ ] **T018a — Settings and the import review.**
+- [x] **T018a — Settings and the import review.**
   Per plan §4, §6, Q9; criteria 1, 8, 9, 12, 14. The appearance as three chips in the same
   row; destructive rows in `red`; the review's `Ink` roles on the new colors.
   Pattern: `SettingsActionRow`; `ImportReviewView.ink`; T008a's chips.
@@ -1194,6 +1194,16 @@ once, and the screens not converted only have to work and pass.
   it expects exactly two uses. From T006: its list of words the
   view may not type gains "Automatic"; the UI test finds the picker as a segmented control.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
+  **Done**: Settings on raise: 47 pt title, plain Done, solid bar once scrolled, the
+  appearance as three chips, ruled rows, red delete rows, iCloud's state in italic on
+  its rule. The review on page: a 2 pt full rule between sections and a 1 pt short one
+  between items, as the person asked on 2026-12-22, and changes laid out like the
+  forms. 25 mutations red. 2,246 unit tests pass, 34 known issues; eight UI tests; no
+  crash reports. Left from the prototype: no italic line under a row's name (we have
+  no such words), Export and Templates stay two sections, three delete rows. For T021:
+  a word in the system bar needs fixedSize and its padding; look at other widths. The
+  pinned notice is about 320 pt at the largest size. Committed pictures leave out
+  Settings' About, which shows an address.
 
 - [ ] **T018b — The market and photo sheets.**
   Per plan §4, §6; criteria 1, 8, 9, 12, 14. The market match, notice, fetching and value
@@ -1443,3 +1453,4 @@ here too.
 | T014a decision review usage | top | 141,679 (30 tool uses, 3 min) | |
 | T014 (`sdd-implementer`) | implementation | 423,312 (82 tool uses, 78 min), plus a follow-up | Green; amounts pasted in another country's form are now refused |
 | T015 (`sdd-implementer`) | implementation | 423,010 (69 tool uses, 59 min) | Green; no fix needed |
+| T018a (`sdd-implementer`) | implementation | 410,829 (70 tool uses, 51 min) | Green; no fix needed |

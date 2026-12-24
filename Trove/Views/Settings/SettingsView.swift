@@ -5,21 +5,26 @@ import SwiftUI
 /// iCloud row, Delete All for each list and for every sell plan (009
 /// Amendment A), and About — reached from every tab's "…" menu, presented as a sheet, with the form sheets' chrome.
 ///
-/// Built from the detail screens' vocabulary — `DetailSection` headings,
-/// hairline-ruled rows, brass actions, red for the three destructive rows —
-/// rather than a system list: a Trove screen, not the iOS Settings app in
-/// a dark theme. Everything it shows comes from `SettingsViewModel`; the
-/// view decides only layout.
+/// The detail screens' pieces rather than a system list: `DetailSection`s with
+/// `RuledRow`s in them, red for the three destructive ones (`design/tokens.md`,
+/// "Settings"). Everything it shows comes from `SettingsViewModel`; the view
+/// decides only layout.
 struct SettingsView: View {
     @State private var viewModel: SettingsViewModel
 
     /// The app-level appearance choice, threaded in like `syncMonitor` from
-    /// the three hosts (004): the segmented control below binds it directly,
-    /// so a pick propagates by observation with no relaunch. Not routed
-    /// through `SettingsViewModel` — there's no derivation to place there.
-    @Bindable var appearanceStore: AppearanceStore
+    /// its hosts (004): the chips below write to it directly, so a pick
+    /// propagates by observation with no relaunch. Not routed through
+    /// `SettingsViewModel` — there's no derivation to place there.
+    let appearanceStore: AppearanceStore
+
+    @State private var scroll = HeaderScroll()
+
+    /// The screen's content, which the title's place is measured from.
+    private static let pageID = "page"
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
 
     /// The presenting list view threads `appearanceStore`, `syncMonitor`, the
@@ -44,11 +49,16 @@ struct SettingsView: View {
         )
     }
 
-    var body: some View {
-        ZStack {
-            theme.colors.background.ignoresSafeArea()
+    private static let title = "Settings"
 
-            ScrollView {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 30) {
+                PageTitle(Self.title)
+                    .accessibilityAddTraits(.isHeader)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.pageID)).maxY } action: {
+                        scroll.titleBottom = $0
+                    }
                 VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
                     appearanceSection
                     exportSection
@@ -58,20 +68,36 @@ struct SettingsView: View {
                     deleteSection
                     aboutSection
                 }
-                .padding(.horizontal, theme.metrics.screenGutter)
-                .padding(.top, theme.metrics.sectionGap)
-                .padding(.bottom, theme.metrics.sectionGap)
             }
+            .padding(.horizontal, theme.metrics.gutter)
+            // As far from the bar's words as the prototype's: its bar is lower.
+            .padding(.top, -2)
+            .padding(.bottom, theme.metrics.sectionGap)
+            .coordinateSpace(.named(Self.pageID))
         }
-        .navigationTitle("Settings")
+        .scrollEdgeEffectHidden(true, for: .top)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
+            scroll.distance = distance
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).barGround(scroll, on: theme.colors.raise)
+        }
+        .background(theme.colors.raise, ignoresSafeAreaEdges: .all)
+        .navigationTitle(Self.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                BarTitle(text: Self.title, scroll: scroll)
+            }
             // Never disabled (spec P4): leaving mid-export abandons the
             // sheet's state, and a delete completes regardless.
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { dismiss() }
-                    .foregroundStyle(theme.colors.accentBrass)
+            ToolbarItem(placement: .topBarTrailing) {
+                CancelButton(label: "Done") { dismiss() }
+                    // The bar keeps its items nearer the edge than the gutter.
+                    .fixedSize()
+                    .padding(.trailing, 7)
             }
+            .sharedBackgroundVisibility(.hidden)
         }
         .onAppear(perform: viewModel.load)
         // The share sheet presents over Settings and returns to it. One
@@ -111,41 +137,44 @@ struct SettingsView: View {
 
     // MARK: - Sections, in spec order
 
-    /// 004: light/dark/system as a segmented control, first on the screen.
-    /// The labels come from `AppearanceChoice.displayName` — the copy lives
-    /// on the model, never typed here — and the selection binds the store
-    /// directly, so a pick redraws the app at once.
+    /// 004: Automatic, Light and Dark, first on the screen. Chips, because the
+    /// system's switch can't be tinted (`025` plan Q9). The words come from
+    /// `AppearanceChoice.displayName`, never typed here.
+    ///
+    /// 004 (T009): the sheet hosting this view adopts the resolved colour scheme
+    /// via `.preferredColorScheme` in each of its hosts, so a live switch
+    /// re-colours the system's own parts too.
     private var appearanceSection: some View {
-        // 004 (T009): the sheet hosting this view adopts the resolved colour
-        // scheme via `.preferredColorScheme` in each list/dashboard host, so a
-        // live Light/Dark switch re-colours the picker's chrome without a stale
-        // UIKit trait. That superseded T008's `UISegmentedControl.appearance()`
-        // bridge; this view imports no UIKit and installs nothing.
         DetailSection(title: "Appearance") {
-            Picker("Appearance", selection: $appearanceStore.choice) {
+            WrapLayout {
                 ForEach(AppearanceChoice.allCases, id: \.self) { choice in
-                    Text(choice.displayName).tag(choice)
+                    ChoiceChip(title: choice.displayName, isSelected: appearanceStore.choice == choice) {
+                        appearanceStore.choice = choice
+                    }
                 }
             }
-            .pickerStyle(.segmented)
-            .padding(.vertical, 12)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Appearance")
         }
     }
 
     private var exportSection: some View {
         DetailSection(title: "Export") {
-            VStack(spacing: 0) {
+            rows {
                 SettingsActionRow(
                     title: "Export All as CSV…",
                     isActing: viewModel.activity == .exportCSV,
-                    isEnabled: viewModel.canExportEverything && !viewModel.isBusy
+                    isEnabled: viewModel.canExportEverything && !viewModel.isBusy,
+                    opensShareSheet: true
                 ) {
                     Task { await viewModel.exportEverythingAsCSV() }
                 }
                 SettingsActionRow(
                     title: "Export All as PDF…",
                     isActing: viewModel.activity == .exportPDF,
-                    isEnabled: viewModel.canExportEverything && !viewModel.isBusy
+                    isEnabled: viewModel.canExportEverything && !viewModel.isBusy,
+                    isLast: true,
+                    opensShareSheet: true
                 ) {
                     Task { await viewModel.exportEverythingAsPDF() }
                 }
@@ -155,18 +184,21 @@ struct SettingsView: View {
 
     private var templatesSection: some View {
         DetailSection(title: "Templates") {
-            VStack(spacing: 0) {
+            rows {
                 SettingsActionRow(
                     title: "Items Template…",
                     isActing: viewModel.activity == .itemsTemplate,
-                    isEnabled: !viewModel.isBusy
+                    isEnabled: !viewModel.isBusy,
+                    opensShareSheet: true
                 ) {
                     Task { await viewModel.exportItemsTemplate() }
                 }
                 SettingsActionRow(
                     title: "Wishlist Template…",
                     isActing: viewModel.activity == .wishlistTemplate,
-                    isEnabled: !viewModel.isBusy
+                    isEnabled: !viewModel.isBusy,
+                    isLast: true,
+                    opensShareSheet: true
                 ) {
                     Task { await viewModel.exportWishlistTemplate() }
                 }
@@ -180,11 +212,12 @@ struct SettingsView: View {
     /// it belongs to Delete All).
     private var marketSection: some View {
         DetailSection(title: MarketCopy.settingsSectionTitle) {
-            VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
+            rows {
                 SettingsActionRow(
                     title: MarketCopy.refreshAll,
                     isActing: viewModel.activity == .refreshMarket,
                     isEnabled: viewModel.canRefreshMarketValues && !viewModel.isBusy,
+                    isLast: true,
                     detail: viewModel.marketRefreshProgress.map {
                         MarketCopy.progress(done: $0.done, total: $0.total)
                     }
@@ -193,11 +226,10 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.refreshMarket")
                 // Every status this screen shows is a stopped walk, so the
-                // line is always the failure colour — the delete footer's
-                // shape, in red.
+                // line is always the failure colour.
                 if let status = viewModel.marketRefreshStatus {
                     Text(status)
-                        .font(theme.typography.secondary)
+                        .font(theme.typography.italic)
                         .foregroundStyle(theme.colors.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -205,8 +237,8 @@ struct SettingsView: View {
                 // same line shape, in the quiet colour, since nothing failed.
                 if let note = viewModel.marketRefreshNote {
                     Text(note)
-                        .font(theme.typography.secondary)
-                        .foregroundStyle(theme.colors.textQuiet)
+                        .font(theme.typography.italic)
+                        .foregroundStyle(theme.colors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("settings.refreshMarket.note")
                 }
@@ -217,29 +249,16 @@ struct SettingsView: View {
     /// Read-only and live: the view model reads the monitor's phase, so a
     /// sync finishing changes this without leaving the screen.
     private var iCloudSection: some View {
-        DetailSection(title: "iCloud") {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(viewModel.syncStatus.headline)
-                    .font(theme.typography.body)
-                    .foregroundStyle(theme.colors.textPrimary)
-                Text(viewModel.syncStatus.detail)
-                    .font(theme.typography.secondary)
-                    .foregroundStyle(theme.colors.textQuiet)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 12)
-            .overlay(alignment: .bottom) {
-                theme.colors.surfaceInset.frame(height: theme.metrics.hairline)
-            }
-            .accessibilityElement(children: .combine)
+        DetailSection(title: "iCloud", aside: viewModel.syncStatus.headline) {
+            prose(viewModel.syncStatus.detail)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var deleteSection: some View {
         DetailSection(title: "Delete") {
-            VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-                VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                rows {
                     SettingsActionRow(
                         title: "Delete All Items…",
                         isActing: viewModel.activity == .deleteItems,
@@ -264,6 +283,7 @@ struct SettingsView: View {
                         title: "Delete All Sell Plans…",
                         isActing: viewModel.activity == .deleteSellPlans,
                         isEnabled: viewModel.canDeleteSellPlans && !viewModel.isBusy,
+                        isLast: true,
                         isDestructive: true,
                         accessibilityHint: "Permanently deletes every sell plan, active and completed."
                     ) {
@@ -271,54 +291,66 @@ struct SettingsView: View {
                     }
                 }
                 // The mitigation sits on the same screen, and says so.
-                Text(DeleteAllCopy.footer)
-                    .font(theme.typography.secondary)
-                    .foregroundStyle(theme.colors.textQuiet)
+                prose(DeleteAllCopy.footer)
             }
         }
     }
 
     private var aboutSection: some View {
         DetailSection(title: "About") {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text("Trove")
-                    .font(theme.typography.body)
-                    .foregroundStyle(theme.colors.textPrimary)
+                    .serif(.heading)
+                    .foregroundStyle(theme.colors.ink)
                 Text("Your Gear, Valued.")
-                    .font(theme.typography.secondary)
-                    .foregroundStyle(theme.colors.textQuiet)
+                    .font(theme.typography.italic)
+                    .foregroundStyle(theme.colors.muted)
+                    .padding(.top, 2)
                 Text(viewModel.versionLine)
-                    .font(theme.typography.monoMeta)
-                    .foregroundStyle(theme.colors.textMonoMeta)
-                    .padding(.top, 4)
+                    .font(theme.typography.rowItalic)
+                    .foregroundStyle(theme.colors.muted)
+                    .padding(.top, 2)
                 // 002 (Decisions 12, 13, 18, 25): Reverb's attribution
                 // verbatim, the contact address, and the policy the notice
                 // links to — every string and both destinations from
                 // `MarketCopy`, so nothing here is typed twice.
-                Text(MarketCopy.attribution)
-                    .font(theme.typography.secondary)
-                    .foregroundStyle(theme.colors.textQuiet)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 12)
-                Link(MarketCopy.contactAddress, destination: MarketCopy.contactURL)
-                    .font(theme.typography.body)
-                    .foregroundStyle(theme.colors.accentBrass)
-                    .padding(.top, 8)
-                    .accessibilityIdentifier("about.contact")
-                Link(MarketCopy.privacyPolicyTitle, destination: MarketCopy.privacyPolicyURL)
-                    .font(theme.typography.body)
-                    .foregroundStyle(theme.colors.accentBrass)
-                    .padding(.top, 4)
-                    .accessibilityIdentifier("about.privacy")
+                prose(MarketCopy.attribution)
+                    .padding(.top, 14)
+                    .padding(.bottom, 8)
+                Link(destination: MarketCopy.contactURL) {
+                    Text(MarketCopy.contactAddress).multilineTextAlignment(.leading)
+                }
+                .buttonStyle(TroveButtonStyle(.text))
+                .accessibilityIdentifier("about.contact")
+                Link(destination: MarketCopy.privacyPolicyURL) {
+                    Text(MarketCopy.privacyPolicyTitle).multilineTextAlignment(.leading)
+                }
+                .buttonStyle(TroveButtonStyle(.text))
+                .padding(.top, typeSize.isAccessibilitySize ? 16 : 0)
+                .accessibilityIdentifier("about.privacy")
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// A row of one line is as low as the prototype's of two, which leaves more
+    /// air around its words. This puts the first as far under the rule.
+    private func rows(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 0, content: content)
+            .padding(.vertical, -10)
+    }
+
+    private func prose(_ text: String) -> some View {
+        Text(text)
+            .font(theme.typography.body)
+            .foregroundStyle(theme.colors.muted)
+            .lineSpacing(3.5)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// One action row: a hairline-ruled button in brass — red for the three
-/// destructive ones, dimmed when there's nothing to act on — with the
-/// compact spinner trailing while it is the acting row.
+/// One action row: red for the three destructive ones, dimmed when there's
+/// nothing to act on, with the compact spinner trailing while it is the acting
+/// row.
 ///
 /// The destructive rows carry the role *and* an explicit hint:
 /// `ButtonRole.destructive` isn't documented to announce anything outside
@@ -328,47 +360,63 @@ private struct SettingsActionRow: View {
     let title: String
     let isActing: Bool
     let isEnabled: Bool
-    /// The acting row's own meta — 002's "3 of 12", in the mono meta the
-    /// rest of the app counts in, ahead of the spinner.
+    var isLast = false
+    /// 002's "3 of 12", ahead of the spinner.
     var detail: String?
+    /// The prototype's chevron: the row leads somewhere. The others act here.
+    var opensShareSheet = false
     var isDestructive = false
     var accessibilityHint: String?
     let action: () -> Void
 
     @Environment(\.theme) private var theme
+    @ScaledMetric(relativeTo: .subheadline) private var chevronSize: CGFloat = 12
 
     var body: some View {
         Button(role: isDestructive ? .destructive : nil, action: action) {
-            HStack(spacing: theme.metrics.cardPadding) {
-                Text(title)
-                    .font(theme.typography.body)
-                    .foregroundStyle(color)
-                Spacer(minLength: 0)
-                if let detail {
-                    Text(detail)
-                        .font(theme.typography.monoMeta)
-                        .foregroundStyle(theme.colors.textMonoMeta)
+            RuledRow(number: nil, isLast: isLast, isSlim: true) {
+                HStack(spacing: theme.metrics.rowGap) {
+                    StackingRow(spacing: theme.metrics.rowGap) {
+                        Text(title)
+                            .font(theme.typography.rowTitle)
+                            .foregroundStyle(color)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let detail {
+                            Text(detail)
+                                .font(theme.typography.italic)
+                                .foregroundStyle(theme.colors.muted)
+                        }
+                    }
+                    if isActing {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(theme.colors.brass)
+                    } else if opensShareSheet {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: chevronSize))
+                            .foregroundStyle(color)
+                            .accessibilityHidden(true)
+                    }
                 }
-                if isActing {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(theme.colors.accentBrass)
-                }
-            }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-            .overlay(alignment: .bottom) {
-                theme.colors.surfaceInset.frame(height: theme.metrics.hairline)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SettingsRowStyle())
         .disabled(!isEnabled)
         .accessibilityHint(accessibilityHint ?? "")
     }
 
     private var color: Color {
-        if !isEnabled && !isActing { return theme.colors.textDisabled }
-        return isDestructive ? theme.colors.red : theme.colors.accentBrass
+        if !isEnabled && !isActing { return theme.colors.label }
+        return isDestructive ? theme.colors.red : theme.colors.ink
+    }
+}
+
+/// The system's plain style fades a disabled row, which already has a quieter
+/// color of its own, to where it can't be read.
+private struct SettingsRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.pressFeedback(configuration.isPressed)
     }
 }
 

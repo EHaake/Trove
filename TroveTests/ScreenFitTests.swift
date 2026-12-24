@@ -223,8 +223,12 @@ enum HostedScreen: CaseIterable {
         case .sellPlanCompleted: ["Contax T2", "Fender Blues Junior IV", "$600"]
         case .sellPlanWithAskingPrices: ["Summicron 35mm f/2", "Telecaster", "$1,400 on Reverb", "NT1-A"]
         case .sellPlanOfKeepers: ["Leica M6", "Everything's a keeper", "Sell plans draw from gear you've rated Keep 3 or lower. Nothing is, right now."]
-        case .settings: ["Trove", "Export All as CSV…", "Delete All Items…", "Privacy policy"]
-        case .importReview: [longName, "Now $1,700", "Minolta CLE", "Row 7 — no name", "Not used: Shelf."]
+        case .settings:
+            ["Settings", "APPEARANCE", "Automatic", "Light", "Dark", "Export All as CSV…", "Wishlist Template…", MarketCopy.refreshAll,
+             "ICLOUD", "iCloud isn't available", "Delete All Items…", DeleteAllCopy.footer, "Trove", MarketCopy.attribution, "Privacy policy"]
+        case .importReview:
+            [ImportCopy.noticeMessage(for: .collectionChanged), "Import this file?", "UPDATED", longName, "Current value", "Was $1,650", "Now $1,700",
+             "ADDED", "Minolta CLE", "Row 7 — no name", "Not used: Shelf."]
         case .marketNotice: ["Continue", "Not now", "See the privacy policy"]
         case .marketSearch: [longName, "Lowest used asking price $1,200 · 24 listed", "View on Reverb"]
         case .marketFetching: [longName, "Fetching asking prices…"]
