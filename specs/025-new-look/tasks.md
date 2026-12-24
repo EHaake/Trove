@@ -733,7 +733,7 @@ once, and the screens not converted only have to work and pass.
   PageTitleTests fails now and then, 3 of 12 full runs (T013d1). FieldStyleTests lost
   focus to another suite typing; typing tests now take turns. No crash reports.
 
-- [ ] **T013d1 — Two test gaps T013d left.**
+- [x] **T013d1 — Two test gaps T013d left.**
   (a) `PageTitleTests.aTitleTakesTheLargerSizeWhereItFits` is red in about one full run in four:
   the title is recorded more than once. Find which it is, the recorder counting one drawing twice
   or the title drawn twice, by instrumenting it, and fix the cause; no assertion about size,
@@ -741,6 +741,25 @@ once, and the screens not converted only have to work and pass.
   largest-size drag test against that mutation; if it stays green too, say so here and stop.
   Files: `TroveTests/PageTitleTests.swift`, `TroveTests/ScreenHost.swift`.
   **Verify:** four full `scripts/verify.sh` runs green; the title suite's mutations still red.
+  **Done**: (a) The recorder's fault, not the app's: a screen can be drawn several
+  times within one reading, and each drawing was counted. A drawing whose TextKit line
+  is gone, with the same words on another line, is now left out; two copies on screen
+  are still both reported (aTextIsCountedOncePerPlaceAndNotPerDrawing, red on the old
+  recorder). The natural failure was never caught with logging on; its shape was
+  reproduced on demand. Eight mutations red. (b) Green on the largest-size drag test
+  too: **no test guards that a row never reads the view model**. Two of the four final
+  runs were green; the other two were red only at FieldStyleTests' focus test, whose
+  cause T013d misread: UIKit's keyboard connection fails once per run and takes the
+  focus (T013d2).
+
+- [ ] **T013d2 — The focus test, done first within T013f.**
+  `FieldStyleTests.theFieldIsClearAtRestAndIsNeverSwapped` is red in about three full runs in ten.
+  UIKit's connection to the simulator's keyboard service fails once in a run and takes the focus
+  from whichever field has it. Let that happen before the test starts, or take the focus again
+  after it, with no assertion weakened. T013d's `Keyboard` holder answered a cause that was never
+  shown; it goes unless something is found that needs it.
+  Files: `TroveTests/EmptyStateFitTests.swift`, `TroveTests/FieldStyleTests.swift`.
+  **Verify:** six full `scripts/verify.sh` runs with this test green in each; its mutations still red.
 
 - [ ] **T013e — The item page.**
   Per plan §14 D4's bar, D5's ground, D7; criteria 4, 8, 9, 12, 14. **First** G33's UI test, green on today's page; then
@@ -1208,3 +1227,4 @@ here too.
 | T013c review (`skeptical-reviewer`) | top | 222,434 (49 tool uses, 2.5 min) | Signed off, five notes; into T013d, T013e and the plan |
 | T013d (`sdd-implementer`) | implementation | 143,100 (122 tool uses, 129 min) | Built; two old UI-test positions corrected by the orchestrator from its tested patches |
 | T013g (`sdd-implementer`) | implementation | 171,447 (36 tool uses, 23 min) | Built in the second worktree beside T013d1 |
+| T013d1 (`sdd-implementer`, T013d's agent continued) | implementation | about 87,000 more (35 tool uses, 65 min) | (a) fixed, (b) recorded as a gap; past its 45-minute box |

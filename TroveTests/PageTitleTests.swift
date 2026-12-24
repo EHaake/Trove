@@ -76,6 +76,38 @@ struct PageTitleTests {
         }
     }
 
+    /// A reading counts a text once however often the system draws it, and still
+    /// counts each of two that say the same. The mode changing under the
+    /// reading has the screen laid out and drawn again within one pass.
+    ///
+    /// Its mutations: every drawing counted → red; texts told apart by their
+    /// words → red.
+    @Test func aTextIsCountedOncePerPlaceAndNotPerDrawing() async throws {
+        let host = try ScreenHost(over: makeInMemoryContainer(), height: 667) {
+            VStack(alignment: .leading) {
+                PageTitle("Items")
+                Text(verbatim: "Twin").serif(.title)
+                Text(verbatim: "Twin").serif(.title)
+            }
+        }
+        defer { host.close() }
+        let redraws = Task {
+            // With rests between, or no pass would ever end.
+            while !Task.isCancelled {
+                for mode in [UIUserInterfaceStyle.dark, .light] {
+                    host.set(.accessibility5, mode)
+                    try? await Task.sleep(for: .milliseconds(4))
+                }
+                try? await Task.sleep(for: .milliseconds(30))
+            }
+        }
+        defer { redraws.cancel() }
+        for _ in 0..<10 {
+            let drawn = try await host.texts(awaiting: ["Items", "Twin"]).map(\.string)
+            #expect(drawn == ["Items", "Twin", "Twin"])
+        }
+    }
+
     /// The two texts it only measures aren't there for VoiceOver.
     ///
     /// Its mutation: the two left showing → red.

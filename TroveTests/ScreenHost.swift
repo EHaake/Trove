@@ -192,7 +192,7 @@ final class ScreenHost {
             window.layoutIfNeeded()
             CATransaction.flush()
             try? await Task.sleep(for: .milliseconds(5))
-            let drawn = log.texts(in: model.pass).count
+            let drawn = log.drawings(in: model.pass)
             unchangedTurns = drawn == count && drawn > 0 ? unchangedTurns + 1 : 0
             count = drawn
         }
@@ -280,20 +280,39 @@ private nonisolated struct TextRecorder: TextRenderer {
 
     /// Locked because the system draws off the main thread when it likes.
     final class Log: Sendable {
-        private let passes = Mutex<[Int: [DrawnText]]>([:])
-
-        func add(_ text: DrawnText, in pass: Int) {
-            passes.withLock { $0[pass, default: []].append(text) }
+        private struct Drawing: @unchecked Sendable {
+            let text: DrawnText
+            /// Gone once the text has been laid out again.
+            weak var line: NSTextLineFragment?
         }
 
+        private let passes = Mutex<[Int: [Drawing]]>([:])
+
+        func add(_ text: DrawnText, on line: NSTextLineFragment?, in pass: Int) {
+            let drawing = Drawing(text: text, line: line)
+            passes.withLock { $0[pass, default: []].append(drawing) }
+        }
+
+        /// How often anything was drawn.
+        func drawings(in pass: Int) -> Int {
+            passes.withLock { $0[pass]?.count ?? 0 }
+        }
+
+        /// Each text once. A screen laid out several times in one pass is drawn
+        /// each time, and a renderer isn't told where on the screen it draws. So
+        /// a drawing is left out when its line is gone and the same words are
+        /// there on another. Two texts that say the same each keep their line.
         func texts(in pass: Int) -> [DrawnText] {
-            passes.withLock { $0[pass] ?? [] }
+            let drawings = passes.withLock { $0[pass] ?? [] }.map { (text: $0.text, isPresent: $0.line != nil) }
+            let present = Set(drawings.filter(\.isPresent).map(\.text.string))
+            return drawings.filter { $0.isPresent || !present.contains($0.text.string) }.map(\.text)
         }
     }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         for line in layout { context.draw(line) }
-        let string = layout.first.flatMap { Self.string(behind: $0) } ?? "(unread)"
+        let firstLine = layout.first.flatMap { Self.line(behind: $0) }
+        let string = firstLine?.attributedString.string ?? "(unread)"
         // The system calls both of these whole. A squeezed text still has all
         // its glyphs, on a line a fraction of a point wide.
         let width = layout.map(\.typographicBounds.width).max() ?? 0
@@ -306,19 +325,20 @@ private nonisolated struct TextRecorder: TextRenderer {
                 lineCount: layout.count,
                 lineHeight: layout.map { $0.typographicBounds.ascent + $0.typographicBounds.descent }.max() ?? 0
             ),
+            on: firstLine,
             in: pass
         )
     }
 
     /// `Text.Layout` says how a line was laid out and not what it says, so the
     /// words are read off the TextKit line inside it. Only the name of a text
-    /// rests on this. If a later iOS hides it, every text is "(unread)" and the
-    /// tests that expect one by name go red.
-    private static func string(behind value: Any, depth: Int = 4) -> String? {
-        if let line = value as? NSTextLineFragment { return line.attributedString.string }
+    /// and telling it from another rest on this. If a later iOS hides it, every
+    /// text is "(unread)" and the tests that expect one by name go red.
+    private static func line(behind value: Any, depth: Int = 4) -> NSTextLineFragment? {
+        if let line = value as? NSTextLineFragment { return line }
         guard depth > 0 else { return nil }
         for child in Mirror(reflecting: value).children {
-            if let found = string(behind: child.value, depth: depth - 1) { return found }
+            if let found = line(behind: child.value, depth: depth - 1) { return found }
         }
         return nil
     }
