@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The list screens' search box, per `design/screens/Trove Item List.png`: a
-/// line sitting under the header and above the category chips, inside
-/// the fixed block so it stays reachable while the rows scroll.
+/// The list screens' search box: a line under the header and above the
+/// category chips. On the Items list it scrolls with the rows (`025` plan §14
+/// D5); on the Wishlist it stays put until that screen follows.
 ///
 /// Design's placeholder reads "Search name, brand, serial". There is no brand
 /// in the schema — the same gap `ItemRow`'s meta line works around — so the

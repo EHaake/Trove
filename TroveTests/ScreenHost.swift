@@ -79,6 +79,7 @@ final class ScreenHost {
 
     /// Takes the window down. A test calls it in a `defer`.
     func close() {
+        Keyboard.giveBack(from: window)
         window.rootViewController?.dismiss(animated: false)
         window.isHidden = true
         window.rootViewController = nil
@@ -112,7 +113,8 @@ final class ScreenHost {
     func elements() async -> [NSObject] { await window.accessibilityElementsAtRest() }
 
     /// Types into the screen's first text field, focusing it if it isn't.
-    func type(_ text: String) throws {
+    func type(_ text: String) async throws {
+        try await Keyboard.take(for: window)
         let field = try #require(textField, "the screen has no text field")
         // Without making the window key, which takes the focus from a field in
         // another suite's.
@@ -140,6 +142,26 @@ final class ScreenHost {
             }
         }
         Issue.record("no menu has a row \"\(title)\"")
+    }
+
+    /// Moves the screen's list or page `distance` down from its top.
+    func scroll(to distance: CGFloat) throws {
+        let view = try #require(Self.scrollView(in: window), "the screen doesn't scroll")
+        view.setContentOffset(CGPoint(x: 0, y: distance - view.adjustedContentInset.top), animated: false)
+    }
+
+    /// How far the screen's list or page can scroll.
+    func scrollRoom() throws -> CGFloat {
+        let view = try #require(Self.scrollView(in: window), "the screen doesn't scroll")
+        return view.contentSize.height + view.adjustedContentInset.top + view.adjustedContentInset.bottom - view.bounds.height
+    }
+
+    /// What the clock stands in, at the top, and what the screen's end leaves
+    /// clear.
+    var safeArea: UIEdgeInsets { window.safeAreaInsets }
+
+    private static func scrollView(in view: UIView) -> UIScrollView? {
+        (view as? UIScrollView) ?? view.subviews.lazy.compactMap(scrollView(in:)).first
     }
 
     private static func menuButtons(in view: UIView) -> [UIButton] {

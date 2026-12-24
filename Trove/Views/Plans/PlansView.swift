@@ -5,7 +5,7 @@ import SwiftUI
 /// waiting on their purchase and the ones whose wanted item has been bought.
 ///
 /// `WishlistView`'s file shape with only what the spec asks for — a fixed
-/// header with the Active / Completed toggle, the sort badge and the "…",
+/// header with the sort, the "…" and the Active / Completed tabs,
 /// then the empty state or the rows. The "…" holds Settings alone (plan
 /// QA3, Amendment A's criterion 21 — every tab reaches Settings). No search,
 /// no category chips, no summary line, and no money anywhere (plan Q8,
@@ -55,8 +55,13 @@ struct PlansView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: theme.metrics.controlRowGap) {
                     header
-                        .padding(.horizontal, theme.metrics.screenGutter)
+                    // Outside the sort's gate and the empty state, so a side
+                    // with nothing on it keeps the way back. Never bound to
+                    // `side`: a tap asks `show(_:)`, which reloads and clears
+                    // nothing, so each side keeps its own sort.
+                    SideTabs(side: viewModel.side, select: { viewModel.show($0) })
                 }
+                .padding(.horizontal, theme.metrics.screenGutter)
                 .padding(.top, theme.metrics.sectionGap)
                 .padding(.bottom, theme.metrics.listRowGap)
                 .background(theme.colors.background)
@@ -171,21 +176,12 @@ struct PlansView: View {
         TitleRowLayout {
             ListTitle(SellPlanCopy.tab)
 
-            // `WishlistView`'s pair with the side toggle between them (018
-            // Decisions 19 and 20): Sort By · toggle · "…". Sort is hidden
-            // over an empty side, as on the list screens — there is nothing
-            // to order; the "…" always shows, since Settings is never gated
-            // (plan QA3). The toggle is outside that gate, beside the "…", so
-            // it is there over an empty side exactly as over a full one and
-            // never moves relative to the "…" — `ItemListView`'s placement. Never bound to `side`: a tap
-            // asks `show(_:)` for the other side, which sets it and reloads,
-            // and clears nothing, so each side keeps its own sort (criterion
-            // 5). The row keeps its ideal width, so a glass label never wraps.
+            // Sort is hidden over an empty side, as on the list screens; the
+            // "…" always shows, since Settings is never gated (plan QA3).
             HStack(spacing: 8) {
                 if !viewModel.rows.isEmpty {
                     sortControl
                 }
-                SideToggle(side: viewModel.side, select: { viewModel.show($0) })
                 overflowControl
             }
             .fixedSize(horizontal: true, vertical: false)

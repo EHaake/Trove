@@ -114,6 +114,22 @@ struct ControlSizeTests {
         #expect(reached.insetBy(dx: -step, dy: -step).contains(drawn), "it is laid out at \(drawn) and answers only over \(reached)")
     }
 
+    /// A tab answers over its word, half the way to its neighbor and 44 pt of
+    /// height (G34), so "Sold" is 44 wide too.
+    ///
+    /// Its mutations: `contentShape` removed → red; the reach at 0 → red.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+    func aSideTabAnswersOver44Points(at size: DynamicTypeSize) async throws {
+        let (drawn, reached) = try await measure(
+            SideTabs(side: 0, sides: [(0, SaleCopy.sold)], accessibilityLabel: "", identifier: "", select: { _ in }).fixedSize(),
+            at: size
+        )
+        print("The Sold tab at \(size): drawn \(drawn), reached \(reached)")
+        #expect(reached.width >= 44 - step && reached.height >= 44 - step, "it answers over \(reached)")
+        #expect(abs(reached.width - drawn.width - 24) <= 2 * step, "it reaches \(reached.width - drawn.width) pt past its word")
+        #expect(abs(reached.height - drawn.height) <= 2 * step, "it reaches into what is above or under it")
+    }
+
     /// A scroll view catches nothing outside its own frame, so the chips' row
     /// has to hold the reach above and below them. Its mutation: `ChipScroll`'s
     /// padding inside the scroll at 0 → red.

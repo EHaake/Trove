@@ -4,10 +4,6 @@ import SwiftUI
 /// stored statics (`009` Q14's finding).
 enum SortMenuCopy {
     static let header = "Sort by"
-    /// `SideToggle`'s label and the padding around it, which `025` T013d deletes
-    /// with it.
-    static let labelFont = ThemeTypography.standard.glassLabel
-    static let labelPadding: CGFloat = 4.5
     /// P3: what the REORDER tag became — the manual-order row's subtitle,
     /// drawn by the system under the row's title whether or not it is the
     /// selected sort.
@@ -41,6 +37,9 @@ struct SortMenu<Option: Hashable>: View {
     /// On the word's own curve.
     @ScaledMetric(relativeTo: .subheadline) private var chevronSize: CGFloat = 10
 
+    /// How far the tap area starts before the word. It takes no room.
+    private let reach: CGFloat = 12
+
     var body: some View {
         Menu {
             // Q8: one "Sort by" header over checkmark rows. A `Toggle` row is
@@ -65,8 +64,10 @@ struct SortMenu<Option: Hashable>: View {
             }
             .foregroundStyle(theme.colors.ink)
             .frame(minHeight: 44)
+            .padding(.leading, reach)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(.leading, -reach)
     }
 }

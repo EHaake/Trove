@@ -35,6 +35,27 @@ struct EmptyStateFitTests {
     }
 }
 
+/// The one focus the test host has. Suites run side by side, and a field that
+/// takes the focus takes it from any other window's, so a window that types
+/// holds it until it closes.
+@MainActor
+enum Keyboard {
+    private static weak var holder: UIWindow?
+
+    /// Gives up waiting after two minutes, so a window nobody closed can't stop
+    /// the run.
+    static func take(for window: UIWindow) async throws {
+        for _ in 0..<12_000 where holder != nil && holder !== window {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        holder = window
+    }
+
+    static func giveBack(from window: UIWindow) {
+        if holder === window { holder = nil }
+    }
+}
+
 /// A view in a real window, for what only UIKit's own views can say.
 @MainActor
 struct HostedWindow {
@@ -51,13 +72,14 @@ struct HostedWindow {
         window.isHidden = false
     }
 
-    /// For a test that types. Only one window has the keyboard, so only one
-    /// suite may ask for it.
-    func takeKeyboard() {
+    /// For a test that types.
+    func takeKeyboard() async throws {
+        try await Keyboard.take(for: window)
         window.makeKey()
     }
 
     func close() {
+        Keyboard.giveBack(from: window)
         window.isHidden = true
         window.rootViewController = nil
     }

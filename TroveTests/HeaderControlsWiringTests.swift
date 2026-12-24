@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Trove
 
-/// `018`'s header controls — Sort By, the "…", the side switches — as system
+/// `018`'s header controls — Sort By and the "…" — as system
 /// controls rather than the bespoke badges and dropdowns they replace (plan
 /// §1, Q10). The shared wiring each screen's conversion leaves behind lives
 /// here, one task at a time; what a view-model test can reach stays in the
@@ -58,12 +58,8 @@ struct HeaderControlsWiringTests {
     /// `moreActions.dashboard` dropped → red (T005); the Dashboard's
     /// `orderOptions.dashboard` dropped → red (T006).
     ///
-    /// Since T009a (spec Decision 19) the two side toggles too: their
-    /// identifiers are set in `SideToggle`'s two inits and applied in its
-    /// body, so the legs read the identifier off a toggle built through each
-    /// init and the body's modifier, and the file carries no hint. Mutations
-    /// (T009a): `.accessibilityIdentifier(identifier)` dropped from the body
-    /// → red; `.accessibilityHint("Shows the other side")` added → red.
+    /// The two screens' side tabs too: each identifier is read off tabs built
+    /// through the screen's own init, and `SideTabs` carries no hint.
     ///
     /// Its last leg (T010), once the bespoke badges are gone: no view under
     /// `Trove/Views` carries an "Opens …" hint at all — the phrase each
@@ -96,20 +92,14 @@ struct HeaderControlsWiringTests {
             )
         }
 
-        let toggle = try SourceScan.production("Trove/Views/Shared/SideToggle.swift")
-        let toggleBodies = SourceScan.closureBodies(after: "var body: some View", in: toggle)
-        try #require(toggleBodies.count == 1, "SideToggle.swift declares \(toggleBodies.count) bodies, expected exactly 1")
-        let toggleBody = try #require(toggleBodies.first)
-        #expect(
-            toggleBody.contains(".accessibilityIdentifier(identifier)"),
-            "the side toggle no longer applies its identifier: \(toggleBody)"
-        )
-        #expect(!toggle.contains(".accessibilityHint("), "the side toggle carries a hint — its label and value say what it does (criterion 11)")
+        let tabs = try SourceScan.production("Trove/Views/Shared/SideTabs.swift")
+        #expect(tabs.contains(".accessibilityIdentifier(identifier)"), "the side tabs no longer apply their identifier")
+        #expect(!tabs.contains(".accessibilityHint("), "the side tabs carry a hint (criterion 11)")
         for (identifier, built) in [
-            ("items.sideSwitch", SideToggle(side: ItemListViewModel.Side.owned, select: { _ in }).identifier),
-            ("plans.sideSwitch", SideToggle(side: PlansViewModel.Side.active, select: { _ in }).identifier),
+            ("items.sideSwitch", SideTabs(side: ItemListViewModel.Side.owned, select: { _ in }).identifier),
+            ("plans.sideSwitch", SideTabs(side: PlansViewModel.Side.active, select: { _ in }).identifier),
         ] {
-            #expect(built == identifier, "a side toggle is identified `\(built)` rather than `\(identifier)` — the UI tests find it by it")
+            #expect(built == identifier, "the side tabs are identified `\(built)` rather than `\(identifier)` — the UI tests find them by it")
         }
 
         var opensHints: [String] = []

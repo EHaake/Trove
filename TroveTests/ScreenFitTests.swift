@@ -349,7 +349,7 @@ extension HostedScreen {
         case .itemsNoMatch:
             let host = try page(ItemListView(modelContext: context))
             _ = try await host.texts(awaiting: ["Items"])
-            try host.type("nikon")
+            try await host.type("nikon")
             host.textField?.resignFirstResponder()
             return host
         // Not heard from iCloud yet, as on a first launch.

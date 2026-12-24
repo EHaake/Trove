@@ -24,10 +24,9 @@ import Testing
 /// character" since Swift's `Regex` has no lookbehind: `Menu {` is a system
 /// menu and `DetailOverflowMenu(` is not.
 ///
-/// **One control in the header opens no menu, by decision**: the side
-/// toggle (`SideToggle`, spec Decision 19) is one glass button whose tap
-/// shows the other side. G12a pins that it is a `Button` hosting no `Menu`;
-/// its shape is `ItemListSidesWiringTests`' and `PlansWiringTests`' (G10).
+/// **One control in the header opens no menu, by decision**: the side tabs
+/// (`SideTabs`), whose taps each show a side. G12a pins that they are
+/// `Button`s hosting no `Menu`.
 ///
 /// **What it does not claim**: a bespoke control built some other way — an
 /// `HStack` of buttons with a selected trait — is invisible to these scans.
@@ -69,8 +68,8 @@ struct MenuPolicyTests {
     /// composes `OverflowMenu(`; its sort or order control, required by name
     /// and declared exactly once, composes `SortMenu(` — or, on the Overview,
     /// a system `Menu` directly. `SortMenu`, `OverflowMenu` and
-    /// `DetailOverflowMenu` each compose one. The side toggle is a `Button`
-    /// and composes no `Menu` (Decision 19).
+    /// `DetailOverflowMenu` each compose one. The side tabs are `Button`s
+    /// and compose no `Menu`.
     ///
     /// Mutation (T011, criterion 10's "a bespoke row put back"): the
     /// Wishlist's `sortControl` a `Button` toggling a `@State` that shows an
@@ -124,9 +123,9 @@ struct MenuPolicyTests {
             #expect(code.contains(menu), "\(path) no longer composes a system `Menu`")
         }
 
-        let toggle = try SourceScan.production("Trove/Views/Shared/SideToggle.swift")
-        #expect(toggle.contains("Button {"), "the side toggle is no longer a `Button` (spec Decision 19)")
-        #expect(!toggle.contains(menu), "the side toggle composes a `Menu` — it is one tap that shows the other side (spec Decision 19)")
+        let sideTabs = try SourceScan.production("Trove/Views/Shared/SideTabs.swift")
+        #expect(sideTabs.contains("Button {"), "the side tabs are no longer `Button`s")
+        #expect(!sideTabs.contains(menu), "the side tabs compose a `Menu` — a tap shows a side")
     }
 
     /// G12b. No screen uses `overlayPreferenceValue`, `anchorPreference` or
@@ -153,14 +152,13 @@ struct MenuPolicyTests {
 
     /// G12c (P8, Q5). Every `.glass`, `.glassProminent`, `.glassEffect(` and
     /// `GlassEffectContainer` in a screen sits in `AddButton.swift`, the one
-    /// control that floats over content (`025` plan §14 D4), or, until `025`
-    /// T013d, in `SideToggle.swift`, and each has exactly one.
+    /// control that floats over content (`025` plan §14 D4), exactly once.
     ///
     /// Mutations: `.glassEffect()` on `PlansCard` → red; `.buttonStyle(.glass)`
     /// back on `SortMenu` → red (`025` T013c).
     @Test func glassIsOnlyOnTheAddButton() throws {
         let glass = try Regex(#"(?:\.glass(?:Prominent|Effect)?|GlassEffectContainer)(?![A-Za-z0-9_])"#)
-        let allowed: Set<String> = ["SideToggle.swift", "AddButton.swift"]
+        let allowed: Set<String> = ["AddButton.swift"]
         var counts: [String: Int] = [:]
         var offenders: [String] = []
         for file in try screenFiles() {

@@ -128,7 +128,6 @@ never subset or renamed inside.
 | `input` | Inter Regular | 17 | body | text fields |
 | `eyebrow` | Inter SemiBold | 11 | title2 | small caps: all capitals, tracked 0.115 em |
 | `marginNumber` | It | 11 | caption2 | the number beside a row |
-| `glassLabel` | Inter Medium | 11 | caption2 | the side toggle's label |
 
 - **Every role follows the iPhone's text-size setting**, through one
   builder over `Font.custom(_:size:relativeTo:)`. The largest figures grow
@@ -374,7 +373,7 @@ system draws the menu, so what is recorded here is only what stays Trove's.
 | Opens | the system menu; Trove supplies only its "Sort by" header, its rows and the one subtitle |
 | Surface | none: no glass, no fill, no outline |
 | Label | the current option's name in `body`, in `ink`, then SF `chevron.down` at `10` medium, `6` after it. Both grow with the text |
-| Tap area | the label's width, `44` tall at least |
+| Tap area | from `12` before the word to the end of the chevron, `44` tall at least |
 | Short label (Plans) | on Plans' Active side the label reads **Wishlist** under the "Wishlist order" sort, the menu row keeping "Wishlist order", so the title keeps its room (`018` Decision 23) |
 
 ### Export badge and menu (`011`) — the "…", a system menu since `018`, plain since `025`
@@ -395,20 +394,29 @@ draws the menu, its group breaks, its disabled rows and its submenus.
 | Accessibility | "More actions", no hint: a menu's button announces itself as a pop-up button (`018` criterion 11). Sort By and the Dashboard order control carry no hint either |
 | Dashboard order control (`013` A, P12; `018` Decision 12) | the "By value" label — `eyebrow` in `label`, no pill and **no glass** (it sits in the body, not on the top row — `018` Decision 13) — opening the system menu: `Section("Order by")` over `Toggle` checkmark rows, the current order checked |
 
-### List header (`018`)
+### List header (`018`, `025`)
 
-The Items, Wishlist and Plans headers, as `018`'s walkthroughs settled
-them. `025` changed the type and what happens when the text grows.
+On the Items list, from the top (`HeaderBar`, then the first row of the list):
+
+| Property | Value |
+|---|---|
+| Bar | the only pinned part, at every text size: `page`, solid up through the clock, `48` tall at least. Sort By at the left while the side has something to narrow, the "…" at the right always |
+| Bar edges | what is drawn lines up with the gutter: the sort word starts at `26`, and the last dot of the "…" ends within 3 of the other gutter. Both touch areas start `14` from the edges |
+| Once scrolled | a 1 pt `rule` across the whole width under the bar, and, once the page's title is wholly under it, that title in `barTitle`, centered on the bar. Both fade over the app's one motion |
+| Small title | on one line, down to `0.8` of its size; left out where even that has no room between the controls. Hidden from VoiceOver |
+| Under the bar | `4`, the meta line in `eyebrow`, `8`, `PageTitle`, `18`, the *Side tabs*, `14`, search, `14`, the category chips, `10`, the rows. All of it scrolls with them |
+| Empty state | a row of the same list, centered in what the header leaves; never less tall than its content |
+
+The Wishlist and Plans keep `018`'s header until `025` T016 and T017:
 
 | Property | Value |
 |---|---|
 | Title | `titleLong` on one line, shrinking to fit the width the controls leave (`minimumScaleFactor` `0.7`) rather than ending in "…". The Overview's TROVE wordmark takes `heading`, tracked; a category's Overview takes `title` |
 | Title row | `TitleRowLayout`: the title at the leading edge, the controls at their ideal width, the title's line box centered on the controls' middle. The row is the controls' height, the title overhanging it equally, so a bigger title moves nothing under it; with no controls, the row is the title's own line box (Decision 23) |
 | When it doesn't fit | if the controls plus the title at its smallest scale are too wide, the title goes above and the controls below, wrapped |
-| Control row | **Sort By · side toggle · "…"** (Decision 20): Sort By only while the side has rows, the toggle and the "…" always, so the two always-present controls never move |
-| Meta line | Items and the Wishlist (Plans has none): one line, centered between the title row and what follows — `(6 + gap) / 2` above and below it (`MetaLineSpacing.split`), where `gap` is what the screen leaves under the header (Decision 22) |
-| Search field | the same distance under the header block's top on Items and the Wishlist (Decision 22, amended) |
-| At the accessibility sizes | the header scrolls with what is under it, on the three lists, the Sell Plan and the Overview. At every other size it stays pinned |
+| Control row | **Sort By · "…"**: Sort By only while there are rows, the "…" always. On Plans the *Side tabs* stand `16` under the title row |
+| Meta line | the Wishlist's (Plans has none): one line, centered between the title row and what follows — `(6 + gap) / 2` above and below it (`MetaLineSpacing.split`), where `gap` is what the screen leaves under the header (Decision 22) |
+| At the accessibility sizes | the header scrolls with what is under it, on the Wishlist, Plans, the Sell Plan and the Overview. At every other size it stays pinned |
 
 ### Add button (`018`)
 
@@ -423,14 +431,20 @@ under it.
 | Glyph | SF `plus`, `22` medium, in `onBrass` |
 | Place | bottom-right, `addButtonBottom` (24) above the tab bar and the gutter (26) from the edge, each screen's own `.overlay(alignment: .bottomTrailing)`; the rows scroll under it |
 
-### Side toggle (`018`)
+### Side tabs (`025`)
+
+`SideTabs`: Owned and Sold on Items, Active and Completed on Plans. They
+replaced `018`'s glass side toggle.
 
 | Property | Value |
 |---|---|
-| Shape | a glass capsule in the header's control row, showing the **current** side as an SF Symbol and its word; a tap shows the other side and opens no menu (`018` Decision 19). Items: `shippingbox` Owned, `tag` Sold. Plans: `clock` Active, `checkmark.circle` Completed. Symbols `11` semibold |
-| Color | `brass` while the first side shows (Owned, Active), `ink` while the other does — the row's own `foregroundStyle`, not a tint (Decision 20) |
-| Width | one for both sides, the wider side's — **79 pt** on Items, **105 pt** on Plans as `018` measured them — the shorter side centered, so the capsule never resizes (Decision 21) |
-| Motion | the glass press, and the showing icon and word blur-replaced (`.blurReplace`) — never both words legible at once, never clipped (Decision 21) |
+| Words | `24` apart; the side showing in `rowTitle` and `ink`, the other in `body` and `muted` |
+| Lines | a 2 pt `brass` line as wide as the word under the side showing, over one 1 pt `rule` across the whole width |
+| Height | `44` at least, `8` above and below the word when the text is larger |
+| Tap area | the whole height, and `12` past the word at each side, which is half the way to the next |
+| When both don't fit | one above the other |
+| Motion | the brass line grows from its middle, on the app's one motion |
+| VoiceOver | a pair named "Owned or sold" ("Active or completed" on Plans), each word a button, the one showing selected |
 
 ### Swipe-action rows (specific)
 
@@ -634,7 +648,7 @@ section, the Sold side's summary) keep the signed `+$200 vs paid` form.
 | Property | Value |
 |---|---|
 | **Sold side of Items** | |
-| Toggle | the *Side toggle*, above |
+| Tabs | the *Side tabs*, above |
 | Header | nothing is hidden: search, the category chips and Sort By stay in the Owned side's places once anything has been sold (`014`). The order is that side's own ("Date sold" by default), and the chips are the sold categories only, with no un-valued chip. The meta line is the sold summary, its realized part in `green` or `red` |
 | Row | the Owned row with no keep rating and no trend arrow: name, the sale date, the price and the outcome. The stock mark is kept |
 | Empty | `EmptyStateView`, no action, SF `tag` |
@@ -679,7 +693,7 @@ The purchase sheet is the sale sheet's twin.
 | **Tab icon** | `TabPlans` — `design/icons/tab-plans.svg`, in the tab set's language (24 viewBox, flat `#000` fills, the `scale(1.2)` group, round-capped `1.5` strokes): a tipped scale — a post on a base carrying a beam that rises to the right, a block at 0.45 opacity on the low end and a solid block on the high end. The faint block is what's set aside, the solid one what's wanted. Template, vector preserved |
 | **Plans screen header** | |
 | Title | "Plans" in `titleLong` |
-| Trailing | the *List header* control row: **Sort By** while the side has rows, the **side toggle**, then the **"…"** (`moreActions.plans`) **always**, over an empty side too, since Settings is never gated (spec Decision 17). Its system menu holds one row, **Settings** |
+| Trailing | the *List header* control row: **Sort By** while the side has rows, then the **"…"** (`moreActions.plans`) **always**, over an empty side too, since Settings is never gated (spec Decision 17). Its system menu holds one row, **Settings** |
 | **Row** | |
 | Head | a ruled row: the thumbnail, then the name and the category |
 | Picture | **a slot on every row, on both sides** (spec Decision 16). An Active row draws the wanted item's photos. A Completed row draws the photos of the item the purchase created, and the gear drawing when the purchase recorded none or that item has since been deleted. It never falls back to the wanted entry's own photos |

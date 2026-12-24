@@ -39,6 +39,18 @@ struct ItemListView: View {
     /// it, and sliding it out from under them would be motion for nothing.
     @State private var chipToReveal: String?
 
+    /// Whether a request from another tab still has to take the list to its top.
+    @State private var returnsToTop = false
+
+    private static let headerID = "header"
+
+    @State private var scroll = HeaderScroll()
+
+    /// What the empty state needs to stand in the middle of the room under the
+    /// header.
+    @State private var listHeight: CGFloat = 0
+    @State private var headerHeight: CGFloat = 0
+
     /// The un-valued chip's scroll id. Not a category path, so it can't
     /// collide with one — no real path is empty *and* prefixed like this.
     private static let unvaluedChipID = "\u{0}unvalued"
@@ -53,7 +65,6 @@ struct ItemListView: View {
     @State private var isShowingSettings = false
 
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.modelContext) private var modelContext
     @Environment(AppRouter.self) private var router
     @Environment(\.storageMode) private var storageMode
@@ -83,45 +94,25 @@ struct ItemListView: View {
         ZStack {
             theme.colors.page.ignoresSafeArea()
 
-            // Title, summary, search and filter chips stay put; only the rows
-            // move. Standing layout rule in 001's plan.md — the wishlist
-            // follows it too. Losing the running total, the query and the
-            // active filter the moment you scroll is what it's there to prevent.
-            //
-            // Not at the accessibility sizes, where the header alone would fill
-            // a small phone (025 Q6): one list holds it with the rows, or with
-            // the empty state, so the search field is the same view, and keeps
-            // the keyboard, when a search stops matching.
-            if typeSize.isAccessibilitySize {
+            // One list holds the header with the rows, or with the empty state,
+            // so the search field is the same view, and keeps the keyboard,
+            // when a search stops matching. Only the bar stays put (025 plan
+            // §14 D5).
+            ScrollViewReader { proxy in
                 list {
                     bareRow(headerBlock)
+                        .id(Self.headerID)
                     if let reason = viewModel.emptyReason {
-                        bareRow(emptyState(reason).padding(.top, theme.metrics.sectionGap))
+                        bareRow(centered(emptyState(reason)))
                     }
                     rows
                 }
-            } else {
-                VStack(spacing: 0) {
-                    headerBlock
-
-                    // Outside the list on purpose: there's nothing to scroll,
-                    // and a centred block only reads as centred if it takes the
-                    // whole space the rows would have.
-                    if let reason = viewModel.emptyReason {
-                        emptyState(reason)
-                            // When it does have to scroll, its button clears
-                            // the + button too.
-                            .contentMargins(
-                                .bottom, roomForAddButton - theme.metrics.emptyStateFoot, for: .scrollContent
-                            )
-                    } else {
-                        // A list for each side, so each opens at its first row
-                        // and not where the other was scrolled to. Never above,
-                        // where it would build the search field again.
-                        list { rows }.id(viewModel.side)
-                    }
-                }
+                // Both, as for the chips: a request can land before the list
+                // is there.
+                .onAppear { returnToTop(using: proxy) }
+                .onChange(of: returnsToTop) { returnToTop(using: proxy) }
             }
+            .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
         // Floats over the rows on purpose: they pass under its glass as they
         // scroll, and end clear of it (`roomForAddButton`).
@@ -332,7 +323,17 @@ struct ItemListView: View {
         List { content() }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .contentMargins(.bottom, roomForAddButton, for: .scrollContent)
+            // An empty state brings a part of it as its own foot.
+            .contentMargins(
+                .bottom, viewModel.emptyReason == nil ? roomForAddButton : roomForAddButton - theme.metrics.emptyStateFoot,
+                for: .scrollContent
+            )
+            // The bar is solid, and has its own hairline.
+            .scrollEdgeEffectHidden(true, for: .top)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
+                scroll.distance = distance
+            }
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { listHeight = $0 }
             // No `\.editMode` here, deliberately. An interim build wired it to
             // `canReorder`, which put drag handles on every row and silenced the
             // swipe actions whenever Custom was active — spec.md's reorder flow
@@ -353,6 +354,23 @@ struct ItemListView: View {
             .listRowBackground(theme.colors.page)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets())
+    }
+
+    /// In the middle of what the header leaves, up to the tab bar or the
+    /// keyboard, and as tall as it is where that is too little. The space above
+    /// matches the list's own under it.
+    private func centered(_ emptyState: some View) -> some View {
+        let margin = roomForAddButton - theme.metrics.emptyStateFoot
+        return emptyState
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, margin)
+            .frame(minHeight: max(0, listHeight - headerHeight - margin))
+    }
+
+    private func returnToTop(using proxy: ScrollViewProxy) {
+        guard returnsToTop else { return }
+        proxy.scrollTo(Self.headerID, anchor: .top)
+        returnsToTop = false
     }
 
     /// The gutter on both sides, which leaves the margin to the row's number.
@@ -514,103 +532,61 @@ struct ItemListView: View {
 
     // MARK: - Header
 
-    /// Everything over the rows.
+    /// The pinned bar. The "…" shows over an empty list too: Import and
+    /// Settings are for a fresh install as well (012 criterion 1). Sort hides
+    /// with the search field and the chips.
+    private var bar: some View {
+        HeaderBar(title: "Items", scroll: scroll) {
+            if viewModel.offersNarrowingControls {
+                sortControl
+            }
+        } trailing: {
+            overflowControl
+        }
+    }
+
+    /// Everything over the rows, which scrolls with them. The tabs are outside
+    /// the narrowing gate, so an empty side keeps the way back. Never bound to
+    /// `side`: a tap asks `show(_:)`, and each side keeps its own search, chip
+    /// and sort (014 plan Q3).
     private var headerBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-                .padding(.horizontal, theme.metrics.gutter)
-                // The meta line's lower half of `headerGapBelow` (018 spec
-                // Decision 22): the header takes the other half above the meta
-                // line, so the line sits midway and the search field — or, on a
-                // side with nothing to narrow, the empty state — stays where it
-                // was.
-                .padding(.bottom, MetaLineSpacing.split(before: headerGapBelow))
+            VStack(alignment: .leading, spacing: 0) {
+                metaLine
+                    .frame(minHeight: 14)
+                    .padding(.top, 4)
+                PageTitle("Items")
+                    .padding(.top, 8)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.headerID)).maxY } action: {
+                        scroll.titleBottom = $0
+                    }
+                SideTabs(side: viewModel.side, select: { viewModel.show($0) })
+                    .padding(.top, 18)
+            }
+            .padding(.horizontal, theme.metrics.gutter)
 
-            // Controls for narrowing a list need a list to narrow. On a first
-            // run they were a search field over nothing and a lone "All" chip,
-            // both of which made the screen look like it had lost something
-            // rather than not started yet. Since 014 the Sold side narrows too,
-            // so the rule is the same on both sides and the view model owns the
-            // reading of it: the side on screen has something to narrow (014
-            // plan Q10).
+            // Controls for narrowing a list need a list to narrow, on either
+            // side (014 plan Q10): over nothing, a search field and a lone "All"
+            // chip looked like something lost.
             if viewModel.offersNarrowingControls {
-                VStack(alignment: .leading, spacing: 16) {
-                    SearchField(placeholder: "Search name or serial", text: $viewModel.searchText)
-                        .padding(.horizontal, theme.metrics.gutter)
+                SearchField(placeholder: "Search name or serial", text: $viewModel.searchText)
+                    .padding(.horizontal, theme.metrics.gutter)
+                    .padding(.top, 14)
 
-                    // Full-bleed so chips scroll off the edge rather than
-                    // stopping at the gutter; the gutter moves inside.
-                    categoryChips
-                }
-                // The first row brings its own padding. On a side with nothing
-                // to narrow the header's own padding is the whole gap.
-                .padding(.bottom, 10)
+                // Full-bleed so chips scroll off the edge rather than
+                // stopping at the gutter; the gutter moves inside.
+                categoryChips
+                    .padding(.top, 14)
+                    .padding(.bottom, 10)
             }
         }
-        .padding(.top, theme.metrics.sectionGap)
-        .background(theme.colors.page)
+        .coordinateSpace(.named(Self.headerID))
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { headerHeight = $0 }
     }
 
-    /// What the screen puts under the header: the search field a section gap
-    /// below it, or — on a side with nothing to narrow — a small one
-    /// (018 spec Decision 22). The header centres its meta line in it.
-    private var headerGapBelow: CGFloat {
-        viewModel.offersNarrowingControls ? theme.metrics.sectionGap : MetaLineSpacing.overNothing
-    }
-
-    private var header: some View {
-        ItemsListHeader(title: "Items", gapBelow: headerGapBelow) {
-            metaLine
-        } trailing: {
-            // Nothing to sort on an empty list, so the sort badge still
-            // hides — but the "…" shows regardless since 012 (criterion 1,
-            // superseding 011's hide-when-empty rule): its menu carries
-            // Import and, since 013, Settings — where the blank template
-            // now lives — and the fresh install with a spreadsheet in hand
-            // is exactly who they serve. Guarded from both directions —
-            // ImportWiringTests' brace-span scan and the empty-collection
-            // UI test.
-            // Sort By stands on both sides since 014 (criterion 3), under the
-            // same gate the search field and the chips use — one spelling, in
-            // both places, so a side can't end up with one narrowing control
-            // and not the others. The gate, `sortControl` and
-            // `overflowControl` stay spelled here rather than moving into
-            // `ItemsListHeader` with the layout: this file is what G20's and
-            // `ImportWiringTests`' brace-span scans read.
-            //
-            // The row is Sort By · side toggle · "…" (018 Decisions 19 and
-            // 20): the toggle sits beside the "…", outside the narrowing gate
-            // — so it is there over an empty Owned side (a person whose only
-            // item is now sold) exactly as over a full one (006 plan §4), and
-            // never moves relative to the "…" when Sort By comes and goes. Never bound to `side`: a tap asks `show(_:)`
-            // for the other side, which sets it and reloads — and since 014
-            // that is the whole of it, because each side keeps its own
-            // search, chip and sort while the other is visited (014 plan Q3).
-            // On one line at its ideal width, so a glass label never wraps, or
-            // under the title and wrapped where that doesn't fit (025 plan §3).
-            WrapLayout(spacing: 8) {
-                if viewModel.offersNarrowingControls {
-                    sortControl
-                }
-                SideToggle(side: viewModel.side, select: { viewModel.show($0) })
-                overflowControl
-            }
-        }
-    }
-
-    /// The line under the title: the Owned side's running total, or the Sold
-    /// side's summary — which reads "0 sold · $0" until something has been
-    /// sold rather than vanishing (spec Decision 13, replacing Decision 11).
-    ///
-    /// Both branches are one `.eyebrow()` line and neither is conditional,
-    /// so the slot is the same height on either side and the list below
-    /// never moves. Unconditional was never the whole of it, though:
-    /// the slot is *one* line only because `ItemsListHeader` gives the line
-    /// the header's full width (014 plan Q18). While it stood beside the
-    /// badges, the width they left it wrapped the Sold summary and pushed
-    /// the switch 13.67 pt down on that side alone — which is what T010's
-    /// device pass measured, and what `ItemListHeaderLayoutTests` (G38) and
-    /// the Sold-card UI test (G39) now measure instead of asserting.
+    /// The line over the title: the Owned side's running total, or the Sold
+    /// side's summary, which reads "0 sold · $0" until something has been sold.
+    /// Neither is conditional, so the tabs stand at one height on both sides.
     @ViewBuilder
     private var metaLine: some View {
         switch viewModel.side {
@@ -773,6 +749,7 @@ struct ItemListView: View {
         case .sold:
             viewModel.show(.sold)
         }
+        returnsToTop = true
         router.clearItemsRequest()
     }
 

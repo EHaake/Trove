@@ -68,8 +68,6 @@ struct ThemeTypography: Sendable, Equatable {
     /// Small caps. Drawn through `eyebrow(color:)`, which adds the capitals
     /// and the tracking.
     let eyebrow: Font
-    /// The labels on the glass header controls.
-    let glassLabel: Font
 
     /// The one way a role is made. The size is the one at the default text
     /// size, and the font grows from there at `style`'s own rate. SwiftUI
@@ -116,8 +114,7 @@ extension ThemeTypography {
         chip: font(.sansRegular, size: 14, relativeTo: .subheadline),
         note: font(.sansRegular, size: 14.5, relativeTo: .subheadline),
         input: font(.sansRegular, size: 17, relativeTo: .body),
-        eyebrow: font(.sansSemiBold, size: EyebrowStyle.size, relativeTo: EyebrowStyle.growsLike).monospacedDigit(),
-        glassLabel: font(.sansMedium, size: 11, relativeTo: .caption2)
+        eyebrow: font(.sansSemiBold, size: EyebrowStyle.size, relativeTo: EyebrowStyle.growsLike).monospacedDigit()
     )
 }
 

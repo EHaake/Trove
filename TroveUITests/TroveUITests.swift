@@ -888,36 +888,35 @@ final class TroveUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// Shows a list screen's `side` through its side toggle (`018` spec
-    /// Decision 19): one glass button showing the current side, whose tap
-    /// shows the other. The side is read from the toggle's accessibility
-    /// value — the current side's word — so the helper checks the toggle is
-    /// showing the other side first (a tap on the side already showing would
-    /// leave it), taps, and waits for the value to read `side`.
+    /// Shows a list screen's `side` by tapping its tab (`025` plan §14 D4),
+    /// which reads as selected once it shows. `tabs` is the pair.
     @MainActor
     private func showSide(
         _ side: String,
-        on toggle: XCUIElement,
+        on tabs: XCUIElement,
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the screen must offer the side toggle", file: file, line: line)
-        XCTAssertNotEqual(
-            toggle.value as? String,
-            side,
-            "the toggle already shows \(side) — a tap would show the other side",
-            file: file,
-            line: line
-        )
-        toggle.tap()
-        let reads = expectation(for: NSPredicate(format: "value == %@", side), evaluatedWith: toggle)
-        XCTAssertEqual(
-            XCTWaiter.wait(for: [reads], timeout: 5),
-            .completed,
-            "the side toggle still reads \(String(describing: toggle.value)) rather than \(side)",
-            file: file,
-            line: line
-        )
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "the screen must offer its side tabs", file: file, line: line)
+        let tab = tabs.buttons[side]
+        XCTAssertFalse(tab.isSelected, "\(side) already shows, so a tap would prove nothing", file: file, line: line)
+        tab.tap()
+        assertShows(side, on: tabs, file: file, line: line)
+    }
+
+    /// Whether a pair of side tabs shows `side`, and that side alone.
+    @MainActor
+    private func assertShows(
+        _ side: String,
+        on tabs: XCUIElement,
+        _ message: String = "",
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let isSelected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: tabs.buttons[side])
+        XCTAssertEqual(XCTWaiter.wait(for: [isSelected], timeout: 5), .completed, "\(side) isn't showing. \(message)", file: file, line: line)
+        let selected = tabs.buttons.allElementsBoundByIndex.filter(\.isSelected).map(\.label)
+        XCTAssertEqual(selected, [side], message, file: file, line: line)
     }
 
     /// Waits until `element` reads `label` — the gate the frame readings in
@@ -1017,12 +1016,11 @@ final class TroveUITests: XCTestCase {
 
     /// Closes an open system menu the way a person does: one tap outside it.
     /// iOS consumes that tap rather than passing it through, and the point is
-    /// fixed — over the screen's title, top left, clear of a menu opening
-    /// down from a trailing header badge — so every caller closes a menu the
-    /// same way (`018` plan §9).
+    /// fixed — low on the left, clear of a menu opening down from either end of
+    /// a header — so every caller closes a menu the same way (`018` plan §9).
     @MainActor
     private func tapOutsideMenu(in app: XCUIApplication) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.1)).tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.8)).tap()
     }
 
     /// Adds one item through the real form — the same steps
@@ -1168,7 +1166,7 @@ final class TroveUITests: XCTestCase {
         // side, not just a figure.
         let switchControl = element(in: app, identifiedBy: "items.sideSwitch")
         XCTAssertTrue(switchControl.waitForExistence(timeout: 5), "the card should land on the Items tab")
-        XCTAssertEqual(switchControl.value as? String, "Sold", "the card should land on the Sold side, not on Owned")
+        assertShows("Sold", on: switchControl, "the card should land on the Sold side")
 
         let telecaster = soldRow(in: app, named: "Telecaster")
         let bluesJunior = soldRow(in: app, named: "Blues Junior")
@@ -2350,7 +2348,7 @@ final class TroveUITests: XCTestCase {
         app.buttons["Plans"].tap()
         let switchControl = element(in: app, identifiedBy: "plans.sideSwitch")
         XCTAssertTrue(switchControl.waitForExistence(timeout: 5), "the Plans tab must offer the side switch")
-        XCTAssertEqual(switchControl.value as? String, "Active", "the Plans tab must open on Active")
+        assertShows("Active", on: switchControl, "the Plans tab must open on Active")
 
         XCTAssertTrue(
             app.staticTexts["Fuji X100V"].waitForExistence(timeout: 5),
@@ -2387,7 +2385,7 @@ final class TroveUITests: XCTestCase {
         app.buttons["Plans"].tap()
         let relaunchedSwitch = element(in: app, identifiedBy: "plans.sideSwitch")
         XCTAssertTrue(relaunchedSwitch.waitForExistence(timeout: 5))
-        XCTAssertEqual(relaunchedSwitch.value as? String, "Active", "every launch must open the Plans tab on Active")
+        assertShows("Active", on: relaunchedSwitch, "every launch must open the Plans tab on Active")
     }
 
     /// Criteria 5 and 6 on the Active side: the default is the newest plan
@@ -2611,8 +2609,8 @@ final class TroveUITests: XCTestCase {
     /// disc before the restyle to prominent glass, so "its current size and
     /// place" is a measurement rather than a memory: the button is 56 × 56
     /// within a point; its trailing edge sits one gutter in from the window's
-    /// trailing edge, the gutter read from the tree as the header's "…"'s
-    /// inset (the header is padded by the same gutter); and its bottom edge
+    /// trailing edge (26, a number since `025` T013d, when the "…"'s area on Items
+    /// moved to 14 from the edge); and its bottom edge
     /// sits 24 pt above the tab bar's top, recorded from the tree.
     ///
     /// Recorded on the iPhone 18 Pro, iOS 27.0, empty collection — the drawn
@@ -2635,29 +2633,22 @@ final class TroveUITests: XCTestCase {
         let app = launchApp()
         let window = app.windows.firstMatch
 
-        for (tab, label, overflow) in [
-            ("Items", "Add item", "moreActions.items"),
-            ("Wishlist", "Add wanted item", "moreActions.wishlist"),
-        ] {
+        for (tab, label) in [("Items", "Add item"), ("Wishlist", "Add wanted item")] {
             app.buttons[tab].tap()
             let button = app.buttons[label]
             XCTAssertTrue(button.waitForExistence(timeout: 5), "\(tab) must offer \"\(label)\"")
-            let header = app.buttons[overflow]
-            XCTAssertTrue(header.waitForExistence(timeout: 5), "\(tab)'s header must carry its \"…\" to read the gutter from")
             let tabBar = app.tabBars.firstMatch
             XCTAssertTrue(tabBar.exists, "the tab bar must be on screen to read the bottom edge against")
 
             let frame = button.frame
-            print("T008 \(tab) \"\(label)\" frame=\(frame) window=\(window.frame) header=\(header.frame) tabBar=\(tabBar.frame)")
+            print("T008 \(tab) \"\(label)\" frame=\(frame) window=\(window.frame) tabBar=\(tabBar.frame)")
 
             XCTAssertEqual(frame.width, 56, accuracy: 1, "\(tab)'s \"\(label)\" is \(frame.width) wide, not 56")
             XCTAssertEqual(frame.height, 56, accuracy: 1, "\(tab)'s \"\(label)\" is \(frame.height) tall, not 56")
 
-            let gutter = window.frame.maxX - header.frame.maxX
-            XCTAssertEqual(gutter, 26, accuracy: 1, "\(tab)'s header \"…\" no longer sits one gutter in — the reading below would be against the wrong edge")
             XCTAssertEqual(
-                frame.maxX, window.frame.maxX - gutter, accuracy: 1,
-                "\(tab)'s \"\(label)\" trailing edge is at \(frame.maxX), not one gutter (\(gutter)) in from the window's \(window.frame.maxX)"
+                window.frame.maxX - frame.maxX, 26, accuracy: 1,
+                "\(tab)'s \"\(label)\" trailing edge is at \(frame.maxX), not one gutter in from the window's \(window.frame.maxX)"
             )
             XCTAssertEqual(
                 tabBar.frame.minY - frame.maxY, 24, accuracy: 1,
@@ -2704,41 +2695,88 @@ final class TroveUITests: XCTestCase {
         }
     }
 
-    /// Each side opens at its first row, however far down the other was scrolled
-    /// (`025` T012b). Four seeds at once, because none has a Sold side longer
-    /// than the screen.
+    /// Scrolled to its end, back up to the tabs and switched, each side opens at
+    /// its own first row, right under the header, and the tabs don't move
+    /// (`025` T012b, T013d). Four seeds at once, because none has a Sold side
+    /// longer than the screen.
     ///
-    /// Its mutation: the list without the side as its identity → red, coming
-    /// back to Owned.
+    /// Its mutation: the Owned rows shown on both sides → red.
     @MainActor
     func testEachSideOpensAtItsFirstRow() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-seedLook", "-seedSold", "-seedPlans", "-seedSharedID"]
         app.launch()
         app.buttons["Items"].tap()
-        let toggle = element(in: app, identifiedBy: "items.sideSwitch")
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        let tabs = element(in: app, identifiedBy: "items.sideSwitch")
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5))
 
+        /// The first row under the header, or the first on screen once that has
+        /// scrolled away.
         func firstRow() -> (label: String, top: CGFloat) {
             RunLoop.current.run(until: Date().addingTimeInterval(1))
             return app.collectionViews.firstMatch.cells.allElementsBoundByIndex
+                .filter { !$0.textFields.firstMatch.exists }
                 .map { (label: $0.staticTexts.firstMatch.label, top: $0.frame.minY) }
                 .min { $0.top < $1.top } ?? ("no row", .nan)
         }
-        let owned = firstRow()
+        /// Not only on the screen: under the clock a tap would go to the system.
+        func isClearOfTheBar(_ tab: XCUIElement) -> Bool {
+            tab.exists && tab.frame.minY >= app.buttons["sortOptions.items"].frame.maxY + 4
+        }
+        let owned = firstRow(), ownedTabs = tabs.buttons["Owned"].frame.maxY
         XCTAssertTrue(owned.label.hasPrefix("Leica M6,"), "Owned opens on \(owned)")
 
+        var shown = owned
         for (side, first) in [("Sold", "Blues Junior, "), ("Owned", owned.label)] {
             for _ in 0..<4 { app.swipeUp(velocity: .fast) }
-            let end = firstRow()
-            showSide(side, on: toggle)
-            let row = firstRow()
-            print("T012b \(side): opens on \(row), the other side was at \(end)")
-            XCTAssertTrue(row.label.hasPrefix(first), "\(side) opens on \(row)")
-            XCTAssertEqual(row.top, owned.top, accuracy: 0.5, "\(side) opens on \(row)")
+            let end = firstRow(), tab = tabs.buttons[side]
+            XCTAssertTrue(end.label != shown.label || end.top < shown.top, "nothing was scrolled before \(side)")
+            XCTAssertFalse(isClearOfTheBar(tab), "the tabs are still on screen before \(side)")
+
+            // A little at a time, so the list stops short of its top.
+            let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            for _ in 0..<30 where !isClearOfTheBar(tab) {
+                middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 70)), withVelocity: 200, thenHoldForDuration: 0.2)
+            }
+            _ = firstRow()
+            let place = tab.frame.minY
+            XCTAssertLessThan(tab.frame.maxY, ownedTabs, "the list is back at its top, where the tabs couldn't move anyway")
+            showSide(side, on: tabs)
+            shown = firstRow()
+            print("T013d \(side): opens on \(shown), the tabs from \(place) to \(tab.frame.minY); the other side was at \(end)")
+            XCTAssertEqual(tab.frame.minY, place, accuracy: 0.5, "the tabs moved as \(side) opened")
+            XCTAssertTrue(shown.label.hasPrefix(first), "\(side) opens on \(shown)")
+            XCTAssertEqual(shown.top - tab.frame.maxY, owned.top - ownedTabs, accuracy: 1, "\(side) opens on \(shown)")
         }
-        for _ in 0..<4 { app.swipeUp(velocity: .fast) }
-        XCTAssertNotEqual(firstRow().label, owned.label, "the list is no longer than the screen, so nothing was scrolled")
+    }
+
+    /// `025` G37 and G34: one tap in the header row fires one button, though the
+    /// tabs and the chips are in one row of a list. A tab answers at its edge.
+    ///
+    /// Its mutation: the tabs on the default button style → red.
+    @MainActor
+    func testATapInTheItemsHeaderFiresOneButton() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-seedSold"]
+        app.launch()
+        app.buttons["Items"].tap()
+        let tabs = element(in: app, identifiedBy: "items.sideSwitch")
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5))
+        assertShows("Owned", on: tabs)
+
+        tabs.buttons["Sold"].coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 1)).withOffset(CGVector(dx: 3, dy: -3)).tap()
+        assertShows("Sold", on: tabs, "a tap at the tab's edge must show its side, once")
+        XCTAssertTrue(app.buttons["All"].isSelected, "the tab must leave the chips alone")
+
+        let chip = app.buttons["Guitars"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        chip.tap()
+        XCTAssertTrue(chip.isSelected && !app.buttons["All"].isSelected, "the chip must choose its category")
+        assertShows("Sold", on: tabs, "the chip must leave the side alone")
+
+        tabs.buttons["Owned"].tap()
+        assertShows("Owned", on: tabs)
+        XCTAssertTrue(app.buttons["All"].isSelected, "the Owned side keeps its own chip")
     }
 
     /// At the largest size the header is a row of the same list. A row dropped
@@ -2769,12 +2807,20 @@ final class TroveUITests: XCTestCase {
         func row(_ name: String) -> XCUIElement {
             app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
         }
+        let header = shown()[0]
         /// The second row, dropped `distance` below the header's lower edge.
         func drag(_ second: String, over first: String, to distance: CGFloat) {
             for _ in 0..<6 { app.swipeDown(velocity: .fast) }
-            app.swipeUp(velocity: .slow)
+            // To where the bar covers nothing of the first row, and there is
+            // header above it to drop on.
+            let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            for _ in 0..<8 {
+                let left = row(first).exists ? row(first).frame.minY - 200 : 300
+                guard left > 20 else { break }
+                low.press(forDuration: 0.05, thenDragTo: low.withOffset(CGVector(dx: 0, dy: -min(left, 300))), withVelocity: 300, thenHoldForDuration: 0.3)
+            }
             RunLoop.current.run(until: Date().addingTimeInterval(1))
-            XCTAssertEqual(shown(), ["Items", first, second])
+            XCTAssertEqual(shown(), [header, first, second])
             row(second).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).press(
                 forDuration: 1,
                 thenDragTo: row(first).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
@@ -2785,10 +2831,10 @@ final class TroveUITests: XCTestCase {
         }
 
         drag("Blues Junior", over: "Telecaster", to: 10)
-        XCTAssertEqual(shown().filter { $0 != "Items" }, ["Blues Junior", "Telecaster", "Squier Classic Vibe"], "as it settled")
+        XCTAssertEqual(shown().filter { $0 != header }, ["Blues Junior", "Telecaster", "Squier Classic Vibe"], "as it settled")
         // Reads the order again from the top, with the header over it.
         drag("Telecaster", over: "Blues Junior", to: -60)
-        XCTAssertEqual(shown().filter { $0 != "Items" }.prefix(2), ["Blues Junior", "Telecaster"], "dropped on the header")
+        XCTAssertEqual(shown().filter { $0 != header }.prefix(2), ["Blues Junior", "Telecaster"], "dropped on the header")
     }
 
     /// A row stays where it is dropped (`001` T029b, `025` T011): the last taken
@@ -2964,12 +3010,7 @@ final class TroveUITests: XCTestCase {
         card.tap()
 
         XCTAssertTrue(switchControl.waitForExistence(timeout: 5), "the card should land on the Plans tab")
-        let onActive = expectation(for: NSPredicate(format: "value == %@", "Active"), evaluatedWith: switchControl)
-        XCTAssertEqual(
-            XCTWaiter.wait(for: [onActive], timeout: 5),
-            .completed,
-            "the card must open Plans on Active — the side toggle reads \(String(describing: switchControl.value))"
-        )
+        assertShows("Active", on: switchControl, "the card must open Plans on Active")
     }
 
     /// Creating a plan from a wanted item with none: the Sell Plan opens,

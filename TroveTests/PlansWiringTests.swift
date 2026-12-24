@@ -162,72 +162,31 @@ struct PlansWiringTests {
         #expect(!code.contains("showsThumbnail"), "PlansView.swift still names `showsThumbnail` — the property is gone (QA2)")
     }
 
-    /// G19, criterion 5, and `018` G10: the switch reports through
-    /// `show(_:)` — never bound, which the compiler guards (`SideToggle.side`
-    /// is a `let`, the view model's `side` `private(set)`; the no-`$` leg was
-    /// deleted at `018`'s pre-merge sweep, since it could not fail for a
-    /// behavioural reason) — so changing side reloads and clears nothing; it stands in the header,
-    /// outside the empty-state branch; and since T009a (spec Decision 19) it
-    /// is the glass `SideToggle`, carrying the Plans words, glyphs, label and
-    /// identifier and asking for the other side, read off a toggle built
-    /// through its own `init(side:select:)`. The toggle's body is
-    /// `ItemListSidesWiringTests`' to read.
+    /// G19, criterion 5: the tabs report through `show(_:)`, so changing side
+    /// reloads and clears nothing, and stand outside the empty-state branch, so
+    /// an emptied side keeps the way back. Their words, label and identifier
+    /// are read off tabs built through Plans' own `init(side:select:)`.
     ///
-    /// Mutations (018 T007, re-run on `SideToggle` at T009a): the call moved
-    /// into the empty-state branch → red. (018 sweep): the `select:` closure
-    /// emptied (`{ _ in }`) → red.
-    @Test func theSideToggleReportsThroughShow() throws {
+    /// Mutations: the call moved into the empty-state branch → red; the
+    /// `select:` closure emptied (`{ _ in }`) → red.
+    @Test func theSideTabsReportThroughShow() throws {
         let code = try SourceScan.production(Self.view)
 
-        let calls = SourceScan.argumentLists(of: "SideToggle", in: code)
-        try #require(calls.count == 1, "the screen builds \(calls.count) side switches, expected exactly 1")
-        #expect(calls[0].contains("viewModel.show($0)"), "the switch doesn't report through `viewModel.show`: \(calls[0])")
+        let calls = SourceScan.argumentLists(of: "SideTabs", in: code)
+        try #require(calls.count == 1, "the screen builds \(calls.count) pairs of tabs, expected exactly 1")
+        #expect(calls[0].contains("viewModel.show($0)"), "the tabs don't report through `viewModel.show`: \(calls[0])")
 
         let branches = SourceScan.closureBodies(after: "if let reason = viewModel.emptyReason", in: code)
         try #require(branches.count == 1, "PlansView declares \(branches.count) empty-state branches, expected exactly 1")
         let branch = try #require(branches.first)
         #expect(branch.contains("emptyState(reason)"), "the empty-state branch no longer shows the empty state — wrong span?")
-        #expect(!branch.contains("SideToggle("), "the switch is composed inside the empty-state branch, so an emptied side would lose it")
+        #expect(!branch.contains("SideTabs("), "the tabs are composed inside the empty-state branch, so an emptied side would lose them")
 
-        let active = SideToggle(side: PlansViewModel.Side.active, select: { _ in })
-        let completed = SideToggle(side: PlansViewModel.Side.completed, select: { _ in })
-        #expect(active.side == .active && completed.side == .completed)
-        #expect(active.other == .completed, "a tap on Active doesn't ask for Completed")
-        #expect(completed.other == .active, "a tap on Completed doesn't ask for Active")
-        #expect(
-            active.word(.active) == SellPlanCopy.active && active.word(.completed) == SellPlanCopy.completed,
-            "the Plans toggle's words aren't Active and Completed"
-        )
-        #expect(active.icon(.active) == "clock", "Active's glyph isn't `clock` (Decision 19)")
-        #expect(active.icon(.completed) == "checkmark.circle", "Completed's glyph isn't `checkmark.circle` (Decision 19)")
-        #expect(active.accessibilityLabel == SellPlanCopy.sideSwitchLabel, "the Plans toggle isn't labelled for VoiceOver")
-        #expect(active.identifier == "plans.sideSwitch", "the Plans toggle's identifier changed — the UI tests find it by it")
-    }
-
-    /// Spec Decision 20, as on Items: the control row is Sort By, then the
-    /// side toggle, then the "…" — so the toggle sits beside the "…" whether
-    /// or not Sort By is shown. A fact about the view body no view-model test
-    /// can observe.
-    ///
-    /// Mutation (T009b): the toggle and the sort control swapped → red.
-    @Test func theControlRowIsSortThenToggleThenOverflow() throws {
-        let headers = SourceScan.closureBodies(after: "private var header: some View", in: try SourceScan.production(Self.view))
-        try #require(headers.count == 1, "PlansView declares \(headers.count) headers, expected exactly 1")
-        let header = try #require(headers.first)
-        let rows = SourceScan.closureBodies(after: "HStack(spacing: 8)", in: header)
-        try #require(rows.count == 1, "the header composes \(rows.count) control rows, expected exactly 1: \(header)")
-        let row = try #require(rows.first)
-
-        var starts: [String.Index] = []
-        for part in ["sortControl", "SideToggle(", "overflowControl"] {
-            let found = row.ranges(of: part)
-            try #require(found.count == 1, "the control row names `\(part)` \(found.count) times, expected exactly 1: \(row)")
-            starts.append(found[0].lowerBound)
-        }
-        #expect(
-            starts[0] < starts[1] && starts[1] < starts[2],
-            "the control row isn't Sort By, then the side toggle, then the \"…\" (spec Decision 20): \(row)"
-        )
+        let tabs = SideTabs(side: PlansViewModel.Side.active, select: { _ in })
+        #expect(tabs.sides.map(\.side) == [.active, .completed])
+        #expect(tabs.sides.map(\.word) == [SellPlanCopy.active, SellPlanCopy.completed])
+        #expect(tabs.accessibilityLabel == SellPlanCopy.sideSwitchLabel)
+        #expect(tabs.identifier == "plans.sideSwitch", "the UI tests find the tabs by it")
     }
 
     /// `018` G7 (was 009's G19, P5): neither side's Sort By offers a manual

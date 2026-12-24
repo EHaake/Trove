@@ -14,7 +14,6 @@ import Testing
 @Suite("Item list sides wiring")
 struct ItemListSidesWiringTests {
     private nonisolated static let list = "Trove/Views/Items/ItemListView.swift"
-    private nonisolated static let control = "Trove/Views/Shared/SideToggle.swift"
 
     private func code() throws -> String {
         try SourceScan.production(Self.list)
@@ -289,72 +288,34 @@ struct ItemListSidesWiringTests {
         #expect(!sold.contains(".onMove"), "the Sold side is draggable — its order is the sale dates' (P16)")
     }
 
-    // MARK: - The switch (plan Q15, 018 G10)
+    // MARK: - The tabs (plan Q15, `025` plan §14 D4)
 
-    /// The one call site, and the whole of Q15 as the view can express it:
-    /// the switch reports a choice through `show(_:)`. That the screen binds
-    /// nothing is the compiler's to guard, not this test's: `SideToggle.side`
-    /// is a `let` and the view model's `side` is `private(set)`, so neither a
-    /// `$` projection nor a direct write compiles there. The no-`$` leg this
-    /// test carried could not fail for a behavioural reason and was deleted
-    /// at `018`'s pre-merge sweep, with the name's "AndBindsToNothing".
+    /// The one call site: the tabs report a choice through `show(_:)`. The
+    /// compiler keeps the screen from binding or writing the side: `side` is a
+    /// `let` in `SideTabs` and `private(set)` in the view model.
     ///
-    /// Mutation (018 sweep): the `select:` closure emptied (`{ _ in }`) → red.
-    @Test func theSwitchReportsThroughShow() throws {
-        let code = try code()
-
-        let calls = SourceScan.argumentLists(of: "SideToggle", in: code)
-        try #require(calls.count == 1, "the screen composes \(calls.count) side switches, expected exactly 1")
-        let call = try #require(calls.first)
-
-        #expect(call.contains("viewModel.show($0)"), "the switch doesn't call `show(_:)`: \(call)")
+    /// Mutation: the `select:` closure emptied (`{ _ in }`) → red.
+    @Test func theTabsReportThroughShow() throws {
+        let calls = SourceScan.argumentLists(of: "SideTabs", in: try code())
+        try #require(calls.count == 1, "the screen composes \(calls.count) pairs of tabs, expected exactly 1")
+        #expect(calls[0].contains("viewModel.show($0)"), "the tabs don't call `show(_:)`: \(calls[0])")
     }
 
-    /// Spec Decision 20: the control row is Sort By, then the side toggle, then
-    /// the "…" — so the toggle sits beside the "…" whether or not Sort By is
-    /// shown, and never moves when it comes and goes. A fact about the view
-    /// body no view-model test can observe.
+    /// Plan §4: the tabs stand in the header, so they are on screen over an
+    /// empty Owned side exactly as over rows. The empty state is a row of the
+    /// same list, spelled once since `025` T013d.
     ///
-    /// Mutation (T009b): the toggle and the sort control swapped → red.
-    @Test func theControlRowIsSortThenToggleThenOverflow() throws {
-        let header = try body(of: "private var header: some View")
-        let rows = SourceScan.closureBodies(after: "WrapLayout(spacing: 8)", in: header)
-        try #require(rows.count == 1, "the header composes \(rows.count) control rows, expected exactly 1: \(header)")
-        let row = try #require(rows.first)
-
-        var starts: [String.Index] = []
-        for part in ["sortControl", "SideToggle(", "overflowControl"] {
-            let found = row.ranges(of: part)
-            try #require(found.count == 1, "the control row names `\(part)` \(found.count) times, expected exactly 1: \(row)")
-            starts.append(found[0].lowerBound)
-        }
-        #expect(
-            starts[0] < starts[1] && starts[1] < starts[2],
-            "the control row isn't Sort By, then the side toggle, then the \"…\" (spec Decision 20): \(row)"
-        )
-    }
-
-    /// Plan §4: the switch lives in the standing header, so it is on screen
-    /// over an empty Owned side exactly as it is over rows. The empty state is
-    /// spelled twice since `025`: in the list that holds the whole screen at the
-    /// accessibility sizes, and in the rows' place at every other.
-    ///
-    /// Mutation (018 T007): the `SidePicker(` call moved into the empty-state
-    /// branch → red. Re-run on `SideToggle` at T009a → red.
-    @Test func theSwitchStandsOutsideTheEmptyState() throws {
+    /// Mutation: the `SideTabs(` call moved into the empty-state branch → red.
+    @Test func theTabsStandOutsideTheEmptyState() throws {
         let branches = SourceScan.closureBodies(after: "if let reason = viewModel.emptyReason", in: try code())
-        try #require(branches.count == 2, "the screen shows its empty state from \(branches.count) places, expected 2")
+        try #require(branches.count == 1, "the screen shows its empty state from \(branches.count) places, expected 1")
+        let branch = branches[0]
 
-        for branch in branches {
-            #expect(
-                !branch.contains("SideToggle(") && !branch.contains("header"),
-                "the switch is composed inside an empty-state branch, so an emptied side would lose it"
-            )
-            #expect(
-                branch.contains("emptyState(reason)"),
-                "an empty-state branch no longer shows the empty state — wrong span?"
-            )
-        }
+        #expect(
+            !branch.contains("SideTabs(") && !branch.contains("header"),
+            "the tabs are composed inside the empty-state branch, so an emptied side would lose them"
+        )
+        #expect(branch.contains("emptyState(reason)"), "the empty-state branch no longer shows the empty state — wrong span?")
     }
 
     /// The Dashboard's Sold card lands here, and the side carries no
@@ -460,94 +421,16 @@ struct ItemListSidesWiringTests {
         #expect(state.contains("isAddingItem = true"), "the everything-sold state offers no way to add something new")
     }
 
-    // MARK: - The control itself (018 G10, plan §4 and Q3, Decision 19)
+    // MARK: - The control itself
 
-    /// Since `018` T009a (spec Decision 19) the switch is one glass button in
-    /// the header's control row showing the current side, and a tap asks
-    /// `select` for the other side — so a choice reaches the screen's
-    /// `show(_:)` and nothing writes the side directly. The action is read
-    /// whole and compared as a whole literal; the style as `OverflowMenu`'s
-    /// minus the circle, and since T009b (spec Decision 20) the colour the
-    /// ternary over `leading` — brass on the leading side, `ink` on the
-    /// trailing (`025` Q10) — with no other theme colour in the file; since
-    /// T009d (spec Decision 21) that ternary is the showing row's own
-    /// `foregroundStyle`, the row blur-replaced on the
-    /// app's one motion curve (`025` T008a; a 0.3 s smooth one before), and both sides' rows laid out hidden beside it. The Items toggle's words,
-    /// glyphs, VoiceOver label, identifier and the side a tap asks for are
-    /// read off a toggle built through its own `init(side:select:)`, so they
-    /// are values rather than spellings.
-    ///
-    /// Mutations (T009a): the action `select(side)` → red; a theme colour
-    /// named in the file → red. (T009b): the ternary's two colours swapped →
-    /// red; a second theme colour named in the file → red. (T009c): the
-    /// label row's `.animation(nil, value: side)` removed → red, a leg
-    /// T009d replaced. (T009d): `.blurReplace` → `.opacity` → red;
-    /// `.id(side)` removed → red; `.animation(nil, value: side)` restored in
-    /// place of the smooth animation → red; the smooth animation removed →
-    /// red; either hidden row removed → red; the ternary moved back to the
-    /// button's tint → red.
-    @Test func theSwitchIsAGlassToggleAskingForTheOtherSide() throws {
-        let code = try SourceScan.production(Self.control)
-        let anchor = "struct SideToggle<Side: Hashable>: View"
-        try #require(code.contains(anchor), "SideToggle.swift no longer declares `\(anchor)`")
-
-        let bodies = SourceScan.closureBodies(after: "var body: some View", in: code)
-        try #require(bodies.count == 1, "SideToggle declares \(bodies.count) bodies, expected exactly 1")
-        let body = try #require(bodies.first)
-
-        // A `Button`, and no menu: a tap shows the other side (Decision 19).
-        let actions = SourceScan.closureBodies(after: "Button", in: body)
-        try #require(actions.count == 1, "SideToggle's body builds \(actions.count) buttons, expected exactly 1: \(body)")
-        let action = try #require(actions.first).trimmingCharacters(in: .whitespacesAndNewlines)
-        #expect(action == "select(other)", "a tap doesn't ask for the other side — the action reads `\(action)`")
-        // Word-bounded, so `SortMenuCopy` (the label type) doesn't match.
-        #expect(
-            !body.contains(try Regex(#"(?:^|[^A-Za-z0-9_])Menu\s*[{(]"#)),
-            "the toggle opens a menu — a tap shows the other side (Decision 19): \(body)"
-        )
-
-        #expect(
-            body.contains(try Regex(#"\.buttonStyle\(\.glass\)\s*\.controlSize\(\.regular\)"#)),
-            "the toggle isn't `OverflowMenu`'s glass button at the regular control size: \(body)"
-        )
-        #expect(!body.contains(".tint("), "the toggle's colour is back on the button's tint — the showing row carries it (spec Decisions 20 and 21): \(body)")
-        // Decision 21: both sides laid out hidden, so the capsule is the wider
-        // side's width on both sides (G1 measures the width this buys).
-        for hidden in ["row(leading).frame(height: 0).hidden()", "row(trailing).frame(height: 0).hidden()"] {
-            #expect(body.contains(hidden), "the toggle no longer lays out `\(hidden)` — the capsule resizes on a tap and clips the wider word (spec Decision 21): \(body)")
-        }
-        // Decision 20 on the showing row, and Decision 21's swap — the whole
-        // chain, in that order: brass while the leading side shows, `ink`
-        // while the trailing side does, a new identity per side
-        // blur-replaced, on the app's one motion curve (`025`, plan §2).
-        // The transition is film's choice (T009d): an opacity crossfade draws
-        // both words superimposed (T009c) — only film sees it.
-        #expect(
-            body.contains(try Regex(#"row\(side\)\s*\.foregroundStyle\(side == leading \? theme\.colors\.brass : theme\.colors\.ink\)\s*\.id\(side\)\s*\.transition\(\.blurReplace\)\s*\}\s*\.frame\(height: 0\)\s*\.animation\(theme\.metrics\.motion\(reduceMotion: reduceMotion\), value: side\)"#)),
-            "the toggle's showing row isn't brass on the leading side and `ink` on the trailing, blur-replaced per side on the theme's motion curve (spec Decisions 20 and 21): \(body)"
-        )
-        #expect(!body.contains("animation(nil"), "the toggle's swap is un-animated again — the person sees no motion on a tap (spec Decision 21): \(body)")
-        #expect(!body.contains(".buttonBorderShape("), "the toggle sets a border shape — it is a capsule, the \"…\" alone is a circle: \(body)")
-        #expect(body.contains(".accessibilityLabel(accessibilityLabel)"), "the toggle carries no VoiceOver label: \(body)")
-        #expect(body.contains(".accessibilityValue(word(side))"), "the toggle doesn't speak the side showing as its value: \(body)")
-        #expect(body.contains(".accessibilityIdentifier(identifier)"), "the toggle carries no identifier: \(body)")
-        // It reports; it never writes. A `@Binding` here would be a second
-        // way to change sides, one that skips `show(_:)`.
-        #expect(!code.contains("@Binding"), "the toggle binds the side instead of reporting a choice (plan Q3)")
-        #expect(
-            code.ranges(of: "theme.colors").count == 2,
-            "SideToggle.swift names \(code.ranges(of: "theme.colors").count) theme colours — the showing row's brass and `ink` are the only ones it draws (spec Decision 20)"
-        )
-
-        let owned = SideToggle(side: ItemListViewModel.Side.owned, select: { _ in })
-        let sold = SideToggle(side: ItemListViewModel.Side.sold, select: { _ in })
-        #expect(owned.side == .owned && sold.side == .sold)
-        #expect(owned.other == .sold, "a tap on Owned doesn't ask for Sold")
-        #expect(sold.other == .owned, "a tap on Sold doesn't ask for Owned")
-        #expect(owned.word(.owned) == SaleCopy.owned && owned.word(.sold) == SaleCopy.sold, "the Items toggle's words aren't Owned and Sold")
-        #expect(owned.icon(.owned) == "shippingbox", "Owned's glyph isn't `shippingbox` (Decision 19)")
-        #expect(owned.icon(.sold) == "tag", "Sold's glyph isn't `tag` (Decision 19)")
-        #expect(owned.accessibilityLabel == "Owned or sold", "the Items toggle isn't labelled for VoiceOver")
-        #expect(owned.identifier == "items.sideSwitch", "the Items toggle's identifier changed — the UI tests find it by it")
+    /// The words, the spoken label and the identifier, read off tabs built
+    /// through the Items list's own `init(side:select:)`. How they look is
+    /// `HeaderBarTests`', and that a tap shows its side the UI suite's.
+    @Test func theItemsTabsAreOwnedAndSold() {
+        let tabs = SideTabs(side: ItemListViewModel.Side.owned, select: { _ in })
+        #expect(tabs.sides.map(\.side) == [.owned, .sold])
+        #expect(tabs.sides.map(\.word) == [SaleCopy.owned, SaleCopy.sold])
+        #expect(tabs.accessibilityLabel == "Owned or sold")
+        #expect(tabs.identifier == "items.sideSwitch", "the UI tests find the tabs by it")
     }
 }

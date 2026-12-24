@@ -30,22 +30,22 @@ struct ItemListScreenTests {
                 }.count >= pixels
             }.map { CGFloat($0) / 3 }
         }
-        // The title is the only `ink` in the top of the screen left of the
-        // controls; the row has no photo, so it starts with the drawing's tile.
-        let title = try #require(firstColumn(of: colors.ink, in: 0..<(120 * 3), atLeast: 1), "no title")
+        // Between the bar and the tabs only the title is `ink`; the row has no
+        // photo, so it starts with the drawing's tile.
+        let bar = Int(host.safeArea.top) + 48
+        let title = try #require(firstColumn(of: colors.ink, in: ((bar + 20) * 3)..<((bar + 74) * 3), atLeast: 1), "no title")
         // More than a pixel of it, because the margin number's soft edges pass
         // through the tile's color.
-        let row = try #require(firstColumn(of: colors.tile, in: (220 * 3)..<(400 * 3), atLeast: 10), "no row")
+        let row = try #require(firstColumn(of: colors.tile, in: ((bar + 252) * 3)..<((bar + 318) * 3), atLeast: 10), "no row")
         print("Items, \(mode == .light ? "light" : "dark") — the title starts at \(title), the row at \(row)")
         #expect(abs(row - ThemeMetrics.standard.gutter) < 0.5, "the row starts at \(row)")
         #expect(title >= row && title - row < 3, "the title starts at \(title), the row at \(row)")
     }
 
-    /// Q6, G15: at the accessibility sizes the search field is in the list with
-    /// the rows, and is the same field, still focused, once nothing matches.
+    /// G15: the search field is in the list with the rows, and is the same
+    /// field, still focused, once nothing matches.
     ///
-    /// Its mutation: the empty state shown instead of the list → red, at the
-    /// largest size.
+    /// Its mutation: the empty state shown instead of the list → red.
     @Test(arguments: [DynamicTypeSize.large, .accessibility5])
     func theSearchFieldKeepsItsFocusWhenASearchStopsMatching(size: DynamicTypeSize) async throws {
         let host = try await HostedScreen.items.host()
@@ -53,14 +53,47 @@ struct ItemListScreenTests {
         host.set(size)
         _ = try await host.texts(awaiting: ["Contax T2"])
 
-        try host.type("contax")
+        try await host.type("contax")
         _ = try await host.texts(awaiting: ["contax", "1"])
         let field = try #require(host.textField)
-        try host.type("zz")
+        try await host.type("zz")
         let texts = try await host.texts(awaiting: ["Clear search"])
 
         #expect(texts.contains { $0.string == "Clear search" }, "the search still matches")
         #expect(host.textField === field && field.isFirstResponder, "the field was replaced or lost its focus")
+    }
+
+    /// G37: an empty side stands in the middle of the room under the header,
+    /// less the foot that lifts it a little, and there is nothing to scroll.
+    ///
+    /// Its mutations: the row without its least height → red; without the space
+    /// above that matches the list's own below → red.
+    @Test func anEmptySideIsCenteredUnderTheHeader() async throws {
+        let container = try makeInMemoryContainer()
+        let host = try ScreenHost(over: container, height: 667) {
+            NavigationStack { ItemListView(modelContext: container.mainContext) }
+        }
+        defer { host.close() }
+        host.set(.large)
+        _ = try await host.texts(awaiting: ["No gear yet", "Add an item"])
+
+        let colors = ThemeColors.light
+        let drawing = try Drawing(host.picture())
+        // Right of the tabs' words, whose soft edges have the rule's color too.
+        let tabs = try #require(
+            drawing.box(of: colors.rule, in: CGRect(x: 150, y: host.safeArea.top + 170, width: 100, height: 30)), "no rule under the tabs"
+        )
+        // Left of the + button, which is brass too.
+        let below = CGRect(x: 0, y: tabs.maxY + 1, width: 280, height: 667)
+        let mark = try #require(drawing.box(of: colors.label, in: below), "no mark")
+        let button = try #require(drawing.box(of: colors.brass, in: below), "no button")
+        let above = mark.minY - tabs.maxY
+        let under = 667 - host.safeArea.bottom - ThemeMetrics.standard.emptyStateFoot - button.maxY
+        print("Empty side: the tabs end at \(tabs.maxY), the mark starts at \(mark.minY), the button ends at \(button.maxY)")
+        #expect(abs(above - under) < 6, "\(above) above it and \(under) under it")
+
+        let scrollRoom = try host.scrollRoom()
+        #expect(scrollRoom < 1, "the list scrolls \(scrollRoom) pt over nothing")
     }
 
     /// The money takes the width it wants and the name takes more lines. At

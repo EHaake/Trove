@@ -688,7 +688,7 @@ once, and the screens not converted only have to work and pass.
   page's difference reads '+$900 · +31%' until T013e. 2,174 tests, 38 known issues,
   run twice; eight UI tests.
 
-- [ ] **T013d — The Items list.**
+- [x] **T013d — The Items list.**
   Per plan §14 D4, D5; criteria 5, 8, 9, 12, 14. **First** `SideTabs` and `HeaderBar`, new. Then one
   `List` at every size, `HeaderBar` pinned, everything else in the header row; the summary,
   `PageTitle`, `SideTabs`, search and chips at the plan's gaps; hairline and small title, their
@@ -721,6 +721,26 @@ once, and the screens not converted only have to work and pass.
   check the tabs under the title cure it.
   **Verify:** `scripts/verify.sh` green; the UI tests that open Items or Plans green, by name;
   mutations recorded.
+  **Done**: 2,172 unit tests pass (38 known issues). Full UI run 50 of 53: the three
+  red tests relied on where the old header was, and pass with the two changes now in
+  plan §12. Within about 1 pt of the prototype, light and dark alike; rows start lower
+  because search and chips stand where it has groups. The bar is 48 tall, not 44, as
+  the prototype draws it. Pull to refresh shows under the solid bar; the Sold card
+  lands at the top; the search field stays in view, though the simulator showed no
+  software keyboard; Plans shows its … again at the largest size. 33 of 34 mutations
+  red. Green: a row reading the view model does not fail
+  testADraggedRowStaysWhereItIsDropped, so that rule is unguarded (T013d1).
+  PageTitleTests fails now and then, 3 of 12 full runs (T013d1). FieldStyleTests lost
+  focus to another suite typing; typing tests now take turns. No crash reports.
+
+- [ ] **T013d1 — Two test gaps T013d left.**
+  (a) `PageTitleTests.aTitleTakesTheLargerSizeWhereItFits` is red in about one full run in four:
+  the title is recorded more than once. Find which it is, the recorder counting one drawing twice
+  or the title drawn twice, by instrumenting it, and fix the cause; no assertion about size,
+  lines or height weakened. (b) A row that reads the view model turns no drag test red. Try the
+  largest-size drag test against that mutation; if it stays green too, say so here and stop.
+  Files: `TroveTests/PageTitleTests.swift`, `TroveTests/ScreenHost.swift`.
+  **Verify:** four full `scripts/verify.sh` runs green; the title suite's mutations still red.
 
 - [ ] **T013e — The item page.**
   Per plan §14 D4's bar, D5's ground, D7; criteria 4, 8, 9, 12, 14. **First** G33's UI test, green on today's page; then
@@ -1177,4 +1197,5 @@ here too.
 | T013b2 (`sdd-implementer`) | implementation | 271,056 (57 tool uses, 47 min) | Green; one planned snippet needed a modifier |
 | T013b1 and T013b2 review (`skeptical-reviewer`) | top | 149,857 (31 tool uses, 2.6 min) | Signed off, eleven notes; into T013c, T013h and the plan |
 | T013c (`sdd-implementer`) | implementation | 426,255 (92 tool uses, 54 min) | Green; no fix needed |
-| T013c review (`skeptical-reviewer`) | top | see the commit | Signed off, five notes; into T013d, T013e and the plan |
+| T013c review (`skeptical-reviewer`) | top | 222,434 (49 tool uses, 2.5 min) | Signed off, five notes; into T013d, T013e and the plan |
+| T013d (`sdd-implementer`) | implementation | 143,100 (122 tool uses, 129 min) | Built; two old UI-test positions corrected by the orchestrator from its tested patches |

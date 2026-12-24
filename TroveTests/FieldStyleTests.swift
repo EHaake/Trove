@@ -33,7 +33,7 @@ struct FieldStyleTests {
 
     private func open(_ form: Form) async throws -> (HostedWindow, name: UITextField, price: UITextField) {
         let window = try HostedWindow(CGRect(x: 0, y: 0, width: 375, height: 700)) { Fields(form: form) }
-        window.takeKeyboard()
+        try await window.takeKeyboard()
         try await window.settle()
         let fields = window.views(UITextField.self)
         try #require(fields.count == 2, "\(fields.count) one-line fields, not 2")

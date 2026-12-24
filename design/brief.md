@@ -198,9 +198,9 @@ and is the screen's one prominent action. Until `025` the header's controls
 wore it too. They stand on the page and float over nothing, and as capsules
 they looked like another app's beside the serif titles, so **Sort By** is now
 its order's name with a small chevron and the **"…"** three dots, both plain
-and in `ink`. The **side toggle** (Owned / Sold, Active / Completed) keeps its
-capsule until it becomes two underlined words. The system's own bars, the tab
-bar among them, keep the system's glass.
+and in `ink`. The **side toggle** (Owned / Sold, Active / Completed) became two
+underlined words. The system's own bars, the tab bar among them, keep the
+system's glass.
 
 **One exception, from `025`: the appearance choice in Settings.**
 Automatic, Light and Dark are three of Trove's own chips rather than the

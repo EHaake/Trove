@@ -563,6 +563,12 @@ import, CSV, copy, market and photo suite, and every other UI test, the ones tha
 a form included. A diff in one of them
 is a stop, except those §14 names.
 
+**Two more, found at T013d**, where the header changed place under the test and not the
+behavior. `tapOutsideMenu` tapped at the top left, where sort now sits, so its tap landed on
+the open menu; it taps low on the left instead. `testARowIsDraggedToTheTopAtTheLargestSize`
+expected "Items" to be the first text and one swipe to clear the header; it reads the first text
+from the screen and scrolls until the bar covers nothing of the row. No order it asserts changed.
+
 ## 13. Guards that can fail (each with the mutation that turns it red)
 
 | # | Claim | Test | Mutation |
