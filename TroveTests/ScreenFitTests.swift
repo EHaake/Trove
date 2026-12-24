@@ -88,7 +88,7 @@ struct ScreenHostTests {
 /// A screen not yet converted lists the texts it shortens as known issues, by
 /// name, so a new one is red, and so is one that has been fixed and not taken
 /// off. Its mutations: `lineLimit(1)` on a name that wraps → red; the Overview's
-/// Spent and Gain without their scale factor → red; a row's `lineLimit(1)`
+/// total without its scale factor → red; a row's `lineLimit(1)`
 /// removed → red, as fixed; a screen drawn over an empty store → red; a sheet's
 /// content held at the default size → red, every sheet. G20: `lineLimit(1)` on
 /// `FieldStyle`'s resting text → red, the item form with the long name.
@@ -159,10 +159,10 @@ enum HostedScreen: CaseIterable {
     var expected: [String] {
         let longName = UITestSeed.lookLongName
         return switch self {
-        case .overview: ["TROVE", "21,680", "$19,748", "2 items · $2,050", "Photography", "Audio"]
-        case .overviewOfACategory: ["5,000", "$4,100", "Medium format"]
-        case .overviewWithAskingPrices: ["TROVE", "Market · $2,170 · 3 of 4 items", "Music"]
-        case .overviewEmpty: ["TROVE", "Nothing tracked yet", "Add an item"]
+        case .overview: ["8 ITEMS · 3 CATEGORIES", "Trove", "$21,680", "$19,748", "+$1,932", "1 item not yet valued", "2 items · $2,050", "−\u{2060}$899 vs paid", "1 active sell plan", "By value", "Photography", "Audio", "03"]
+        case .overviewOfACategory: ["Photography\u{00A0}→ Cameras\u{00A0}→ Medium format", "$1,234,567", "$1,102,950", "+$131,617", "Digital backs"]
+        case .overviewWithAskingPrices: ["Trove", "Market · $2,170 · 3 of 4 items", "Music"]
+        case .overviewEmpty: ["Trove", "Nothing tracked yet", "Add an item"]
         case .items:
             ["Items", "Search name or serial", longName, "Hasselblad 500C/M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
              "Rega Planar 3", "Leica Noctilux-M 50mm f/0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued",
@@ -262,11 +262,6 @@ enum HostedScreen: CaseIterable {
         let category = "a row holds its category to one line"
 
         return switch self {
-        case .overview:
-            [KnownIssue("a category's name and value share one line", ["Photography", "$17,400"], at: largest)]
-        case .overviewOfACategory:
-            [KnownIssue("a category's name and value share one line", ["Cameras", "Medium format"], at: largest),
-             KnownIssue("the Sold card's outcome is held to one line", ["−\u{2060}$1,049 vs paid"], at: largest)]
         case .wishlist, .wishlistByHowSoon:
             [KnownIssue(name, ["Nikon NIKKOR Z 70-200mm f/2.8 VR S"], at: all),
              KnownIssue(name, ["Leica M6", "Roland JC-120"], at: largest),
@@ -327,6 +322,14 @@ extension HostedScreen {
             try UITestSeed.sellPlan(into: context, now: .now)
         // Past the thirty days a figure is shown for.
         case .itemPageRefreshDue: try UITestSeed.sellPlan(into: context, now: .now - 40 * 24 * 60 * 60)
+        // With a total too long for its line at the largest size.
+        case .overviewOfACategory:
+            try UITestSeed.look(into: context, now: Self.now)
+            context.insert(Item(
+                name: "Phase One IQ4", categoryPath: "Photography/Cameras/Medium format/Digital backs",
+                purchasePriceCents: 110_000_000, currentValueCents: 123_071_700
+            ))
+            try context.save()
         default: try UITestSeed.look(into: context, now: Self.now)
         }
 
@@ -353,7 +356,7 @@ extension HostedScreen {
         case .overview, .overviewWithAskingPrices, .overviewEmpty:
             return try page(DashboardView(modelContext: context))
         case .overviewOfACategory:
-            return try page(DashboardView(modelContext: context, scope: "Photography/Cameras"))
+            return try page(DashboardView(modelContext: context, scope: "Photography/Cameras/Medium format"))
         case .items, .itemsWithAskingPrices, .itemsEmpty, .itemsAllSold:
             return try page(ItemListView(modelContext: context))
         case .itemsSold, .itemsNoneSold:

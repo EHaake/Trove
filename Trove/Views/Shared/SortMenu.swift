@@ -33,10 +33,6 @@ struct SortMenu<Option: Hashable>: View {
     var badgeLabel: ((Option) -> String)? = nil
     let select: (Option) -> Void
 
-    @Environment(\.theme) private var theme
-    /// On the word's own curve.
-    @ScaledMetric(relativeTo: .subheadline) private var chevronSize: CGFloat = 10
-
     /// How far the tap area starts before the word. It takes no room.
     private let reach: CGFloat = 12
 
@@ -56,16 +52,7 @@ struct SortMenu<Option: Hashable>: View {
                 }
             }
         } label: {
-            HStack(spacing: 6) {
-                Text((badgeLabel ?? label)(selection))
-                    .font(theme.typography.body)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: chevronSize, weight: .medium))
-            }
-            .foregroundStyle(theme.colors.ink)
-            .frame(minHeight: 44)
-            .padding(.leading, reach)
-            .contentShape(Rectangle())
+            MenuWord((badgeLabel ?? label)(selection), reach: reach)
         }
         .buttonStyle(.plain)
         .padding(.leading, -reach)

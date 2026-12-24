@@ -104,6 +104,8 @@ struct ContrastTests {
             "Trove/Views/Shared/TroveButtonStyle.swift": ["soft": 1],
             "Trove/Views/Shared/ChoiceChips.swift": ["tint": 1],
             "Trove/Views/Items/SoldMark.swift": ["tint": 1],
+            // The track of the value bar.
+            "Trove/Views/Dashboard/ValueRuler.swift": ["soft": 1],
             // The drawing where there is no photo, and its lines, which are no
             // text color (G21).
             "Trove/Views/Shared/GearDrawingView.swift": ["tile": 1, "drawing": 1],

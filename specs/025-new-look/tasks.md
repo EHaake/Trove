@@ -1076,7 +1076,7 @@ once, and the screens not converted only have to work and pass.
   in save(), then MoneyField's amount goes; share the scroll and save-bar layout, now
   in three forms.
 
-- [ ] **T015 — The Overview.**
+- [x] **T015 — The Overview.**
   Per plan §1 (the category bar), §2 (`total`), Q3, Q6, Q8; criteria 1, 2, 4, 8, 9, 12. The
   wordmark in `heading`, a category's title in `title` with a deep path wrapping, the total,
   the value bar, the market line, Spent and Gain, the un-valued callout, Sold, Plans, the
@@ -1095,6 +1095,16 @@ once, and the screens not converted only have to work and pass.
   can't see; the total's scale factor has no guard, so the test uses a six-digit total.
   **From T007's review**: a category path's arrow doesn't start a line, if that can be had simply.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
+  **Done**: In the order and at the sizes of the prototype's home: caps line, 47 pt
+  title, 58 pt total, value bar, Spent and Gain, the callout, Sold, Sell plans, By
+  category; only the bar stays put. The wordmark is a PageTitle, 'Trove' in mixed case
+  as the prototype's titles are, not Q3's tracked heading. New OnwardArrow and
+  MenuWord. 28 of 30 mutations red; the other two claims dropped. 2,243 unit tests
+  pass, 34 known issues; eight UI tests pass; no crash reports. At the largest size on
+  375 pt a path's arrow starts a line ('Photography' leaves it no room). Left: '1 item
+  not yet valued / They're left out' disagrees in number (older copy; T020). For the
+  merge with T014a: its UI test waits for 'TROVE'. For T019: the old Overview aliases
+  go.
 
 - [ ] **T016 — The wishlist: list, page and form.**
   Per plan §3–§5, Q6, Q11; criteria 1, 5, 8, 9, 12. The list as T011's, its shared scroll
@@ -1432,3 +1442,4 @@ here too.
 | T014a decision review (`skeptical-reviewer`) | top | not reported | Plan §14 D14 |
 | T014a decision review usage | top | 141,679 (30 tool uses, 3 min) | |
 | T014 (`sdd-implementer`) | implementation | 423,312 (82 tool uses, 78 min), plus a follow-up | Green; amounts pasted in another country's form are now refused |
+| T015 (`sdd-implementer`) | implementation | 423,010 (69 tool uses, 59 min) | Green; no fix needed |

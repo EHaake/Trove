@@ -25,7 +25,7 @@ nonisolated enum FontFace: String, CaseIterable, Sendable {
 /// ask for `theme.typography.rowTitle`, never for a point size. Every role
 /// follows the iPhone's text-size setting (`TypeGrowthTests`).
 struct ThemeTypography: Sendable, Equatable {
-    /// The Overview's total, and only that.
+    /// A page's one large figure. Drawn through `PageFigure`.
     let total: Font
     /// A page's title, on up to two lines. Drawn through `PageTitle`.
     let title: Font
@@ -36,7 +36,7 @@ struct ThemeTypography: Sendable, Equatable {
     let barTitle: Font
     /// A large figure.
     let figure: Font
-    /// A heading, and the TROVE wordmark.
+    /// A heading.
     let heading: Font
     /// The rating numerals.
     let numeral: Font

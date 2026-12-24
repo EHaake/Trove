@@ -178,10 +178,9 @@ struct HeaderControlsWiringTests {
     /// G5, its order legs (plan §3, R5): the Dashboard's order control is a
     /// system `Menu` holding one "Order by" section of `Toggle` rows built by
     /// one `ForEach` over `BreakdownOrder.allCases`, each row's setter
-    /// writing the order and reloading; its label is the mock's mono text,
-    /// and nothing in the control is glass — the label sits inside the
-    /// breakdown card, in the body, where a glass capsule inside a plate is
-    /// the stacking P8 forbids (Decision 13).
+    /// writing the order and reloading; its label is Sort By's word
+    /// and chevron (`025` T015), and nothing in the control is glass (Decision
+    /// 13).
     ///
     /// **This checks spelling only**, as G2 does: the one header, the
     /// checked row and the chosen order on screen are
@@ -190,7 +189,7 @@ struct HeaderControlsWiringTests {
     /// Mutations (T006): `viewModel.load()` dropped from the setter → red
     /// (the reload leg); `.buttonStyle(.glass)` on the label → red (the
     /// no-glass leg).
-    @Test func theDashboardsOrderControlIsASystemMenuOfToggleRowsUnderOrderByOnTheMonoLabel() throws {
+    @Test func theDashboardsOrderControlIsASystemMenuOfToggleRowsUnderOrderBy() throws {
         let code = try SourceScan.production("Trove/Views/Dashboard/DashboardView.swift")
         let controls = SourceScan.closureBodies(after: "private var orderControl: some View", in: code)
         try #require(controls.count == 1, "DashboardView declares \(controls.count) `orderControl`s, expected exactly 1")
@@ -215,8 +214,8 @@ struct HeaderControlsWiringTests {
 
         let labels = SourceScan.closureBodies(after: "} label:", in: control)
         try #require(labels.count == 1, "the order control's `Menu` opens \(labels.count) label closures, expected exactly 1: \(control)")
-        #expect(labels[0].contains(".monoLabel("), "the order control's label is no longer the mock's mono text: \(labels[0])")
-        #expect(!control.contains(".glass"), "the order control wears glass — it sits in the body, inside a card (Decision 13, P8): \(control)")
+        #expect(labels[0].contains("MenuWord("), "the order control's label is no longer the one Sort By has: \(labels[0])")
+        #expect(!control.contains(".glass"), "the order control wears glass — it sits in the body (Decision 13, P8): \(control)")
     }
 
     /// G11 (spec Decision 14, plan §5 Q4): the add button is the system's

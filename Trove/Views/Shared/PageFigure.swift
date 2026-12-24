@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The one large figure of an item's page.
+/// The one large figure of a page: an item's, or the Overview's.
 struct PageFigure: View {
     let text: String
 

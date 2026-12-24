@@ -107,11 +107,11 @@ never subset or renamed inside.
 | Role | Face | Size (pt) | Grows like | For |
 |---|---|---|---|---|
 | `total` | Display | 58 | largeTitle | the main figure of the Overview and of an item's page |
-| `title` | Display | 47 | largeTitle | page titles, on a line of their own: lists, an item, a category's Overview |
+| `title` | Display | 47 | largeTitle | page titles, on a line of their own: lists, an item, the Overview |
 | `titleLong` | Display | 36 | largeTitle | a title that would take more than two lines at 47, or has a word wider than the page; and, until they convert, every title beside its controls |
 | `barTitle` | Regular | 18 | subheadline | the small title of a scrolled header |
 | `figure` | Subhead | 26 | title | a large figure |
-| `heading` | Subhead | 25 | title | a heading, and the TROVE wordmark |
+| `heading` | Subhead | 25 | title | a heading, and a category's name on the Overview |
 | `numeral` | Subhead | 27 | title | the rating numerals |
 | `stat` | Subhead | 23 | title2 | a figure in a pair |
 | `rowFigure` | Subhead | 19 | title3 | a row's money |
@@ -462,7 +462,7 @@ draws the menu, its group breaks, its disabled rows and its submenus.
 | Glyph | SF `ellipsis` at `15.5`, in `ink`: 14 wide, as the prototype's 22 pt glyph draws it. It grows on `largeTitle`'s curve, so it stays inside its area |
 | Busy state | the glyph swaps to a small `ProgressView`; the whole control disabled, spoken "Working" |
 | Accessibility | "More actions", no hint: a menu's button announces itself as a pop-up button (`018` criterion 11). Sort By and the Dashboard order control carry no hint either |
-| Dashboard order control (`013` A, P12; `018` Decision 12) | the "By value" label — `eyebrow` in `label`, no pill and **no glass** (it sits in the body, not on the top row — `018` Decision 13) — opening the system menu: `Section("Order by")` over `Toggle` checkmark rows, the current order checked |
+| Dashboard order control (`013` A, P12; `018` Decision 12) | the "By value" label, drawn as Sort By's (`MenuWord`), at the right of the By category rule; **no glass** (`018` Decision 13). It opens the system menu: `Section("Order by")` over `Toggle` checkmark rows, the current order checked |
 
 ### List header (`018`, `025`)
 
@@ -481,12 +481,12 @@ The Wishlist and Plans keep `018`'s header until `025` T016 and T017:
 
 | Property | Value |
 |---|---|
-| Title | `titleLong` on one line, shrinking to fit the width the controls leave (`minimumScaleFactor` `0.7`) rather than ending in "…". The Overview's TROVE wordmark takes `heading`, tracked; a category's Overview takes `title` |
+| Title | `titleLong` on one line, shrinking to fit the width the controls leave (`minimumScaleFactor` `0.7`) rather than ending in "…". |
 | Title row | `TitleRowLayout`: the title at the leading edge, the controls at their ideal width, the title's line box centered on the controls' middle. The row is the controls' height, the title overhanging it equally, so a bigger title moves nothing under it; with no controls, the row is the title's own line box (Decision 23) |
 | When it doesn't fit | if the controls plus the title at its smallest scale are too wide, the title goes above and the controls below, wrapped |
 | Control row | **Sort By · "…"**: Sort By only while there are rows, the "…" always. On Plans the *Side tabs* stand `16` under the title row |
 | Meta line | the Wishlist's (Plans has none): one line, centered between the title row and what follows — `(6 + gap) / 2` above and below it (`MetaLineSpacing.split`), where `gap` is what the screen leaves under the header (Decision 22) |
-| At the accessibility sizes | the header scrolls with what is under it, on the Wishlist, Plans, the Sell Plan and the Overview. At every other size it stays pinned |
+| At the accessibility sizes | the header scrolls with what is under it, on the Wishlist, Plans and the Sell Plan. At every other size it stays pinned |
 
 ### Add button (`018`)
 
@@ -543,17 +543,26 @@ Where a table names no size, the shared pieces above decide it.
 
 ### Overview
 
+In order: bar, caps line, title, Current value, Spent and Gain, the
+not-yet-valued callout, Sold, Sell plans, By category. All but the bar
+scrolls, at every text size. A category's Overview is the same page, pushed.
+
 | Property | Value |
 |---|---|
-| Total | `total` in `ink` |
-| Value bar | the share of items that have a value. A share, not a gain, so it is `brass` |
-| Market line (`002`) | one line directly under the value bar, above Spent and Gain: a small supporting line in `muted`, the amount alone in `ink`. Never brass and never a figure role, so it can't read as the total. Drawn under "Not yet valued" too |
+| Bar | on the root, the *List header*'s, with the "…" alone. On a category's page, the item page's |
+| Caps line and title | "8 items · 3 categories" in `eyebrow`, `52` under the clock; `8`; `PageTitle`: "Trove" on the root, the path on a category's page, "Photography → Cameras". An arrow ends a line rather than starting one, unless the name before it leaves no room |
+| Current value | `30` under the title: a section with the figure in `total` and `ink` (`PageFigure`). Not yet valued, those words stand there in `heading`, with no bar |
+| Value bar | `14` under the figure, `barHeight` tall: the share of items that have a value. A share, not a gain, so it is `brass`, on a `soft` track |
+| Market line (`002`) | `10` under the value bar: one line in `italic`, `muted`, the amount alone in `ink`. Never brass and never a figure role, so it can't read as the total. Drawn under "Not yet valued" too. It shrinks to stay on one line, and wraps at the accessibility sizes |
 | Market line's one rule | one string on one element: the amount is never separated from its coverage |
-| Spent and Gain | two figures over rules; Gain in `green` or `red` with its sign |
-| Not-yet-valued callout | its words in `brass`; the whole callout is the button |
-| Sold | a section that is one button: count and proceeds, then the realized line in `green` or `red` with its sign, and a trailing `arrow.right` in `brass` |
-| Sell plans (`009`) | the same shape, below Sold: the count line and the `arrow.right`. On the root Overview only, and absent on the first-run screen |
-| By category | the category bar, then one row per category |
+| Spent and Gain | `26` under that, the sold page's pair (*Mark as sold*); Gain in `green` or `red` with its sign, and no arrow |
+| Not-yet-valued callout | `20` under the pair, with no rule: the count in `rowTitle` and "Value →" in `textButton`, both `brass`, over a line in `italic`, `muted`. The whole callout is the button |
+| Sold | a section that is one button, its rule stopping before an `arrow.right` in `brass`: count and proceeds in `rowFigure`, the money in `ink`, then the realized line in `italic`, in `green` or `red` with its sign |
+| Sell plans (`009`) | the same shape, below Sold, with the count line in `rowTitle`. On the root Overview only, and absent on the first-run screen |
+| By category | a section, its rule stopping before the order control: the category bar, then one `RuledRow` per category, numbered |
+| A category's row | the name in `heading`, its value in `stat`, and under the name a line in `italic`, "4 items · 80%", after a `14`-wide piece of the bar in the category's color. No piece where there is no bar |
+| Empty | the title stays, and the empty state stands in the middle of the room under it |
+| VoiceOver | Current value, its bar and the market line are one element; so is each other figure with its label, each section that is a button, and each row |
 
 ### Item detail (`010` refresh, 2026-08-29; `025`)
 
