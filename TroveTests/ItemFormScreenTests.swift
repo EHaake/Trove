@@ -183,6 +183,46 @@ struct ItemFormScreenTests {
         #expect(end.minY > header && end.minY < header + 40, "Name is at \(end), and the header ends at \(header)")
     }
 
+    /// G52, through the field itself: text no amount can be read from stays in
+    /// it, in use and at rest, and refuses the Save. It was dropped as the form
+    /// drew itself again, and the Save took the stored value away.
+    ///
+    /// Its mutations: either field back on its `amount` → red, that one; the
+    /// `isInvalid` of either without its unreadable case → red, once typed in.
+    @Test(arguments: ["Price paid", "Current value"], ["abc", "$1,200"])
+    func anAmountThatCantBeReadStaysInItsField(label: String, typed: String) async throws {
+        let item = item()
+        item.setCurrentValue(345_000, at: .now)
+        let host = try open(item, height: 1_600)
+        defer { host.close() }
+        _ = try await host.texts(awaiting: ["2,222", "3,450", "Save"])
+        let field = try #require(host.textFields.first { $0.text == (label == "Price paid" ? "2,222" : "3,450") })
+        let name = try #require(host.textField)
+        field.typeWithoutTheSystemKeyboard()
+        #expect(field.becomeFirstResponder())
+        field.selectAll(nil)
+        field.insertText(typed)
+        _ = try await host.texts()
+        #expect(field.text == typed)
+
+        let save = try #require(await host.elements().first { $0.accessibilityLabel == "Save changes" })
+        #expect(save.accessibilityActivate())
+        let sentence = label == "Price paid" ? "NEEDS A PRICE IN NUMBERS ONLY" : "NEEDS A VALUE IN NUMBERS ONLY"
+        let refused = try await host.texts(awaiting: [sentence]).map(\.string)
+        #expect(refused.contains(sentence))
+        #expect(field.text == typed, "the refused field holds \(field.text ?? "")")
+        #expect(item.purchasePriceCents == 222_200 && item.currentValueCents == 345_000)
+
+        field.insertText("d")
+        name.typeWithoutTheSystemKeyboard()
+        #expect(name.becomeFirstResponder())
+        let atRest = try await host.texts(awaiting: [typed + "d"]).map(\.string)
+        #expect(atRest.contains(typed + "d") && field.text == typed + "d", "at rest it holds \(field.text ?? "")")
+        let foot = field.convert(field.bounds, to: nil).maxY
+        let rule = try Drawing(host.picture()).box(of: ThemeColors.light.red, in: CGRect(x: 30, y: foot, width: 60, height: 20))
+        #expect(rule.map { $0.width == 60 } == true, "no red rule under it")
+    }
+
     /// Text, category, both money fields and the year: a value that can't be
     /// saved turns that field's rule red, whatever kind it is.
     ///

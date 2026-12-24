@@ -43,6 +43,19 @@ struct ValueCopyTests {
         #expect(copy.sentence == expected.sentence)
     }
 
+    /// The row in the list, by the sentence's own rule (D13).
+    ///
+    /// Its mutations: "+$0 vs paid" for no difference → red; only an exact
+    /// match as none → red, 40 cents; the currency "USD" → red.
+    @Test(arguments: [
+        (90_000, "USD", "+$900 vs paid"), (-74_900, "USD", "\u{2212}\u{2060}$749 vs paid"), (90_000, "EUR", "+€900 vs paid"),
+        (0, "USD", "No change"), (40, "USD", "No change"), (-40, "USD", "No change"), (0, "JPY", "No change"),
+        (100, "USD", "+$1 vs paid"),
+    ])
+    func aRowSaysTheDifference(deltaCents: Int, currency: String, words: String) {
+        #expect(ValueCopy.rowDifference(deltaCents: deltaCents, currencyCode: currency) == words)
+    }
+
     @Test func theFixedWords() {
         #expect(ValueCopy.label == "Your value")
         #expect(ValueCopy.notYetValued == "Not yet valued")

@@ -355,6 +355,43 @@ final class TroveUITests: XCTestCase {
         XCTAssertLessThan(save.frame.minY, before, "the sentence is no taller, so this says nothing")
     }
 
+    /// `025` G53: a value that can't be read refuses the Save and says so. The
+    /// text stays, and a figure in its place saves.
+    ///
+    /// Its mutation: the form's Current value back on its `amount` → red.
+    @MainActor
+    func testAValueThatCantBeReadRefusesTheSave() {
+        let app = launchApp()
+        app.buttons["Items"].tap()
+        app.buttons["Add item"].tap()
+        let name = app.textFields["Name"], category = app.textFields["Category"], price = app.textFields["Price paid"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "the add-item sheet didn't present")
+        name.tap()
+        name.typeText("Leica M6\n")
+        category.tap()
+        category.typeText("Photography/Cameras\n")
+        price.tap()
+        price.typeText("1850")
+        app.buttons["Show more details"].tap()
+        let value = app.textFields["Current value"], save = app.buttons["Save item"]
+        value.tap()
+        value.typeText("abc")
+        waitForTheKeyboard(under: save, in: app)
+        save.tap()
+
+        let sentence = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Needs a value in numbers only")).firstMatch
+        XCTAssertTrue(sentence.waitForExistence(timeout: 5), "nothing says the value can't be read")
+        XCTAssertTrue(save.exists, "the form closed")
+        XCTAssertEqual(value.value as? String, "abc")
+        XCTAssertLessThanOrEqual(value.frame.maxY, save.frame.minY, "the refused field isn't on the screen")
+
+        value.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "1850")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5), "a value that can be read didn't save")
+        let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Leica M6,' AND label CONTAINS 'No change'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the row doesn't say the value")
+    }
+
     /// `025` §14 D11: a note at the form's foot stays above Save as it grows, at
     /// both ends of the text sizes. A tap or a new line in the middle of a long
     /// one doesn't take the form to its end.

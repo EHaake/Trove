@@ -14,6 +14,7 @@ struct FieldStyleTests {
     @Observable final class Form {
         var name = UITestSeed.lookLongName
         var price: Decimal?
+        var entry: MoneyEntry?
         var priceHint = "0"
         var height: CGFloat = 0
     }
@@ -122,6 +123,58 @@ struct FieldStyleTests {
         #expect(hinted.atRest != blank.atRest, "the hint isn't in what is compared")
         #expect(Set(blank.inUse.map(\.red)).count > 1, "the text isn't in what is compared")
         #expect(hinted.inUse == blank.inUse, "the hint is drawn over \(typed)")
+    }
+
+    private struct TwoKinds: View {
+        @Bindable var form: Form
+
+        var body: some View {
+            VStack {
+                TextField("0", value: $form.price, format: .moneyInput)
+                MoneyField(label: "Price paid", entry: $form.entry)
+            }
+        }
+    }
+
+    /// What the system's own field reads as an amount, an entry reads as the
+    /// same one, in use and at rest. It keeps the rest as text.
+    ///
+    /// Its mutations: an entry read by `Decimal(string:)` → red; written
+    /// without `moneyInput` → red; blank text kept as unreadable → red; spaces
+    /// refused → red.
+    @Test func anEntryReadsWhatTheSystemsFieldReads() async throws {
+        let form = Form()
+        let window = try HostedWindow(CGRect(x: 0, y: 0, width: 375, height: 300)) { TwoKinds(form: form) }
+        defer { window.close() }
+        try await window.prepareToType()
+        let fields = window.views(UITextField.self)
+        try #require(fields.count == 2)
+
+        func type(_ text: String, in field: UITextField, then other: UITextField) async throws -> [String?] {
+            #expect(field.becomeFirstResponder())
+            field.selectAll(nil)
+            if text.isEmpty { field.deleteBackward() } else { field.insertText(text) }
+            try await window.settle()
+            let inUse = field.text
+            #expect(other.becomeFirstResponder())
+            try await window.settle()
+            return [inUse, field.text]
+        }
+        var unreadable: [String] = []
+        for text in ["300", "", " ", "1234", "1,200", "1.200", "1 200", "1\u{202F}200", "1\u{A0}200", " 1200 ", "1,2", "1234,5", "1.5", ".5", "1.", ".",
+                     "1.239", "1'200", "1200$", "1,200 $", "1200 €", "-5", "\u{2212}5", "+5", "-", "1.2.3", "12abc", "1e3",
+                     "$1,200", "$ 1,200", "€1200", "USD 5", "abc"] {
+            let system = try await type(text, in: fields[0], then: fields[1])
+            let ours = try await type(text, in: fields[1], then: fields[0])
+            #expect(form.entry?.amount == form.price, "\(text) reads as \(String(describing: form.entry))")
+            if case .unreadable(let kept) = form.entry {
+                unreadable.append(text)
+                #expect(kept == text && ours == [text, text])
+            } else {
+                #expect(ours == system, "\(text) is written \(ours), and by the system \(system)")
+            }
+        }
+        #expect(unreadable == ["$1,200", "$ 1,200", "€1200", "USD 5", "abc"])
     }
 
     private func ink(of text: NSAttributedString) throws -> UIColor? {

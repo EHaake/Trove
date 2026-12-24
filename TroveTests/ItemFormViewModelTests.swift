@@ -812,6 +812,45 @@ struct ItemFormViewModelRefusedFieldsTests {
         #expect(try self.form(editing: Item(name: "Leica M6")).showsMoreDetails, "an item being edited has it open")
     }
 
+    /// G52 (`025` plan §14 D13): a price or a value that can't be read refuses
+    /// the Save, and changes nothing that is stored. Corrected, it saves.
+    ///
+    /// Its mutations: either one's unreadable case not refused → red, that one;
+    /// `priceUnreadable` said as "a price" → red.
+    @Test(arguments: [ItemFormViewModel.Field.price, .currentValue])
+    func anAmountThatCantBeReadRefusesTheSave(field: ItemFormViewModel.Field) throws {
+        let item = Item(name: "Leica M6", categoryPath: "Photography", purchasePriceCents: 290_000, currentValueCents: 345_000)
+        let form = try form(editing: item)
+        func type(_ entry: MoneyEntry) {
+            if field == .price { form.priceEntry = entry } else { form.currentValueEntry = entry }
+        }
+
+        type(.unreadable("abc"))
+        #expect(!form.save())
+        #expect(form.refusedFields == [field] && form.refusal?.first == field)
+        #expect(form.refusalSentence == (field == .price ? "Needs a price in numbers only" : "Needs a value in numbers only"))
+        #expect(announcer.sentences == [form.refusalSentence])
+        #expect(item.purchasePriceCents == 290_000 && item.currentValueCents == 345_000)
+        #expect((field == .price ? form.priceEntry : form.currentValueEntry) == .unreadable("abc"), "the text is gone")
+
+        type(.unreadable("abcd"))
+        #expect(form.refusedFields.isEmpty, "the text changed, and the field is still marked")
+        type(.amount(1_200))
+        #expect(form.save())
+        #expect((field == .price ? item.purchasePriceCents : item.currentValueCents) == 120_000)
+        #expect(announcer.sentences.count == 1)
+    }
+
+    /// Empty still means no value, and it still takes one away. Its mutation:
+    /// nil refused for Current value → red.
+    @Test func anEmptyValueSavesAsNone() throws {
+        let item = Item(name: "Leica M6", categoryPath: "Photography", purchasePriceCents: 290_000, currentValueCents: 345_000)
+        let form = try form(editing: item)
+        form.currentValueEntry = nil
+        #expect(form.save())
+        #expect(item.currentValueCents == nil)
+    }
+
     /// The form scrolls and VoiceOver speaks on every refusal, the same one
     /// twice too. Its mutations: no number in the refusal → red; nothing
     /// announced → red.

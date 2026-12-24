@@ -169,9 +169,8 @@ struct ItemFormView: View {
     private var priceField: some View {
         LabelledField("Price paid") {
             MoneyField(
-                label: "Price paid", amount: $viewModel.purchasePrice,
-                isInvalid: viewModel.validationErrors.contains(.priceNegative)
-                    || viewModel.validationErrors.contains(.priceMissing)
+                label: "Price paid", entry: $viewModel.priceEntry,
+                isInvalid: !viewModel.validationErrors.isDisjoint(with: [.priceMissing, .priceNegative, .priceUnreadable])
             )
         }
         .refusable(refusal(of: .price), id: ItemFormViewModel.Field.price)
@@ -276,8 +275,8 @@ struct ItemFormView: View {
             VStack(alignment: .leading, spacing: Self.sectionGap) {
                 LabelledField("Current value", isLast: true) {
                     MoneyField(
-                        label: "Current value", amount: $viewModel.currentValue, hint: "Not yet estimated",
-                        isInvalid: viewModel.validationErrors.contains(.currentValueNegative)
+                        label: "Current value", entry: $viewModel.currentValueEntry, hint: "Not yet estimated",
+                        isInvalid: !viewModel.validationErrors.isDisjoint(with: [.currentValueNegative, .currentValueUnreadable])
                     )
                 }
                 .refusable(refusal(of: .currentValue), id: ItemFormViewModel.Field.currentValue)

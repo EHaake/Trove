@@ -199,7 +199,7 @@ There are no cards. `RuledRow` draws every list row.
 | What it counts | the whole list as shown, after the sort, the search and the category chip |
 | At the accessibility sizes | the number takes its own line above the name, and the thumbnail sits above the name too |
 | VoiceOver | the number is hidden, because it says nothing about the item |
-| Text | the name (`rowTitle`); 1 under it one line in `italic`, "Cameras, Keep 4": the last part of the category and the rating; the figure (`rowFigure`); under it, in `rowItalic`, the signed difference in the item's currency, "+$900 vs paid", and the trend arrow |
+| Text | the name (`rowTitle`); 1 under it one line in `italic`, "Cameras, Keep 4": the last part of the category and the rating; the figure (`rowFigure`); under it, in `rowItalic`, the signed difference in the item's currency, "+$900 vs paid", or "No change" when it rounds to nothing (`ValueCopy`), and the trend arrow |
 | Color | the name and the figure in `ink`, everything under them `muted`. A row draws no green and no red: the sign and the words say which. A gain or a loss has its color on the item's page, a sold page, the Sold totals and the Overview |
 
 **Room under the last row.** On Items and the Wishlist the scroll content

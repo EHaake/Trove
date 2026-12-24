@@ -164,6 +164,32 @@ struct ItemListScreenTests {
         #expect(lines["Loss $1,049 vs paid"] == (size == .large ? 1 : 2), "the outcome takes \(lines["Loss $1,049 vs paid"] ?? 0) lines")
     }
 
+    /// An owned item worth what it cost says so, drawn and spoken. A sold row
+    /// keeps its words (`025` plan §14 D13).
+    ///
+    /// Its mutation: the row's difference written as before → red.
+    @Test func aRowWithNoDifferenceSaysNoChange() async throws {
+        let container = try makeInMemoryContainer()
+        for (name, value) in [("Leica M6", 90_040), ("Contax T2", 180_000), ("Olympus OM-1", nil)] {
+            container.mainContext.insert(Item(name: name, categoryPath: "Photography/Cameras", purchasePriceCents: 90_000, currentValueCents: value))
+        }
+        let host = try ScreenHost(over: container, height: 667) {
+            NavigationStack { ItemListView(modelContext: container.mainContext) }
+        }
+        defer { host.close() }
+        let texts = try await host.texts(awaiting: ["Leica M6", "No change"]).map(\.string)
+        #expect(texts.filter { $0 == "No change" }.count == 1 && texts.contains("+$900 vs paid") && texts.contains("Not yet valued"))
+        #expect(!texts.contains("+$0 vs paid"))
+
+        let rows = await host.elements().compactMap(\.accessibilityLabel)
+        let row = try #require(rows.first { $0.hasPrefix("Leica M6,") }, "no row among \(rows)")
+        #expect(row.hasSuffix("$900, No change"), "the row says \(row)")
+
+        let sold = Item(name: "Leica M6", purchasePriceCents: 90_000)
+        sold.sale = Sale(date: .now, priceCents: 90_000, location: nil, note: nil)
+        #expect(SoldItemRow(item: sold).outcomeText == "At cost")
+    }
+
     /// Each row says its own item's market trend, and an item without one says
     /// nothing.
     ///

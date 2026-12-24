@@ -1,8 +1,8 @@
 import Foundation
 
 /// What an item's page says about its value: the figure, and a sentence that
-/// sets it against what was paid (`025` plan §14 D7). Strings only, as
-/// `SaleCopy` is.
+/// sets it against what was paid (`025` plan §14 D7). Its row in the list says
+/// the difference by the same rule (D13). Strings only, as `SaleCopy` is.
 nonisolated struct ValueCopy: Equatable, Sendable {
     static let label = "Your value"
 
@@ -15,6 +15,18 @@ nonisolated struct ValueCopy: Equatable, Sendable {
     let sentence: String
 
     static let notYetValued = "Not yet valued"
+    private static let noChange = "No change"
+
+    /// The same difference in a list's row, against what was paid.
+    static func rowDifference(deltaCents: Int, currencyCode: String) -> String {
+        change(deltaCents, currencyCode: currencyCode).map { "\($0) vs paid" } ?? noChange
+    }
+
+    /// Nil for one that rounds to nothing, "+$0".
+    private static func change(_ deltaCents: Int, currencyCode: String) -> String? {
+        func whole(_ cents: Int) -> String { cents.formattedAsWholeCurrency(currencyCode: currencyCode) }
+        return whole(abs(deltaCents)) == whole(0) ? nil : deltaCents.formattedAsSignedWholeCurrency(currencyCode: currencyCode)
+    }
 
     init(valueCents: Int?, paidCents: Int, currencyCode: String) {
         func whole(_ cents: Int) -> String { cents.formattedAsWholeCurrency(currencyCode: currencyCode) }
@@ -30,11 +42,7 @@ nonisolated struct ValueCopy: Equatable, Sendable {
             (change, sentence) = (nil, "You paid \(paid)")
             return
         }
-        let delta = valueCents - paidCents
-        if whole(abs(delta)) == whole(0) {
-            (change, sentence) = (nil, "No change since you paid \(paid)")
-        } else {
-            (change, sentence) = (delta.formattedAsSignedWholeCurrency(currencyCode: currencyCode), " since you paid \(paid)")
-        }
+        change = Self.change(valueCents - paidCents, currencyCode: currencyCode)
+        sentence = "\(change == nil ? Self.noChange : "") since you paid \(paid)"
     }
 }

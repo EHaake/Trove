@@ -65,7 +65,7 @@ struct ItemRow: View {
     private var difference: some View {
         Group {
             if let delta = item.valueDeltaCents {
-                Text("\(delta.formattedAsSignedWholeCurrency(currencyCode: item.currencyCode)) vs paid")
+                Text(ValueCopy.rowDifference(deltaCents: delta, currencyCode: item.currencyCode))
             } else {
                 // Most items start here: a value is optional at creation.
                 // Saying so plainly beats showing $0, which would read as

@@ -17,7 +17,11 @@ final class ItemFormViewModel {
         /// be rejected even though "free" is a legitimate answer.
         case priceMissing
         case priceNegative
+        /// Something was typed that no amount can be read from (`025` plan §14
+        /// D13). Never saved as if the field were empty.
+        case priceUnreadable
         case currentValueNegative
+        case currentValueUnreadable
         /// 002 Amendment A (P18): something was typed in the year field that
         /// isn't four digits between 1900 and next year. Blank is not this —
         /// the field is optional, and blank means "any year".
@@ -27,8 +31,8 @@ final class ItemFormViewModel {
             switch self {
             case .nameMissing: .name
             case .categoryMissing: .category
-            case .priceMissing, .priceNegative: .price
-            case .currentValueNegative: .currentValue
+            case .priceMissing, .priceNegative, .priceUnreadable: .price
+            case .currentValueNegative, .currentValueUnreadable: .currentValue
             case .yearInvalid: .year
             }
         }
@@ -65,7 +69,12 @@ final class ItemFormViewModel {
     /// gift is a real thing to own — the difference is deliberate zero versus
     /// untouched field.
     var purchasePrice: Decimal? {
-        didSet { if purchasePrice != oldValue { clearMark(on: .price) } }
+        get { priceEntry?.amount }
+        set { priceEntry = newValue.map(MoneyEntry.amount) }
+    }
+    /// The price as its field holds it, with text that can't be read.
+    var priceEntry: MoneyEntry? {
+        didSet { if priceEntry != oldValue { clearMark(on: .price) } }
     }
     var purchaseDate: Date = .now
     var serialNumber: String = ""
@@ -77,7 +86,12 @@ final class ItemFormViewModel {
     }
     var purchaseLocation: String = ""
     var currentValue: Decimal? {
-        didSet { if currentValue != oldValue { clearMark(on: .currentValue) } }
+        get { currentValueEntry?.amount }
+        set { currentValueEntry = newValue.map(MoneyEntry.amount) }
+    }
+    /// As `priceEntry`. Blank means no value.
+    var currentValueEntry: MoneyEntry? {
+        didSet { if currentValueEntry != oldValue { clearMark(on: .currentValue) } }
     }
     var condition: Condition = .excellent
     var conditionNotes: String = ""
@@ -241,7 +255,9 @@ final class ItemFormViewModel {
         if errors.contains(.categoryMissing) { missing.append("category") }
         if errors.contains(.priceMissing) { missing.append("a price") }
         if errors.contains(.priceNegative) { missing.append("a price of zero or more") }
+        if errors.contains(.priceUnreadable) { missing.append("a price in numbers only") }
         if errors.contains(.currentValueNegative) { missing.append("a value of zero or more") }
+        if errors.contains(.currentValueUnreadable) { missing.append("a value in numbers only") }
 
         // The year's message is a whole sentence from MarketCopy rather than
         // one more item for the "Needs" list, so it's appended instead of
@@ -337,12 +353,16 @@ final class ItemFormViewModel {
         var errors: Set<ValidationError> = []
         if FieldNormalization.trimmed(name).isEmpty { errors.insert(.nameMissing) }
         if FieldNormalization.trimmed(categoryPath).isEmpty { errors.insert(.categoryMissing) }
-        if let purchasePrice {
-            if purchasePrice < 0 { errors.insert(.priceNegative) }
-        } else {
-            errors.insert(.priceMissing)
+        switch priceEntry {
+        case .amount(let price): if price < 0 { errors.insert(.priceNegative) }
+        case .unreadable: errors.insert(.priceUnreadable)
+        case nil: errors.insert(.priceMissing)
         }
-        if let currentValue, currentValue < 0 { errors.insert(.currentValueNegative) }
+        switch currentValueEntry {
+        case .amount(let value): if value < 0 { errors.insert(.currentValueNegative) }
+        case .unreadable: errors.insert(.currentValueUnreadable)
+        case nil: break
+        }
         if !FieldNormalization.trimmed(yearText).isEmpty, parsedYear == nil { errors.insert(.yearInvalid) }
         return errors
     }

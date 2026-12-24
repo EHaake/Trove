@@ -1006,12 +1006,20 @@ once, and the screens not converted only have to work and pass.
   Their findings are logged as sub-lettered tasks and applied to the shared pieces before
   Phase 4.
 
-- [ ] **T013j — "No change" in the list, and an unreadable price refuses the Save.**
+- [x] **T013j — "No change" in the list, and an unreadable price refuses the Save.**
   Per plan §14 D13. Asked for by the project's coordinator on 2026-12-24, during the pause; the
   person's verdict on the look is still open, and Phase 4 waits for it.
   Pattern: `ValueCopy` for the rule; `ItemFormViewModel`'s refusals and `MoneyField`.
   Tests: **G52**, **G53**; the row's words, seen and spoken.
   **Verify:** `scripts/verify.sh` green; the UI tests that type a price, by name; mutations recorded.
+  **Done**: 2,212 unit tests pass (38 known issues) and 16 UI tests that type a price
+  or a note, by name; the full UI suite last ran on 09c70a4, before this. Words:
+  "Needs a price in numbers only", "Needs a value in numbers only", "No change".
+  Reproduced first: abc in Current value vanished at the next redraw, and Save then
+  erased the $300 already stored. The field now hands the view model an amount or the
+  text it couldn't read. 17 of 17 mutations red. A figure with a sign before it,
+  $1,200, is still not read, as before, but now says so; reading it is a product
+  choice. The sale, purchase and wishlist forms run the old path until T014 and T016.
 
 ## Phase 4 — Every other screen, and the PDF · walkthrough: none — the same look the person has just approved, on the rest of the app; they try it all before the merge
 
@@ -1385,3 +1393,4 @@ here too.
 | T013i re-review (`skeptical-reviewer`) | top | about 96,000 more (15 tool uses, 1.4 min) | Not signed off: one blocker, new in T013h2 (T013h4); no third review |
 | T013h4 (`sdd-implementer`, T013h2's agent continued) | implementation | about 29,000 more (16 tool uses, 27 min) | Green |
 | Final pictures, retaken (`general-purpose`, continued) | implementation | about 116,000 more (91 tool uses, 6 min) | Eight sheets, 11 to 18 |
+| T013j (`sdd-implementer`) | implementation | see the next entry | Green; no fix needed |

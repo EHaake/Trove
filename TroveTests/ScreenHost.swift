@@ -169,6 +169,12 @@ final class ScreenHost {
 
     var textField: UITextField? { Self.textField(in: window) }
 
+    /// Every one-line field, in the screen's order.
+    var textFields: [UITextField] {
+        func fields(in view: UIView) -> [UITextField] { (view as? UITextField).map { [$0] } ?? view.subviews.flatMap(fields(in:)) }
+        return fields(in: window)
+    }
+
     private static func textField(in view: UIView) -> UITextField? {
         (view as? UITextField) ?? view.subviews.lazy.compactMap(textField(in:)).first
     }
