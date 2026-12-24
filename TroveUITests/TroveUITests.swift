@@ -278,18 +278,7 @@ final class TroveUITests: XCTestCase {
             )
         }
 
-        /// `typeText` puts the keyboard away for a moment, and it comes back
-        /// late: a Save tapped in between scrolls a form that is still to shrink.
-        func waitForTheKeyboard(line: UInt = #line) {
-            var steady = 0
-            for _ in 0..<20 where steady < 3 {
-                Thread.sleep(forTimeInterval: 0.3)
-                steady = save.frame.maxY <= app.keyboards.firstMatch.frame.minY ? steady + 1 : 0
-            }
-            XCTAssertEqual(steady, 3, "the keyboard didn't come back", line: line)
-        }
-
-        waitForTheKeyboard()
+        waitForTheKeyboard(under: save, in: app)
         save.tap()
         assertShows(price, saying: "Needs a price", "from Price")
 
@@ -299,7 +288,7 @@ final class TroveUITests: XCTestCase {
         notes.tap()
         notes.typeText("Meter serviced\n\nNew seals")
         XCTAssertEqual(notes.value as? String, "Meter serviced\n\nNew seals", "Return must add a line to a note")
-        waitForTheKeyboard()
+        waitForTheKeyboard(under: save, in: app)
         save.tap()
         assertShows(price, saying: "Needs a price", "from Notes")
 
@@ -315,6 +304,55 @@ final class TroveUITests: XCTestCase {
         save.tap()
         assertShows(year, saying: "Year should be", "from a closed More details")
         XCTAssertTrue(details.exists, "More details stayed closed")
+    }
+
+    /// `typeText` puts the keyboard away for a moment, and it comes back late: a
+    /// Save tapped in between scrolls a form that is still to shrink.
+    @MainActor
+    private func waitForTheKeyboard(under save: XCUIElement, in app: XCUIApplication, line: UInt = #line) {
+        var steady = 0
+        for _ in 0..<20 where steady < 3 {
+            Thread.sleep(forTimeInterval: 0.3)
+            steady = save.frame.maxY <= app.keyboards.firstMatch.frame.minY ? steady + 1 : 0
+        }
+        XCTAssertEqual(steady, 3, "the keyboard didn't come back", line: line)
+    }
+
+    /// `025` G51: at the ordinary sizes the sentence stands under Save, and one
+    /// that takes two lines leaves the form less room. That isn't the keyboard
+    /// coming: the form stays at the field it was refused for, and doesn't go
+    /// back to the note that has the cursor.
+    ///
+    /// Its mutation: a note shown again whenever the form's height changes → red.
+    @MainActor
+    func testARefusedSaveIsNotLeftForTheNoteBeingTyped() {
+        let app = launchApp()
+        app.buttons["Items"].tap()
+        app.buttons["Add item"].tap()
+        let name = app.textFields["Name"], category = app.textFields["Category"], year = app.textFields["Year"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "the add-item sheet didn't present")
+        name.tap()
+        name.typeText("Leica M6\n")
+        category.tap()
+        category.typeText("Photography/Cameras\n")
+        app.buttons["Show more details"].tap()
+        year.tap()
+        year.typeText("12")
+        app.textFields["Notes"].tap()
+        let price = app.textFields["Price paid"], save = app.buttons["Save item"], cancel = app.buttons["Cancel"]
+        waitForTheKeyboard(under: save, in: app)
+        XCTAssertLessThan(price.frame.maxY, 0, "Price never left the screen, so this says nothing")
+
+        let before = save.frame.minY
+        save.tap()
+        for second in 1...2 {
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertTrue(
+                price.frame.minY >= cancel.frame.maxY && price.frame.maxY <= save.frame.minY,
+                "second \(second): Price is at \(price.frame), Save at \(save.frame)"
+            )
+        }
+        XCTAssertLessThan(save.frame.minY, before, "the sentence is no taller, so this says nothing")
     }
 
     /// `025` §14 D11: a note at the form's foot stays above Save as it grows, at

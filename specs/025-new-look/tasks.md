@@ -949,11 +949,19 @@ once, and the screens not converted only have to work and pass.
   sale's outcome in USD (ExportSchema, about line 274); the two picker fields stand
   exactly one gutter from the edge.
 
-- [ ] **T013h4 — A refused Save isn't pulled back to the note.**
+- [x] **T013h4 — A refused Save isn't pulled back to the note.**
   The re-review's one blocker. Per plan §14 D11. **First** show it: normal size, cursor in Notes,
   Price empty, year "12", Save. Tests: **G51**. Files: `Trove/Views/Shared/FieldStyle.swift`,
   `TroveUITests.swift`.
   **Verify:** `scripts/verify.sh` green; G45, G50 and G51 green; the mutation red.
+  **Done**: The fault was real at the default size: a second after Save the price
+  stood 705 above the top of the screen. A note is now shown again only when the form
+  has lost 150 pt or more, which the keyboard takes and a second line of the sentence
+  doesn't: a difference told by size, since SwiftUI gives a scroll view no keyboard
+  height. G51 red on the old trigger. 2,206 unit tests pass on the iPhone 18 Pro (38
+  known issues). Untested: a Save within about half a second of tapping into the note.
+  On Trove SE alone the credit's arrow measures 4.67 from its word against the test's
+  4.5.
 
 - [ ] **T013i — Independent review, the final sheets, and the pause. [three dispatches, in order]**
   **(a) Review** (`skeptical-reviewer`): the diff since T013a, plan §14, the amendment and its
@@ -1360,4 +1368,6 @@ here too.
 | T013i review (`skeptical-reviewer`) | top | 369,898 (56 tool uses, 4 min) | Not signed off: two small blockers, five things T013h missed; plan §14 D12 |
 | T013h3 (`sdd-implementer`) | implementation | 289,396 (66 tool uses, 45 min) | Green; no fix needed |
 | T013h2 (`sdd-implementer`) | implementation | 425,451 (143 tool uses, 143 min) | Green after one follow-up: the form follows a growing note |
-| T013i re-review (`skeptical-reviewer`) | top | see the commit | Not signed off: one blocker, new in T013h2 (T013h4); no third review |
+| T013i re-review (`skeptical-reviewer`) | top | about 96,000 more (15 tool uses, 1.4 min) | Not signed off: one blocker, new in T013h2 (T013h4); no third review |
+| T013h4 (`sdd-implementer`, T013h2's agent continued) | implementation | about 29,000 more (16 tool uses, 27 min) | Green |
+| Final pictures, retaken (`general-purpose`, continued) | implementation | about 116,000 more (91 tool uses, 6 min) | Eight sheets, 11 to 18 |

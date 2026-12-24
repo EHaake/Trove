@@ -366,7 +366,14 @@ private struct NoteInView: ViewModifier {
         var foot: CGFloat = 0
     }
 
+    /// Less than any keyboard, and more than the longest sentence adds under
+    /// Save. That one shortens the form too, on a refused Save, which has just
+    /// scrolled it to another field.
+    private static let leastKeyboard: CGFloat = 150
+
     @State private var room = Room()
+    /// How tall the form was when it last showed this note, since the focus.
+    @State private var formWhenShown: CGFloat?
     @Environment(\.noteScroll) private var scroll
 
     func body(content: Content) -> some View {
@@ -384,12 +391,21 @@ private struct NoteInView: ViewModifier {
                 }
             }
             .task(id: Occasion(isFocused: isFocused, form: room.form)) {
-                guard isFocused else { return }
+                guard isFocused else {
+                    formWhenShown = nil
+                    return
+                }
+                if let form = formWhenShown, form - room.form < Self.leastKeyboard {
+                    // The keyboard has gone, and its return is news again.
+                    formWhenShown = max(form, room.form)
+                    return
+                }
                 // Until the keyboard has stopped: a long note fits the form as
                 // it was, and showing all of it there would leave the cursor.
                 try? await Task.sleep(for: .milliseconds(300))
-                guard !Task.isCancelled, room.height <= room.form else { return }
-                scroll.show(id)
+                guard !Task.isCancelled else { return }
+                formWhenShown = room.form
+                if room.height <= room.form { scroll.show(id) }
             }
     }
 
