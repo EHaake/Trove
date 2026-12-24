@@ -1023,6 +1023,16 @@ once, and the screens not converted only have to work and pass.
 
 ## Phase 4 — Every other screen, and the PDF · walkthrough: none — the same look the person has just approved, on the rest of the app; they try it all before the merge
 
+- [ ] **T014a — Words in the tab bar.** (spec amendment, 2026-12-24)
+  Per plan §14 D14; criteria 1, 2, 3, 8, 9, 14, 16. A probe by a `general-purpose` agent first: step 1
+  in every way the system allows, pictured beside the prototype, light and dark, default and
+  largest size. Then the step chosen, built.
+  Tests: **G54–G56**; `TabIconTests` keeps the assets the empty states draw; `TabBarFadeTests` hosts the
+  new bar; UI suites that tap a tab unedited.
+  Files: `Trove/App/ContentView.swift`, at most one new file beside it, `design/{tokens,brief}.md`,
+  the suites named.
+  **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that switch tabs.
+
 - [ ] **T014 — The sale sheet and the purchase sheet.** (§14: the item form is T013f.)
   Per plan §14 D8, §4, §6; criteria 1, 8, 9, 12, 14. Both take the item form's arrangement: their
   own header with Cancel, `.beside` fields, one main button at the bottom whose sentence scrolls
@@ -1042,6 +1052,8 @@ once, and the screens not converted only have to work and pass.
   **From T013i's reviews**: when the store refuses a save, the form's caption goes back to "Saves
   to your library…" and nothing says it failed (`saveFailureMessage` is never drawn, in the item
   and wishlist forms; older than this spec). Draw and speak it with the pieces of §14 D11.
+  **From the amendment of 2026-12-24**: D15 is built here first, in `MoneyEntry` for every form that
+  uses it, the item form included, then the sale and purchase forms take `entry:`; criterion 17, G57.
   Not here: the PDF writes a sale's outcome in USD whatever the item's currency, which only an
   imported file can set. It gets its own fix; criterion 13 keeps the PDF as it is.
 
@@ -1075,6 +1087,8 @@ once, and the screens not converted only have to work and pass.
   "Lenses, Someday"; the form sets `.beside` and gets its own header, and then `LabelledField`'s
   stacked kind goes, except for Notes.
   Pattern: `ItemListView`, `ItemDetailView`, `ItemFormView` as converted.
+  **From the amendment of 2026-12-24**: the wish form's money takes `entry:` and the refusal (D15,
+  criterion 17), and `LabelledField`'s `amount` kind goes with its last caller.
   Tests: `ScreenFitTests` for the three and the empty list; the wiring suites that name a
   color. UI: **G19** on the Wishlist, both sizes.
   Files: `Trove/Views/Wishlist/{WishlistView,WishlistDetailView,WishlistFormView}.swift`,
@@ -1300,6 +1314,7 @@ once, and the screens not converted only have to work and pass.
 | Phase 2 | no — `walkthrough: none` | shared pieces on old arrangements |
 | Phase 3, first look | **yes** (2026-12-23) | Items, Owned and Sold: numbers, rules, sort, swipe, drag. An item's page: tap Keep's numerals. Settings, Automatic, Light, Dark. The same two screens with the iPhone's text size at its largest. Optional: VoiceOver on Keep, swipe up and down |
 | Phase 3, after the amendment | **yes** | Items: scroll down and back, Owned and Sold, a search. An item with a photo and one with a drawing; a sold one; swipe back. Edit an item, add one, cancel. The final sheets beside the prototype |
+| Phase 3, the person's answer | 2026-12-24 | "Ok this looks much better!", with words for the tab bar's icons (T014a) |
 | Phase 4 | no — `walkthrough: none` | the approved look on the rest of the app |
 | Phase 5 | no — `walkthrough: none` | before the merge: the whole app, light and dark, and a PDF |
 

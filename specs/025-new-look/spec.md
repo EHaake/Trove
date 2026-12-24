@@ -3,7 +3,8 @@
 **Status**: **Approved** (2026-12-22) by the person, with the six **P-items**
 as written; they are now decisions. **Amended** 2026-12-23 after the person saw
 the first screens (see "Amendment, 2026-12-23"); they judge the result at the
-next look.
+next look. On 2026-12-24 the person approved it ("Ok this looks much better!") and asked for
+words in place of the tab bar's icons (see "Amendment, 2026-12-24").
 
 **Depends on**: `004-themes` (light, dark and the appearance choice),
 `018-system-design-language` (system controls, Trove content),
@@ -190,6 +191,32 @@ screens are changed.
 Criterion 12 becomes: everything that can be done today can still be done, on the
 same screen. Nothing here changes what the app can do. The tab bar and the +
 button stay as they are until stage 3, which also gets new tab bar icons.
+
+## Amendment, 2026-12-24: words in the tab bar
+
+The person, on seeing the first screens rebuilt: "Ok this looks much better! For the
+tab bar icons, I'd just remove the icons and replace them with the text from the
+prototype for now. We can do a tab bar icon spec later. Also the prototype has 3
+while Trove currently has 4, we should probably consolidate down to the 3 given the
+difference in the layout of the app for the overhaul. But I'll let you decide when
+the right moment for that is." Where this differs from the text above, it wins.
+
+- **The tab bar shows words only**, drawn as the prototype's: the chosen word sits on
+  a pale brass pill, in light and dark. The four tabs keep their names: Overview,
+  Items, Wishlist, Plans. Tapping, tapping the current tab to go back, VoiceOver and
+  large text work as they do now.
+- **Three tabs come in stage 3**, where Overview and Items become Collection. That
+  is when the screens they lead to change (decided by the project's coordinator, the
+  person having left the moment open). The + button's place waits for it too. Icons, if any, are a later spec.
+- **Prices can be pasted with a currency sign and thousands separators**, such as
+  "$1,200", in every form. An amount that can't be read is never dropped silently
+  in any form: the Save stops and says so (the project's coordinator).
+
+- [ ] 16. The tab bar shows the four names without icons, the chosen one on a pale brass
+  pill, in both modes. Every tab can be reached, read whole and heard with VoiceOver at every
+  text size, and tapping the current tab goes back to its first screen.
+- [ ] 17. In every form, a price pasted with the item's currency sign and separators saves as
+  that amount, and one that can't be read stops the Save and is marked.
 
 ## Project rules this changes
 

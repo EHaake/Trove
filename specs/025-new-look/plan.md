@@ -1004,6 +1004,41 @@ message in `ItemFormViewModel`, where it now lives. Those are the exceptions to 
   pieces. G52: view model, unreadable text refuses, empty saves as none, a corrected price saves;
   G53, UI: text put in Current value and Save shows the sentence, and the form stays open.
 
+### D14. Words in the tab bar (spec amendment, 2026-12-24)
+
+**Target**, from the prototype: no icons; the words in Inter Medium 14.5, `ink`; the chosen one in
+`onTint` on a `tint` capsule 46 high, 5 inside a `raise` bar 56 high; each word centered in
+its place, top to bottom. Four words fit 375 pt whole.
+
+**Steps, in order; stop at the first that looks right.** (1) The system `TabView` with
+title-only tabs, its item appearance set for font, color, offset and selection. The system may
+draw the ground and the chosen shape in its own glass and height: that is fine if the shape
+reads as pale brass and the words are centered. (2) The system `TabView` still holding the tabs and their
+state, its bar hidden, and one small bar of ours in a bottom safe-area inset. It then owes everything the
+system's gave: the tab role and "selected", "1 of 4", the large-content viewer at the accessibility
+sizes, tapping the current tab going to the root and then to the top, staying under the
+keyboard, hiding wherever the system's did, a 44 pt area. Which step, and what
+it had to do, is recorded here from a probe on the simulator before it is built.
+
+`SyncMonitor`, `AppRouter` and every screen's bottom room (`TabBarFade`, the + button 24 above the bar)
+are read against the bar's real top, so they are measured again after it. The icons' assets stay: empty
+states draw them. G54: no tab item has an image and all four words are drawn whole, both modes,
+375 pt, default and largest size. G55, UI: each tab is still a button in the tab bar, one selected;
+tapping the current one goes back from a pushed screen. G56: the chosen word is on `tint` within
+0.05, in light and dark, and passes 4.5 to 1.
+
+### D15. Prices as people paste them (spec amendment, 2026-12-24)
+
+`MoneyEntryFormat` reads what `moneyInput` reads, and also an amount with spaces around it (no-break
+ones too), with one currency sign before or after it, and with separators. **Only the sign
+the record's own currency is written with**: "€1,200" in a dollar item is refused, never saved as
+$1,200. Separators are the locale's, read as today's parser reads them, so deleting a digit
+from "1,200" still gives 120. The field shows the plain figure once it is left. The sentence for a
+refusal stays. Sale, purchase and wishlist forms take `entry:` and the refusal of D11 for every
+money field, optional ones included; then `LabelledField`'s `amount` kind goes. G57: a table of literal texts, US and German
+locales: "$1,200", "1,200 $", " $1,200.50 ", "1200", "1,20" while editing, "€5" refused in dollars, "$" alone, "12 or 13",
+"$1,200 obo", "-5" as today; and one view-model case per form: pasted, unreadable, empty.
+
 ### Conflicts with the amendment
 
 | What | Why not | Nearest thing |

@@ -381,13 +381,14 @@ actually useful once the app is in daily use.
   being speculative. It is mechanical, it wants its own diff, and
   `SettingsWiringTests.everyTabsRootReachesSettings`, which derives the
   hosts from the tab list, is the guard to keep green through it.
-- **Redesign stage 3: the tab bar and its icons** — added 2026-12-23 from the
-  person's checkpoint feedback on `025`: "the tab bar icons I think we should redo to
-  fit the new 'index' style but I guess that can be later in a separate spec". Stage 3
-  already replaces the tabs, the bar and the + button. The prototype's bar has words
-  only, so that spec settles first whether the new tabs carry icons at all, then draws
-  them in the style of `design/elements/025-new-look/illustrations/`. `025` leaves the
-  tab bar as it is.
+- **Redesign stage 3: three tabs, and the tab bar's icons** — added 2026-12-23, changed
+  2026-12-24 after the person's answer on `025`: "I'd just remove the icons and replace them
+  with the text from the prototype for now. We can do a tab bar icon spec later. Also the
+  prototype has 3 while Trove currently has 4, we should probably consolidate down to the 3".
+  `025` drops the icons and keeps the four names. Stage 3 merges Overview and Items into
+  Collection, leaving Collection, Wishlist and Plans, and puts the + button beside the bar.
+  Icons, if any, are a spec of their own after that, in the style of
+  `design/elements/025-new-look/illustrations/`.
 - **Refused saves that are never undone** — three defects in already-merged code,
   recorded 2026-12-22 while fixing the wishlist crash
   (`fix/refused-save-relationships`). One cause: when `modelContext.save()` throws,
