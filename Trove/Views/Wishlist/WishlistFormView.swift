@@ -144,7 +144,6 @@ struct WishlistFormView: View {
             LabelledField("Estimated cost") {
                 MoneyField(
                     label: "Estimated cost", amount: $viewModel.estimatedCost,
-                    symbol: Currency.symbol(for: "USD"),
                     isInvalid: viewModel.validationErrors.contains(.costMissing)
                         || viewModel.validationErrors.contains(.costNegative)
                 )

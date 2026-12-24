@@ -33,8 +33,7 @@ struct FieldStyleTests {
 
     private func open(_ form: Form) async throws -> (HostedWindow, name: UITextField, price: UITextField) {
         let window = try HostedWindow(CGRect(x: 0, y: 0, width: 375, height: 700)) { Fields(form: form) }
-        try await window.takeKeyboard()
-        try await window.settle()
+        try await window.prepareToType()
         let fields = window.views(UITextField.self)
         try #require(fields.count == 2, "\(fields.count) one-line fields, not 2")
         return (window, fields[0], fields[1])
@@ -214,5 +213,72 @@ struct FieldStyleTests {
             let rule = try #require(bitmap.pixel(at: CGPoint(x: 100, y: bitmap.height - 1)))
             #expect(Perceptual.distance(rule, expected) < 0.02, "focused \(isFocused), rejected \(isInvalid): \(rule)")
         }
+    }
+
+    /// G35, the item form's rows: the name at the left of its value on one line,
+    /// 48 tall, and over it at the largest size. One rule runs under both, 62 %
+    /// of the way, and turns with the field.
+    ///
+    /// Its mutations: stacked at every size → red; never stacked → red; the
+    /// field's own rule left on → red; the row's rule at full width → red; the
+    /// field's state not handed up → red; a last row's rule always drawn → red.
+    @Test(arguments: [ContrastTests.Palette.light, .dark], [DynamicTypeSize.large, .accessibility5])
+    func aRowHasItsNameBesideItsValueOverOneRule(palette: ContrastTests.Palette, size: DynamicTypeSize) throws {
+        let theme: Theme = palette == .light ? .light : .dark
+        let colors = theme.colors, width: CGFloat = 338
+
+        func row(_ isFocused: Bool = false, _ isInvalid: Bool = false, isLast: Bool = false) throws -> Drawing {
+            try Drawing(
+                LabelledField("Name", isLast: isLast) {
+                    Text("Leica").font(theme.typography.body).foregroundStyle(colors.ink)
+                        .fieldLine(isFocused: isFocused, isInvalid: isInvalid)
+                }
+                .environment(\.fieldArrangement, .beside)
+                .frame(width: width),
+                theme, size
+            )
+        }
+        let rest = try row()
+        // The edges of the value's letters are `muted` too.
+        let above = CGRect(x: 0, y: 0, width: size == .large ? 112 : width, height: size == .large ? 46 : 70)
+        let name = try #require(rest.box(of: colors.muted, in: above)), value = try #require(rest.box(of: colors.ink))
+        if size == .large {
+            #expect(rest.size.height == 48)
+            #expect(name.minX < 2 && abs(value.minX - 129) < 1.5, "\(name), \(value)")
+            #expect(abs(name.maxY - value.maxY) < 0.7, "the name and the value stand on two lines: \(name), \(value)")
+        } else {
+            #expect(value.minY > name.maxY && value.minX < 6, "\(name), \(value)")
+        }
+
+        let foot = CGRect(x: 0, y: rest.size.height - 2, width: width, height: 2)
+        for (isFocused, isInvalid, isLast, expected) in [
+            (false, false, false, colors.rule), (true, false, false, colors.brass), (false, true, false, colors.red),
+            (true, true, false, colors.brass), (false, true, true, colors.red),
+        ] {
+            let state = "focused \(isFocused), rejected \(isInvalid), last \(isLast)"
+            let drawing = try row(isFocused, isInvalid, isLast: isLast)
+            let rule = try #require(drawing.box(of: expected, in: foot), "no such rule: \(state)")
+            #expect(rule.minX == 0 && abs(rule.maxX - 0.62 * width) < 0.7 && rule.height == 1, "\(state): \(rule)")
+            #expect(drawing.ink(on: colors.page, from: 0.62 * width + 1, to: width) == nil, "\(state): a second rule")
+        }
+        let last = try row(isLast: true)
+        #expect(last.box(of: colors.rule, in: foot) == nil, "a last row has a rule at rest")
+    }
+
+    /// A category reads back as a path, whose arrow is smaller than its words.
+    /// Its mutation: `WrapLayout`'s `explicitAlignment` removed → red.
+    @Test func aPathStandsOnItsNamesLine() throws {
+        let colors = ThemeColors.light
+        let drawing = try Drawing(
+            LabelledField("Name") {
+                CategoryPathLabel(path: "Music/Amps").font(Theme.light.typography.body).foregroundStyle(colors.ink).fieldLine()
+            }
+            .environment(\.fieldArrangement, .beside)
+            .frame(width: 338),
+            .light, .large
+        )
+        let name = try #require(drawing.box(of: colors.muted, in: CGRect(x: 0, y: 0, width: 112, height: 46)))
+        let path = try #require(drawing.box(of: colors.ink, in: CGRect(x: 128, y: 0, width: 38, height: 46)))
+        #expect(abs(name.maxY - path.maxY) < 0.7, "\(name), \(path)")
     }
 }

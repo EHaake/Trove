@@ -79,7 +79,6 @@ final class ScreenHost {
 
     /// Takes the window down. A test calls it in a `defer`.
     func close() {
-        Keyboard.giveBack(from: window)
         window.rootViewController?.dismiss(animated: false)
         window.isHidden = true
         window.rootViewController = nil
@@ -114,8 +113,8 @@ final class ScreenHost {
 
     /// Types into the screen's first text field, focusing it if it isn't.
     func type(_ text: String) async throws {
-        try await Keyboard.take(for: window)
         let field = try #require(textField, "the screen has no text field")
+        field.typeWithoutTheSystemKeyboard()
         // Without making the window key, which takes the focus from a field in
         // another suite's.
         if !field.isFirstResponder {

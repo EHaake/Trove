@@ -35,24 +35,14 @@ struct EmptyStateFitTests {
     }
 }
 
-/// The one focus the test host has. Suites run side by side, and a field that
-/// takes the focus takes it from any other window's, so a window that types
-/// holds it until it closes.
-@MainActor
-enum Keyboard {
-    private static weak var holder: UIWindow?
-
-    /// Gives up waiting after two minutes, so a window nobody closed can't stop
-    /// the run.
-    static func take(for window: UIWindow) async throws {
-        for _ in 0..<12_000 where holder != nil && holder !== window {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        holder = window
-    }
-
-    static func giveBack(from window: UIWindow) {
-        if holder === window { holder = nil }
+extension UITextField {
+    /// Before a test focuses the field. The system's keyboard runs in a process
+    /// of its own, which drops an app that is slow to answer. In a full run this
+    /// one is, once, and the system then takes the focus from whichever field
+    /// has it. With an input view of its own a field never asks for that
+    /// keyboard, so only the app can take its focus.
+    func typeWithoutTheSystemKeyboard() {
+        inputView = UIView()
     }
 }
 
@@ -73,13 +63,13 @@ struct HostedWindow {
     }
 
     /// For a test that types.
-    func takeKeyboard() async throws {
-        try await Keyboard.take(for: window)
+    func prepareToType() async throws {
+        try await settle()
+        views(UITextField.self).forEach { $0.typeWithoutTheSystemKeyboard() }
         window.makeKey()
     }
 
     func close() {
-        Keyboard.giveBack(from: window)
         window.isHidden = true
         window.rootViewController = nil
     }

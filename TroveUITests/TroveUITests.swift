@@ -219,6 +219,23 @@ final class TroveUITests: XCTestCase {
         assertEveryTextFieldIsNamed(in: app, screen: "the wishlist form")
     }
 
+    /// `025` G35: the item form saves from one place. It had a Save in its bar
+    /// too. Its mutation: a second Save beside Cancel → red.
+    @MainActor
+    func testTheItemFormHasOneSaveAndOneCancel() {
+        let app = launchApp()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+
+        app.buttons["Items"].tap()
+        app.buttons["Add item"].tap()
+        XCTAssertTrue(app.buttons["Save item"].waitForExistence(timeout: 5), "the add-item sheet didn't present")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save'")).count, 1)
+        XCTAssertEqual(app.buttons.matching(identifier: "Cancel").count, 1)
+
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["Save item"].waitForNonExistence(timeout: 5), "Cancel left the form up")
+    }
+
     @MainActor
     private func assertEveryTextFieldIsNamed(
         in app: XCUIApplication,

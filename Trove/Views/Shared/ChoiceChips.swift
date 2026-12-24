@@ -90,7 +90,7 @@ struct ChipScroll<Content: View>: View {
     }
 }
 
-/// Bought / Looking for: a mono label over two chips (two need no wrapping,
+/// Bought / Looking for: a small-caps label over two chips (two need no wrapping,
 /// and the row does not scroll). Tapping goes through
 /// `NewOrUsed.selection(afterTapping:current:)`, so tapping the selected chip
 /// clears the field.
@@ -104,11 +104,9 @@ struct NewOrUsedField: View {
     let identifier: String
     @Binding var selection: NewOrUsed?
 
-    @Environment(\.theme) private var theme
-
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text(label).monoLabel()
+        VStack(alignment: .leading, spacing: 10) {
+            Text(label).eyebrow()
 
             HStack(spacing: 8) {
                 ForEach(NewOrUsed.allCases, id: \.self) { value in

@@ -172,6 +172,23 @@ struct ControlSizeTests {
         #expect(reached.width >= 44 - step && reached.height >= 44 - step, "it answers over \(reached)")
     }
 
+    /// The item form's Cancel is a word alone, and Add photo an outline (G34).
+    ///
+    /// Its mutation: either one's `contentShape` removed → red, that one.
+    @Test(arguments: [false, true], [DynamicTypeSize.large, .accessibility5])
+    func aFormsCancelAndAddPhotoAnswerOver44Points(isCancel: Bool, at size: DynamicTypeSize) async throws {
+        let (drawn, reached) = try await measure(
+            Group {
+                if isCancel { CancelButton {} } else { AddPhotoButton(selection: .constant([])) }
+            },
+            at: size
+        )
+        print("\(isCancel ? "Cancel" : "Add photo") at \(size): drawn \(drawn), reached \(reached)")
+        #expect(reached.width >= 44 - step && reached.height >= 44 - step, "it answers over \(reached)")
+        #expect(reached.insetBy(dx: -step, dy: -step).contains(drawn), "it is laid out at \(drawn) and answers only over \(reached)")
+        if !isCancel, size == .large { #expect(drawn.size == CGSize(width: 104, height: 78)) }
+    }
+
     /// Its mutations: a disabled button drawn as an enabled one → red; the
     /// chosen chip on `soft` → red; `.danger`'s outline in `rule` → red;
     /// `.solid` on `ink` → red.

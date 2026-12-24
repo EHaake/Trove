@@ -145,7 +145,7 @@ enum HostedScreen: CaseIterable {
     case items, itemsSold, itemsWithAskingPrices, itemsEmpty
     case itemsNoMatch, itemsNoneInCategory, itemsAllValued, itemsNoneSold, itemsAllSold, itemsSyncing
     case itemPage, itemPageUnvalued, itemPageSold, itemPageWithAskingPrice, itemPageRefreshDue, itemPageStockPhoto, itemPageLongName
-    case itemForm, itemFormLongName, itemFormNew, saleSheet, purchaseSheet
+    case itemForm, itemFormLongName, itemFormNew, itemFormRejected, saleSheet, purchaseSheet
     case wishlist, wishlistByHowSoon, wishlistEmpty, wantedPage, wantedForm
     case plans, plansEmpty, sellPlan, sellPlanCompleted, sellPlanWithAskingPrices, sellPlanOfKeepers
     case settings, importReview
@@ -186,12 +186,16 @@ enum HostedScreen: CaseIterable {
                                    "Find a photo…", "$12,400", "$10,900", "Find on Reverb…"]
         case .itemPageLongName: [longName, "MUSIC · GUITARS · ELECTRIC", "$1,650", "Very Good"]
         case .itemForm:
-            ["NAME", "Hasselblad 500C/M", "PRICE PAID", "2,950", "KEEP", "Never selling", "1", "5", "3,850", "CONDITION", "Good", "6", "A camera fair, from its second owner", "Save changes"]
+            ["Edit item", "Name", "Hasselblad 500C/M", "Add photo", "Price paid", "2,950", "KEEP", "Never selling", "1", "5", "Current value", "3,850",
+             "CONDITION", "Good", "6", "NOTES", "A camera fair, from its second owner", "Save"]
         // An empty field's hint is drawn as a text of its own, so this one has
         // the longest name over the longest hints.
         case .itemFormLongName:
             [longName, "1,450", "1,650", "Any specifics", "If it has one", "Reverb, a shop, a person", "Anything worth remembering"]
-        case .itemFormNew: ["NAME", "Leica M6", "Photography/Cameras", "PRICE PAID", "0", "More details", "Save item"]
+        case .itemFormNew: ["Add item", "Name", "Leica M6", "Photography/Cameras", "Price paid", "0", "More details", "Save"]
+        case .itemFormRejected:
+            ["Leica M6", "Photography/Cameras", "-1", "12",
+             "Needs name, category, a price of zero or more, and a value of zero or more \(MarketCopy.yearValidationError(nextYear: Calendar.current.component(.year, from: .now) + 1))".uppercased()]
         case .saleSheet: ["SALE PRICE", "1,650", "SOLD ON", SaleCopy.soldAtPlaceholder, "NOTE", SaleCopy.notePlaceholder, "Mark as sold"]
         case .purchaseSheet: ["PURCHASE PRICE", "3,100", "CONDITION", "Excellent", "1", "6", "BOUGHT FROM", PurchaseCopy.boughtFromPlaceholder, "Mark as bought"]
         case .wishlist: ["Wishlist", "Search wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120",
@@ -368,6 +372,15 @@ extension HostedScreen {
             return try sheet(NavigationStack { ItemFormView(modelContext: context, editing: edited) })
         case .itemFormNew:
             return try sheet(NavigationStack { ItemFormView(modelContext: context) })
+        case .itemFormRejected:
+            // Every kind of field, each holding something that can't be saved.
+            let edited = Item(name: "", purchasePriceCents: -100, currentValueCents: -100, year: 12)
+            context.insert(edited)
+            let host = try sheet(NavigationStack { ItemFormView(modelContext: context, editing: edited) })
+            _ = try await host.texts(awaiting: ["Save"])
+            let save = try #require(await host.elements().first { $0.accessibilityLabel == "Save changes" })
+            #expect(save.accessibilityActivate())
+            return host
         case .saleSheet:
             return try sheet(SaleFormView(
                 viewModel: SaleFormViewModel(mode: .mark, prefill: nil, currentValueCents: 165_000),

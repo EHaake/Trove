@@ -752,7 +752,7 @@ once, and the screens not converted only have to work and pass.
   cause T013d misread: UIKit's keyboard connection fails once per run and takes the
   focus (T013d2).
 
-- [ ] **T013d2 — The focus test, done first within T013f.**
+- [x] **T013d2 — The focus test, done first within T013f.**
   `FieldStyleTests.theFieldIsClearAtRestAndIsNeverSwapped` is red in about three full runs in ten.
   UIKit's connection to the simulator's keyboard service fails once in a run and takes the focus
   from whichever field has it. Let that happen before the test starts, or take the focus again
@@ -760,6 +760,12 @@ once, and the screens not converted only have to work and pass.
   shown; it goes unless something is found that needs it.
   Files: `TroveTests/EmptyStateFitTests.swift`, `TroveTests/FieldStyleTests.swift`.
   **Verify:** six full `scripts/verify.sh` runs with this test green in each; its mutations still red.
+  **Done**: In a full run the simulator's keyboard process drops its connection some
+  17 to 20 s after the first focus, and the focused field loses it. The test's field
+  is now given an inputView, so it never asks for that keyboard and only the app can
+  take its focus. The loss showed in both traced full runs before and in none of three
+  after; green in six full runs. Four mutations red, one new (the app dropping its own
+  focus). The Keyboard holder is gone. No assertion changed.
 
 - [ ] **T013e — The item page.**
   Per plan §14 D4's bar, D5's ground, D7; criteria 4, 8, 9, 12, 14. **First** G33's UI test, green on today's page; then
@@ -784,7 +790,7 @@ once, and the screens not converted only have to work and pass.
   **Verify:** `scripts/verify.sh` green; the UI tests that open an item, by name; mutations
   recorded.
 
-- [ ] **T013f — The item form.**
+- [x] **T013f — The item form.**
   Per plan §14 D8, §4, §6; criteria 1, 8, 9, 12, 14. The form's own header with Cancel, one Save,
   the rows, the photos. The fields' behavior isn't touched. From T014, done here for this form:
   the price and date stack, the save bar gives a small phone its room at the largest size, the
@@ -805,6 +811,17 @@ once, and the screens not converted only have to work and pass.
   The sale, purchase and wishlist forms keep stacked fields and must pass as they are.
   **Verify:** `scripts/verify.sh` green; the UI tests that open the form, by name; mutations
   recorded.
+  **Done**: 2,182 unit tests pass (38 known issues); 18 UI tests that open a form
+  pass, the existing ones unedited; 26 of 26 mutations red. Within 0.7 pt of the
+  prototype, light and dark. Left by the plan: values start at 154, not 140; money in
+  the serif with its sign; other fields. Open for T013h: the drawing's lines at 104
+  wide are thinner than the prototype's third weight; with three photos Add photo
+  starts at the screen's edge; at the largest size a rejected Save can leave its
+  sentence and red rules out of view. A photo's × waits for Save. The abc probe: Price
+  paid empties and says Needs a price, unannounced; an optional money field drops it
+  silently and saves (for the pause's list). Condition keeps RatingField's gaps, so
+  the plan's 10 is Bought's alone. WrapLayout now reports its first baseline. Three
+  crash reports (18:25 to 18:29) are the agent's own paste probe, since deleted.
 
 - [x] **T013g — The example pictures.**
   Per plan §14 D9, §10. **First** list every test that reads the seed's photos. Then the four
@@ -868,6 +885,8 @@ once, and the screens not converted only have to work and pass.
   - adding an item keeps photos under More details, while editing shows them first;
   - a sold item's page leads with the sale price;
   - condition is still set in the form, not on the page;
+  - letters pasted into an optional money field are dropped without a word when saving, and nothing
+    is spoken when a price is missing: leave it, or say so?
   - the back button, if it kept its glass circle, and why; anything T013h left;
   - already told at the first look, and unchanged: the Sell Plan's green, brass for "un-valued",
     the system's gray swipe words in light mode, room under the last row, a long name sliding
@@ -1228,3 +1247,4 @@ here too.
 | T013d (`sdd-implementer`) | implementation | 143,100 (122 tool uses, 129 min) | Built; two old UI-test positions corrected by the orchestrator from its tested patches |
 | T013g (`sdd-implementer`) | implementation | 171,447 (36 tool uses, 23 min) | Built in the second worktree beside T013d1 |
 | T013d1 (`sdd-implementer`, T013d's agent continued) | implementation | about 87,000 more (35 tool uses, 65 min) | (a) fixed, (b) recorded as a gap; past its 45-minute box |
+| T013d2 and T013f (`sdd-implementer`) | implementation | 433,473 (118 tool uses, 89 min) | Green; no fix needed |

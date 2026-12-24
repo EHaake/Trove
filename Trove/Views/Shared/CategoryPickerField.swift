@@ -22,6 +22,7 @@ struct CategoryPickerField: View {
     var isInvalid: Bool = false
 
     @Environment(\.theme) private var theme
+    @Environment(\.fieldArrangement) private var arrangement
     @FocusState private var isFocused: Bool
 
     /// Separate from `isFocused` on purpose. The text field only exists while
@@ -58,13 +59,15 @@ struct CategoryPickerField: View {
     }
 
     var body: some View {
-        LabelledField(label) {
-            // A set value reads back as a breadcrumb; typing gets the real
-            // field, slashes and all. Tapping the read-out returns to editing.
-            if showsReadOut {
-                readOut
-            } else {
-                textField
+        VStack(alignment: .leading, spacing: 10) {
+            LabelledField(label) {
+                // A set value reads back as a breadcrumb; typing gets the real
+                // field, slashes and all. Tapping the read-out returns to editing.
+                if showsReadOut {
+                    readOut
+                } else {
+                    textField
+                }
             }
 
             if !matches.isEmpty {
@@ -134,7 +137,7 @@ struct CategoryPickerField: View {
             isEditingPath = true
         } label: {
             CategoryPathLabel(path: categoryPath)
-                .font(theme.typography.input)
+                .font(arrangement.font(in: theme))
                 .foregroundStyle(theme.colors.ink)
                 .fieldLine(isInvalid: isInvalid)
                 .contentShape(Rectangle())

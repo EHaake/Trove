@@ -14,8 +14,8 @@ import SwiftUI
 struct FieldStyle: ViewModifier {
     let value: String
     let hint: String
-    /// `MoneyField`'s, before the figure.
-    var symbol: String?
+    /// Before the figure. Only `MoneyField` has one.
+    fileprivate var symbol: String?
     var isInvalid = false
     /// The caller's own, when it has to move the focus or know about it.
     var focus: FocusState<Bool>.Binding?
@@ -58,11 +58,10 @@ extension View {
     func fieldStyle(
         _ value: String,
         hint: String,
-        symbol: String? = nil,
         isInvalid: Bool = false,
         focus: FocusState<Bool>.Binding? = nil
     ) -> some View {
-        modifier(FieldStyle(value: value, hint: hint, symbol: symbol, isInvalid: isInvalid, focus: focus))
+        modifier(FieldStyle(value: value, hint: hint, isInvalid: isInvalid, focus: focus))
     }
 }
 
@@ -71,7 +70,8 @@ extension FormatStyle where Self == Decimal.FormatStyle {
     static var moneyInput: Decimal.FormatStyle { .number.precision(.fractionLength(0...2)) }
 }
 
-/// An amount to type in, after its currency sign.
+/// An amount to type in, after its currency sign. Every amount is in dollars
+/// until there is a currency to choose.
 ///
 /// Text that isn't an amount, a pasted "$1,200" say, leaves `amount` nil, so
 /// while the field is focused only the system knows whether it is empty. Then
@@ -82,7 +82,6 @@ struct MoneyField: View {
     let label: String
     @Binding var amount: Decimal?
     var hint = "0"
-    var symbol = "$"
     var identifier: String?
     var isInvalid = false
 
@@ -99,9 +98,10 @@ struct MoneyField: View {
         .keyboardType(.decimalPad)
         .accessibilityLabel(label)
         .accessibilityIdentifier(identifier ?? "", isEnabled: identifier != nil)
-        .fieldStyle(
-            amount?.formatted(.moneyInput) ?? "", hint: hint, symbol: symbol, isInvalid: isInvalid, focus: $isFocused
-        )
+        .modifier(FieldStyle(
+            value: amount?.formatted(.moneyInput) ?? "", hint: hint, symbol: Currency.symbol(for: "USD"),
+            isInvalid: isInvalid, focus: $isFocused
+        ))
     }
 }
 
@@ -150,16 +150,18 @@ private struct RestingText: ViewModifier {
     let focus: FocusState<Bool>.Binding
 
     @Environment(\.theme) private var theme
+    @Environment(\.fieldArrangement) private var arrangement
 
     func body(content: Content) -> some View {
         let isFocused = focus.wrappedValue
-        let font = isMoney ? theme.typography.moneyInput : theme.typography.input
+        let font = isMoney ? theme.typography.moneyInput : arrangement.font(in: theme)
         // Year has no hint, and a space still holds its line.
         let words = value.isEmpty ? (hint.isEmpty ? " " : hint) : value
 
         ZStack(alignment: .leadingFirstTextBaseline) {
             // Always laid out, so the height is the same at rest and in use.
             Text(verbatim: words)
+                .lineHeight(arrangement == .prose ? .multiple(factor: 1.45) : nil)
                 .foregroundStyle(value.isEmpty ? theme.colors.label : theme.colors.ink)
                 .lineLimit(isMoney ? 1 : nil)
                 .minimumScaleFactor(isMoney ? 0.5 : 1)
@@ -188,47 +190,140 @@ struct FieldLine: ViewModifier {
     let fillsHeight: Bool
 
     @Environment(\.theme) private var theme
+    @Environment(\.fieldArrangement) private var arrangement
 
     func body(content: Content) -> some View {
+        let fillsHeight = fillsHeight && arrangement == .stacked
+        let state = FieldState(isFocused: isFocused, isInvalid: isInvalid)
+
         content
-            // One line of `input` is 22 pt, so a second one adds its own height
-            // and leaves the first where it was.
-            .padding(.vertical, (minHeight - 22) / 2)
+            .padding(padding)
             .frame(
-                maxWidth: .infinity, minHeight: minHeight,
-                maxHeight: fillsHeight ? .infinity : nil, alignment: .leading
+                maxWidth: .infinity, minHeight: leastHeight, maxHeight: fillsHeight ? .infinity : nil,
+                alignment: arrangement == .prose ? .topLeading : .leading
             )
             // A pinned header short of room would press its words out of it.
             .fixedSize(horizontal: false, vertical: !fillsHeight)
             .overlay(alignment: .bottom) {
-                color.frame(height: theme.metrics.hairline)
+                // Beside its name the rule starts under the name, so the row
+                // draws it.
+                if arrangement != .beside {
+                    state.rule(in: theme.colors).frame(height: theme.metrics.hairline)
+                }
             }
+            .preference(key: FieldState.self, value: state)
+    }
+
+    /// One line of text and what is above and below it come to the least
+    /// height, so a second line adds its own and leaves the first where it was.
+    private var padding: EdgeInsets {
+        switch arrangement {
+        case .stacked: EdgeInsets(top: (minHeight - 22) / 2, leading: 0, bottom: (minHeight - 22) / 2, trailing: 0)
+        // Money is the taller of the two kinds, at 26.
+        case .beside: EdgeInsets(top: 11, leading: 0, bottom: 11, trailing: 0)
+        case .prose: EdgeInsets(top: 1, leading: 0, bottom: 9, trailing: 0)
+        }
+    }
+
+    private var leastHeight: CGFloat {
+        switch arrangement {
+        case .stacked: minHeight
+        case .beside: 48
+        // Three lines, and the rule 8 under them.
+        case .prose: 75
+        }
+    }
+}
+
+/// What a field's rule says, handed up to whatever draws it.
+private struct FieldState: PreferenceKey, Equatable {
+    static let defaultValue = FieldState()
+
+    var isFocused = false
+    var isInvalid = false
+
+    static func reduce(value: inout FieldState, nextValue: () -> FieldState) {
+        let next = nextValue()
+        value = FieldState(isFocused: value.isFocused || next.isFocused, isInvalid: value.isInvalid || next.isInvalid)
     }
 
     /// Focus wins over a rejection: once the person is fixing the field,
     /// telling them it is still wrong is noise.
-    private var color: Color {
-        if isFocused { return theme.colors.brass }
-        return isInvalid ? theme.colors.red : theme.colors.rule
+    func rule(in colors: ThemeColors) -> Color {
+        if isFocused { return colors.brass }
+        return isInvalid ? colors.red : colors.rule
     }
 }
 
 // MARK: - Around the fields
 
-/// A field's small-caps name over the field.
+/// Where a form puts a field's name (`025` plan §14 D8).
+enum FieldArrangement {
+    /// Small caps over the field: the forms not converted yet. `025` T016
+    /// deletes it.
+    case stacked
+    /// At the left of the field, over a rule that stops short of the end.
+    case beside
+    /// Small caps over a few lines of prose.
+    case prose
+
+    /// What is typed, and what stands for it at rest.
+    func font(in theme: Theme) -> Font {
+        self == .stacked ? theme.typography.input : theme.typography.body
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var fieldArrangement = FieldArrangement.stacked
+}
+
+/// A field with its name, over it or beside it as the form asks.
 struct LabelledField<Content: View>: View {
     let label: String
-    @ViewBuilder let content: Content
+    let isLast: Bool
+    let content: Content
 
-    init(_ label: String, @ViewBuilder content: () -> Content) {
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.fieldArrangement) private var arrangement
+
+    /// - Parameter isLast: a group's last row has no rule at rest.
+    init(_ label: String, isLast: Bool = false, @ViewBuilder content: () -> Content) {
         self.label = label
+        self.isLast = isLast
         self.content = content()
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(label).eyebrow()
+        if arrangement == .beside {
+            row
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(label).eyebrow()
+                content
+            }
+        }
+    }
+
+    /// The name goes over the field at the accessibility sizes. The rule runs
+    /// under both, and turns with the field's state.
+    private var row: some View {
+        let isStacked = typeSize.isAccessibilitySize
+
+        return StackingRow(alignment: .firstTextBaseline, spacing: 16) {
+            Text(label)
+                .font(theme.typography.body)
+                .foregroundStyle(theme.colors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(EdgeInsets(top: 11, leading: 0, bottom: isStacked ? 0 : 11, trailing: 0))
+                .frame(width: isStacked ? nil : 112, alignment: .leading)
             content
+        }
+        .backgroundPreferenceValue(FieldState.self, alignment: .bottom) { state in
+            state.rule(in: theme.colors)
+                .frame(height: theme.metrics.hairline)
+                .scaleEffect(x: theme.metrics.detailRuleShare, anchor: .leading)
+                .opacity(isLast && state == FieldState() ? 0 : 1)
         }
     }
 }
@@ -241,14 +336,15 @@ struct FieldDate: View {
     let date: Date
 
     @Environment(\.theme) private var theme
+    @Environment(\.fieldArrangement) private var arrangement
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 15
 
     var body: some View {
         HStack(spacing: 8) {
             Text(date, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits))
-                .font(theme.typography.input)
+                .font(arrangement.font(in: theme))
                 .foregroundStyle(theme.colors.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: arrangement == .stacked ? .infinity : nil, alignment: .leading)
             Image(systemName: "calendar")
                 .font(.system(size: iconSize))
                 .foregroundStyle(theme.colors.label)

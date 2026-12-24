@@ -249,16 +249,47 @@ Bought and Looking for are two chips, not a rating: they have no scale.
 
 ### Fields
 
-An `eyebrow` label over a line of `input` text, with a 1 pt rule beneath:
-`rule` at rest, `brass` in focus, `red` when rejected. The save bar's
-sentence still names what is missing, so the red is never alone. Money is
-typed in `moneyInput`. Search takes the same line, with its icon.
+A field's name, what it holds, and a 1 pt rule beneath: `rule` at rest,
+`brass` in focus, `red` when rejected. The save bar's sentence still names
+what is missing, so the red is never alone. Money is typed in `moneyInput`,
+after its currency sign. Search takes the line alone, with its icon, in
+`input`.
+
+**In the item form** (`025`; the other forms follow in T014 and T016) the
+name stands at the left of the field:
+
+| Property | Value |
+|---|---|
+| Name | `body` in `muted`, in a column `112` wide, with `16` after it |
+| Value | `body`, wrapping past the rule's end; money in `moneyInput` |
+| Row | `48` tall at least, both on one baseline, one row straight under the other |
+| Rule | from the gutter, 62% of the row. A group's last row has none at rest, and still turns `brass` or `red` |
+| At the accessibility sizes | the name goes over the value |
+| Category | its chips under the row, `14` below the rule |
+| Date | the date, then its calendar `8` after it. The whole field opens the picker |
+| Bought, Notes | an `eyebrow` label over the field, `10` apart and `24` under what comes before. Keep and Condition start `24` down too, with *Ratings*' header |
+| Notes | `body` in lines `1.45` of the type apart, three lines tall at least, over a rule across the whole width, `8` under them |
+
+**On the forms not yet converted** the name is an `eyebrow` over a line of
+`input` text, with the rule across the whole field.
 
 Each field stays the system's one-line `TextField`. When it isn't focused,
 its whole value is shown as wrapping text in the same place, and an empty
 field shows its whole hint the same way, so neither is cut off. A tap
 anywhere on that text focuses the field, and the height doesn't jump. A
 money value stays on one line and shrinks.
+
+### The item form's header and its Save (`025`)
+
+It has no navigation bar.
+
+| Property | Value |
+|---|---|
+| Ground | `raise` |
+| Header | `26` down the sheet: "Add item" or "Edit item" in `heading`, and under it, when editing, the name the item was saved under, in `italic`. **Cancel** at the right on the title's line, a word in `body` and `ink`, `44` to a tap. It stays put, with a line under it once the form has scrolled |
+| Save | the one button that saves: `.solid`, as wide as the page, `22` under the end of the form. It reads "Save", and is spoken "Save item" or "Save changes". No line above it: the one there is Notes' own |
+| Sentence | `10` under Save: where the item goes, or in `red` what is missing |
+| At the accessibility sizes | Save alone is pinned. The header, with Cancel over the title, and the sentence scroll with the form |
 
 ### Photo frames, bars, the tag and empty states
 
@@ -285,6 +316,16 @@ general category such as Cameras or Guitars leaves which one to the name.
 | Files | `Assets.xcassets/Gear`, written by `scripts/gear-drawings.sh` from `design/elements/025-new-look/illustrations/`. The originals are never edited |
 
 A drawing is chosen as a view draws. It is never stored or exported.
+
+**Photos in a form** (`PhotoPickerField`) lead the item form when editing, and
+stay under More details when adding, so that adding is quick.
+
+| Property | Value |
+|---|---|
+| Tiles | `104 × 78`, radius 8, `10` apart, in one row that scrolls sideways. The gear drawing when there is no photo |
+| Add photo | the last tile: an outline, SF `camera` in a `22` line at 72%, `3`, then "Add photo" in `buttonSmall`, both `brass`. It is at least a tile's size and grows with its words |
+| Taking one off | an × on the tile's corner, `18` drawn and `44` to a tap. Taking a photo off a form doesn't ask: nothing is deleted until Save |
+| Find a photo… | a `.text` button at the gutter, `4` under the tiles, while there is no photo of the person's own. The wishlist's form keeps its outline until `025` T016 |
 
 ### Ratings
 
@@ -494,7 +535,7 @@ On a sold item the sold mark sits under the title.
 |---|---|
 | Photo | `236` tall, radius 12, no outline; with no photo, the gear drawing in a frame of the same height |
 | Pager dots | `6` circles, `6` gap; the current one `brass`, the rest `ink` at 45%, on a small capsule `10` from the photo's bottom edge: the badge's ground, `page` at 90% with a thin `rule` outline, so they show on any photo. No caption: the dots carry the position, and VoiceOver reads it from the element's accessibility value |
-| Adding photos | on the edit form only (`PhotoPickerField`), whose strip of tiles is also where one is removed. The detail screens are read-only |
+| Adding photos | on the edit form only, whose strip of tiles is also where one is removed (*Photos in a form*). The detail screens are read-only |
 | Eyebrow and title | `eyebrow` in `label`, then `titleLong` in `ink`, wrapping, with lines `1.1` of the type apart; `22` under the photo |
 | Worth now and Paid | two `stat` figures in `ink`, side by side and `18` apart, each a `DetailSection`: its label, a rule, then the figure. Stacked at the accessibility sizes. With no value, "Not yet valued" in `italic`, on the other figure's baseline |
 | Difference | under Paid, a signed supporting line, `green` or `red`: "+$900 · +31%" |

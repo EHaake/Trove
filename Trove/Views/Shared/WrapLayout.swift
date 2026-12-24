@@ -38,6 +38,19 @@ struct WrapLayout: Layout {
         }
     }
 
+    /// Beside another text, on its first child's line. By itself a layout takes
+    /// the highest baseline among its children, which can be a small mark's.
+    func explicitAlignment(
+        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> CGFloat? {
+        guard guide == .firstTextBaseline,
+              let line = lines(within: proposal.width ?? .infinity, subviews: subviews).first,
+              let child = line.children.first
+        else { return nil }
+        let top = bounds.minY + (line.height - child.size.height) / 2
+        return top + child.view.dimensions(in: child.proposal)[.firstTextBaseline]
+    }
+
     private struct Child {
         let view: LayoutSubview
         let proposal: ProposedViewSize
