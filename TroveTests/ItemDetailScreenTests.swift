@@ -220,6 +220,20 @@ struct ItemDetailScreenTests {
 
     // MARK: - The Sold mark
 
+    /// The outcome is in the item's own currency, as the price over it is.
+    ///
+    /// Its mutation: `SoldMark` not handing its currency on → red.
+    @Test func aSoldPageKeepsToTheItemsCurrency() async throws {
+        let container = try makeInMemoryContainer()
+        let item = Item(name: "Leica M6", purchasePriceCents: 290_000, currencyCode: "EUR")
+        item.sale = Self.sale
+        container.mainContext.insert(item)
+        let host = try Self.page(of: item, over: container)
+        defer { host.close() }
+        let texts = try await host.texts(awaiting: ["€3,450"]).map(\.string)
+        #expect(texts.contains("€3,450") && texts.contains("Gain €550 vs paid"), "the page says \(texts)")
+    }
+
     /// Criterion 4: the word says which it is and the color repeats it.
     ///
     /// Its mutations: the two colors swapped → red; a sale at cost in the gain's

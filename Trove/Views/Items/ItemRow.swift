@@ -24,10 +24,7 @@ struct ItemRow: View {
                 RowThumbnail(photos: item.photos ?? [], drawing: .matching(categoryPath: item.categoryPath, name: item.name))
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(item.name)
-                        .font(theme.typography.rowTitle)
-                        .lineSpacing(0.9)
-                        .foregroundStyle(theme.colors.ink)
+                    RowName(item.name)
 
                     KeepLine(item: item)
                 }

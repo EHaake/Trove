@@ -165,8 +165,9 @@ nonisolated enum SaleCopy {
     /// A sold item's outcome — "Gain $350 vs paid" / "Loss $150 vs paid" /
     /// "At cost". Words first, then the amount, then the basis: "vs paid" is
     /// the app's existing phrase, and it names what the figure is measured
-    /// against on a page where Worth now stands just below (Decision 11).
-    static func rowOutcome(deltaCents: Int) -> String {
+    /// against on a page where Worth now stands just below (Decision 11). The
+    /// amount is in the item's currency, as its price is.
+    static func rowOutcome(deltaCents: Int, currencyCode: String = currencyCode) -> String {
         guard deltaCents != 0 else { return atCost }
         let magnitude = abs(deltaCents).formattedAsWholeCurrency(currencyCode: currencyCode)
         return "\(deltaCents < 0 ? "Loss" : "Gain") \(magnitude) vs paid"
@@ -175,8 +176,8 @@ nonisolated enum SaleCopy {
     /// The sold page's outcome — the same string the row shows. An alias rather than a second body, so the two
     /// surfaces cannot drift apart; the name stays so each call site reads
     /// for the surface it is on.
-    static func pageOutcome(deltaCents: Int) -> String {
-        rowOutcome(deltaCents: deltaCents)
+    static func pageOutcome(deltaCents: Int, currencyCode: String = currencyCode) -> String {
+        rowOutcome(deltaCents: deltaCents, currencyCode: currencyCode)
     }
 
     /// When and where it sold — "Sep 12, 2026 · eBay", the place omitted when

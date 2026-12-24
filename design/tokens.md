@@ -151,7 +151,7 @@ never subset or renamed inside.
   have `minimumScaleFactor(0.5)`, so a figure shrinks before it could be
   shortened.
 - **Names wrap without a limit**, at every size. In a row their lines stand 19
-  apart, with a line spacing of 0.9.
+  apart, with a line spacing of 0.9 (`RowName`).
 - **The system's own text keeps the system's font**: menus, alerts,
   navigation titles, tab labels. Trove's fonts are for what Trove draws,
   the header controls' labels included.
@@ -338,7 +338,7 @@ stay under More details when adding, so that adding is quick.
 
 | Property | Value |
 |---|---|
-| Tiles | `104 × 78`, radius 8, `10` apart, in one row that scrolls sideways. The gear drawing when there is no photo |
+| Tiles | `118 × 88.5`, radius 8, `10` apart, so the second starts where the values do. One row that scrolls sideways to the screen's edges, with the gutter inside it, as the category chips do. The gear drawing when there is no photo |
 | Add photo | the last tile: an outline, SF `camera` in a `22` line at 72%, `3`, then "Add photo" in `buttonSmall`, both `brass`. It is at least a tile's size and grows with its words |
 | Taking one off | an × on the tile's corner, `18` drawn and `44` to a tap. Taking a photo off a form doesn't ask: nothing is deleted until Save |
 | Find a photo… | a `.text` button at the gutter, `4` under the tiles, while there is no photo of the person's own. The wishlist's form keeps its outline until `025` T016 |

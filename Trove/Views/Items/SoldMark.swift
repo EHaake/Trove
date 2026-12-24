@@ -24,7 +24,7 @@ struct SoldMark: View {
                 PageFigure(text: sale.priceCents.formattedAsWholeCurrency(currencyCode: currencyCode))
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(SaleCopy.pageOutcome(deltaCents: outcome.deltaCents))
+                    Text(SaleCopy.pageOutcome(deltaCents: outcome.deltaCents, currencyCode: currencyCode))
                         .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: outcome.deltaCents)))
                     Text(SaleCopy.saleLine(sale))
                         .foregroundStyle(theme.colors.muted)
@@ -43,42 +43,6 @@ struct SoldMark: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("sold.mark")
-    }
-}
-
-/// The one large figure of an item's page.
-struct PageFigure: View {
-    let text: String
-
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        Text(text)
-            .serif(.total)
-            .foregroundStyle(theme.colors.ink)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-    }
-}
-
-/// One of two or three figures side by side: its label over a rule, then the
-/// figure.
-struct StatColumn<Figure: View>: View {
-    let label: String
-    @ViewBuilder let figure: Figure
-
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(label)
-                .font(theme.typography.statLabel)
-                .foregroundStyle(theme.colors.muted)
-            theme.colors.rule
-                .frame(height: theme.metrics.hairline)
-            figure
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

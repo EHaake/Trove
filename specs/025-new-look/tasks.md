@@ -919,7 +919,7 @@ once, and the screens not converted only have to work and pass.
   **Verify:** `scripts/verify.sh` green; the UI tests that type into the item and sale forms, by
   name; mutations recorded.
 
-- [ ] **T013h3 — What the independent review found.**
+- [x] **T013h3 — What the independent review found.**
   Per plan §14 D12. **First** show the fault with one tap in the form's margin.
   Pattern: `ChipScroll(inset:)` on the lists; `RuledRow`'s callers for a rows view.
   Tests: **G49**; the drag tests and G19 unedited; the comments at `testADraggedRowStaysWhereItIsDropped`
@@ -928,6 +928,15 @@ once, and the screens not converted only have to work and pass.
   `Trove/Views/Items/{ItemListView,ItemRow,SoldItemRow,SoldMark}.swift` and new files for what moves,
   `Trove/Models/SaleCopy.swift`, their suites, `TroveUITests.swift`, `design/tokens.md`.
   **Verify:** `scripts/verify.sh` green; the UI tests touched, by name; mutations recorded.
+  **Done**: 2,195 unit tests pass (38 known issues) and 11 UI tests, by name. The
+  fault was real: a tap 13 pt from the edge on a photo's × left three photos, at both
+  sizes; the chips failed the same way with the old row put back. OwnedRows and
+  SoldRows get rows and closures, never the view model. Add photo starts where the
+  values do, within 0.5. All mutations red. Four wiring and ground suites re-pointed
+  with the same claims. The sold row takes the item's currency as the page does. For
+  Phase 4: copy OwnedRows, RowName and ruledRowInsets; the PDF export still writes a
+  sale's outcome in USD (ExportSchema, about line 274); the two picker fields stand
+  exactly one gutter from the edge.
 
 - [ ] **T013i — Independent review, the final sheets, and the pause. [three dispatches, in order]**
   **(a) Review** (`skeptical-reviewer`): the diff since T013a, plan §14, the amendment and its
@@ -1327,3 +1336,4 @@ here too.
 | T013h1 (`sdd-implementer`) | implementation | 319,139 (74 tool uses, 60 min) | Green; no fix needed |
 | Final pictures (`general-purpose`) | implementation | 170,147 (66 tool uses, 4 min) | Seven sheets |
 | T013i review (`skeptical-reviewer`) | top | 369,898 (56 tool uses, 4 min) | Not signed off: two small blockers, five things T013h missed; plan §14 D12 |
+| T013h3 (`sdd-implementer`) | implementation | see the next commit | Green; no fix needed |

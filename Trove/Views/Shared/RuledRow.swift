@@ -62,6 +62,15 @@ struct RuledRow<Content: View>: View {
     }
 }
 
+extension ThemeMetrics {
+    /// A `List` row's insets around a `RuledRow`: the gutter on both sides,
+    /// which leaves the margin to the number. The row brings its own padding
+    /// above and below.
+    var ruledRowInsets: EdgeInsets {
+        EdgeInsets(top: 0, leading: gutter, bottom: 0, trailing: gutter)
+    }
+}
+
 /// Views side by side that stack at the accessibility text sizes.
 ///
 /// Money beside a name takes `.layoutPriority(1)`, which keeps its width and

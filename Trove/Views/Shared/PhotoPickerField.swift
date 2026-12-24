@@ -9,6 +9,8 @@ import SwiftUI
 /// adding a device photo to such an item asks the person whether to replace the
 /// stock photo or keep both (Decision 4a); the field never fetches a stock
 /// photo itself — that is the separate Find a photo… sheet the host presents.
+///
+/// It stands a gutter in from the screen's edges, which its tiles reach.
 struct PhotoPickerField: View {
     /// Nil where the strip leads the form and needs no name.
     var label: String? = "Photos"
@@ -25,7 +27,8 @@ struct PhotoPickerField: View {
     @State private var pendingDeviceData: [Data] = []
     @State private var isPromptingReplaceKeep = false
 
-    static let tileSize = CGSize(width: 104, height: 78)
+    /// So wide that the second tile starts where the item form's values do.
+    static let tileSize = CGSize(width: 118, height: 88.5)
 
     private var orderedPhotos: [Photo] { PhotoSelection.inDisplayOrder(photos) }
 
@@ -50,13 +53,14 @@ struct PhotoPickerField: View {
                     AddPhotoButton(selection: $pickerItems)
                         .accessibilityLabel(photos.isEmpty ? "Add photos" : "Add more photos")
                 }
-                // Room for the remove buttons, which sit proud of the tiles: a
-                // scroll view catches no tap outside its frame.
+                // A scroll view catches no tap outside its frame, so that holds
+                // the remove buttons, which sit proud of the tiles, and the
+                // form's margins.
                 .padding(.top, RemovePhotoButton.overhang)
-                .padding(.trailing, RemovePhotoButton.tileGap)
+                .padding(.horizontal, theme.metrics.gutter)
             }
-            .scrollClipDisabled()
             .padding(.top, -RemovePhotoButton.overhang)
+            .padding(.horizontal, -theme.metrics.gutter)
 
             statusLine
         }

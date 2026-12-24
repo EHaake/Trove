@@ -47,13 +47,14 @@ struct ItemFormScreenTests {
 
     private struct NeverAtRest: Error {}
 
-    /// Editing leads with the photos: a 104 × 78 tile, 10, and the outlined one
-    /// that adds. The bar stands still while the form scrolls, and gets its line
+    /// Editing leads with the photos: a 118 × 88.5 tile, 10, and the outlined one
+    /// that adds, which starts where the values do. The bar stands still while the form scrolls, and gets its line
     /// then. Save is 22 under Notes' rule, the one that crosses the page.
     ///
     /// Its mutations: the photos under More details → red; the tile at its old
-    /// size → red; the line at rest → red; the header scrolled with the form →
-    /// red; Notes laid out as a row → red; a rule of the bar's own → red.
+    /// size → red, against the values too; the line at rest → red; the header scrolled with the form →
+    /// red; Notes laid out as a row → red; a rule of the bar's own → red; the
+    /// chips' or the tiles' margin left out of their scroll → red.
     @Test(arguments: [UIUserInterfaceStyle.light, .dark])
     func editingLooksAsThePrototypeDoes(mode: UIUserInterfaceStyle) async throws {
         let colors: ThemeColors = mode == .light ? .light : .dark
@@ -73,11 +74,18 @@ struct ItemFormScreenTests {
         let cancel = try #require(rest.box(of: colors.ink, in: part(250...375, 20...60)), "no Cancel")
         #expect(abs(cancel.maxX - right) < 2 && abs(cancel.midY - top - 40.75) < 1.5, "Cancel is at \(cancel)")
 
-        let tile = try #require(rest.box(of: colors.tile, in: part(0...131, 85...181)), "no drawing")
-        #expect(abs(tile.minX - gutter) < 0.7 && abs(tile.width - 104) < 0.7 && abs(tile.height - 78) < 0.7, "the tile is \(tile)")
+        let tile = try #require(rest.box(of: colors.tile, in: part(0...149, 85...195)), "no drawing")
+        #expect(abs(tile.minX - gutter) < 0.7 && abs(tile.width - 118) < 0.7 && abs(tile.height - 88.5) < 0.7, "the tile is \(tile)")
         #expect(abs(tile.minY - top - 99) < 1, "the tile is \(tile.minY - top) down the sheet")
-        let add = try #require(rest.box(of: colors.rule, in: part(131...300, 85...185)), "no Add photo")
-        #expect(abs(add.minX - tile.maxX - 10) < 0.7 && abs(add.width - 104) < 0.7 && abs(add.height - 78) < 0.7, "Add photo is \(add)")
+        let add = try #require(rest.box(of: colors.rule, in: part(149...300, 85...195)), "no Add photo")
+        #expect(abs(add.minX - tile.maxX - 10) < 0.7 && abs(add.width - tile.width) < 0.7 && abs(add.height - tile.height) < 0.7, "Add photo is \(add)")
+        let field = try #require(host.textField, "no Name field")
+        let values = field.convert(field.bounds, to: nil).minX
+        #expect(abs(add.minX - values) <= 0.5, "Add photo starts at \(add.minX), and the values at \(values)")
+
+        // The one chip, chosen. Its row reaches the screen's edges.
+        let chip = try #require(rest.box(of: colors.tint, in: part(0...ScreenHost.width, 240...440)), "no chip")
+        #expect(abs(chip.minX - gutter) < 0.7, "the first chip is at \(chip)")
 
         // Beside the name, in the gutter.
         let line = part(0...24, 60...85)

@@ -374,161 +374,29 @@ struct ItemListView: View {
         returnsToTop = false
     }
 
-    /// The gutter on both sides, which leaves the margin to the row's number.
-    /// A row brings its own padding above and below.
-    private var rowInsets: EdgeInsets {
-        EdgeInsets(top: 0, leading: theme.metrics.gutter, bottom: 0, trailing: theme.metrics.gutter)
-    }
-
-    /// Numbered by place in the list as shown, and identified by the store row:
-    /// two items can share an id (`021`).
-    ///
-    /// The view model is read out here, once, and never by a row. A row that
-    /// reads `viewModel.items` itself is redrawn on its own when a drag changes
-    /// them, ahead of the list, which then moves the rows a second time and
-    /// leaves them in the wrong order (measured at `025` T011).
     private var ownedRows: some View {
-        let rows = viewModel.items.map { (item: $0, trend: viewModel.trend(for: $0.id)) }
-        let canReorder = viewModel.canReorder
-        return ForEach(Array(rows.enumerated()), id: \.element.item.persistentModelID) { index, row in
-            let item = row.item
-            ItemRow(item: item, trend: row.trend, number: index + 1, isLast: index == rows.count - 1)
-                // The screen's own background, not `.clear`, and not
-                // decoration: at rest they're pixel-identical (the screen
-                // shows through either way), but the reorder lift
-                // snapshots the row *with* this background. Clear-backed,
-                // UIKit substitutes an opaque black plateau behind the
-                // snapshot and the row floats as an edge-to-edge black
-                // slab. Verified on film both ways (2026-08-30).
-                .listRowBackground(theme.colors.page)
-                .listRowSeparator(.hidden)
-                .listRowInsets(rowInsets)
-                // Tap-gesture navigation, same as the wishlist: inside a
-                // List a `NavigationLink` row brings its own styling, and
-                // the row is already the whole tap target. Pushed through
-                // the router's bound path — not view-local state — so a
-                // cross-tab pop (`popToItemsRoot`) can actually clear it.
-                .onTapGesture { router.itemsPath.append(item.id) }
-                // Stages, never deletes — the alert commits through the
-                // view model (T015). A full swipe triggers the same
-                // staging, so the farthest gesture still can't skip the
-                // consequence line.
-                .swipeActions(edge: .trailing) {
-                    Button(role: .destructive) {
-                        pendingDeletion = item
-                    } label: {
-                        // Design's own glyphs (T036), not SF Symbols —
-                        // template-rendered from `design/icons/`.
-                        Label { Text(ItemDeleteCopy.confirm) } icon: { Image("ActionDelete") }
-                    }
-                    // Explicit, not redundant: ContentView's brass .tint
-                    // cascades into swipe buttons and overrides the
-                    // destructive role's default red. Every swipe action
-                    // must color itself from tokens.md's "Swipe-action
-                    // rows" table for the same reason — red stays the
-                    // one consequential color on a swiped-open row.
-                    .tint(theme.colors.redFill)
-                }
-                // Edit nearest the edge, Copy second — the design mock's
-                // order, and Edit is what a full swipe triggers. Neutral
-                // tints per tokens.md, so red keeps the only
-                // consequential color on a swiped-open row.
-                .swipeActions(edge: .leading) {
-                    Button {
-                        itemBeingEdited = item
-                    } label: {
-                        Label { Text("Edit") } icon: { Image("ActionEdit") }
-                    }
-                    .tint(theme.colors.neutralFill)
-                    // 014 criterion 1: Mark as sold… between Edit and
-                    // Copy, so Edit stays nearest the edge and a full
-                    // swipe still edits (spec Decision 2). "Sell" is the
-                    // visible word — "Mark as sold" doesn't fit the 76 pt
-                    // action beside a glyph — and `markAsSold`, the menu
-                    // row's own name, is what VoiceOver says, so the same
-                    // action is announced the same way from both places
-                    // (criterion 12). The brass swipe fill, which its
-                    // white glyph reads on in both modes: not red, which stays
-                    // the only consequential colour on a swiped-open row,
-                    // and not a third neutral, which would leave three grey
-                    // buttons with no legible middle.
-                    Button {
-                        itemBeingSold = item
-                    } label: {
-                        Label { Text(SaleCopy.swipeSell) } icon: { Image("ActionSell") }
-                    }
-                    .tint(theme.colors.brassFill)
-                    .accessibilityLabel(SaleCopy.markAsSold)
-                    // "Copy" on screen, "Duplicate" in code — Design's
-                    // chosen string, per plan.md's Resolved decisions
-                    // (the refreshed export's DUPLICATE is outdated
-                    // text, confirmed at the Phase 7 review).
-                    Button {
-                        viewModel.duplicate(id: item.id)
-                    } label: {
-                        Label { Text("Copy") } icon: { Image("ActionDuplicate") }
-                    }
-                    .tint(theme.colors.neutralFill)
-                }
-                // VoiceOver's route into reordering. The drag gesture
-                // below has no accessible equivalent of its own, and the
-                // edit mode that natively carries Move Up/Move Down left
-                // at T028a — these named actions are what keeps spec.md's
-                // "reordering is VoiceOver-reachable on both lists"
-                // criterion true, invisibly. Gated on `canReorder` alone,
-                // never on the row's position: an earlier position-aware
-                // version changed this block's structure while a drag
-                // settled, and the List answered by painting the
-                // pre-drag order over the committed move (T029b's
-                // bisect pinned it). The ends of the list are handled
-                // inside `moveUp`/`moveDown`, which no-op there.
-                .accessibilityActions {
-                    if canReorder {
-                        Button("Move up") { viewModel.moveUp(id: item.id) }
-                        Button("Move down") { viewModel.moveDown(id: item.id) }
-                    }
-                }
-        }
-        // Attached only while Custom is the active, unnarrowed view —
-        // `nil` detaches the gesture entirely, so reordering is hidden,
-        // not just disabled, everywhere it wouldn't be meaningful (T027).
-        // The view model's own guard stays as the second line of defense.
-        .onMove(perform: canReorder ? { source, destination in
-            viewModel.move(fromOffsets: source, toOffset: destination)
-        } : nil)
+        OwnedRows(
+            rows: viewModel.items.map { (item: $0, trend: viewModel.trend(for: $0.id)) },
+            canReorder: viewModel.canReorder,
+            openPage: openPage(of:),
+            askToDelete: { pendingDeletion = $0 },
+            edit: { itemBeingEdited = $0 },
+            sell: { itemBeingSold = $0 },
+            copy: { viewModel.duplicate(id: $0.id) },
+            move: { viewModel.move(fromOffsets: $0, toOffset: $1) },
+            moveUp: { viewModel.moveUp(id: $0.id) },
+            moveDown: { viewModel.moveDown(id: $0.id) }
+        )
     }
 
-    /// The Sold side's rows: the same `List` chrome and the same delete
-    /// staging, and nothing else (plan §4, P16). No leading swipe — there is
-    /// no Edit or Copy for a sale on this screen, both of which live on the
-    /// item's own page — and no `onMove`, because Sold-side order is the sale
-    /// dates', not the person's.
     private var soldRows: some View {
-        let items = viewModel.soldItems
-        // Keyed on the store row, not the Trove ID: two sold items can
-        // share an id, and SwiftUI draws the first one's content in every
-        // row that repeats it (`021` plan §1).
-        return ForEach(Array(items.enumerated()), id: \.element.persistentModelID) { index, item in
-            SoldItemRow(item: item, number: index + 1, isLast: index == items.count - 1)
-                .listRowBackground(theme.colors.page)
-                .listRowSeparator(.hidden)
-                .listRowInsets(rowInsets)
-                // The sold item's page is the same page, read-only (T014),
-                // and it is reached the same way — through the router's
-                // bound path, so a cross-tab pop can clear it.
-                .onTapGesture { router.itemsPath.append(item.id) }
-                // Stages into the same alert the Owned side stages into,
-                // which says what a sold item's deletion costs through
-                // `ItemDeleteCopy.message(isSold:)`.
-                .swipeActions(edge: .trailing) {
-                    Button(role: .destructive) {
-                        pendingDeletion = item
-                    } label: {
-                        Label { Text(ItemDeleteCopy.confirm) } icon: { Image("ActionDelete") }
-                    }
-                    .tint(theme.colors.redFill)
-                }
-        }
+        SoldRows(items: viewModel.soldItems, openPage: openPage(of:), askToDelete: { pendingDeletion = $0 })
+    }
+
+    /// Pushed through the router's bound path, not view-local state, so a
+    /// cross-tab pop (`popToItemsRoot`) can actually clear it.
+    private func openPage(of item: Item) {
+        router.itemsPath.append(item.id)
     }
 
     // MARK: - Header

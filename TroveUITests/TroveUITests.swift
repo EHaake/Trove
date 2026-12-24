@@ -1455,7 +1455,7 @@ final class TroveUITests: XCTestCase {
         // too would have let the modifier silently stop working.
         //
         // Mutation: drop `.accessibilityLabel(SaleCopy.markAsSold)` from the
-        // Sell button in `ItemListView` → the button reads "Sell" and this
+        // Sell button in `OwnedRows` → the button reads "Sell" and this
         // assertion goes red.
         let sell = app.buttons
             .matching(NSPredicate(format: "label == %@", "Mark as sold\u{2026}"))
@@ -2080,6 +2080,63 @@ final class TroveUITests: XCTestCase {
             .withOffset(CGVector(dx: 60, dy: 0))
             .tap()
         XCTAssertTrue(notNow.waitForNonExistence(timeout: 5), "a tap on the outline button's clear ground must close the notice")
+    }
+
+    /// G49 (`025` plan §14 D12): the category chips and the photo tiles of a form
+    /// scroll sideways through its margins, and answer a tap there too: a chip at
+    /// the right edge, a photo's × at the left.
+    ///
+    /// Its mutations: either row stopping at the margin again → red, that one.
+    @MainActor
+    func testWhatScrollsSidewaysInAFormAnswersInItsMargins() {
+        for size in [[], ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-seedLook"] + size
+            app.launch()
+            let width = app.frame.width
+            /// Brings the middle of `element` to `x`, and taps there.
+            func tap(_ element: XCUIElement, at x: CGFloat, line: UInt = #line) {
+                XCTAssertTrue(element.waitForExistence(timeout: 5), "nothing to tap", line: line)
+                let origin = app.coordinate(withNormalizedOffset: .zero)
+                func drag(_ distance: CGVector, from start: CGPoint) {
+                    let start = origin.withOffset(CGVector(dx: start.x, dy: start.y))
+                    start.press(forDuration: 0.05, thenDragTo: start.withOffset(distance), withVelocity: 300, thenHoldForDuration: 0.3)
+                }
+                for _ in 0..<8 where element.frame.maxY > app.frame.height * 0.75 {
+                    drag(CGVector(dx: 0, dy: -300), from: CGPoint(x: width / 2, y: app.frame.height * 0.6))
+                }
+                for _ in 0..<8 {
+                    let left = element.frame.midX - x
+                    guard abs(left) > 12 else { break }
+                    // The first 10 of a drag only start it.
+                    drag(CGVector(dx: -max(-180, min(180, left + (left < 0 ? -10 : 10))), dy: 0), from: CGPoint(x: width / 2, y: element.frame.midY))
+                }
+                XCTAssertEqual(element.frame.midX, x, accuracy: 12, "it didn't scroll into the margin", line: line)
+                origin.withOffset(CGVector(dx: x, dy: element.frame.midY)).tap()
+            }
+
+            for (tab, name) in [("Items", "Hasselblad 500C/M"), ("Wishlist", "Leica M6")] {
+                app.buttons[tab].tap()
+                let row = app.staticTexts[name]
+                _ = row.waitForExistence(timeout: 5)
+                for _ in 0..<6 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
+                openLeadingSwipe(on: row, in: app)
+                app.buttons["Edit"].tap()
+                XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "no form")
+
+                if tab == "Items" {
+                    let removes = app.buttons.matching(NSPredicate(format: "label == 'Remove photo'"))
+                    XCTAssertEqual(removes.count, 3)
+                    tap(removes.firstMatch, at: 13)
+                    XCTAssertEqual(removes.count, 2, "a tap on a photo's × in the margin must take it off\(size.isEmpty ? "" : ", at the largest size")")
+                }
+                // The list under the form has a chip of that name too.
+                let chip = app.scrollViews.containing(.textField, identifier: nil).buttons["Lenses"]
+                tap(chip, at: width - 13)
+                XCTAssertTrue(chip.isSelected, "\(tab): a tap on a chip in the margin must choose it\(size.isEmpty ? "" : ", at the largest size")")
+                app.buttons["Cancel"].tap()
+            }
+        }
     }
 
     /// `009` T014a, the person's instruction after T009c ("Fix it now"): the
@@ -2878,9 +2935,8 @@ final class TroveUITests: XCTestCase {
         }
     }
 
-    /// At the largest size the header is a row of the same list. A row dropped
-    /// right under it goes first. One dropped on it goes back where it was, as
-    /// one dropped on the pinned header does at every other size.
+    /// The header is a row of the same list. A row dropped right under it goes
+    /// first. One dropped on it goes back where it was.
     ///
     /// Its mutation: the rows without `onMove` → red.
     @MainActor
@@ -2940,8 +2996,10 @@ final class TroveUITests: XCTestCase {
     /// to the top, one taken into last place, the first taken to the end. Their
     /// numbers, and which is last, change while the drop settles.
     ///
-    /// Its mutation: the owned rows reading `viewModel.items.count` for
-    /// themselves → red.
+    /// Its mutation: the rows without `onMove` → red. The owned rows reading
+    /// `viewModel.items.count` for themselves turned it red at T011, and since the
+    /// header is in the list (T013d) it doesn't: `OwnedRows` is never given the
+    /// view model instead.
     @MainActor
     func testADraggedRowStaysWhereItIsDropped() {
         let app = XCUIApplication()

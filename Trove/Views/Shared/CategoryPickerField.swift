@@ -11,6 +11,8 @@ import SwiftUI
 /// Takes its suggestions rather than fetching them, so it stays a plain view
 /// with no store access; the owning form supplies them from
 /// `CategoryPathHelper`.
+///
+/// It stands a gutter in from the screen's edges, which its chips reach.
 struct CategoryPickerField: View {
     var label: String = "Category"
     var placeholder: String = "Photography/Cameras"
@@ -75,11 +77,14 @@ struct CategoryPickerField: View {
                 // Wrapping made the field's height jump around as the user
                 // typed and the match count changed.
                 ScrollViewReader { proxy in
-                    ChipScroll {
+                    // To the screen's edges, with the form's margin inside: a
+                    // scroll view catches no tap outside its frame.
+                    ChipScroll(inset: theme.metrics.gutter) {
                         ForEach(matches, id: \.self) { path in
                             chip(path).id(path)
                         }
                     }
+                    .padding(.horizontal, -theme.metrics.gutter)
                     .padding(.top, 4)
                     // Editing an existing item opens with its category already
                     // set, and alphabetically that chip is often off to the

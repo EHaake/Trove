@@ -30,6 +30,16 @@ struct SoldItemRowTests {
         #expect(row.outcomeText == "Gain $350 vs paid")
     }
 
+    /// In the item's own currency, as its price is and as its page has it.
+    /// **Mutation:** the row not handing its currency on → red.
+    @Test func aRowKeepsToTheItemsCurrency() {
+        let item = sold(paid: 85_000, price: 120_000)
+        item.currencyCode = "EUR"
+        let row = SoldItemRow(item: item)
+
+        #expect(row.priceText == "€1,200" && row.outcomeText == "Gain €350 vs paid")
+    }
+
     /// The one outcome with no figure in it — breaking even is not a loss
     /// (`SaleOutcome.isLoss`'s `< 0` boundary), and the row says so in words.
     @Test func aRowOverEqualFiguresReadsAtCost() throws {

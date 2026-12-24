@@ -52,7 +52,7 @@ struct SoldItemRow: View {
     /// "Gain $350 vs paid" / "Loss $150 vs paid" / "At cost".
     var outcomeText: String? {
         guard let outcome else { return nil }
-        return SaleCopy.rowOutcome(deltaCents: outcome.deltaCents)
+        return SaleCopy.rowOutcome(deltaCents: outcome.deltaCents, currencyCode: item.currencyCode)
     }
 
     var body: some View {
@@ -65,10 +65,7 @@ struct SoldItemRow: View {
                 )
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(item.name)
-                        .font(theme.typography.rowTitle)
-                        .lineSpacing(0.9)
-                        .foregroundStyle(theme.colors.ink)
+                    RowName(item.name)
 
                     if let dateLine {
                         Text(dateLine)

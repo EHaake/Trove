@@ -14,18 +14,21 @@ import Testing
 @Suite("Item list sides wiring")
 struct ItemListSidesWiringTests {
     private nonisolated static let list = "Trove/Views/Items/ItemListView.swift"
+    /// Each side's rows are a view of their own (`025` plan §14 D12).
+    private nonisolated static let ownedRows = "Trove/Views/Items/OwnedRows.swift"
+    private nonisolated static let soldRows = "Trove/Views/Items/SoldRows.swift"
 
     private func code() throws -> String {
         try SourceScan.production(Self.list)
     }
 
-    /// The body of a declaration in the list, brace-matched and `#require`d to
-    /// be found exactly once — so nothing below asserts over an empty string.
-    private func body(of declaration: String) throws -> String {
-        let bodies = SourceScan.closureBodies(after: declaration, in: try code())
+    /// The body of a declaration, brace-matched and `#require`d to be found
+    /// exactly once — so nothing below asserts over an empty string.
+    private func body(of declaration: String, in path: String = list) throws -> String {
+        let bodies = SourceScan.closureBodies(after: declaration, in: try SourceScan.production(path))
         try #require(
             bodies.count == 1,
-            "ItemListView declares \(bodies.count) `\(declaration)`, expected exactly 1"
+            "\(path) declares \(bodies.count) `\(declaration)`, expected exactly 1"
         )
         return try #require(bodies.first)
     }
@@ -41,10 +44,13 @@ struct ItemListSidesWiringTests {
         #expect(rows.contains("case .owned: ownedRows"), "the Owned side isn't wired to its own rows: \(rows)")
         #expect(rows.contains("case .sold: soldRows"), "the Sold side isn't wired to its own rows: \(rows)")
 
-        let sold = try body(of: "private var soldRows: some View")
+        let given = try body(of: "private var soldRows: some View")
+        #expect(given.contains("items: viewModel.soldItems"), "the Sold rows are built from something other than `soldItems`")
+        #expect(given.contains("openPage: openPage(of:)"), "a sold row doesn't open its item's page")
+        #expect(try body(of: "private func openPage(of item: Item)").contains("router.itemsPath.append(item.id)"))
+        let sold = try body(of: "var body: some View", in: Self.soldRows)
         #expect(sold.contains("SoldItemRow("), "the Sold side doesn't compose SoldItemRow")
-        #expect(sold.contains("viewModel.soldItems"), "the Sold rows are built from something other than `soldItems`")
-        #expect(sold.contains("router.itemsPath.append"), "a sold row doesn't open its item's page")
+        #expect(sold.contains(".onTapGesture { openPage(item) }"), "a sold row doesn't open its item's page")
     }
 
     /// G20, the header as one control set over two sides (criteria 3 and 7):
@@ -178,9 +184,13 @@ struct ItemListSidesWiringTests {
     /// words in any arrangement would otherwise pass.
     ///
     /// Mutations: swap the Sell and Copy buttons → red; the middle button
-    /// writing `itemBeingEdited` → red.
+    /// calling `edit` → red; `sell` writing `itemBeingEdited` → red.
     @Test func theOwnedRowsLeadingSwipeOffersEditThenSellThenCopy() throws {
-        let owned = try body(of: "private var ownedRows: some View")
+        let given = try body(of: "private var ownedRows: some View")
+        #expect(given.contains("edit: { itemBeingEdited = $0 }"), "Edit doesn't open the form sheet: \(given)")
+        #expect(given.contains("sell: { itemBeingSold = $0 }"), "Sell doesn't stage the row for the sale sheet: \(given)")
+        #expect(given.contains("copy: { viewModel.duplicate(id: $0.id) }"), "Copy doesn't duplicate: \(given)")
+        let owned = try body(of: "var body: some View", in: Self.ownedRows)
 
         let trailing = SourceScan.closureBodies(after: ".swipeActions(edge: .trailing)", in: owned)
         try #require(trailing.count == 1, "the Owned rows carry \(trailing.count) trailing swipe blocks, expected exactly 1")
@@ -204,10 +214,10 @@ struct ItemListSidesWiringTests {
         }
 
         #expect(buttons[0].contains("Text(\"Edit\")"), "the button nearest the edge isn't Edit — a full swipe would stop editing (Decision 2): \(buttons[0])")
-        #expect(buttons[0].contains("itemBeingEdited = item"), "the first button doesn't open the form sheet: \(buttons[0])")
+        #expect(buttons[0].contains("edit(item)"), "the first button doesn't open the form sheet: \(buttons[0])")
 
         #expect(buttons[1].contains("Text(SaleCopy.swipeSell)"), "the middle button doesn't read the swipe's own word: \(buttons[1])")
-        #expect(buttons[1].contains("itemBeingSold = item"), "the middle button doesn't stage the row for the sale sheet: \(buttons[1])")
+        #expect(buttons[1].contains("sell(item)"), "the middle button doesn't stage the row for the sale sheet: \(buttons[1])")
         #expect(
             buttons[1].contains(".accessibilityLabel(SaleCopy.markAsSold)"),
             "the Sell button doesn't say the menu row's own name to VoiceOver (criterion 12, G23): \(buttons[1])"
@@ -223,7 +233,7 @@ struct ItemListSidesWiringTests {
         )
 
         #expect(buttons[2].contains("Text(\"Copy\")"), "the last button isn't Copy: \(buttons[2])")
-        #expect(buttons[2].contains("viewModel.duplicate"), "the last button doesn't duplicate: \(buttons[2])")
+        #expect(buttons[2].contains("copy(item)"), "the last button doesn't duplicate: \(buttons[2])")
     }
 
     /// G19's other half: the sale sheet is hosted here, once, over the row's
@@ -275,12 +285,14 @@ struct ItemListSidesWiringTests {
     /// The Sold row's gestures, exactly: a trailing delete that stages the
     /// same alert, no leading swipe, no drag.
     @Test func theSoldRowsCarryOnlyTheTrailingDelete() throws {
-        let sold = try body(of: "private var soldRows: some View")
+        let given = try body(of: "private var soldRows: some View")
+        #expect(given.contains("askToDelete: { pendingDeletion = $0 }"), "the Sold side's delete doesn't stage the alert: \(given)")
+        let sold = try body(of: "var body: some View", in: Self.soldRows)
 
         let trailing = SourceScan.closureBodies(after: ".swipeActions(edge: .trailing)", in: sold)
         try #require(trailing.count == 1, "the Sold rows carry \(trailing.count) trailing swipe blocks, expected exactly 1")
         #expect(
-            trailing[0].contains("pendingDeletion = item"),
+            trailing[0].contains("askToDelete(item)"),
             "the Sold side's swipe deletes without staging the alert: \(trailing[0])"
         )
 

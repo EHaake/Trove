@@ -9,10 +9,10 @@ import Testing
 /// reversed three times on the way here.
 @Suite("Reorder wiring")
 struct ReorderWiringTests {
-    /// Each list, and how it spells the gate. Items reads it once, outside its
-    /// rows (`025` T012b).
+    /// Each list, and how it spells the gate. Items' rows are given it (`025`
+    /// plan §14 D12).
     private nonisolated static let lists = [
-        ("Trove/Views/Items/ItemListView.swift", "canReorder"),
+        ("Trove/Views/Items/OwnedRows.swift", "canReorder"),
         ("Trove/Views/Wishlist/WishlistView.swift", "viewModel.canReorder"),
     ]
 
@@ -40,7 +40,8 @@ struct ReorderWiringTests {
         #expect(any == 1, "\(path) has \(any) .onMove modifiers, expected exactly 1")
         #expect(gated == 1, "\(path)'s .onMove is not gated on \(gate)")
         if gate == "canReorder" {
-            #expect(code.ranges(of: "let canReorder = viewModel.canReorder").count == 1, "\(path)'s gate isn't the view model's")
+            let list = try SourceScan.production("Trove/Views/Items/ItemListView.swift")
+            #expect(list.ranges(of: "canReorder: viewModel.canReorder").count == 1, "\(path)'s gate isn't the view model's")
         }
     }
 
