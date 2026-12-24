@@ -160,8 +160,9 @@ struct ItemListView: View {
             SaleFormView(
                 viewModel: viewModel.makeSaleFormViewModel(for: item),
                 confirm: { sale in
-                    viewModel.markSold(item, sale: sale)
+                    guard viewModel.markSold(item, sale: sale) else { return viewModel.loadFailureMessage }
                     itemBeingSold = nil
+                    return nil
                 },
                 cancel: { itemBeingSold = nil }
             )

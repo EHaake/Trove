@@ -143,7 +143,7 @@ struct WishlistFormView: View {
         VStack(alignment: .leading, spacing: 14) {
             LabelledField("Estimated cost") {
                 MoneyField(
-                    label: "Estimated cost", amount: $viewModel.estimatedCost,
+                    label: "Estimated cost", amount: $viewModel.estimatedCost, currencyCode: viewModel.currencyCode,
                     isInvalid: viewModel.validationErrors.contains(.costMissing)
                         || viewModel.validationErrors.contains(.costNegative)
                 )

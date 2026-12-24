@@ -3923,9 +3923,8 @@ final class TroveUITests: XCTestCase {
     /// it to be the one chosen. The numerals are one element, so a numeral is
     /// tapped by its place in it, as in `testKeepIsSetWithATapAndIsFixedOnASoldPage`.
     ///
-    /// The purchase sheet opens at half height with the numerals at the screen's
-    /// bottom edge, where a tap is the home indicator's. So all of them are
-    /// brought up first.
+    /// In the item form they can stand at the screen's bottom edge, where a tap
+    /// is the home indicator's. So all of them are brought up first.
     @MainActor
     private func tapCondition(_ grade: Int, toRead word: String, in app: XCUIApplication, line: UInt = #line) {
         let condition = element(in: app, identifiedBy: "rating.condition")

@@ -65,25 +65,17 @@ extension View {
     }
 }
 
-/// An amount to type in, after its currency sign. Every amount is in dollars
-/// until there is a currency to choose.
+/// An amount to type in, after its currency's sign.
 ///
-/// Text that isn't an amount, a pasted "$1,200" say, is kept by an `entry` and
-/// leaves an `amount` nil, so while the field is focused only the system knows
-/// whether it is empty. Then the hint is the system's to draw, and our words are
-/// hidden.
+/// Text that isn't an amount, "abc" say, is kept by an `entry` and leaves an
+/// `amount` nil, so while the field is focused only the system knows whether it
+/// is empty. Then the hint is the system's to draw, and our words are hidden.
 struct MoneyField: View {
-    /// `amount` loses what it can't read. `025` T014 and T016 move the forms
-    /// that still have one to `entry`.
-    private enum Value {
-        case amount(Binding<Decimal?>)
-        case entry(Binding<MoneyEntry?>)
-    }
-
     /// What VoiceOver calls it: a name printed above the field isn't joined to
     /// it, and without this it is called by its hint.
     private let label: String
-    private let value: Value
+    @Binding private var entry: MoneyEntry?
+    private let currencyCode: String
     private let hint: String
     private let identifier: String?
     private let isInvalid: Bool
@@ -91,17 +83,25 @@ struct MoneyField: View {
     @FocusState private var isFocused: Bool
     @Environment(\.theme) private var theme
 
-    init(label: String, amount: Binding<Decimal?>, hint: String = "0", identifier: String? = nil, isInvalid: Bool = false) {
-        self.init(label: label, value: .amount(amount), hint: hint, identifier: identifier, isInvalid: isInvalid)
+    /// `amount` loses the text it can't read. `025` T016 moves the wishlist's
+    /// form, the last that has one, to `entry`.
+    init(label: String, amount: Binding<Decimal?>, currencyCode: String, hint: String = "0", isInvalid: Bool = false) {
+        self.init(
+            label: label,
+            entry: Binding { amount.wrappedValue.map(MoneyEntry.amount) } set: { amount.wrappedValue = $0?.amount },
+            currencyCode: currencyCode, hint: hint, isInvalid: isInvalid
+        )
     }
 
-    init(label: String, entry: Binding<MoneyEntry?>, hint: String = "0", identifier: String? = nil, isInvalid: Bool = false) {
-        self.init(label: label, value: .entry(entry), hint: hint, identifier: identifier, isInvalid: isInvalid)
-    }
-
-    private init(label: String, value: Value, hint: String, identifier: String?, isInvalid: Bool) {
+    /// - Parameter currencyCode: the record's, whose sign stands before the field
+    ///   and may be typed or pasted into it.
+    init(
+        label: String, entry: Binding<MoneyEntry?>, currencyCode: String,
+        hint: String = "0", identifier: String? = nil, isInvalid: Bool = false
+    ) {
         self.label = label
-        self.value = value
+        _entry = entry
+        self.currencyCode = currencyCode
         self.hint = hint
         self.identifier = identifier
         self.isInvalid = isInvalid
@@ -109,28 +109,17 @@ struct MoneyField: View {
 
     var body: some View {
         // Only the prompt's color follows the focus. The field is never
-        // swapped (`RestingText`): which kind it is doesn't change.
+        // swapped (`RestingText`).
+        let format = MoneyEntryFormat(currencyCode: currencyCode)
         let prompt = Text(verbatim: hint).foregroundStyle(isFocused ? theme.colors.label : theme.colors.clearInk)
-        Group {
-            switch value {
-            case .amount(let amount): TextField(hint, value: amount, format: .moneyInput, prompt: prompt)
-            case .entry(let entry): TextField(hint, value: entry, format: MoneyEntryFormat(), prompt: prompt)
-            }
-        }
-        .keyboardType(.decimalPad)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(identifier ?? "", isEnabled: identifier != nil)
-        .modifier(FieldStyle(
-            value: restingWords, hint: hint, symbol: Currency.symbol(for: "USD"),
-            isInvalid: isInvalid, focus: $isFocused
-        ))
-    }
-
-    private var restingWords: String {
-        switch value {
-        case .amount(let amount): amount.wrappedValue?.formatted(.moneyInput) ?? ""
-        case .entry(let entry): entry.wrappedValue.map(MoneyEntryFormat().format) ?? ""
-        }
+        TextField(hint, value: $entry, format: format, prompt: prompt)
+            .keyboardType(.decimalPad)
+            .accessibilityLabel(label)
+            .accessibilityIdentifier(identifier ?? "", isEnabled: identifier != nil)
+            .modifier(FieldStyle(
+                value: entry.map(format.format) ?? "", hint: hint, symbol: Currency.symbol(for: currencyCode),
+                isInvalid: isInvalid, focus: $isFocused
+            ))
     }
 }
 
@@ -562,7 +551,7 @@ struct FieldDate: View {
                     .fieldStyle(name, hint: "Leica M6")
             }
             LabelledField("Price paid") {
-                MoneyField(label: "Price paid", amount: $price)
+                MoneyField(label: "Price paid", amount: $price, currencyCode: "USD")
             }
             LabelledField("Note") {
                 TextField("Note", text: $note, prompt: FieldStyle.prompt("Anything worth remembering", .dark))

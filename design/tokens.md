@@ -269,11 +269,13 @@ A field's name, what it holds, and a 1 pt rule beneath: `rule` at rest,
 `brass` in focus, `red` when rejected. The save bar's sentence still names
 what is missing, so the red is never alone. A field that a Save has just
 refused is `red` in focus too, until its text changes. Money is typed in `moneyInput`,
-after its currency sign. Search takes the line alone, with its icon, in
+after the record's own currency sign, which may be typed or pasted with it;
+another currency's is refused, and so is a figure with another country's
+separators. Search takes the line alone, with its icon, in
 `input`.
 
-**In the item form** (`025`; the other forms follow in T014 and T016) the
-name stands at the left of the field:
+**In the item form, the sale sheet and the purchase sheet** (`025`; the
+wishlist's form follows in T016) the name stands at the left of the field:
 
 | Property | Value |
 |---|---|
@@ -287,8 +289,8 @@ name stands at the left of the field:
 | Bought, Notes | an `eyebrow` label over the field, `10` apart and `24` under what comes before. Keep and Condition start `24` down too, with *Ratings*' header |
 | Notes | `body` in lines `1.45` of the type apart, three lines tall at least, over a rule across the whole width, `8` under them |
 
-**On the forms not yet converted** the name is an `eyebrow` over a line of
-`input` text, with the rule across the whole field.
+**On the wishlist's form, not yet converted**, the name is an `eyebrow` over a
+line of `input` text, with the rule across the whole field.
 
 Each field stays the system's one-line `TextField`, except Notes, Condition
 notes, a sale's note and the wishlist's Notes, which grow downwards and where
@@ -299,9 +301,15 @@ field shows its whole hint the same way, so neither is cut off. A tap
 anywhere on that text focuses the field, and the height doesn't jump. A
 money value stays on one line and shrinks.
 
-### The item form's header and its Save (`025`)
+### A form's header and its Save (`025`)
 
-It has no navigation bar.
+The item form, the sale sheet and the purchase sheet have no navigation bar.
+Where the two sheets differ from the table: the sale's title says what the sheet
+does and there is no name under it; the purchase has no title, only Cancel; the
+one button is the sheet's own "Mark as sold", "Save" or "Mark as bought", with
+no sentence under it until something is refused. The sale opens at half height,
+and at full height at the accessibility sizes; the purchase always opens at full
+height, so that the condition shows.
 
 | Property | Value |
 |---|---|
@@ -310,7 +318,7 @@ It has no navigation bar.
 | Save | the one button that saves: `.solid`, as wide as the page, `22` under the end of the form. It reads "Save", and is spoken "Save item" or "Save changes". No line above it: the one there is Notes' own |
 | Sentence | `10` under Save: where the item goes, or in `red` what is missing |
 | At the accessibility sizes | Save alone is pinned. The header, with Cancel over the title, and the sentence scroll with the form |
-| A refused Save | More details opens if a field in it was refused, and the form scrolls to the first one refused, no further than it has to. At the accessibility sizes the sentence leaves the form's foot and stands `10` under that field, on its left edge, just above Save. VoiceOver says it |
+| A refused Save | More details opens if a field in it was refused, and the form scrolls to the first one refused, no further than it has to. At the accessibility sizes the sentence leaves the form's foot and stands `10` under that field, on its left edge, just above Save. VoiceOver says it. When the store refuses, "Couldn't save. Nothing was changed." and then the system's reason stand in the sentence's own place, and are said too |
 
 ### Photo frames, bars, the tag and empty states
 

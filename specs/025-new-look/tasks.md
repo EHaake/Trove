@@ -1040,7 +1040,7 @@ once, and the screens not converted only have to work and pass.
   `TroveUITests/TroveUITests.swift`; `design/{tokens,brief}.md`. README lines 166 and 224 wait for the close-out.
   **Verify:** `scripts/verify.sh` green; mutations recorded; the UI tests that switch tabs.
 
-- [ ] **T014 — The sale sheet and the purchase sheet.** (§14: the item form is T013f.)
+- [x] **T014 — The sale sheet and the purchase sheet.** (§14: the item form is T013f.)
   Per plan §14 D8, §4, §6; criteria 1, 8, 9, 12, 14. Both take the item form's arrangement: their
   own header with Cancel, `.beside` fields, one main button at the bottom whose sentence scrolls
   at the accessibility sizes. The fields' behavior isn't touched.
@@ -1063,6 +1063,18 @@ once, and the screens not converted only have to work and pass.
   uses it, the item form included, then the sale and purchase forms take `entry:`; criterion 17, G57.
   Not here: the PDF writes a sale's outcome in USD whatever the item's currency, which only an
   imported file can set. It gets its own fix; criterion 13 keeps the PDF as it is.
+  **Done**: Both sheets take the item form's arrangement.
+  `MoneyEntryFormat(currencyCode:)` reads D15's figures; `SaveRefusals` holds the
+  marking for three forms. A refused store keeps the sheet open, says 'Couldn't save.
+  Nothing was changed.' and the reason, and rolls back; the alert that came after the
+  sheet closed is gone from the four purchase hosts. The purchase sheet has Cancel and
+  no title (T012a's decision) and opens at full height, so the condition numerals
+  show; the sale sheet is full height at the accessibility sizes. 65 mutations red.
+  2,234 unit tests pass, 38 known issues; 25 form UI tests pass; no crash reports. Not
+  covered: the sale and purchase hosts' own catch, except by source scans, since no
+  test store refuses. For T016: the wish form takes entry, SaveRefusals and a rollback
+  in save(), then MoneyField's amount goes; share the scroll and save-bar layout, now
+  in three forms.
 
 - [ ] **T015 — The Overview.**
   Per plan §1 (the category bar), §2 (`total`), Q3, Q6, Q8; criteria 1, 2, 4, 8, 9, 12. The
@@ -1418,3 +1430,5 @@ here too.
 | T013j (`sdd-implementer`) | implementation | 188,013 (44 tool uses, 50 min) | Green; no fix needed |
 | T014a probe (`general-purpose`) | implementation | 217,362 (46 tool uses, 26 min) | The system's bar can't be colored; a small bar of ours |
 | T014a decision review (`skeptical-reviewer`) | top | not reported | Plan §14 D14 |
+| T014a decision review usage | top | 141,679 (30 tool uses, 3 min) | |
+| T014 (`sdd-implementer`) | implementation | 423,312 (82 tool uses, 78 min), plus a follow-up | Green; amounts pasted in another country's form are now refused |

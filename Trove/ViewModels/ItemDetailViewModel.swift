@@ -546,6 +546,10 @@ final class ItemDetailViewModel {
     /// behave the same way.
     var saleSheet: SaleSheet?
 
+    /// What the store said when it refused the last sale or correction, for the
+    /// sheet to show.
+    private(set) var saleFailureMessage: String?
+
     /// The sheet's view model, seeded per spec P1. `.edit` pre-fills from the
     /// sale that is already recorded; `.mark` pre-fills the price from the
     /// item's own current value when it has one and leaves it blank when it
@@ -562,6 +566,7 @@ final class ItemDetailViewModel {
             mode: mode,
             prefill: mode == .edit ? item?.sale : nil,
             currentValueCents: item?.currentValueCents,
+            currencyCode: item?.currencyCode ?? "USD",
             now: now
         )
     }
@@ -576,6 +581,7 @@ final class ItemDetailViewModel {
     /// owned.
     @discardableResult
     func markSold(_ sale: Sale) -> Bool {
+        saleFailureMessage = nil
         guard let item else { return false }
         do {
             try ItemSaleStore.markSold(item, sale: sale, toward: nil, at: now(), in: modelContext)
@@ -586,6 +592,7 @@ final class ItemDetailViewModel {
             // `store(_:)` and the market intents use; `load()` then shows
             // what is stored, which is the item as it was, unsold.
             modelContext.rollback()
+            saleFailureMessage = error.localizedDescription
             load()
             return false
         }
@@ -599,12 +606,14 @@ final class ItemDetailViewModel {
     /// (G21).
     @discardableResult
     func editSale(_ sale: Sale) -> Bool {
+        saleFailureMessage = nil
         guard let item else { return false }
         ItemSaleStore.editSale(item, sale: sale, at: now())
         do {
             try modelContext.save()
         } catch {
             modelContext.rollback()
+            saleFailureMessage = error.localizedDescription
             load()
             return false
         }

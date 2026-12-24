@@ -33,14 +33,9 @@ final class SellPlanViewModel {
     private(set) var loadFailureMessage: String?
     private(set) var saveFailureMessage: String?
 
-    /// A refused purchase (015 T012b). Its own property rather than the
-    /// share of `saveFailureMessage` §6 gave it: that was right while both
-    /// were invisible, but the purchase alert this screen now shows would
-    /// read a refused *sale* out of a shared property, and this spec's
-    /// non-goals forbid any change to the sale sheet or the sold side.
-    /// Settable so the alert's binding can clear it on OK, the
-    /// `exportFailureMessage` shape; `markSold` is untouched.
-    var purchaseFailureMessage: String?
+    /// A refused purchase (015 T012b), which the purchase sheet shows. Its own
+    /// property, as the sale sheet shows `saveFailureMessage`.
+    private(set) var purchaseFailureMessage: String?
 
     /// The device's own market figures for the owned items, keyed by item —
     /// one fetch per `load()`, the same step every other row surface goes
@@ -488,7 +483,9 @@ final class SellPlanViewModel {
     /// blank when it doesn't, today's date. One seeding rule for both hosts —
     /// the clock is this screen's injected one, so a test can pin the date.
     func makeSaleFormViewModel(for item: Item) -> SaleFormViewModel {
-        SaleFormViewModel(mode: .mark, prefill: nil, currentValueCents: item.currentValueCents, now: now)
+        SaleFormViewModel(
+            mode: .mark, prefill: nil, currentValueCents: item.currentValueCents, currencyCode: item.currencyCode, now: now
+        )
     }
 
     // MARK: - Marking this plan's wanted entry bought (015)
@@ -502,7 +499,8 @@ final class SellPlanViewModel {
     /// four hosts equal.
     func makePurchaseFormViewModel() -> PurchaseFormViewModel {
         PurchaseFormViewModel(
-            estimatedCostCents: estimatedCostCents, lookingFor: wishlistItem?.lookingFor, now: now
+            estimatedCostCents: estimatedCostCents, lookingFor: wishlistItem?.lookingFor,
+            currencyCode: wishlistItem?.currencyCode ?? "USD", now: now
         )
     }
 
@@ -517,13 +515,9 @@ final class SellPlanViewModel {
     /// been bought would only repopulate it to be thrown out.
     ///
     /// Reports a refusal in `purchaseFailureMessage`, its own property and
-    /// not `markSold`'s `saveFailureMessage` (T012b). §6 shared the two
-    /// because two intents on one screen should read alike, which was right
-    /// while neither was rendered; now that this one has an alert, sharing
-    /// would surface a refused *sale* through it, and this spec's non-goals
-    /// forbid any change to the sale sheet or the sold side. Neither
-    /// property is cleared by `load()`, so the message still outlives the
-    /// reload below.
+    /// not `markSold`'s `saveFailureMessage` (T012b): each sheet shows the one
+    /// it asked for. Neither property is cleared by `load()`, so the message
+    /// still outlives the reload below.
     ///
     /// Returns false on a refused save, which rolls back.
     @discardableResult

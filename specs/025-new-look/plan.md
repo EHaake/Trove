@@ -1056,8 +1056,9 @@ The icons' assets stay for the empty states. Stage 3 changes the names and width
 `MoneyEntryFormat` reads what `moneyInput` reads, and also an amount with spaces around it (no-break
 ones too), with one currency sign before or after it, and with separators. **Only the sign
 the record's own currency is written with**: "€1,200" in a dollar item is refused, never saved as
-$1,200. Separators are the locale's, read as today's parser reads them, so deleting a digit
-from "1,200" still gives 120. The field shows the plain figure once it is left. The sentence for a
+$1,200. We read the figure ourselves: the locale's grouping separators are dropped before the decimal
+one, so deleting digits from "1,200" gives 120, then 12. One after it, or a third decimal, is refused: it
+marks another country's figure ("1.200,50" and "1.200" in US), which the system's parser read wrongly and silently. The field shows the plain figure once it is left. The sentence for a
 refusal stays. Sale, purchase and wishlist forms take `entry:` and the refusal of D11 for every
 money field, optional ones included; then `LabelledField`'s `amount` kind goes. G57: a table of literal texts, US and German
 locales: "$1,200", "1,200 $", " $1,200.50 ", "1200", "1,20" while editing, "€5" refused in dollars, "$" alone, "12 or 13",

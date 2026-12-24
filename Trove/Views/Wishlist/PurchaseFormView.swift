@@ -6,13 +6,11 @@ import SwiftUI
 ///
 /// A twin file rather than a mode on `SaleFormView` (plan Q8): the fields
 /// differ — Condition instead of a note, and a comparison line under the
-/// price — and this spec's non-goals forbid changing the sale sheet. So this
-/// copies `SaleFormView`'s chrome, which `SaleFormView` itself copied from
-/// `ItemFormView`, the house precedent for exactly this; the condition is set
-/// with the numerals both forms share, `RatingField`.
+/// price. Both take the item form's arrangement (`025` plan §14 D8), and the
+/// condition is set with the numerals both forms share, `RatingField`.
 ///
-/// It is hosted from the wishlist, the wanted-entry page and the Sell Plan,
-/// and it writes nothing itself: confirming hands
+/// It is hosted from the wishlist, the wanted-entry page, the Sell Plan and
+/// Plans, and it writes nothing itself: confirming hands
 /// `PurchaseFormViewModel.purchase()`'s value to `confirm`, and whoever
 /// presented the sheet decides what to record. That is why this file never
 /// touches a `ModelContext` — the same rule the sale sheet holds.
@@ -24,16 +22,9 @@ import SwiftUI
 /// sheet that refuses what the Edit screen accepts is one rule with two
 /// answers.
 ///
-/// A second deliberate divergence, and the sharper one (T012a, the person's
-/// decision at the device pass): this sheet carries **no navigation title**,
-/// where `SaleFormView` keeps `.navigationTitle(viewModel.title)`. The title
-/// read "Mark as bought", the confirm button reads "Mark as bought", and with
-/// both in one inline bar the title truncated to "Mark as bo…" on every host.
-/// The person's reason: the title is redundant with the button, so the title
-/// is what goes. Saying it here so it reads as the decision it is rather than
-/// as drift from the twin — and `PurchaseCopy.sheetTitle` and
-/// `PurchaseFormViewModel.title` went with it, so there is no unused constant
-/// left behind for someone to wire back up by accident.
+/// A second deliberate divergence (015 T012a, the person's decision): this
+/// sheet carries **no title**, only Cancel. It read "Mark as bought", which is
+/// what the button reads, so the title is what went.
 ///
 /// Every word comes from `PurchaseCopy`, never typed here, so the sheet and
 /// the rest of the spec's surfaces cannot drift apart — bar the Bought
@@ -41,20 +32,26 @@ import SwiftUI
 /// item form shows the same field.
 struct PurchaseFormView: View {
     @State private var viewModel: PurchaseFormViewModel
-    private let confirm: (Purchase) -> Void
+    private let confirm: (Purchase) -> String?
     private let cancel: () -> Void
 
     @State private var showsDatePicker = false
+    @State private var scroll = HeaderScroll()
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The view model is made by the host screen
     /// (`makePurchaseFormViewModel()`), so the seed comes from there. Held in
     /// `@State`, so the sheet's body being re-evaluated doesn't throw away
     /// what's been typed.
+    ///
+    /// - Parameter confirm: records the purchase and closes the sheet, or
+    ///   answers why it was refused, and the sheet stays to say it.
     init(
         viewModel: PurchaseFormViewModel,
-        confirm: @escaping (Purchase) -> Void,
+        confirm: @escaping (Purchase) -> String?,
         cancel: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
@@ -62,86 +59,95 @@ struct PurchaseFormView: View {
         self.cancel = cancel
     }
 
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                theme.colors.background.ignoresSafeArea()
+    /// At the accessibility sizes only the button is pinned.
+    private var isLargest: Bool { typeSize.isAccessibilitySize }
 
+    var body: some View {
+        VStack(spacing: 0) {
+            if !isLargest {
+                header
+            }
+            ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
-                        // The comparison line belongs to the price, not to the
-                        // form: field spacing, directly beneath the row.
-                        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-                            priceAndDate
-                            comparison
+                    VStack(spacing: 0) {
+                        if isLargest {
+                            header
                         }
-                        boughtFromField
-                        boughtField
-                        conditionField
+                        fields
+                            .environment(\.fieldArrangement, .beside)
+                            .padding(EdgeInsets(
+                                top: 4, leading: theme.metrics.gutter, bottom: 8, trailing: theme.metrics.gutter
+                            ))
+                        // For a refused field it stands under that instead.
+                        if isLargest, viewModel.refusal?.first == nil {
+                            refusalSentence.padding(.top, 24).id(FieldRefusal.sentenceID)
+                        }
                     }
-                    .padding(.horizontal, theme.metrics.screenGutter)
-                    .padding(.top, theme.metrics.sectionGap)
-                    .padding(.bottom, theme.metrics.sectionGap)
                 }
-                // A few short fields needn't fill the detent, and a form that
+                // A few short fields needn't fill the sheet, and a form that
                 // rubber-bands over empty space reads as broken.
                 .scrollBounceBehavior(.basedOnSize)
-            }
-            // No navigation title at all — see the note above. The inline
-            // display mode stays: it is what keeps the bar the compact strip
-            // Cancel and Mark as bought sit in, rather than a large-title bar
-            // holding empty space where a title isn't.
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(PurchaseCopy.cancel, action: cancel)
-                        .foregroundStyle(theme.colors.textBody)
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
+                    scroll.distance = distance
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(viewModel.confirmLabel, action: record)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(theme.colors.accentBrass)
-                        .accessibilityIdentifier("purchase.sheet.confirm")
+                .onChange(of: viewModel.refusal) { _, refusal in
+                    guard let refusal else { return }
+                    withAnimation(theme.metrics.motion(reduceMotion: reduceMotion)) {
+                        if isLargest {
+                            proxy.scrollTo(FieldRefusal.sentenceID, anchor: .bottom)
+                        } else if let first = refusal.first {
+                            proxy.scrollTo(first)
+                        }
+                    }
                 }
             }
+            saveBar
         }
-        // The sale sheet's size: the content sits at roughly the medium
-        // detent, and the sheet has somewhere to go when the keyboard rises.
-        .presentationDetents([.medium, .large])
+        .background(theme.colors.raise, ignoresSafeAreaEdges: .all)
+        // Not the sale sheet's half height, whose edge hid the condition.
+        .presentationDetents([.large])
     }
 
-    /// Confirming validates first. An invalid sheet stays open with the red
-    /// rule under the price and no message — the sale sheet's invalid state,
-    /// and the only one reachable here, since the date is unbounded (Q9).
+    /// Confirming validates first. A sheet that is refused, by its price or by
+    /// the store, stays open and says why.
     private func record() {
         guard let purchase = viewModel.purchase() else { return }
-        confirm(purchase)
+        if let message = confirm(purchase) { viewModel.storeRefused(saying: message) }
     }
 
     // MARK: - Fields
 
-    /// Purchase price and Purchase date, paired on one row, `SaleFormView`'s
-    /// `priceAndDate` down to the equal heights, which keep the two rules level.
-    private var priceAndDate: some View {
-        HStack(alignment: .top, spacing: theme.metrics.rowGap) {
-            LabelledField(PurchaseCopy.purchasePriceLabel) {
-                MoneyField(
-                    label: PurchaseCopy.purchasePriceLabel, amount: $viewModel.price, identifier: "purchase.sheet.price",
-                    isInvalid: viewModel.validationErrors.contains(.priceMissing)
-                        || viewModel.validationErrors.contains(.priceNegative)
-                )
-            }
-
-            dateField
-        }
-        .fixedSize(horizontal: false, vertical: true)
+    private var header: some View {
+        ItemFormHeader(title: nil, cancelLabel: PurchaseCopy.cancel, scroll: scroll, cancel: cancel)
     }
 
-    /// The sale sheet's date field with its ceiling removed (Q9): the button
-    /// sits on the same line as every other field, and the popover behind it
-    /// holds the real picker, selectable in either direction.
-    ///
-    /// Two digits each, locale-ordered, exactly as the sale date reads.
+    private var fields: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            priceField
+            comparison
+            dateField
+            boughtFromField
+            boughtField.padding(.top, Self.sectionGap)
+            conditionField.padding(.top, Self.sectionGap)
+        }
+    }
+
+    /// Above a label that stands over its field.
+    private static let sectionGap: CGFloat = 24
+
+    private var priceField: some View {
+        LabelledField(PurchaseCopy.purchasePriceLabel) {
+            MoneyField(
+                label: PurchaseCopy.purchasePriceLabel, entry: $viewModel.priceEntry, currencyCode: viewModel.currencyCode,
+                identifier: "purchase.sheet.price",
+                isInvalid: !viewModel.validationErrors.isEmpty
+            )
+        }
+        .refusable(refusal(of: .price), id: PurchaseFormViewModel.Field.price)
+    }
+
+    /// The sale sheet's date field with its ceiling removed (Q9): the picker in
+    /// the popover is selectable in either direction.
     private var dateField: some View {
         LabelledField(PurchaseCopy.purchaseDateLabel) {
             Button {
@@ -160,12 +166,12 @@ struct PurchaseFormView: View {
                 )
                 .datePickerStyle(.graphical)
                 .labelsHidden()
-                .tint(theme.colors.accentBrass)
+                .tint(theme.colors.brass)
                 // A graphical picker reports a tiny ideal width and the
                 // popover honours it — without a floor the calendar collapses
                 // into an unusable sliver.
                 .frame(minWidth: 320, minHeight: 350)
-                .padding(theme.metrics.cardPadding)
+                .padding(16)
                 // Without this a popover becomes a full sheet on iPhone, which
                 // is far heavier than picking a date warrants — and inside a
                 // sheet it would cover the form it belongs to.
@@ -187,20 +193,21 @@ struct PurchaseFormView: View {
     /// letterspaces, which drew this line in the identical treatment as the
     /// PURCHASE PRICE label directly above it — a second field label rather
     /// than the observation the spec asks for. The pairing here is the house
-    /// one for quiet supporting prose (`SellPlanMarketLines`' reason line,
-    /// `PhotoPickerField`'s status line): `secondary` on `textQuiet`.
+    /// one for quiet supporting prose: `note` in `label`.
     @ViewBuilder
     private var comparison: some View {
         if let line = viewModel.comparisonLine {
             Text(line)
-                .font(theme.typography.secondary)
-                .foregroundStyle(theme.colors.textQuiet)
+                .font(theme.typography.note)
+                .foregroundStyle(theme.colors.label)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 8)
                 .accessibilityIdentifier("purchase.sheet.comparison")
         }
     }
 
     private var boughtFromField: some View {
-        LabelledField(PurchaseCopy.boughtFromLabel) {
+        LabelledField(PurchaseCopy.boughtFromLabel, isLast: true) {
             plainTextField(
                 PurchaseCopy.boughtFromPlaceholder,
                 label: PurchaseCopy.boughtFromLabel,
@@ -210,9 +217,9 @@ struct PurchaseFormView: View {
     }
 
     /// Bought new or used (020 plan §6) — the shared `NewOrUsedField`, the
-    /// one `ItemFormView` composes, between Bought from and Condition. Which chip opens selected, if either, is
-    /// the view model's (it seeds from what the wanted entry was looking
-    /// for); this only places the field.
+    /// one `ItemFormView` composes, between Bought from and Condition. Which
+    /// chip opens selected, if either, is the view model's (it seeds from what
+    /// the wanted entry was looking for); this only places the field.
     private var boughtField: some View {
         NewOrUsedField(label: NewOrUsedCopy.boughtLabel, identifier: "bought", selection: $viewModel.bought)
     }
@@ -224,6 +231,41 @@ struct PurchaseFormView: View {
         ) {
             Condition(grade: $0)?.title ?? ""
         }
+    }
+
+    // MARK: - Save
+
+    private var saveBar: some View {
+        VStack(spacing: 10) {
+            Button(action: record) {
+                Text(viewModel.confirmLabel).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(TroveButtonStyle(.solid))
+            .accessibilityIdentifier("purchase.sheet.confirm")
+            .padding(.horizontal, theme.metrics.gutter)
+
+            if !isLargest {
+                refusalSentence
+            }
+        }
+        .padding(.top, 14)
+        .padding(.bottom, 10)
+    }
+
+    @ViewBuilder
+    private var refusalSentence: some View {
+        if let sentence = viewModel.refusalSentence {
+            SaveCaption(text: sentence, isRejected: true)
+        }
+    }
+
+    /// As in the item form: at the accessibility sizes the sentence stands under
+    /// the field.
+    private func refusal(of field: PurchaseFormViewModel.Field) -> FieldRefusal {
+        FieldRefusal(
+            isMarked: viewModel.refusedFields.contains(field),
+            sentence: isLargest && viewModel.refusal?.first == field ? viewModel.refusalSentence : nil
+        )
     }
 
     // MARK: - The plain fields
@@ -248,7 +290,7 @@ struct PurchaseFormView: View {
         .sheet(isPresented: .constant(true)) {
             PurchaseFormView(
                 viewModel: PurchaseFormViewModel(estimatedCostCents: 240_000, lookingFor: nil),
-                confirm: { _ in },
+                confirm: { _ in nil },
                 cancel: {}
             )
         }

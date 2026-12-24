@@ -80,6 +80,9 @@ final class WishlistFormViewModel {
 
     var isEditing: Bool { editingItem != nil }
 
+    /// What the cost is in.
+    var currencyCode: String { editingItem?.currencyCode ?? "USD" }
+
     /// The year field's upper bound, and the number the validation message
     /// names — read from the calendar each time, as on the item form.
     var maximumYear: Int { Calendar.current.component(.year, from: .now) + 1 }

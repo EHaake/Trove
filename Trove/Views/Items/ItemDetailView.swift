@@ -180,13 +180,15 @@ struct ItemDetailView: View {
     /// sale, or a correction to the one already recorded. Edit never routes
     /// through `markSold`, which would unfund the plan the sale was recorded
     /// toward (plan §5, G21). The sheet is dismissed here, by the host that
-    /// presented it.
-    private func record(_ sale: Sale, from sheet: SaleSheet) {
+    /// presented it, unless the store refused: then it stays and says why.
+    private func record(_ sale: Sale, from sheet: SaleSheet) -> String? {
         switch sheet {
         case .mark: viewModel.markSold(sale)
         case .edit: viewModel.editSale(sale)
         }
+        if let message = viewModel.saleFailureMessage { return message }
         viewModel.saleSheet = nil
+        return nil
     }
 
     /// The notice first, once per device, then the picker (spec Decision

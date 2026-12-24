@@ -145,7 +145,8 @@ enum HostedScreen: CaseIterable {
     case items, itemsSold, itemsWithAskingPrices, itemsEmpty
     case itemsNoMatch, itemsNoneInCategory, itemsAllValued, itemsNoneSold, itemsAllSold, itemsSyncing
     case itemPage, itemPageUnvalued, itemPagePaidNothing, itemPageSold, itemPageWithAskingPrice, itemPageRefreshDue, itemPageStockPhoto, itemPageLongName
-    case itemForm, itemFormLongName, itemFormNew, itemFormRejected, saleSheet, purchaseSheet
+    case itemForm, itemFormLongName, itemFormNew, itemFormRejected
+    case saleSheet, saleSheetEmpty, saleSheetRejected, purchaseSheet, purchaseSheetEmpty, purchaseSheetRejected
     case wishlist, wishlistByHowSoon, wishlistEmpty, wantedPage, wantedForm
     case plans, plansEmpty, sellPlan, sellPlanCompleted, sellPlanWithAskingPrices, sellPlanOfKeepers
     case settings, importReview
@@ -197,8 +198,16 @@ enum HostedScreen: CaseIterable {
         case .itemFormRejected:
             ["Leica M6", "Photography/Cameras", "-1", "12",
              "Needs name, category, a price of zero or more, and a value of zero or more \(MarketCopy.yearValidationError(nextYear: Calendar.current.component(.year, from: .now) + 1))".uppercased()]
-        case .saleSheet: ["SALE PRICE", "1,650", "SOLD ON", SaleCopy.soldAtPlaceholder, "NOTE", SaleCopy.notePlaceholder, "Mark as sold"]
-        case .purchaseSheet: ["PURCHASE PRICE", "3,100", "CONDITION", "Excellent", "1", "6", "BOUGHT FROM", PurchaseCopy.boughtFromPlaceholder, "Mark as bought"]
+        // A sold item's, with a long place and a note.
+        case .saleSheet:
+            ["Edit sale", "Sale price", "1,650", "Sold on", "Sold at", Self.longPlace, "NOTE", "Sold with the cover and the footswitch.", "Save"]
+        case .saleSheetEmpty: ["Mark as sold", "Sale price", "0", "Sold on", SaleCopy.soldAtPlaceholder, "NOTE", SaleCopy.notePlaceholder]
+        case .saleSheetRejected: ["Mark as sold", "Sale price", "$1,650 obo", "NEEDS A PRICE IN NUMBERS ONLY"]
+        case .purchaseSheet:
+            ["Purchase price", "2,950", "$150 less than you estimated", "Purchase date", "Bought from", Self.longPlace,
+             "BOUGHT", "Used", "CONDITION", "Excellent", "1", "6", "Mark as bought"]
+        case .purchaseSheetEmpty: ["Purchase price", "0", "Bought from", PurchaseCopy.boughtFromPlaceholder, "CONDITION", "Mark as bought"]
+        case .purchaseSheetRejected: ["Purchase price", "€3,100", "NEEDS A PRICE IN NUMBERS ONLY", "CONDITION", "Mark as bought"]
         case .wishlist: ["Wishlist", "Search wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120",
              "Photography · Cameras · Next", "Photography · Lenses · Soon", "Music · Amps · Someday"]
         case .wishlistByHowSoon: ["Wishlist", "How soon", "Leica M6", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120"]
@@ -224,6 +233,8 @@ enum HostedScreen: CaseIterable {
         case .photoSearch: ["An Example Photographer", "CC BY-SA 4.0"]
         }
     }
+
+    private static let longPlace = "A camera fair in Leipzig, from its second owner"
 
     /// Texts a screen shortens now, and why. The task that converts the screen
     /// takes them off; `025` T020 leaves none.
@@ -386,16 +397,28 @@ extension HostedScreen {
             let save = try #require(await host.elements().first { $0.accessibilityLabel == "Save changes" })
             #expect(save.accessibilityActivate())
             return host
-        case .saleSheet:
-            return try sheet(SaleFormView(
-                viewModel: SaleFormViewModel(mode: .mark, prefill: nil, currentValueCents: 165_000),
-                confirm: { _ in }, cancel: {}
-            ))
-        case .purchaseSheet:
-            return try sheet(PurchaseFormView(
-                viewModel: PurchaseFormViewModel(estimatedCostCents: 310_000, lookingFor: .used),
-                confirm: { _ in }, cancel: {}
-            ))
+        case .saleSheet, .saleSheetEmpty, .saleSheetRejected:
+            let form = SaleFormViewModel(
+                mode: self == .saleSheet ? .edit : .mark,
+                prefill: Sale(date: Self.now, priceCents: 165_000, location: Self.longPlace, note: "Sold with the cover and the footswitch."),
+                currentValueCents: nil
+            )
+            if self == .saleSheetRejected {
+                form.priceEntry = .unreadable("$1,650 obo")
+                _ = form.sale()
+            }
+            return try sheet(SaleFormView(viewModel: form, confirm: { _ in nil }, cancel: {}))
+        case .purchaseSheet, .purchaseSheetEmpty, .purchaseSheetRejected:
+            let form = PurchaseFormViewModel(estimatedCostCents: self == .purchaseSheetEmpty ? 0 : 310_000, lookingFor: .used)
+            if self == .purchaseSheet {
+                form.price = 2_950
+                form.location = Self.longPlace
+            }
+            if self == .purchaseSheetRejected {
+                form.priceEntry = .unreadable("€3,100")
+                _ = form.purchase()
+            }
+            return try sheet(PurchaseFormView(viewModel: form, confirm: { _ in nil }, cancel: {}))
 
         case .wishlist, .wishlistEmpty: return try page(WishlistView(modelContext: context))
         case .wishlistByHowSoon:

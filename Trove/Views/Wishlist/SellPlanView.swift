@@ -150,7 +150,9 @@ struct SellPlanView: View {
                 viewModel: viewModel.makeSaleFormViewModel(for: item),
                 confirm: { sale in
                     viewModel.markSold(item, sale: sale)
+                    if let message = viewModel.saveFailureMessage { return message }
                     viewModel.saleCandidate = nil
+                    return nil
                 },
                 cancel: { viewModel.saleCandidate = nil }
             )
@@ -165,35 +167,20 @@ struct SellPlanView: View {
         //
         // Only one that took. A refused save rolls back, so the entry and its
         // plan are still exactly as they were, and popping would move the
-        // person off a screen that is still correct. Since T012b the person
-        // is also told why: `markBought` records the reason in
-        // `purchaseFailureMessage`, and the alert below reads it.
+        // person off a screen that is still correct. The sheet stays, and says
+        // why: `markBought` records the reason in `purchaseFailureMessage`.
         .sheet(isPresented: $isMarkingBought) {
             PurchaseFormView(
                 viewModel: viewModel.makePurchaseFormViewModel(),
                 confirm: { purchase in
-                    isMarkingBought = false
-                    if viewModel.markBought(purchase: purchase) { dismiss() }
+                    if viewModel.markBought(purchase: purchase) {
+                        isMarkingBought = false
+                        dismiss()
+                    }
+                    return viewModel.purchaseFailureMessage
                 },
                 cancel: { isMarkingBought = false }
             )
-        }
-        // 015 T012b: a refused purchase says so. Before this the reason was
-        // recorded in a view-model property no view read, so confirming on a
-        // refusal closed the sheet, left the screen standing and told the
-        // person nothing. The export alert's shape, with OK the only way
-        // out; it reads `purchaseFailureMessage` and not the sale's
-        // `saveFailureMessage`, so a refused *sale* can never surface here.
-        .alert(
-            PurchaseCopy.failureTitle,
-            isPresented: Binding(
-                get: { viewModel.purchaseFailureMessage != nil },
-                set: { if !$0 { viewModel.purchaseFailureMessage = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(viewModel.purchaseFailureMessage ?? PurchaseCopy.failureMessage)
         }
         // 009: an alert rather than a confirmation dialog, for the reason the
         // wanted entry's page gives — from a toolbar button the dialog renders

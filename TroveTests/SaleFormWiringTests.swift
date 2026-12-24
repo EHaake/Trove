@@ -39,9 +39,9 @@ struct SaleFormWiringTests {
     @Test func confirmingHandsTheSaleOutAndWritesNothing() throws {
         let code = try SourceScan.production(Self.sheet)
 
-        let confirms = SourceScan.argumentLists(of: "Button", in: code)
-            .filter { $0.contains("viewModel.confirmLabel") }
+        let confirms = SourceScan.closureBodies(after: "Button(action: record)", in: code)
         try #require(confirms.count == 1, "the sheet builds \(confirms.count) confirm buttons, expected exactly 1")
+        #expect(confirms[0].contains("viewModel.confirmLabel"))
 
         #expect(code.contains("viewModel.sale()"), "the sheet never asks the view model for the sale")
         #expect(code.contains("confirm(sale)"), "the sheet doesn't hand the sale to its host")
@@ -93,10 +93,10 @@ struct SaleFormWiringTests {
         #expect(code.contains("sale.sheet.confirm"))
     }
 
-    /// The Design pass's size and bar: both detents, so the sheet has
-    /// somewhere to go when the keyboard rises, and Cancel in the bar rather
-    /// than a bottom save bar.
-    @Test func theSheetTakesBothDetentsAndCarriesCancelInTheBar() throws {
+    /// The Design pass's size: both detents, so the sheet has somewhere to go
+    /// when the keyboard rises. Since `025` T014 Cancel is in the form's own
+    /// header, and nothing is left in a bar of the system's.
+    @Test func theSheetTakesBothDetentsAndCarriesCancelInItsHeader() throws {
         let code = try SourceScan.production(Self.sheet)
 
         let detents = SourceScan.argumentLists(of: "presentationDetents", in: code)
@@ -105,7 +105,9 @@ struct SaleFormWiringTests {
         #expect(detent.contains(".medium"), "the sheet doesn't offer the medium detent")
         #expect(detent.contains(".large"), "the sheet can't grow when the keyboard rises")
 
-        #expect(code.contains("placement: .cancellationAction"), "Cancel isn't in the bar")
-        #expect(code.contains("placement: .confirmationAction"), "the confirm button isn't in the bar")
+        let headers = SourceScan.argumentLists(of: "ItemFormHeader", in: code)
+        try #require(headers.count == 1, "the sheet builds \(headers.count) headers, expected exactly 1")
+        #expect(headers[0].contains("cancel: cancel"), "the header's Cancel doesn't cancel: \(headers[0])")
+        #expect(!code.contains("ToolbarItem") && !code.contains("NavigationStack"), "the sheet has a bar of the system's as well")
     }
 }

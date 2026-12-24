@@ -64,13 +64,10 @@ final class WishlistViewModel {
     private(set) var categoryLabels: [String: String] = [:]
     private(set) var loadFailureMessage: String?
 
-    /// A refused purchase (015 T012b). Its own property rather than a share
-    /// of `loadFailureMessage`, which `load()` clears on entry: the list
-    /// hosts the purchase sheet with `onDismiss: viewModel.load`, so a
-    /// message reported into that property would be wiped by the reload the
-    /// dismissal triggers, before any alert could show it. Settable so the
-    /// alert's binding can clear it on OK, the `exportFailureMessage` shape.
-    var purchaseFailureMessage: String?
+    /// A refused purchase (015 T012b), which the purchase sheet shows. Its own
+    /// property rather than a share of `loadFailureMessage`, which `load()`
+    /// clears on entry.
+    private(set) var purchaseFailureMessage: String?
 
     private let modelContext: ModelContext
 
@@ -350,7 +347,8 @@ final class WishlistViewModel {
     /// hosts; `everyHostSeedsThePurchaseSheetIdentically` pins them equal.
     func makePurchaseFormViewModel(for wanted: WishlistItem) -> PurchaseFormViewModel {
         PurchaseFormViewModel(
-            estimatedCostCents: wanted.estimatedCostCents, lookingFor: wanted.lookingFor, now: now
+            estimatedCostCents: wanted.estimatedCostCents, lookingFor: wanted.lookingFor,
+            currencyCode: wanted.currencyCode, now: now
         )
     }
 
@@ -362,7 +360,7 @@ final class WishlistViewModel {
     /// separate step. `load()` then drops the entry, since it is bought now.
     ///
     /// Returns false on a refused save, which rolls back and says so in
-    /// `purchaseFailureMessage` — the alert this list shows.
+    /// `purchaseFailureMessage`, for the sheet to show.
     @discardableResult
     func markBought(_ wanted: WishlistItem, purchase: Purchase) -> Bool {
         purchaseFailureMessage = nil

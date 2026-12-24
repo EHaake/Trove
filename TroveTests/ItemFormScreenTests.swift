@@ -189,7 +189,7 @@ struct ItemFormScreenTests {
     ///
     /// Its mutations: either field back on its `amount` → red, that one; the
     /// `isInvalid` of either without its unreadable case → red, once typed in.
-    @Test(arguments: ["Price paid", "Current value"], ["abc", "$1,200"])
+    @Test(arguments: ["Price paid", "Current value"], ["abc", "€1,200"])
     func anAmountThatCantBeReadStaysInItsField(label: String, typed: String) async throws {
         let item = item()
         item.setCurrentValue(345_000, at: .now)

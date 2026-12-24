@@ -102,28 +102,14 @@ struct WishlistDetailView: View {
             PurchaseFormView(
                 viewModel: viewModel.makePurchaseFormViewModel(),
                 confirm: { purchase in
-                    isMarkingBought = false
-                    if viewModel.markBought(purchase: purchase) { dismiss() }
+                    if viewModel.markBought(purchase: purchase) {
+                        isMarkingBought = false
+                        dismiss()
+                    }
+                    return viewModel.purchaseFailureMessage
                 },
                 cancel: { isMarkingBought = false }
             )
-        }
-        // 015 T012b: a refused purchase says so. Before this the reason was
-        // recorded in a view-model property no view read, so the sheet just
-        // closed and nothing happened — and since B1 the refusal a person
-        // can actually meet is an entry bought on another device while this
-        // page sat open (criterion 12). The export alert's shape, with OK
-        // the only way out.
-        .alert(
-            PurchaseCopy.failureTitle,
-            isPresented: Binding(
-                get: { viewModel.purchaseFailureMessage != nil },
-                set: { if !$0 { viewModel.purchaseFailureMessage = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(viewModel.purchaseFailureMessage ?? PurchaseCopy.failureMessage)
         }
         // An alert rather than a confirmation dialog, for the same reason as
         // the item detail screen: from a toolbar button the dialog renders as

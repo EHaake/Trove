@@ -27,7 +27,7 @@ struct FieldStyleTests {
                 TextField("Name", text: $form.name, prompt: FieldStyle.prompt("Leica M6", .light))
                     .fieldStyle(form.name, hint: "Leica M6")
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { form.height = $0 }
-                MoneyField(label: "Price paid", amount: $form.price, hint: form.priceHint)
+                MoneyField(label: "Price paid", amount: $form.price, currencyCode: "USD", hint: form.priceHint)
             }
         }
     }
@@ -103,7 +103,7 @@ struct FieldStyleTests {
     /// Its mutations: the drawn words hidden only once there is an amount →
     /// red, the two pastes; the hint drawn for as long as the field is focused →
     /// red, all three.
-    @Test(arguments: [("$1,200", nil), ("abc", nil), ("1", 1)] as [(String, Decimal?)])
+    @Test(arguments: [("€1,200", nil), ("abc", nil), ("1", 1)] as [(String, Decimal?)])
     func theHintIsNeverDrawnOverWhatIsInAMoneyField(typed: String, amount: Decimal?) async throws {
         func start(hint: String) async throws -> (atRest: [RGB8], inUse: [RGB8]) {
             let form = Form()
@@ -131,17 +131,18 @@ struct FieldStyleTests {
         var body: some View {
             VStack {
                 TextField("0", value: $form.price, format: .moneyInput)
-                MoneyField(label: "Price paid", entry: $form.entry)
+                MoneyField(label: "Price paid", entry: $form.entry, currencyCode: "USD")
             }
         }
     }
 
-    /// What the system's own field reads as an amount, an entry reads as the
-    /// same one, in use and at rest. It keeps the rest as text.
+    /// What the system's own field takes whole, an entry reads as the same amount
+    /// and writes the same, in use and at rest. A pasted price is written as the
+    /// plain figure once left, and the rest is kept as text. `MoneyEntryTests`
+    /// has the table of both.
     ///
-    /// Its mutations: an entry read by `Decimal(string:)` → red; written
-    /// without `moneyInput` → red; blank text kept as unreadable → red; spaces
-    /// refused → red.
+    /// Its mutations: written without `moneyInput` → red; blank text kept as
+    /// unreadable → red; spaces refused → red.
     @Test func anEntryReadsWhatTheSystemsFieldReads() async throws {
         let form = Form()
         let window = try HostedWindow(CGRect(x: 0, y: 0, width: 375, height: 300)) { TwoKinds(form: form) }
@@ -152,6 +153,8 @@ struct FieldStyleTests {
 
         func type(_ text: String, in field: UITextField, then other: UITextField) async throws -> [String?] {
             #expect(field.becomeFirstResponder())
+            // Taking the focus writes the field again, and nobody types sooner.
+            try await window.settle()
             field.selectAll(nil)
             if text.isEmpty { field.deleteBackward() } else { field.insertText(text) }
             try await window.settle()
@@ -160,21 +163,20 @@ struct FieldStyleTests {
             try await window.settle()
             return [inUse, field.text]
         }
-        var unreadable: [String] = []
-        for text in ["300", "", " ", "1234", "1,200", "1.200", "1 200", "1\u{202F}200", "1\u{A0}200", " 1200 ", "1,2", "1234,5", "1.5", ".5", "1.", ".",
-                     "1.239", "1'200", "1200$", "1,200 $", "1200 €", "-5", "\u{2212}5", "+5", "-", "1.2.3", "12abc", "1e3",
-                     "$1,200", "$ 1,200", "€1200", "USD 5", "abc"] {
+        for text in ["300", "", "1234", "1,200", " 1200 ", "1,20", "1.5", ".5", "1.", "1200$", "1,200 $", "-5", "\u{2212}5", "+5"] {
             let system = try await type(text, in: fields[0], then: fields[1])
             let ours = try await type(text, in: fields[1], then: fields[0])
             #expect(form.entry?.amount == form.price, "\(text) reads as \(String(describing: form.entry))")
-            if case .unreadable(let kept) = form.entry {
-                unreadable.append(text)
-                #expect(kept == text && ours == [text, text])
-            } else {
-                #expect(ours == system, "\(text) is written \(ours), and by the system \(system)")
-            }
+            #expect(ours == system, "\(text) is written \(ours), and by the system \(system)")
         }
-        #expect(unreadable == ["$1,200", "$ 1,200", "€1200", "USD 5", "abc"])
+        for (text, amount, atRest) in [("$1,200", 1_200, "1,200"), ("$ 1,200.50", 1_200.5, "1,200.5"), ("1,2", 12, "12")] as [(String, Decimal, String)] {
+            let ours = try await type(text, in: fields[1], then: fields[0])
+            #expect(form.entry == .amount(amount) && ours == [text, atRest], "\(text) is written \(ours)")
+        }
+        for text in ["1200 €", "€1200", "USD 5", "12abc", "1.200", "1.200,50", "."] {
+            let ours = try await type(text, in: fields[1], then: fields[0])
+            #expect(form.entry == .unreadable(text) && ours == [text, text], "\(text) is written \(ours)")
+        }
     }
 
     private func ink(of text: NSAttributedString) throws -> UIColor? {
@@ -240,7 +242,7 @@ struct FieldStyleTests {
         let host = try ScreenHost(over: makeInMemoryContainer(), inSheet: true) {
             SaleFormView(
                 viewModel: SaleFormViewModel(mode: .mark, prefill: nil, currentValueCents: cents),
-                confirm: { _ in }, cancel: {}
+                confirm: { _ in nil }, cancel: {}
             )
         }
         defer { host.close() }
@@ -312,7 +314,7 @@ struct FieldStyleTests {
         )
         let host = try ScreenHost(over: container, inSheet: true) {
             if note == .sale {
-                SaleFormView(viewModel: sale, confirm: { _ in }, cancel: {})
+                SaleFormView(viewModel: sale, confirm: { _ in nil }, cancel: {})
             } else {
                 NavigationStack { ItemFormView(modelContext: container.mainContext, editing: item) }
             }

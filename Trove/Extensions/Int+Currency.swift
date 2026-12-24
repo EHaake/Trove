@@ -1,6 +1,6 @@
 import Foundation
 
-enum Currency {
+nonisolated enum Currency {
     /// The currency symbol on its own.
     ///
     /// Derived by formatting zero and dropping everything numeric, rather than

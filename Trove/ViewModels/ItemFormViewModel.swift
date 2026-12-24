@@ -45,19 +45,13 @@ final class ItemFormViewModel {
         fileprivate var isInMoreDetails: Bool { self == .currentValue || self == .year }
     }
 
-    /// One refused Save. Two in a row differ, so the form moves again.
-    struct Refusal: Equatable {
-        let first: Field
-        fileprivate let number: Int
-    }
-
     static let desireToKeepRange = 1...5
 
     var name: String = "" {
-        didSet { if name != oldValue { clearMark(on: .name) } }
+        didSet { if name != oldValue { refusals.changed(.name) } }
     }
     var categoryPath: String = "" {
-        didSet { if categoryPath != oldValue { clearMark(on: .category) } }
+        didSet { if categoryPath != oldValue { refusals.changed(.category) } }
     }
     /// Optional so a new form starts blank rather than pre-filled with `0`.
     /// A pre-filled zero can't be typed over — the digits append to it, so
@@ -74,7 +68,7 @@ final class ItemFormViewModel {
     }
     /// The price as its field holds it, with text that can't be read.
     var priceEntry: MoneyEntry? {
-        didSet { if priceEntry != oldValue { clearMark(on: .price) } }
+        didSet { if priceEntry != oldValue { refusals.changed(.price) } }
     }
     var purchaseDate: Date = .now
     var serialNumber: String = ""
@@ -82,7 +76,7 @@ final class ItemFormViewModel {
     /// be in and be told about, rather than something the binding silently
     /// discards. Parsed at save time into `Item.year`.
     var yearText: String = "" {
-        didSet { if yearText != oldValue { clearMark(on: .year) } }
+        didSet { if yearText != oldValue { refusals.changed(.year) } }
     }
     var purchaseLocation: String = ""
     var currentValue: Decimal? {
@@ -91,7 +85,7 @@ final class ItemFormViewModel {
     }
     /// As `priceEntry`. Blank means no value.
     var currentValueEntry: MoneyEntry? {
-        didSet { if currentValueEntry != oldValue { clearMark(on: .currentValue) } }
+        didSet { if currentValueEntry != oldValue { refusals.changed(.currentValue) } }
     }
     var condition: Condition = .excellent
     var conditionNotes: String = ""
@@ -120,11 +114,16 @@ final class ItemFormViewModel {
     private(set) var validationErrors: Set<ValidationError> = []
     private(set) var saveFailureMessage: String?
 
-    /// The last Save, if it was refused (`025` plan §14 D11). It outlives the
-    /// marks: the sentence stays while the person types.
-    private(set) var refusal: Refusal?
+    private let refusals: SaveRefusals<Field>
+    /// The last Save, if it was refused.
+    var refusal: SaveRefusals<Field>.Refusal? { refusals.last }
     /// The fields it refused that haven't been changed since.
-    private(set) var refusedFields: Set<Field> = []
+    var refusedFields: Set<Field> { refusals.marked }
+    /// What it refused, or what the store said.
+    var refusalSentence: String? { refusals.sentence }
+
+    /// What its amounts are in.
+    let currencyCode: String
 
     /// Open from the start on an item being edited, whose optional fields are
     /// usually filled in, and would look lost behind a closed row.
@@ -138,7 +137,6 @@ final class ItemFormViewModel {
     private let editingItem: Item?
     private let photoService: any StockPhotoService
     private let noticeStore: any PhotoNoticeStore
-    private let announcer: any Announcer
     private let now: () -> Date
     private let saveContext: (ModelContext) throws -> Void
 
@@ -164,7 +162,8 @@ final class ItemFormViewModel {
         self.editingItem = item
         self.photoService = photoService ?? WikimediaPhotoService()
         self.noticeStore = noticeStore ?? UserDefaultsPhotoNoticeStore()
-        self.announcer = announcer ?? VoiceOverAnnouncer()
+        refusals = SaveRefusals(announcer: announcer)
+        currencyCode = item?.currencyCode ?? "USD"
         self.now = now
         self.saveContext = saveContext
         showsMoreDetails = item != nil
@@ -188,7 +187,7 @@ final class ItemFormViewModel {
             refuse()
             return false
         }
-        refusal = nil
+        refusals.clear()
 
         let item = editingItem ?? Item()
         // Before the first change, so a `rollback()` is safe.
@@ -239,17 +238,16 @@ final class ItemFormViewModel {
             // keep what was typed.
             modelContext.rollback()
             saveFailureMessage = error.localizedDescription
+            refusals.storeRefused(because: error.localizedDescription)
             return false
         }
     }
 
     // MARK: - A refused Save
 
-    /// What is missing or wrong, in one sentence, or nil when nothing is.
-    var refusalSentence: String? {
+    /// What is missing or wrong, in one sentence.
+    private var fieldsSentence: String {
         let errors = validationErrors
-        guard !errors.isEmpty else { return nil }
-
         var missing: [String] = []
         if errors.contains(.nameMissing) { missing.append("name") }
         if errors.contains(.categoryMissing) { missing.append("category") }
@@ -262,23 +260,16 @@ final class ItemFormViewModel {
         // The year's message is a whole sentence from MarketCopy rather than
         // one more item for the "Needs" list, so it's appended instead of
         // folded into it.
-        let needs = missing.isEmpty ? nil : "Needs \(missing.formatted(.list(type: .and)))"
         let year = errors.contains(.yearInvalid)
             ? MarketCopy.yearValidationError(nextYear: maximumYear)
             : nil
-        return [needs, year].compactMap { $0 }.joined(separator: " ")
+        return [SaveRefusals<Field>.needs(missing), year].compactMap { $0 }.joined(separator: " ")
     }
 
     private func refuse() {
-        refusedFields = Set(validationErrors.map(\.field))
-        guard let first = Field.allCases.first(where: refusedFields.contains), let refusalSentence else { return }
-        if refusedFields.contains(where: \.isInMoreDetails) { showsMoreDetails = true }
-        refusal = Refusal(first: first, number: (refusal?.number ?? 0) + 1)
-        announcer.announce(refusalSentence)
-    }
-
-    private func clearMark(on field: Field) {
-        if refusedFields.contains(field) { refusedFields.remove(field) }
+        let fields = Set(validationErrors.map(\.field))
+        if fields.contains(where: \.isInMoreDetails) { showsMoreDetails = true }
+        refusals.refuse(fields, saying: fieldsSentence)
     }
 
     // MARK: - Stock photo (005)

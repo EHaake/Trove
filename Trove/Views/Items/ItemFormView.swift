@@ -22,8 +22,12 @@ struct ItemFormView: View {
     @Environment(\.storageMode) private var storageMode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(modelContext: ModelContext, editing item: Item? = nil) {
-        _viewModel = State(initialValue: ItemFormViewModel(modelContext: modelContext, editing: item))
+    /// - Parameter saveContext: the view model's, for a test whose store refuses.
+    init(
+        modelContext: ModelContext, editing item: Item? = nil,
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
+    ) {
+        _viewModel = State(initialValue: ItemFormViewModel(modelContext: modelContext, editing: item, saveContext: saveContext))
         savedName = item?.name
     }
 
@@ -50,9 +54,9 @@ struct ItemFormView: View {
                             .padding(EdgeInsets(
                                 top: 4, leading: theme.metrics.gutter, bottom: 8, trailing: theme.metrics.gutter
                             ))
-                        // Refused, it stands under the field instead.
-                        if isLargest, viewModel.refusal == nil {
-                            caption.padding(.top, 24)
+                        // For a refused field it stands under that instead.
+                        if isLargest, viewModel.refusal?.first == nil {
+                            caption.padding(.top, 24).id(FieldRefusal.sentenceID)
                         }
                     }
                 }
@@ -65,8 +69,8 @@ struct ItemFormView: View {
                     withAnimation(theme.metrics.motion(reduceMotion: reduceMotion)) {
                         if isLargest {
                             proxy.scrollTo(FieldRefusal.sentenceID, anchor: .bottom)
-                        } else {
-                            proxy.scrollTo(refusal.first)
+                        } else if let first = refusal.first {
+                            proxy.scrollTo(first)
                         }
                     }
                 }
@@ -169,7 +173,7 @@ struct ItemFormView: View {
     private var priceField: some View {
         LabelledField("Price paid") {
             MoneyField(
-                label: "Price paid", entry: $viewModel.priceEntry,
+                label: "Price paid", entry: $viewModel.priceEntry, currencyCode: viewModel.currencyCode,
                 isInvalid: !viewModel.validationErrors.isDisjoint(with: [.priceMissing, .priceNegative, .priceUnreadable])
             )
         }
@@ -275,7 +279,8 @@ struct ItemFormView: View {
             VStack(alignment: .leading, spacing: Self.sectionGap) {
                 LabelledField("Current value", isLast: true) {
                     MoneyField(
-                        label: "Current value", entry: $viewModel.currentValueEntry, hint: "Not yet estimated",
+                        label: "Current value", entry: $viewModel.currentValueEntry,
+                        currencyCode: viewModel.currencyCode, hint: "Not yet estimated",
                         isInvalid: !viewModel.validationErrors.isDisjoint(with: [.currentValueNegative, .currentValueUnreadable])
                     )
                 }
@@ -352,8 +357,9 @@ struct ItemFormView: View {
         SaveCaption(text: saveCaption, isRejected: viewModel.refusalSentence != nil)
     }
 
-    /// Design's caption says where the item goes. When something's missing,
-    /// that slot says what instead of adding a second message somewhere else.
+    /// Design's caption says where the item goes. When something's missing, or
+    /// the store refuses, that slot says so instead of a second message
+    /// somewhere else.
     private var saveCaption: String {
         viewModel.refusalSentence ?? SaveCaption.text(for: storageMode, noun: "library")
     }
@@ -398,8 +404,10 @@ struct ItemFormView: View {
 /// The form's title and its Cancel, in the place of a navigation bar. Pinned,
 /// it gets a line once the form has scrolled under it.
 struct ItemFormHeader: View {
-    let title: String
-    let name: String?
+    /// None on the purchase sheet, whose one button says what it does.
+    let title: String?
+    var name: String?
+    var cancelLabel = "Cancel"
     let scroll: HeaderScroll
     let cancel: () -> Void
 
@@ -417,13 +425,15 @@ struct ItemFormHeader: View {
 
         layout {
             if isStacked {
-                CancelButton(action: cancel)
+                CancelButton(label: cancelLabel, action: cancel)
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                    .serif(.heading)
-                    .foregroundStyle(theme.colors.ink)
-                    .accessibilityAddTraits(.isHeader)
+                if let title {
+                    Text(title)
+                        .serif(.heading)
+                        .foregroundStyle(theme.colors.ink)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 if let name, !name.isEmpty {
                     Text(name)
                         .font(theme.typography.italic)
@@ -435,7 +445,7 @@ struct ItemFormHeader: View {
             if !isStacked {
                 // As much above the line as below it, so its area is out of
                 // the title's way.
-                CancelButton(action: cancel).padding(.vertical, -8)
+                CancelButton(label: cancelLabel, action: cancel).padding(.vertical, -8)
             }
         }
         .padding(EdgeInsets(top: 26, leading: theme.metrics.gutter, bottom: 4, trailing: theme.metrics.gutter))
@@ -449,13 +459,14 @@ struct ItemFormHeader: View {
 }
 
 struct CancelButton: View {
+    var label = "Cancel"
     let action: () -> Void
 
     @Environment(\.theme) private var theme
 
     var body: some View {
         Button(action: action) {
-            Text("Cancel")
+            Text(label)
                 .font(theme.typography.body)
                 .foregroundStyle(theme.colors.ink)
                 .frame(minWidth: TroveButtonStyle.tapHeight, minHeight: TroveButtonStyle.tapHeight)

@@ -92,8 +92,8 @@ struct PlansView: View {
             PurchaseFormView(
                 viewModel: viewModel.makePurchaseFormViewModel(for: row),
                 confirm: { purchase in
-                    viewModel.markBought(row, purchase: purchase)
-                    planBeingBought = nil
+                    if viewModel.markBought(row, purchase: purchase) { planBeingBought = nil }
+                    return viewModel.purchaseFailureMessage
                 },
                 cancel: { planBeingBought = nil }
             )
@@ -135,18 +135,6 @@ struct PlansView: View {
             Button(SellPlanCopy.deleteCancel, role: .cancel) {}
         } message: { row in
             Text(SellPlanCopy.deleteMessage(isCompleted: row.isCompleted))
-        }
-        // A refused purchase says so — `WishlistView`'s alert, `015` T012b.
-        .alert(
-            PurchaseCopy.failureTitle,
-            isPresented: Binding(
-                get: { viewModel.purchaseFailureMessage != nil },
-                set: { if !$0 { viewModel.purchaseFailureMessage = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(viewModel.purchaseFailureMessage ?? PurchaseCopy.failureMessage)
         }
         // The Settings sheet, reached from the "…" since Amendment A — the
         // Dashboard's block. The dismissal runs the same load appear does, so

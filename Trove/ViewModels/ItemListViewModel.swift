@@ -712,7 +712,9 @@ final class ItemListViewModel {
     /// One seeding rule for all three hosts — a tested equality (G17) rather
     /// than three factories agreeing by inspection.
     func makeSaleFormViewModel(for item: Item) -> SaleFormViewModel {
-        SaleFormViewModel(mode: .mark, prefill: nil, currentValueCents: item.currentValueCents, now: now)
+        SaleFormViewModel(
+            mode: .mark, prefill: nil, currentValueCents: item.currentValueCents, currencyCode: item.currencyCode, now: now
+        )
     }
 
     /// Mark as sold… from the Owned side's swipe: the sale points at **no
