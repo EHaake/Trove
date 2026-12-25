@@ -1,7 +1,9 @@
 # 026 — Collection
 
 **Status**: **Approved** (2026-12-25) by the person, with the ten **P-items** as
-written; they are now decisions.
+written; they are now decisions. **Amended** 2026-12-25 by the project's coordinator, not
+yet seen by the person: how a sale moves the chart ("How the chart counts") and
+criterion 5, which contradicted each other. They are to hear of it at the first pause.
 
 **Depends on**: `016-collection-value-history` (the dated values the chart reads),
 `025-new-look` (every shared piece), `021-import-expansion` (import and its review).
@@ -65,10 +67,12 @@ Records and the Log in stage 8. Nothing on screen points to them until then.
 
 - Each piece starts at what was paid, on the purchase date. Straight lines join the
   values set since. The latest value holds until today.
-- A sold piece counts until the day it sold, ending at its sale price, then drops out.
-  Selling never changes the line before that day.
+- A sold piece keeps its latest value until the day it sold. On that day it moves to its
+  sale price and drops out, so selling never changes the line before that day. A sold
+  piece that never had a value counts at what was paid until then.
 - **The change in value leaves out buying and selling**: it is the difference over the
-  period, minus what was bought, plus what was sold.
+  period, minus what was bought, plus what was sold. A sale above or below the latest value
+  counts that difference, on the day of the sale.
 - A piece with no value is left out of the line, as it is from the total. If its value
   was cleared, it drops out from that day and the change ignores the drop.
 - The line always ends at the total shown above it. A period longer than the collection
@@ -162,8 +166,8 @@ until stage 6. An order dragged by hand stays stored but no longer shows.
   same collection.
 - [ ] 4. The chart ends at the total, and matches figures worked out by hand for a
   collection with buys, sales, value changes, a cleared value and a piece with no value.
-- [ ] 5. Buying or selling alone never changes "in value", and selling never changes the
-  line before the sale.
+- [ ] 5. Buying, or selling at the current value, never changes "in value", and selling
+  never changes the line before the sale.
 - [ ] 6. Changing the period redraws the line, the change and the count of buys and sales
   together, and the choice survives a relaunch.
 - [ ] 7. Every piece and every sale can be reached from exactly one category, whatever its
