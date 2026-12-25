@@ -23,6 +23,16 @@ Ordering note: T001 and T002 change the project's written rules and must be comm
 before any code. T019 records the PDF with the old typefaces before removing them, so the
 old font files stay until then.
 
+**Testing from 2026-12-24** (`CLAUDE.md`, "What runs when"; it replaces what the house rules,
+T020, T021 and T022 say about mutations and full suites): a task runs only the suites it
+touched, with no mutations. After the close-out's documents one **end-of-spec run** does the
+full unit suite, the full UI suite and one batched mutation pass over money, saved-data,
+import/export and syncing guards. For this spec it covers only those with no mutation recorded.
+
+**To break at the end** (guard — what to break):
+- none added since the rule. Before the run, the Done notes are searched for a money or data
+  guard with no recorded mutation, and what turns up is listed here.
+
 House rules carried over: one commit per completed task, referencing its ID; every guard
 is **mutation-verified** before it lands, and the Done note records what was broken and
 what went red; a task is done when `scripts/verify.sh` is green and its actual output is
@@ -1365,9 +1375,8 @@ once, and the screens not converted only have to work and pass.
   A hosted unit test never calls `makeKey()`: it took another suite's focus.
   **From T013a**: on Trove Look 2 the unit tests that read spoken elements get nothing back, though
   they pass on the usual simulator: accessibility is probably off there. Run units on the usual one.
-  **Verify:** `scripts/verify.sh` green; `scripts/verify.sh ui` green on the usual
-  simulator and once more with `TROVE_DESTINATION` set to "Trove SE"; both counts and
-  G15's mutations recorded, the pinned-header one run on "Trove SE"; `grep -rn "withKnownIssue" TroveTests/ScreenFitTests.swift`
+  **Verify** (changed 2026-12-24): the suites it touched green; `TextSizeUITests` green on the
+  usual simulator and on "Trove SE", both counts recorded; no mutations; `grep -rn "withKnownIssue" TroveTests/ScreenFitTests.swift`
   empty.
 
 - [ ] **T021 — Device passes. [three dispatches, `general-purpose` agents with simulator tools]**
@@ -1419,11 +1428,12 @@ once, and the screens not converted only have to work and pass.
   prototype winning on size and spacing, a list's header that scrolls away with its controls
   pinned (reversing `001`), list controls without glass (reversing `018`), and drawings chosen by
   category, drawn as masks and never stored.
-  Then `scripts/verify.sh all`, then the pre-merge `skeptical-reviewer` sweep over
-  `git diff main...HEAD`.
+  Then the end-of-spec run (changed 2026-12-24): the full unit suite, the full UI suite, and the
+  mutation pass over the "To break at the end" list, each one's time recorded. Then the
+  pre-merge `skeptical-reviewer` sweep over `git diff main...HEAD`.
   Files: `specs/025-new-look/{spec,plan,main-docs-draft}.md`.
   **From T010**: `README.md` still describes the dial and the gauge (lines 22-23 and 171).
-  **Verify:** `scripts/verify.sh all` green with both count lines recorded; the sweep
+  **Verify:** the end-of-spec run green with both count lines and its times recorded; the sweep
   signed off or its findings resolved. **The merge waits for the person**, who tries the
   app and says whether the look matches (criterion 15).
 
@@ -1548,4 +1558,4 @@ here too.
 | Phase 4 review A (`skeptical-reviewer`) | implementation | 349,400 (38 tool uses, 3 min) | 1 blocking: a refused sale could close silently |
 | Phase 4 review B (`skeptical-reviewer`) | implementation | 320,044 (35 tool uses, 3 min) | 2 blocking: unnumbered Reverb results; rows reading the view model |
 | T019b (`sdd-implementer`) | implementation | 306,983+ (47+ tool uses, 51 min) | Green; every finding was real |
-| Phase 4 re-review (`skeptical-reviewer`) | implementation | see run log | Signed off. Notes for the small-fix round before close-out: "Its item may have been bought" is ambiguous; the comment on `aSaleOfAnItemThatIsGoneSaysSo` overclaims; a sync check for an item deleted elsewhere while its sale sheet is open |
+| Phase 4 re-review (`skeptical-reviewer`) | implementation | 127,778 (23 tool uses, 1 min) | Signed off. Notes for the small-fix round before close-out: "Its item may have been bought" is ambiguous; the comment on `aSaleOfAnItemThatIsGoneSaysSo` overclaims; a sync check for an item deleted elsewhere while its sale sheet is open |
