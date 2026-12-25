@@ -132,7 +132,7 @@ enum HostedScreen: CaseIterable {
     case wishlist, wishlistByHowSoon, wishlistEmpty, wishlistNoMatch, wishlistWithAskingPrice
     case wantedPage, wantedPageWithAskingPrice
     case wantedForm, wantedFormNew, wantedFormRejected
-    case plans, plansCompleted, plansEmpty, plansNoneCompleted
+    case plans, plansCompleted, plansEmpty, plansNoneCompleted, planStart, planStartNoneLeft
     case sellPlan, sellPlanWithSales, sellPlanWithAskingPrices, sellPlanOfKeepers, sellPlanAllSold, sellPlanCompleted, sellPlanNothingSold
     case settings, importReview
     case marketNotice, marketSearch, marketSearchEmpty, marketSearchFailed, marketFetching, marketValue
@@ -212,6 +212,9 @@ enum HostedScreen: CaseIterable {
         case .plansCompleted: ["1 COMPLETED", "Plans", "01", "Contax T2", "Cameras", "1 was sold toward it", "Bought May 8, 2026"]
         case .plansEmpty: ["0 ACTIVE", "Plans", "Nothing on your wishlist", SellPlanCopy.nothingWantedDetail]
         case .plansNoneCompleted: ["0 COMPLETED", "Plans", SellPlanCopy.nothingCompletedHeadline, SellPlanCopy.nothingCompletedDetail]
+        case .planStart:
+            [SellPlanCopy.startTitle, "Cancel", UITestSeed.lookLongName, "Next", "$12,400", "Nikon NIKKOR Z 70-200mm f/\u{2060}2.8 VR S", "Soon", "$2,299", "Roland JC-120", "Someday"]
+        case .planStartNoneLeft: [SellPlanCopy.startTitle, "Cancel", SellPlanCopy.startNeedsAWish, SellPlanCopy.addWish]
         case .sellPlan:
             ["WANTED\u{00A0}· CAMERAS", "Leica M6", "Selected", "Estimated cost", "$3,100", "$3,330", "Covered\u{00A0}· 3 of 5 items", "Your estimate",
              "SELL CANDIDATES", "Lowest Keep first", longName, "Electric, Keep\u{00A0}2", "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3", "Contax T2",
@@ -263,7 +266,7 @@ extension HostedScreen {
         let router = AppRouter()
 
         switch self {
-        case .itemsEmpty, .itemsSyncing, .wishlistEmpty, .plansEmpty, .plansNoneCompleted: break
+        case .itemsEmpty, .itemsSyncing, .wishlistEmpty, .plansEmpty, .plansNoneCompleted, .planStartNoneLeft: break
         case .itemsAllSold:
             let item = Item(name: "Fender Blues Junior IV", purchasePriceCents: 45_000)
             context.insert(item)
@@ -417,6 +420,13 @@ extension HostedScreen {
             let completed = try #require(await host.elements().first { $0.accessibilityLabel == SellPlanCopy.completed })
             #expect(completed.accessibilityActivate())
             return host
+        case .planStart, .planStartNoneLeft:
+            if self == .planStart {
+                context.insert(WishlistItem(name: UITestSeed.lookLongName, estimatedCostCents: 1_240_000, desireToOwn: 3))
+                try context.save()
+            }
+            let start = PlanStartViewModel(library: CollectionLibrary(modelContext: context), modelContext: context)
+            return try sheet(PlanStartView(viewModel: start, addWish: {}, onStarted: { _ in }))
         case .sellPlan, .sellPlanOfKeepers, .sellPlanAllSold, .sellPlanNothingSold: return try sellPlan("Leica M6")
         case .sellPlanCompleted: return try sellPlan("Contax T2")
         case .sellPlanWithSales: return try sellPlan("Vox AC15")

@@ -102,7 +102,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   `CollectionRoute` has `category`, `piece` and `oldItems`; T010, T011, T016 and T017 each add their own in `AppRouter.swift`. `.category` shows the old list until T011. T022 also deletes `SaleCopy.cardHeader`, `SellPlanCopy.cardHeader` and `cardHint`,
   `ValueCopy.leftOut`, `categorySwatches` and the `TabDashboard` image.
 
-- [ ] **T006a — + beside the bar.**
+- [x] **T006a — + beside the bar.**
   Per plan §5 (*The bar*, *Sheets*). `AddButton` becomes the solid circle in `WordTabBar` and leaves both lists, `hasAddButton` with it; `adding`, `add()` and the forms' sheets in `ContentView`; the form's `startingIn:` and `onSaved:`; `loadIfStale()` and the lists' reload when `adding`
   returns to nil. On Plans + opens the wish form until T007.
   Pattern: `WordTabBar`; `ItemListView`'s and `WishlistView`'s own add sheets.
@@ -110,7 +110,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Trove/App/{ContentView,WordTabBar}.swift`, `ViewModels/{AppRouter,ItemFormViewModel}.swift`, `Views/Shared/{AddButton,TabList,TabBarFade}.swift`, `Views/Items/{ItemFormView,ItemListView}.swift`, `Views/Wishlist/{WishlistView,WishlistFormView}.swift`, `Views/Plans/PlansView.swift`, tests.
   **Verify:** `scripts/verify.sh AppRouterTests WordTabBarTests MenuPolicyTests HeaderControlsWiringTests ItemFormViewModelTests HeaderBarTests TabBarFadeTests ItemListScreenTests WishlistScreenTests PlansAndSellPlanScreenTests` green.
 
-- [ ] **T007 — + on Plans.**
+- [x] **T007 — + on Plans.**
   Per plan §5 (*+ on Plans*); `PlanStartViewModel`, `PlanStartView`.
   Pattern: `WishlistDetailViewModel`'s create-a-plan intent; `PurchaseFormView` for the sheet and its refused save.
   Tests: new `PlanStartViewModelTests`: only wishes with no plan, not bought, soonest first; a tap stores a plan and names it; a refused save leaves none and shows a sentence; none left. `ScreenFitTests`: both states.
@@ -340,3 +340,4 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | Phase 1 review (`skeptical-reviewer`) | `opus` | (T001, T002a, T003, T004) | Signed off. Two small fixes go into T006. Open for the sweep: `didSave` is unchecked on iOS 26. For T025: every save, a market refresh included, makes the library read again |
 | T005 (`sdd-implementer`) | `opus` | (in the session's log) | Done. Three crash reports at launch came from swapping the change out in an incremental build, not from any version of the code |
 | T006 (`sdd-implementer`) | `opus` | 338,886 | Done |
+| T006a and T007 (`sdd-implementer`) | `opus` | (in the session's log) | Done. One crash report, from a test that let its in-memory store go; fixed. T011 owes the first tap-through test of a pre-filled category |

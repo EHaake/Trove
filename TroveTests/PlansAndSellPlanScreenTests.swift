@@ -226,6 +226,54 @@ struct PlansAndSellPlanScreenTests {
         #expect(try host.scrollRoom() < 1, "an empty plan scrolls")
     }
 
+    // MARK: - Starting one with +
+
+    /// + on Plans, a wish, and its plan is open once the sheet has gone. With no
+    /// wish left the sheet gives way to the form for one, which ends on the
+    /// Wishlist.
+    ///
+    /// Its mutations: `onStarted` not handed on → red, the first; `addWish` doing
+    /// nothing → red, the second.
+    @Test(arguments: [true, false])
+    func plusStartsAPlanOrLeadsToAWish(hasWish: Bool) async throws {
+        let container = try makeInMemoryContainer()
+        if hasWish {
+            container.mainContext.insert(WishlistItem(name: "Leica M6", categoryPath: "Photo/Cameras", estimatedCostCents: 310_000))
+            try container.mainContext.save()
+        }
+        let host = try ScreenHost(over: container, height: 812) { ContentView() }
+        defer { host.close() }
+        func tap(_ start: String) async throws {
+            var found: NSObject?
+            for _ in 0..<30 where found == nil {
+                found = await host.elements().first { $0.accessibilityLabel?.hasPrefix(start) == true && $0.accessibilityTraits.contains(.button) }
+            }
+            #expect(try #require(found, "no \(start)").accessibilityActivate())
+        }
+
+        try await tap("Plans")
+        try await tap("Start a plan")
+        if hasWish {
+            try await tap("Leica M6, Soon")
+            let texts = try await host.texts(awaiting: ["WANTED\u{00A0}· CAMERAS", "$3,100"]).map(\.string)
+            #expect(texts.contains("WANTED\u{00A0}· CAMERAS"), "drawn are \(texts)")
+        } else {
+            try await tap("Add a wish")
+            for _ in 0..<100 where host.textFields.count < 3 { try await Task.sleep(for: .milliseconds(20)) }
+            let fields = host.textFields
+            try #require(fields.count >= 3, "the form's fields are \(fields.map(\.accessibilityLabel))")
+            for (field, text) in zip(fields, ["Leica M6", "Photo/Cameras", "3100"]) {
+                field.typeWithoutTheSystemKeyboard()
+                try #require(field.becomeFirstResponder())
+                field.insertText(text)
+                _ = await host.elements()
+            }
+            try await tap("Save to wishlist")
+            let texts = try await host.texts(awaiting: ["1 WANTED · $3,100"]).map(\.string)
+            #expect(texts.contains("1 WANTED · $3,100"), "drawn are \(texts)")
+        }
+    }
+
     // MARK: - Opening them
 
     private static func plans() throws -> ScreenHost {

@@ -339,8 +339,8 @@ with the Overview: a route says the same thing. Every push still goes through `t
 
 **The bar** (criterion 1). `WordTabBar` draws `HStack(spacing: 10)`: the words' capsule, then a 56 pt
 `brass` circle with a 24 pt plus in `onBrass` and the bar's shadow. Centered, 16 at least from the sides.
-At 390 pt and up the words have 17 either side; `ViewThatFits` steps to 14 and 11, which a 375 pt phone
-needs. The + isn't a tab: it stands outside the tab bar's accessibility container and says "Add a
+The words have 17 either side at 375 pt and up; `ViewThatFits` steps to 14 and 11 for the 320 pt of a small phone
+with Display Zoom, where the sides come down to about 7. The + isn't a tab: it stands outside the tab bar's accessibility container and says "Add a
 piece", "Add a wish" or "Start a plan". It is on every screen with the bar. The bar hides while search is
 on top, which is a full screen.
 `TabList` and `TabBarFade` lose the extra room for a floating button; content still ends 48 above the bar.

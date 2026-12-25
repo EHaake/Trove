@@ -78,9 +78,17 @@ struct ContentView: View {
                     }
                 )
             }
-        case .wish, .plan:
+        case .wish:
             NavigationStack {
                 WishlistFormView(modelContext: modelContext, onSaved: { openAdded = router.showWishlist })
+            }
+        case .plan:
+            if let library {
+                PlanStartView(
+                    viewModel: PlanStartViewModel(library: library, modelContext: modelContext),
+                    addWish: { router.adding = .wish },
+                    onStarted: { id in openAdded = { router.showPlan(id) } }
+                )
             }
         }
     }
