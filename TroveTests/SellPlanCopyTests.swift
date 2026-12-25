@@ -17,6 +17,8 @@ struct SellPlanCopyTests {
     }
 
     @Test func theEntryPointsWords() {
+        #expect(SellPlanCopy.startPlan == "Start a plan")
+        #expect(SellPlanCopy.addWish == "Add a wish")
         #expect(SellPlanCopy.createPlan == "Create a sell plan")
         #expect(SellPlanCopy.noPlanSubtitle == "Browse your lowest Keep items")
         #expect(SellPlanCopy.viewPlan == "View your sell plan")

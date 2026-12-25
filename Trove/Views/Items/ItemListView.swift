@@ -13,7 +13,6 @@ private enum ExportFormat: Hashable {
 /// The collection: what is owned, and what has been sold.
 struct ItemListView: View {
     @State private var viewModel: ItemListViewModel
-    @State private var isAddingItem = false
 
     /// The row a swipe has asked to delete, held until the alert resolves it.
     /// Same staging the wishlist uses: the swipe-then-tap gesture is a fine
@@ -89,25 +88,10 @@ struct ItemListView: View {
             .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
         .tabBarFade()
-        // Floats over the rows on purpose: they pass under its glass as they
-        // scroll, and end clear of it (`TabList`).
-        .overlay(alignment: .bottomTrailing) {
-            AddButton(label: "Add item") { isAddingItem = true }
-                .padding(.trailing, theme.metrics.gutter)
-                .padding(.bottom, theme.metrics.addButtonBottom)
-        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
-        // Owned here rather than by a parent so dismissing the form can
-        // refetch — a new item has to appear without the user leaving and
-        // coming back.
-        .sheet(isPresented: $isAddingItem, onDismiss: viewModel.load) {
-            NavigationStack {
-                ItemFormView(modelContext: modelContext)
-            }
-        }
-        // The Edit swipe's sheet (T023). Same refetch-on-dismiss reasoning
-        // as the add sheet above.
+        // The Edit swipe's sheet (T023), refetching on dismiss: a change has to
+        // show without the user leaving and coming back.
         .sheet(item: $itemBeingEdited, onDismiss: viewModel.load) { item in
             NavigationStack {
                 ItemFormView(modelContext: modelContext, editing: item)
@@ -151,6 +135,8 @@ struct ItemListView: View {
         // Values can change on the detail screen — an edit, or the rating — so
         // the list refetches whenever it comes back into view.
         .onAppear(perform: viewModel.load)
+        // The add sheet is `ContentView`'s, so nothing else says it has gone.
+        .onChange(of: router.adding) { if router.adding == nil { viewModel.load() } }
         // Per keystroke. A refetch-and-filter over a personal inventory is
         // cheap enough that debouncing would only add latency to typing;
         // revisit if the store ever holds thousands of items.
@@ -516,7 +502,7 @@ struct ItemListView: View {
                 mark: .asset("TabItems"),
                 headline: "No gear yet",
                 detail: "Add what you own and Trove tracks what you paid against what it's worth now.",
-                action: .init(label: "Add an item", isProminent: true) { isAddingItem = true }
+                action: .init(label: "Add an item", isProminent: true) { router.adding = .piece(categoryKey: nil) }
             )
 
         case .stillSyncing:
@@ -570,7 +556,7 @@ struct ItemListView: View {
                 mark: .asset("TabItems"),
                 headline: SaleCopy.everythingSoldHeadline,
                 detail: SaleCopy.everythingSoldDetail,
-                action: .init(label: "Add an item", isProminent: true) { isAddingItem = true }
+                action: .init(label: "Add an item", isProminent: true) { router.adding = .piece(categoryKey: nil) }
             )
 
         case .everythingIsValued:

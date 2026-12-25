@@ -199,7 +199,6 @@ never subset or renamed inside.
 | Photo | 236 tall, 200 on a sold item's page, radius 12 |
 | Bar | 5 tall, radius 3 |
 | Checkbox | 24 |
-| `addButtonBottom` | 24, the + button above the tab bar; its trailing inset is the gutter |
 | Empty state's foot | 48 |
 
 A size that holds text is a least height, never a fixed one. An icon
@@ -228,15 +227,10 @@ There are no cards. `RuledRow` draws every list row.
 | A wanted item's row | the same, with "Cameras, Next" for its line: how soon it's wanted. The figure is the estimated cost, with the trend arrow alone under it. The notes are on its page |
 | Color | the name and the figure in `ink`, everything under them `muted`. A row draws no green and no red: the sign and the words say which. A gain or a loss has its color on the item's page, a sold page, the Sold totals and the Overview |
 
-**Room under the last row.** On Items and the Wishlist the scroll content
-ends with 56 + `addButtonBottom` + 12 under it, so the + button never
-covers the last row's money. The 12 is a starting value that a UI test
-settles. Plans has no + button, so it ends with the 48 below.
-
 **The fade above the tab bar** (`tabBarFade()`, `025`). What scrolls fades to
 `page` before it reaches the bar: nothing 45 above the bar's top, evenly more to
 solid 23 below it, and solid to the screen's bottom. It goes on every scrolling
-screen above the tab bar and on no sheet, under the + button. It catches no tap,
+screen above the tab bar and on no sheet. It catches no tap,
 VoiceOver doesn't find it, and the keyboard doesn't lift it. What scrolls ends
 at least 48 above the bar.
 
@@ -451,7 +445,7 @@ Plan row and the Overview's not-yet-valued callout among them.
 
 ## The system's controls
 
-Menus, alerts, the navigation bar and the + button are the system's, colored
+Menus, alerts and the navigation bar are the system's, colored
 by the app's `brass` tint. The rule is in `brief.md`, *System controls, Trove
 content*. Two exceptions, because the chosen part of the system's own can't be
 colored: the appearance choice in Settings is three chips, and the *Tab bar* is
@@ -505,34 +499,34 @@ whose first row is the header):
 | Under the bar | `4`, the meta line in `eyebrow`, `8`, `PageTitle`, `18`, the *Side tabs*, `14`, search, `14`, the category chips, `10`, the rows. All of it scrolls with them. The Wishlist has no tabs: `14`, then search. Plans has no search and no chips: the tabs, `10`, the rows |
 | Empty state | a row of the same list, centered in what the header leaves; never less tall than its content |
 
-### Add button (`018`)
+### Add button (`026`)
 
-The add action on Items and the Wishlist. It is the one control that
-floats over scrolling content, where the glass refracts the rows passing
-under it.
+`AddButton`, beside the words of the tab bar on every screen that shows it. It
+replaced `018`'s glass button over the lists.
 
 | Property | Value |
 |---|---|
-| Surface | `.buttonStyle(.glassProminent)`, `.buttonBorderShape(.circle)`, tinted `brass` — the one glass control tinted brass, since the brass fill is what marks it as the screen's one prominent action |
-| Size | **56 × 56 pt** rendered, from a `42 × 42` label frame — the prominent circle adds 7 around its label. `testTheAddButtonKeepsItsSizeAndPlace` holds it on both lists |
-| Glyph | SF `plus`, `22` medium, in `onBrass` |
-| Place | bottom-right, `addButtonBottom` (24) above the tab bar and the gutter (26) from the edge, each screen's own `.overlay(alignment: .bottomTrailing)`; the rows scroll under it |
+| Surface | a solid `brass` circle, `56` across, with a 1 pt `rule` ring around it and the bar's shadow; no glass |
+| Glyph | SF `plus`, `19` medium, in `onBrass`: 15 across. One size at every text size; the large-content viewer shows it bigger |
+| Place | `10` after the words, centered on the screen with them |
+| Pressed | shrinks to `0.94`, or dims under Reduce Motion |
+| Says | "Add a piece", "Add a wish" or "Start a plan", by tab |
 
 ### Tab bar (`025`)
 
-`WordTabBar`: Overview, Items, Wishlist, Plans, in words alone. It lies over the
-system's `TabView`, whose own bar is hidden.
+`WordTabBar`: Collection, Wishlist, Plans, in words alone, and + beside them.
+It lies over the system's `TabView`, whose own bar is hidden.
 
 | Property | Value |
 |---|---|
-| Bar | a capsule `56` high in `raise`, with a 1 pt `rule` outline and a soft shadow; no glass. `27` above the screen's bottom edge, centered, inside the gutters |
+| Bar | a capsule `56` high in `raise`, with a 1 pt `rule` outline and a soft shadow; no glass. `27` above the screen's bottom edge, centered with the + button, `16` at least from the sides |
 | Words | Inter Medium `14.5` in `ink`, each centered in its place. One size at every text size, as in the system's bar; the large-content viewer shows them bigger |
 | Chosen | `onTint` on a `tint` capsule `46` high, `5` inside the bar |
 | Beside each word | `17`, less on a narrow phone. The words never shrink |
 | Tap area | each place is a full rectangle, `46` high, with no gap to the next |
 | Tap | another tab opens as it was left. The current one goes back to its first screen, and there to its top |
 | Room | `83` at the bottom of every screen above it: `roomForTabBar()` on a tab's first screen, `tabDestination` for every push. The keyboard covers the bar |
-| VoiceOver | a tab bar named "Tab Bar", each word a button, the chosen one selected |
+| VoiceOver | a tab bar named "Tab Bar", each word a button, the chosen one selected. The + button is outside it |
 
 ### Side tabs (`025`)
 

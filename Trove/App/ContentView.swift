@@ -12,6 +12,8 @@ struct ContentView: View {
     @State private var router = AppRouter()
     /// Made once the page has the store, which comes from the environment.
     @State private var library: CollectionLibrary?
+    /// Opens what was just added, once its sheet has gone.
+    @State private var openAdded: (() -> Void)?
 
     var body: some View {
         // The system's bar is hidden on every tab, and `WordTabBar` lies where it
@@ -46,6 +48,11 @@ struct ContentView: View {
                 // themselves still make way for it.
                 .ignoresSafeArea(edges: .bottom)
         }
+        .sheet(item: $router.adding, onDismiss: {
+            openAdded?()
+            openAdded = nil
+        }, content: addSheet)
+        .onChange(of: router.adding) { if router.adding == nil { library?.loadIfStale() } }
         // The app's own brass, where a control would be the system's blue.
         .tint(theme.colors.brass)
         .environment(router)
@@ -54,6 +61,27 @@ struct ContentView: View {
             let library = library ?? CollectionLibrary(modelContext: modelContext, syncMonitor: syncMonitor)
             library.loadIfStale()
             self.library = library
+        }
+    }
+
+    @ViewBuilder
+    private func addSheet(_ adding: AppRouter.Adding) -> some View {
+        switch adding {
+        case .piece(let categoryKey):
+            NavigationStack {
+                ItemFormView(
+                    modelContext: modelContext,
+                    startingIn: library?.categories.first { $0.key == categoryKey }?.name,
+                    onSaved: { item in
+                        let id = item.id, key = CategoryPlace(path: item.categoryPath).categoryKey
+                        openAdded = { router.showPiece(id, categoryKey: key) }
+                    }
+                )
+            }
+        case .wish, .plan:
+            NavigationStack {
+                WishlistFormView(modelContext: modelContext, onSaved: { openAdded = router.showWishlist })
+            }
         }
     }
 }

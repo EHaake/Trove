@@ -16,19 +16,27 @@ struct ItemFormView: View {
     @ScaledMetric(relativeTo: .subheadline) private var detailsMarkSize: CGFloat = 15
     /// What the item was called when the form opened.
     private let savedName: String?
+    private let onSaved: (Item) -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.storageMode) private var storageMode
 
-    /// - Parameter saveContext: the view model's, for a test whose store refuses.
+    /// - Parameters:
+    ///   - categoryPath: what a new item's category starts as.
+    ///   - saveContext: the view model's, for a test whose store refuses.
+    ///   - onSaved: called with the stored item just before the form closes.
     init(
-        modelContext: ModelContext, editing item: Item? = nil,
-        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
+        modelContext: ModelContext, editing item: Item? = nil, startingIn categoryPath: String? = nil,
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() },
+        onSaved: @escaping (Item) -> Void = { _ in }
     ) {
-        _viewModel = State(initialValue: ItemFormViewModel(modelContext: modelContext, editing: item, saveContext: saveContext))
+        _viewModel = State(initialValue: ItemFormViewModel(
+            modelContext: modelContext, editing: item, startingIn: categoryPath, saveContext: saveContext
+        ))
         savedName = item?.name
+        self.onSaved = onSaved
     }
 
     private var title: String { viewModel.isEditing ? "Edit item" : "Add item" }
@@ -325,7 +333,9 @@ struct ItemFormView: View {
     }
 
     private func save() {
-        if viewModel.save() { dismiss() }
+        guard viewModel.save() else { return }
+        if let item = viewModel.savedItem { onSaved(item) }
+        dismiss()
     }
 
     // MARK: - The plain fields

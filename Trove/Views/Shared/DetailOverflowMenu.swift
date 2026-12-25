@@ -6,8 +6,7 @@ import SwiftUI
 /// Replaces the permanent `Edit` `Delete` pair both detail screens carried
 /// through Phase 7. Two always-visible words in the nav bar — one of them a
 /// destructive action a thumb-width from the other — read as dated against the
-/// rest of the app's iOS 26 treatment: the floating `AddButton`, the
-/// translucent tab bar, the circular back chevron this sits opposite.
+/// circular back chevron this sits opposite.
 ///
 /// **Delete keeps its `.destructive` role**, which is what makes the system
 /// draw it in red and separate it from the rest of the menu. That's the only

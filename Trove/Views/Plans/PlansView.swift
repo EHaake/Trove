@@ -53,7 +53,7 @@ struct PlansView: View {
         ZStack {
             theme.colors.page.ignoresSafeArea()
 
-            TabList(SellPlanCopy.tab, tab: .plans, scroll: scroll, hasAddButton: false) {
+            TabList(SellPlanCopy.tab, tab: .plans, scroll: scroll) {
                 Text(countLine).eyebrow()
             } controls: {
                 // Outside the sort's gate and the empty state, so a side
@@ -102,6 +102,8 @@ struct PlansView: View {
         // purchase, a deleted plan — so the list refetches whenever it comes
         // back into view.
         .onAppear(perform: viewModel.load)
+        // The add sheet is `ContentView`'s, so nothing else says it has gone.
+        .onChange(of: router.adding) { if router.adding == nil { viewModel.load() } }
         // An import landing, or the carry-over finishing, changes what this
         // screen should show, and nothing else tells it (plan Q3).
         .onChange(of: viewModel.completedImports) { viewModel.load() }
@@ -216,8 +218,8 @@ struct PlansView: View {
     // MARK: - Empty
 
     /// The view model's four reasons (plan Q10), each saying what is actually
-    /// missing (criterion 16). No action on any: the Plans tab adds nothing
-    /// itself — a plan starts from a wishlist entry, which the copy names.
+    /// missing (criterion 16). No action on any: the copy says where a plan
+    /// starts, and + is beside the tab bar.
     @ViewBuilder
     private func emptyState(_ reason: PlansViewModel.EmptyReason) -> some View {
         switch reason {

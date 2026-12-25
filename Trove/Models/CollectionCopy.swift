@@ -7,6 +7,7 @@ import Foundation
 /// names no color.
 nonisolated enum CollectionCopy {
     static let title = "Collection"
+    static let addPiece = "Add a piece"
 
     /// For pieces whose path is empty. A category someone named this is another one.
     static let noCategory = "No category"

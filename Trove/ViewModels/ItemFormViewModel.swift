@@ -141,16 +141,21 @@ final class ItemFormViewModel {
 
     var isEditing: Bool { editingItem != nil }
 
+    /// The item as the last Save stored it.
+    private(set) var savedItem: Item?
+
     /// The year field's upper bound, and the number the validation message
     /// names. Read from the calendar each time rather than captured at init,
     /// so a form left open across midnight on 31 December isn't stale.
     var maximumYear: Int { Calendar.current.component(.year, from: .now) + 1 }
 
-    /// `saveContext` is there for the tests: the test store never refuses a
-    /// save, and what a refused one leaves behind has to be checked.
+    /// `startingIn` is the category path a new item starts with. `saveContext`
+    /// is there for the tests: the test store never refuses a save, and what a
+    /// refused one leaves behind has to be checked.
     init(
         modelContext: ModelContext,
         editing item: Item? = nil,
+        startingIn categoryPath: String? = nil,
         photoService: (any StockPhotoService)? = nil,
         noticeStore: (any PhotoNoticeStore)? = nil,
         announcer: (any Announcer)? = nil,
@@ -168,6 +173,8 @@ final class ItemFormViewModel {
         showsMoreDetails = item != nil
         if let item {
             populate(from: item)
+        } else if let categoryPath {
+            self.categoryPath = categoryPath
         }
     }
 
@@ -229,6 +236,7 @@ final class ItemFormViewModel {
 
         do {
             try saveContext(modelContext)
+            savedItem = item
             return true
         } catch {
             // Nothing of the edit stays pending, or a later save would keep it

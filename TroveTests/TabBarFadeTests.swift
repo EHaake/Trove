@@ -45,11 +45,10 @@ struct TabBarFadeTests {
     }
 
     /// Scrolled to the middle, nothing shows under the bar. At the end the last
-    /// thing is at least 45 above it, where the fade hasn't begun. The + button
-    /// lies over the fade.
+    /// thing is at least 45 above it, where the fade hasn't begun.
     ///
     /// Its mutations, each red: a screen without the fade; a page, or Plans,
-    /// ending at 0 over the bar; the fade over the + button.
+    /// ending at 0 over the bar.
     @Test(arguments: Screen.allCases, [UIUserInterfaceStyle.light, .dark])
     func nothingShowsUnderTheBar(screen: Screen, mode: UIUserInterfaceStyle) async throws {
         let colors = mode == .light ? ThemeColors.light : .dark
@@ -115,10 +114,6 @@ struct TabBarFadeTests {
                 let last = try #require(left).maxY
                 print("Fade, \(screen): the bar's top is at \(edge), the last content ends at \(last)")
                 #expect(edge - last >= 45, "the last content ends \(edge - last) above the bar")
-            }
-            if screen == .items || screen == .wishlist {
-                let button = picture.pixel(atX: ScreenHost.width - 26 - 28, y: edge - 28)
-                #expect(Perceptual.distance(button, colors.brass) < 0.05, "the + button is \(button) low down")
             }
         }
     }

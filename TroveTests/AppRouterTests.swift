@@ -50,6 +50,50 @@ struct AppRouterTests {
         #expect(router.collectionPath == [.oldItems])
     }
 
+    // MARK: - A tap on +
+
+    @Test func plusAddsWhatTheTabHolds() {
+        let router = AppRouter()
+        #expect(router.adding == nil)
+        for (tab, adding) in [(AppRouter.Tab.collection, AppRouter.Adding.piece(categoryKey: nil)), (.wishlist, .wish), (.plans, .plan)] {
+            router.tapTab(tab)
+            router.add()
+            #expect(router.adding == adding, "on \(tab)")
+        }
+    }
+
+    /// Only a category's own page gives the new piece its category: not a piece
+    /// over it, not the page of pieces without one, and no other tab.
+    @Test func plusStartsAPieceInTheCategoryOnTop() {
+        let router = AppRouter()
+        func added(over path: [AppRouter.CollectionRoute], on tab: AppRouter.Tab = .collection) -> AppRouter.Adding? {
+            router.collectionPath = path
+            router.selectedTab = tab
+            router.add()
+            return router.adding
+        }
+        #expect(added(over: [.category("music")]) == .piece(categoryKey: "music"))
+        #expect(added(over: [.category("music"), .piece(UUID())]) == .piece(categoryKey: nil))
+        #expect(added(over: [.category("")]) == .piece(categoryKey: nil))
+        #expect(added(over: [.oldItems]) == .piece(categoryKey: nil))
+        #expect(added(over: [.category("music")], on: .wishlist) == .wish)
+    }
+
+    /// Where a wish just added is seen, whatever was open.
+    @Test func showingTheWishlistShowsItsList() {
+        let router = AppRouter()
+        let plan = UUID()
+        router.selectedTab = .plans
+        router.plansPath = [plan]
+        router.wishlistItemID = UUID()
+
+        router.showWishlist()
+
+        #expect(router.selectedTab == .wishlist)
+        #expect(router.wishlistItemID == nil)
+        #expect(router.plansPath == [plan])
+    }
+
     // MARK: - A tap in the tab bar (025, G55)
 
     /// Another tab opens as it was left, however deep.

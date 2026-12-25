@@ -5,8 +5,8 @@ import Testing
 /// `018` criterion 10 (spec Decision 12, plan §7): **every "…", sort and
 /// order control opens a system menu, and no view floats a surface of its
 /// own.** The app draws no menu, picker or segmented switch of its own; the
-/// system's controls are the rule, glass is kept to the header's controls
-/// and the add button, and no UIKit appearance proxy reaches them
+/// system's controls are the rule, no view draws glass, and no UIKit
+/// appearance proxy reaches them
 /// (criterion 8).
 ///
 /// **This replaces `013` Amendment A** (Decision 17, criterion 27) —
@@ -127,30 +127,14 @@ struct MenuPolicyTests {
         #expect(offenders.isEmpty, "a view floats a surface of its own (criteria 9 and 10): \(offenders)")
     }
 
-    /// G12c (P8, Q5). Every `.glass`, `.glassProminent`, `.glassEffect(` and
-    /// `GlassEffectContainer` in a screen sits in `AddButton.swift`, the one
-    /// control that floats over content (`025` plan §14 D4), exactly once.
+    /// G12c. No screen draws glass (`026` plan Q5). What is left is the system's
+    /// own back button.
     ///
-    /// Mutations: `.glassEffect()` on `PlansCard` → red; `.buttonStyle(.glass)`
-    /// back on `SortMenu` → red (`025` T013c).
-    @Test func glassIsOnlyOnTheAddButton() throws {
+    /// Its mutation: `.glassEffect()` on any view → red.
+    @Test func nothingDrawsGlass() throws {
         let glass = try Regex(#"(?:\.glass(?:Prominent|Effect)?|GlassEffectContainer)(?![A-Za-z0-9_])"#)
-        let allowed: Set<String> = ["AddButton.swift"]
-        var counts: [String: Int] = [:]
-        var offenders: [String] = []
-        for file in try screenFiles() {
-            let name = (file as NSString).lastPathComponent
-            let uses = try SourceScan.production(file).ranges(of: glass).count
-            if allowed.contains(name) {
-                counts[name] = uses
-            } else if uses > 0 {
-                offenders.append("\(file) (\(uses))")
-            }
-        }
-        #expect(offenders.isEmpty, "glass on something other than the add button (P8): \(offenders)")
-        for name in allowed.sorted() {
-            #expect(counts[name] == 1, "\(name) carries \(counts[name].map(String.init) ?? "no file, so no") glass uses, expected exactly 1")
-        }
+        let users = try screenFiles().filter { try SourceScan.production($0).contains(glass) }
+        #expect(users.isEmpty, "glass in \(users)")
     }
 
     /// G12d (criterion 8, R6). No UIKit appearance proxy anywhere in the app

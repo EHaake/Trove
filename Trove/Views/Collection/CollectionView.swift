@@ -30,7 +30,7 @@ struct CollectionView: View {
         ZStack {
             theme.colors.page.ignoresSafeArea()
 
-            TabList(CollectionCopy.title, tab: .collection, scroll: scroll, hasAddButton: false) {
+            TabList(CollectionCopy.title, tab: .collection, scroll: scroll) {
                 EmptyView()
             } controls: {
                 EmptyView()

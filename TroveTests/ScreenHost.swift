@@ -5,7 +5,7 @@ import Testing
 import UIKit
 @testable import Trove
 
-/// A real screen on a 375 pt wide phone, and every text the system drew on it
+/// A real screen on a 375 pt wide phone, unless a test asks for another, and every text the system drew on it
 /// (`025` plan §6): which ones it shortened, and how tall their lines are.
 ///
 /// The screen sits in a `UIHostingController` in a window of its own, inside
@@ -40,6 +40,7 @@ final class ScreenHost {
         over container: ModelContainer,
         router: AppRouter = AppRouter(),
         inSheet: Bool = false,
+        width: CGFloat = ScreenHost.width,
         height: CGFloat = 9_000,
         @ViewBuilder content: () -> some View
     ) throws {
@@ -50,7 +51,7 @@ final class ScreenHost {
         let appearanceStore = try Self.automaticAppearance()
 
         window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: Self.width, height: height)
+        window.frame = CGRect(x: 0, y: 0, width: width, height: height)
         window.rootViewController = UIHostingController(rootView: Root(
             model: model,
             log: log,

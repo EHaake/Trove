@@ -26,6 +26,16 @@ final class AppRouter {
         case oldItems
     }
 
+    /// What + is adding.
+    enum Adding: Hashable, Identifiable {
+        /// By `CategoryPlace.categoryKey`, or nil to start in none.
+        case piece(categoryKey: String?)
+        case wish
+        case plan
+
+        var id: Self { self }
+    }
+
     var selectedTab: Tab = .collection
 
     var collectionPath: [CollectionRoute] = []
@@ -35,6 +45,10 @@ final class AppRouter {
 
     /// Plans pushed onto the Plans tab's stack, by wishlist entry id.
     var plansPath: [UUID] = []
+
+    /// The add sheet that is up. `ContentView` shows it over every tab, and the
+    /// lists read the store again when it goes.
+    var adding: Adding?
 
     /// How often each tab was tapped while its first screen showed, which asks
     /// that screen for its top. `returnsToTop(on:to:)` answers.
@@ -57,11 +71,33 @@ final class AppRouter {
         }
     }
 
+    /// A tap on +: what the tab holds. On a category's page the new piece starts
+    /// in that category.
+    func add() {
+        switch selectedTab {
+        case .collection:
+            // An empty key is the pieces that have no category.
+            if case .category(let key) = collectionPath.last, !key.isEmpty {
+                adding = .piece(categoryKey: key)
+            } else {
+                adding = .piece(categoryKey: nil)
+            }
+        case .wishlist: adding = .wish
+        case .plans: adding = .plan
+        }
+    }
+
     /// Opens one piece over its category, so Back leads there from wherever the
     /// person was.
     func showPiece(_ id: UUID, categoryKey: String) {
         selectedTab = .collection
         collectionPath = [.category(categoryKey), .piece(id)]
+    }
+
+    /// The Wishlist's own list, where a wish just added is seen.
+    func showWishlist() {
+        selectedTab = .wishlist
+        wishlistItemID = nil
     }
 
     /// Opens one sell plan, by its wishlist entry's id.

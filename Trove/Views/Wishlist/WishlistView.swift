@@ -14,7 +14,6 @@ import UniformTypeIdentifiers
 /// wishlist item independently, so the same gear reads as funding all four.
 struct WishlistView: View {
     @State private var viewModel: WishlistViewModel
-    @State private var isAddingItem = false
 
     /// Whether 012's file picker is up — see `ItemListView`'s twin.
     @State private var isPickingImportFile = false
@@ -85,12 +84,6 @@ struct WishlistView: View {
             .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
         .tabBarFade()
-        // Floats over the rows on purpose — see `ItemListView`'s twin.
-        .overlay(alignment: .bottomTrailing) {
-            AddButton(label: "Add wanted item") { isAddingItem = true }
-                .padding(.trailing, theme.metrics.gutter)
-                .padding(.bottom, theme.metrics.addButtonBottom)
-        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
         // The item's own screen is the only thing this list pushes. The Sell
@@ -99,11 +92,7 @@ struct WishlistView: View {
         .tabDestination(item: Bindable(router).wishlistItemID) { itemID in
             WishlistDetailView(modelContext: modelContext, itemID: itemID)
         }
-        .sheet(isPresented: $isAddingItem, onDismiss: viewModel.load) {
-            NavigationStack { WishlistFormView(modelContext: modelContext) }
-        }
-        // The Edit swipe's sheet (T024), refetching on dismiss like the add
-        // sheet above.
+        // The Edit swipe's sheet (T024), refetching on dismiss.
         .sheet(item: $itemBeingEdited, onDismiss: viewModel.load) { item in
             NavigationStack {
                 WishlistFormView(modelContext: modelContext, editing: item)
@@ -144,6 +133,8 @@ struct WishlistView: View {
         // Values can change on the detail screen — an edit, the chips, or a
         // deletion — so the list refetches whenever it comes back into view.
         .onAppear(perform: viewModel.load)
+        // The add sheet is `ContentView`'s, so nothing else says it has gone.
+        .onChange(of: router.adding) { if router.adding == nil { viewModel.load() } }
         // An import landing while this screen is open changes what it should
         // show, and nothing else tells it — the view models fetch on appear
         // and hold an array rather than observing the store.
@@ -377,7 +368,7 @@ struct WishlistView: View {
                 mark: .asset("TabWishlist"),
                 headline: "Nothing on the list yet",
                 detail: "Keep track of what you're after, and Trove can work out which gear could fund it.",
-                action: .init(label: "Add something you want", isProminent: true) { isAddingItem = true }
+                action: .init(label: "Add something you want", isProminent: true) { router.adding = .wish }
             )
 
         case .searchMatchedNothing(let query):

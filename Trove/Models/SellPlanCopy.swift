@@ -23,6 +23,11 @@ nonisolated enum SellPlanCopy {
     static let completed = "Completed"
     static let sideSwitchLabel = "Active or completed"
 
+    // MARK: - Starting one from +
+
+    static let startPlan = "Start a plan"
+    static let addWish = "Add a wish"
+
     // MARK: - The wanted item's entry point
 
     static let createPlan = "Create a sell plan"

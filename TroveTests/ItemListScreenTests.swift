@@ -84,8 +84,7 @@ struct ItemListScreenTests {
         let tabs = try #require(
             drawing.box(of: colors.rule, in: CGRect(x: 150, y: host.safeArea.top + 170, width: 100, height: 30)), "no rule under the tabs"
         )
-        // Left of the + button, which is brass too.
-        let below = CGRect(x: 0, y: tabs.maxY + 1, width: 280, height: 667)
+        let below = CGRect(x: 0, y: tabs.maxY + 1, width: ScreenHost.width, height: 667)
         let mark = try #require(drawing.box(of: colors.label, in: below), "no mark")
         let button = try #require(drawing.box(of: colors.brass, in: below), "no button")
         let above = mark.minY - tabs.maxY
