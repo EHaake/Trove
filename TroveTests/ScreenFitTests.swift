@@ -120,11 +120,11 @@ struct ScreenFitTests {
     }
 }
 
-/// Every screen Trove has, over the example collection (`UITestSeed.look`),
-/// the ones with asking prices (`UITestSeed.sellPlan`) and with plans
+/// Every screen Trove has, over the example collections (`UITestSeed.look`, and
+/// `UITestSeed.collection` for Collection), the ones with asking prices (`UITestSeed.sellPlan`) and with plans
 /// (`UITestSeed.plans`), or nothing.
 enum HostedScreen: CaseIterable {
-    case collection
+    case collection, collectionUnvalued, collectionAllSold
     case items, itemsWithAskingPrices, itemsEmpty, itemsNoMatch, itemsAllSold, itemsSyncing
     case itemPage, itemPageUnvalued, itemPagePaidNothing, itemPageSold, itemPageWithAskingPrice, itemPageRefreshDue, itemPageStockPhoto, itemPageLongName
     case itemForm, itemFormLongName, itemFormNew, itemFormRejected
@@ -144,7 +144,13 @@ enum HostedScreen: CaseIterable {
     var expected: [String] {
         let longName = UITestSeed.lookLongName
         return switch self {
-        case .collection: ["Collection", "All items (temporary)"]
+        case .collection:
+            ["90 PIECES IN 7 CATEGORIES", "Collection", "TOTAL VALUE", "$117,265", "\u{2212}\u{2060}$10,664 in value over the past 3 years", "May 2023", "Now", "1M", "All",
+             "Paid", "$130,356", "Gain", "\u{2212}\u{2060}$13,091", "From sales", "6 pieces have no value yet", "They aren't in the total.", "Show them",
+             "CATEGORIES", "01", "Photo", "$52,200", "30 pieces, 45% of the collection", "+$1,951", "Cameras\u{A0}\u{B7} Lenses\u{A0}\u{B7} Accessories", "07"]
+        case .collectionUnvalued:
+            ["1 PIECE IN 1 CATEGORY", "Collection", "Not yet valued", "1 piece has no value yet", "It isn't in the total.", "Show it", "Photography", "1 piece", "Cameras"]
+        case .collectionAllSold: ["0 PIECES", "Collection", "$0", "From sales", "+$150", "No category", "Nothing here now, 1 sold"]
         case .items:
             ["Items", "Search name or serial", longName, "Hasselblad 500C/\u{2060}M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
              "Rega Planar 3", "Leica Noctilux-M 50mm f/\u{2060}0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued",
@@ -267,12 +273,16 @@ extension HostedScreen {
 
         switch self {
         case .itemsEmpty, .itemsSyncing, .wishlistEmpty, .plansEmpty, .plansNoneCompleted, .planStartNoneLeft: break
-        case .itemsAllSold:
+        case .itemsAllSold, .collectionAllSold:
             let item = Item(name: "Fender Blues Junior IV", purchasePriceCents: 45_000)
             context.insert(item)
             try ItemSaleStore.markSold(
                 item, sale: Sale(date: Self.now, priceCents: 60_000, location: nil, note: nil), toward: nil, at: Self.now, in: context
             )
+        case .collection: try UITestSeed.collection(into: context, now: Self.now)
+        case .collectionUnvalued:
+            context.insert(Item(name: "Contax T2", categoryPath: "Photography/Cameras", purchasePriceCents: 80_000))
+            try context.save()
         case .itemPagePaidNothing:
             context.insert(Item(name: "Kodak Retina IIIc", categoryPath: "Photography/Cameras", purchasePriceCents: 0, currentValueCents: 30_000))
             try context.save()
@@ -324,8 +334,10 @@ extension HostedScreen {
         }
 
         switch self {
-        case .collection:
-            return try page(CollectionView(library: CollectionLibrary(modelContext: context), syncMonitor: .notSyncing))
+        case .collection, .collectionUnvalued, .collectionAllSold:
+            // The seed's own day, or the chart would end on the real one.
+            let library = CollectionLibrary(modelContext: context, now: { Self.now })
+            return try page(CollectionView(library: library, choices: ScreenHost.freshChoices(), syncMonitor: .notSyncing))
         case .items, .itemsWithAskingPrices, .itemsEmpty, .itemsAllSold:
             return try page(ItemListView(modelContext: context))
         case .itemsNoMatch:

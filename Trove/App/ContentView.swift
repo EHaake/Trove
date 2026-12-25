@@ -8,6 +8,7 @@ struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.theme) private var theme
     @Environment(SyncMonitor.self) private var syncMonitor
+    @Environment(BrowseChoices.self) private var choices
 
     @State private var router = AppRouter()
     /// Made once the page has the store, which comes from the environment.
@@ -22,7 +23,7 @@ struct ContentView: View {
             Tab(value: AppRouter.Tab.collection) {
                 NavigationStack(path: $router.collectionPath) {
                     if let library {
-                        CollectionView(library: library, syncMonitor: syncMonitor).roomForTabBar()
+                        CollectionView(library: library, choices: choices, syncMonitor: syncMonitor).roomForTabBar()
                     }
                 }
                 .toolbarVisibility(.hidden, for: .tabBar)
@@ -98,5 +99,6 @@ struct ContentView: View {
     ContentView()
         .environment(\.theme, .dark)
         .environment(SyncMonitor.notSyncing)
+        .environment(BrowseChoices(defaults: UserDefaults(suiteName: "preview")!))
         .modelContainer(for: TroveSchema.allModels, inMemory: true)
 }

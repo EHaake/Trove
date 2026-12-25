@@ -59,6 +59,265 @@ struct CollectionScreenTests {
         #expect(try ModelContext(container).fetch(FetchDescriptor<Item>()).map(\.categoryPath) == ["Photo/Cameras"])
     }
 
+    // MARK: - The page
+
+    private static let colors = ThemeColors.light
+
+    /// From the top as far apart as `prototype/home-light.jpg` has it, on its
+    /// 390 pt: the total's rule 122 under the caps line, the chart's foot 238
+    /// under that and the period's rule 307. The stats' rules are 90.5 under the
+    /// period's, as in `cat-light.jpg`.
+    ///
+    /// Its mutations: the 30 over the first section as 38, the 14 over the chart
+    /// as 20, the 34 over the stats as 38 → red.
+    @Test func thePageStandsAsThePrototypeDoes() async throws {
+        let host = try await Self.page(width: 390, height: 900)
+        defer { host.close() }
+        let picture = try Drawing(host.picture())
+        let top = host.safeArea.top
+
+        func rule(from y: CGFloat, to end: CGFloat, x: CGFloat = 200) throws -> CGFloat {
+            try #require(
+                picture.box(of: Self.colors.rule, in: CGRect(x: x, y: top + y, width: 40, height: end - y)),
+                "no rule from \(y) to \(end)"
+            ).minY - top
+        }
+        let total = try rule(from: 160, to: 185)
+        #expect(abs(total - 174) < 1.2, "the total's rule is \(total) under the clock")
+        let period = try rule(from: total + 290, to: total + 320)
+        #expect(abs(period - total - 307) < 1.2, "the period's rule is \(period - total) under the total's")
+        let stats = try rule(from: period + 80, to: period + 100)
+        #expect(abs(stats - period - 90.5) < 1.2, "the stats' rules are \(stats - period) under the period's")
+
+        // The area's color, straight under the line's start.
+        let area = picture.pixel(atX: 32, y: top + total + 230)
+        #expect(area != picture.pixel(atX: 10, y: top + total + 230) && area == picture.pixel(atX: 32, y: top + total + 236.5))
+        #expect(picture.pixel(atX: 32, y: top + total + 240) == picture.pixel(atX: 10, y: top + total + 240))
+    }
+
+    /// Scrolled, the bar is solid and has its hairline and the page's small
+    /// title, and what is at the screen's foot is faded.
+    ///
+    /// Its mutations: the scroll's distance not handed on → red; without the
+    /// fade → red; the small title heard as well as the page's → red.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func scrolledItKeepsItsTitleInASolidBar(mode: UIUserInterfaceStyle) async throws {
+        let colors = mode == .light ? ThemeColors.light : .dark
+        let host = try await Self.page(height: 812, mode)
+        defer { host.close() }
+
+        let end = host.safeArea.top + 48
+        // Right of the caps line, whose letters have the rule's color too.
+        let hairline = CGRect(x: 280, y: end - 0.4, width: 95, height: 1.6)
+        // Short of the controls.
+        let middle = CGRect(x: 110, y: host.safeArea.top, width: 150, height: 46)
+        let atRest = try Drawing(host.picture())
+        #expect(atRest.box(of: colors.rule, in: hairline) == nil, "a hairline at rest")
+        #expect(atRest.box(of: colors.ink, in: middle) == nil, "a small title at rest")
+
+        try host.scroll(to: 300)
+        _ = try await host.texts()
+        let scrolled = try Drawing(host.picture())
+        #expect(scrolled.box(of: colors.rule, in: hairline)?.width ?? 0 > 94, "no hairline")
+        #expect(scrolled.box(of: colors.ink, in: middle) != nil, "no small title")
+        let titles = await host.elements().filter { $0.accessibilityLabel == "Collection" }
+        #expect(titles.count <= 1, "the title is spoken \(titles.count) times")
+
+        // No tab bar here, so the window ends partway down the fade, which still
+        // leaves nothing in full `ink`. At several places, as a gap between two
+        // texts would show nothing.
+        for distance in stride(from: CGFloat(60), through: 180, by: 30) {
+            try host.scroll(to: distance)
+            _ = try await host.texts()
+            let foot = try Drawing(host.picture()).box(of: colors.ink, in: CGRect(x: 0, y: 795, width: 375, height: 17))
+            #expect(foot == nil, "content isn't faded at the screen's foot, scrolled \(distance)")
+        }
+    }
+
+    /// Money too long for its line is drawn smaller, never cut and never broken
+    /// over two.
+    ///
+    /// Its mutations: the stats' figures, or a category's value or gain, without
+    /// `lineLimit(1)` → red, that one; without their scale factor → red.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+    func aLongFigureStaysOnOneLine(size: DynamicTypeSize) async throws {
+        let container = try makeInMemoryContainer()
+        container.mainContext.insert(Item(
+            name: "Leica M6", categoryPath: "Photography/Cameras",
+            purchasePriceCents: 123_456_789_012_300, currentValueCents: 987_654_321_098_700
+        ))
+        let sold = Item(name: "Contax T2", categoryPath: "Photography/Cameras", purchasePriceCents: 100)
+        sold.sale = Sale(date: .now, priceCents: 765_432_109_876_500, location: nil, note: nil)
+        container.mainContext.insert(sold)
+        try container.mainContext.save()
+        let host = try Self.page(over: container)
+        defer { host.close() }
+        host.set(size)
+
+        // The total and its one category's value, and that category's gain.
+        let figures = [("$9,876,543,210,987", 2), ("$1,234,567,890,123", 1), ("+$8,641,975,320,864", 2), ("+$7,654,321,098,764", 1)]
+        let texts = try await host.texts(awaiting: figures.map(\.0))
+        for (figure, count) in figures {
+            let drawn = texts.filter { $0.string == figure }
+            #expect(drawn.count == count, "\(figure) is drawn \(drawn.count) times")
+            #expect(drawn.allSatisfy { $0.lineCount == 1 && !$0.isShortened }, "\(figure) takes \(drawn.map(\.lineCount)) lines")
+        }
+    }
+
+    /// At the largest size each of these has the page's whole width. Sharing one,
+    /// it broke inside a word.
+    ///
+    /// Its mutations: Paid beside Gain → red; a category's value beside its name
+    /// → red; `oneLine` without `fixedSize` → red, the category's gain.
+    @Test func atTheLargestSizeNothingSharesALineItNeeds() async throws {
+        let host = try await HostedScreen.collection.host()
+        defer { host.close() }
+        host.set(.accessibility5)
+        let texts = ["$117,265", "$130,356", "\u{2212}\u{2060}$13,091", "\u{2212}\u{2060}$3,263", "CATEGORIES", "Instruments", "$24,425", "+$2,249"]
+        let drawn = try await host.texts(awaiting: texts)
+        for text in texts {
+            let lines = drawn.filter { $0.string == text }.map(\.lineCount)
+            #expect(lines == [1], "\"\(text)\" takes \(lines) lines")
+        }
+        // Drawn smaller to share a line, or to fit a row short of room, a figure
+        // would still take only one.
+        let heights = drawn.filter { texts[1...3].contains($0.string) || $0.string == "$24,425" }.map(\.lineHeight)
+        try #require(heights.count == 4)
+        #expect(Set(heights).count == 1, "the figures are \(heights) tall")
+        let line = drawn.first { $0.string == "15 pieces, 21% of the collection" }?.lineHeight
+        #expect(drawn.first { $0.string == "+$2,249" }?.lineHeight == line, "a category's gain isn't as tall as its line")
+    }
+
+    /// Each part is one element: a figure with its label, the chart, and a
+    /// category with everything its row says.
+    ///
+    /// Its mutations: the total, a stat or a category left as separate elements →
+    /// red; the line under the chart heard as well as the chart → red.
+    @Test func eachPartIsSpokenAsOne() async throws {
+        let host = try await HostedScreen.collection.host()
+        defer { host.close() }
+        _ = try await host.texts(awaiting: HostedScreen.collection.expected)
+        let elements = await host.elements()
+        let spoken = elements.compactMap(\.accessibilityLabel)
+        #expect(Array(spoken.drop { $0 != "Collection" }.prefix(17)) == [
+            "Collection",
+            "Total value, $117,265, \u{2212}\u{2060}$10,664 in value over the past 3 years",
+            "Value over the past 3 years", "1M", "6M", "1Y", "3Y", "All",
+            "Paid, $130,356", "Gain, \u{2212}\u{2060}$13,091", "From sales, \u{2212}\u{2060}$3,263",
+            "Keeping it current", "Show them", "6 pieces have no value yet, They aren't in the total.",
+            "Categories",
+            "Photo, $52,200, 30 pieces, 45% of the collection, +$1,951, Cameras, Lenses, Accessories",
+            "Instruments, $24,425, 15 pieces, 21% of the collection, +$2,249, Guitars, Amps, Pedals",
+        ], "VoiceOver finds \(spoken)")
+
+        let chart = try #require(elements.first { $0.accessibilityLabel == "Value over the past 3 years" })
+        #expect(chart.accessibilityValue?.hasPrefix("$117,265 now, from ") == true, "the chart says \(chart.accessibilityValue ?? "nothing")")
+        let chosen = elements.filter { $0.accessibilityTraits.contains(.selected) }.compactMap(\.accessibilityLabel)
+        #expect(chosen == ["3Y"])
+        #expect(elements.first { $0.accessibilityLabel?.hasPrefix("Photo, ") == true }?.accessibilityTraits.contains(.button) == true)
+    }
+
+    /// With nothing valued there is no figure, no share and no chart: every one
+    /// would read as zero. Without a sale there is no "From sales".
+    ///
+    /// Its mutation: Paid and Gain without their gate → red.
+    @Test func aCollectionWithNoValuesClaimsNone() async throws {
+        let host = try await HostedScreen.collectionUnvalued.host()
+        defer { host.close() }
+        let texts = try await host.texts(awaiting: HostedScreen.collectionUnvalued.expected).map(\.string)
+        #expect(texts.filter { $0 == "Not yet valued" }.count == 2, "the total and the category")
+        #expect(!texts.contains { $0.contains("$") || $0.contains("%") || ["Paid", "Gain", "From sales", "3Y"].contains($0) }, "the page says \(texts)")
+    }
+
+    // MARK: - What a tap does
+
+    /// Each place on the page leads where it says. The lists T010 builds are the
+    /// old one until then.
+    ///
+    /// Its mutations: a category pushed by its place in the list → red; either
+    /// button without a style of its own → red, both fire.
+    @Test func eachPlaceLeadsOn() async throws {
+        let container = try makeInMemoryContainer()
+        try UITestSeed.collection(into: container.mainContext, now: .now)
+        for (label, route) in [
+            ("From sales, ", AppRouter.CollectionRoute.oldItems), ("Show them", .oldItems), ("Instruments, ", .category("instruments")),
+        ] {
+            let router = AppRouter()
+            let host = try Self.page(over: container, router: router)
+            defer { host.close() }
+            _ = try await host.texts(awaiting: ["CATEGORIES"])
+            try await Self.tap(startingWith: label, on: host)
+            #expect(router.collectionPath == [route], "\(label) opens \(router.collectionPath)")
+        }
+    }
+
+    @Test func theOnlyPieceWithoutAValueOpens() async throws {
+        let container = try makeInMemoryContainer()
+        let item = Item(name: "Contax T2", categoryPath: "Photo/Cameras", purchasePriceCents: 80_000)
+        container.mainContext.insert(item)
+        try container.mainContext.save()
+        let router = AppRouter()
+        let host = try Self.page(over: container, router: router)
+        defer { host.close() }
+        _ = try await host.texts(awaiting: ["Show it"])
+        try await Self.tap("Show it", on: host)
+        #expect(router.collectionPath == [.piece(item.id)])
+    }
+
+    /// A period's word redraws the chart's label and value.
+    @Test func aPeriodIsChosenByItsWord() async throws {
+        let host = try await HostedScreen.collection.host()
+        defer { host.close() }
+        _ = try await host.texts(awaiting: ["1M"])
+        try await Self.tap("1M", on: host)
+        let texts = try await host.texts(awaiting: ["Apr 2026"]).map(\.string)
+        #expect(texts.contains("Apr 2026") && texts.contains { $0.hasSuffix(" in value over the past month") }, "drawn are \(texts)")
+    }
+
+    /// While it is showing, the page reads the store again after a save.
+    ///
+    /// Its mutation: without the `onChange` of `changes` → red.
+    @Test func aSaveShowsWhileThePageIsOpen() async throws {
+        let container = try makeInMemoryContainer()
+        container.mainContext.insert(Item(name: "Contax T2", categoryPath: "Photo/Cameras", purchasePriceCents: 80_000, currentValueCents: 90_000))
+        try container.mainContext.save()
+        let host = try Self.page(over: container)
+        defer { host.close() }
+        _ = try await host.texts(awaiting: ["1 PIECE IN 1 CATEGORY"])
+        container.mainContext.insert(Item(name: "Vox AC15", categoryPath: "Music/Amps", purchasePriceCents: 80_000, currentValueCents: 20_000))
+        try container.mainContext.save()
+        let texts = try await host.texts(awaiting: ["2 PIECES IN 2 CATEGORIES", "$1,100"]).map(\.string)
+        #expect(texts.contains("2 PIECES IN 2 CATEGORIES") && texts.contains("$1,100"), "drawn are \(texts)")
+    }
+
+    private static func page(
+        over container: ModelContainer, router: AppRouter = AppRouter(), width: CGFloat = ScreenHost.width, height: CGFloat = 9_000
+    ) throws -> ScreenHost {
+        try ScreenHost(over: container, router: router, width: width, height: height) {
+            NavigationStack {
+                CollectionView(
+                    library: CollectionLibrary(modelContext: container.mainContext), choices: ScreenHost.freshChoices(),
+                    syncMonitor: .notSyncing
+                )
+            }
+        }
+    }
+
+    /// Over the example collection.
+    private static func page(width: CGFloat = ScreenHost.width, height: CGFloat, _ mode: UIUserInterfaceStyle = .light) async throws -> ScreenHost {
+        let container = try makeInMemoryContainer()
+        try UITestSeed.collection(into: container.mainContext, now: .now)
+        let host = try page(over: container, width: width, height: height)
+        host.set(.large, mode)
+        _ = try await host.texts(awaiting: ["TOTAL VALUE"])
+        return host
+    }
+
+    private static func tap(startingWith label: String, on host: ScreenHost) async throws {
+        let whole = await host.elements().compactMap(\.accessibilityLabel).first { $0.hasPrefix(label) }
+        try await tap(try #require(whole, "nothing starts with \(label)"), on: host)
+    }
+
     private static func tap(_ label: String, on host: ScreenHost) async throws {
         var found: NSObject?
         for _ in 0..<20 where found == nil {

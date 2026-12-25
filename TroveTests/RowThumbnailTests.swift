@@ -162,12 +162,10 @@ struct RowThumbnailTests {
         let host = try ScreenHost(over: container, height: 812) { ContentView() }
         defer { host.close() }
         host.set(.large)
-        _ = try await host.texts(awaiting: ["Items"])
-        let tab = try #require(await host.elements().first { $0.accessibilityLabel == "Items" }, "no Items tab")
-        try #require(tab.accessibilityActivate())
-        _ = try await host.texts(awaiting: ["Leica M6"])
+        // Under its category, on the first page.
+        _ = try await host.texts(awaiting: ["Photography"])
 
-        let slot = CGRect(x: 26, y: 200, width: 56, height: 400)
+        let slot = CGRect(x: 26, y: 400, width: 56, height: 280)
         let picture = try Drawing(host.picture())
         let tile = try #require(ThemeColors.light.tints[tint]).tile
         #expect(Self.share(of: tile, in: slot, of: picture) > 0.05, "no tile in \(tint)")

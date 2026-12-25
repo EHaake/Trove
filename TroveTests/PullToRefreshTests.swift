@@ -22,7 +22,7 @@ struct PullToRefreshTests {
     private nonisolated static let screens = [
         ("Trove/Views/Items/ItemListView.swift", "viewModel.load()"),
         ("Trove/Views/Wishlist/WishlistView.swift", "viewModel.load()"),
-        ("Trove/Views/Collection/CollectionView.swift", "library.load()"),
+        ("Trove/Views/Collection/CollectionView.swift", "viewModel.refresh()"),
     ]
 
     @Test(arguments: screens)

@@ -361,7 +361,8 @@ trailing item without glass. Settings and the two lists do the same.
 
 Points at the default size; gutter 26. What `tokens.md` lacks is here. New type roles: `sectionHeading`
 Subhead 22 like title, `smallFigure` Subhead 18 like title3, `axis` Inter 12 like caption, `searchInput`
-Subhead 22 like title3, `lead` It 17 like body, line height 1.45.
+Subhead 22 like title3, `lead` It 17 like body, line height 1.45, `bodySmall` Inter Regular 13.5 like footnote. `ValueStats` (Paid, Gain, From sales) is in
+`ValueSection.swift`. What stands beside a section's rule moves nothing below it (`DetailSection`).
 
 **Header bar** (Collection): two 44 pt buttons at the right, Settings then Search, 22 pt glyphs,
 `slider.horizontal.3` and `magnifyingglass`, ending 14 from the edge.

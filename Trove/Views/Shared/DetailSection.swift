@@ -38,9 +38,9 @@ struct DetailSection<Aside: View, Content: View>: View {
                     ruled(label)
                     aside
                         .fixedSize()
-                        // It may hang over the content's gap, and past that
-                        // pushes the content down.
-                        .padding(.vertical, -10)
+                        // However tall, it hangs over what is above and under
+                        // the rule, and moves neither.
+                        .frame(height: 0)
                         .alignmentGuide(.sectionRule) { $0[VerticalAlignment.center] }
                 }
                 ruled(VStack(alignment: .leading, spacing: 4) {

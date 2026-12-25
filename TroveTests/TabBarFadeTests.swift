@@ -69,7 +69,7 @@ struct TabBarFadeTests {
                 Group {
                     switch screen {
                     case .collection:
-                        CollectionView(library: CollectionLibrary(modelContext: container.mainContext), syncMonitor: .notSyncing)
+                        CollectionView(library: CollectionLibrary(modelContext: container.mainContext), choices: ScreenHost.freshChoices(), syncMonitor: .notSyncing)
                     case .items: ItemListView(modelContext: container.mainContext)
                     case .itemPage: ItemDetailView(modelContext: container.mainContext, itemID: item.id)
                     case .wishlist: WishlistView(modelContext: container.mainContext)
@@ -82,7 +82,7 @@ struct TabBarFadeTests {
             }
         } awaiting: {
             switch screen {
-            case .collection: ["Collection", "All items (temporary)"]
+            case .collection: ["Collection", "CATEGORIES"]
             case .items: ["Items", "Contax T2"]
             case .itemPage: ["YOUR VALUE", "$3,850"]
             case .wishlist: ["Wishlist", "Leica M6"]
@@ -98,10 +98,17 @@ struct TabBarFadeTests {
         for distance in [room / 2, room / 2 + 30, room] {
             try host.scroll(to: distance)
             _ = try await host.texts()
-            // A list knows its whole height only once every row has been drawn.
+            // A list knows its whole height only once every row has been drawn,
+            // and each time it is sent to its end it can learn of more.
             if distance == room {
-                try host.scroll(to: max(0, host.scrollRoom()))
-                _ = try await host.texts()
+                var end = room
+                for _ in 0..<6 {
+                    let next = max(0, try host.scrollRoom())
+                    guard abs(next - end) > 0.5 else { break }
+                    try host.scroll(to: next)
+                    _ = try await host.texts()
+                    end = next
+                }
             }
             let picture = try Drawing(host.picture())
             let columns = Array(stride(from: 0.5, to: ScreenHost.width, by: 1))

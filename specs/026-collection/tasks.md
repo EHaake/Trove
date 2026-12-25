@@ -117,7 +117,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Trove/ViewModels/PlanStartViewModel.swift`, `Trove/Views/Plans/PlanStartView.swift` (new), `ContentView.swift`, tests.
   **Verify:** `scripts/verify.sh PlanStartViewModelTests ScreenFitTests` green.
 
-- [ ] **T008 — The chart and the shared drawn pieces.**
+- [x] **T008 — The chart and the shared drawn pieces.**
   `BrowseChoices` is made in `TroveApp`, over the wiped suite on an in-memory launch. Per plan §6: `ValueChart`, `ValueSection`, `MeterBar`, `MarginNumber` out of `RuledRow`, `SideTabs` with a small size and equal parts, the new type roles. The chart's
   spoken sentence is `CollectionCopy`'s.
   Pattern: `ValueRuler`; `SideTabs`; `RuledRowTests` for rendering.
@@ -126,7 +126,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Views/Collection/{ValueChart,ValueSection}.swift`, `Views/Shared/{MeterBar,MarginNumber}.swift` (new), `Views/Dashboard/ValueRuler.swift` (deleted), `RuledRow.swift`, `SideTabs.swift`, `Theme/ThemeTypography.swift`, tests.
   **Verify:** `scripts/verify.sh ValueChartTests RuledRowTests TypeGrowthTests ThemeTests ContrastTests` green; `Trove/Views/Dashboard` is gone.
 
-- [ ] **T009 — The Collection page.**
+- [x] **T009 — The Collection page.**
   Per plan §6; §4 for loading. `CollectionViewModel`. The eyebrow "90 pieces in 7 categories". Header with Settings; Search joins in T016. The temporary button of T006 moves to the foot. "Show them" and "From sales" go to T010's lists; until then `.oldItems`.
   While showing, the page loads again when `library.changes` moves.
   Pattern: the plain `CollectionView` on `TabList` from T006; `git show main:Trove/Views/Dashboard/DashboardView.swift` for the deleted tests' subject.
@@ -172,7 +172,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   One dispatch per page: Collection; category Overview; Pieces as list and squares; Sold. Launch with `-uiTesting -seedCollection`; light and dark at 390 or the nearest width; then the small phone, and the largest text. Sheets with the prototype's
   picture on the left and ours on the right, whole page and first screen, saved to `design/elements/026-collection/checkpoint/`. Report each difference in size, spacing, weight or alignment with its number from `style.css`, apart from
   what later stages add. Then the seven tints together, both modes.
-  Routine differences go to the implementer as T014a and the sheets are taken again **before** the pause.
+  The Settings glyph becomes the prototype's two sliders, and `design/tokens.md` gets T008's type roles and tabs, in T014a. Routine differences go to the implementer as T014a and the sheets are taken again **before** the pause.
   **Verify:** the sheets exist and open; the list of differences is empty or each has a reason in the Done note.
 
   **Phase 2 closes here — review, then PAUSE for the person**, with the sheets. The report says: search, export of a part, sorting and import are for now under
@@ -341,3 +341,4 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | T005 (`sdd-implementer`) | `opus` | (in the session's log) | Done. Three crash reports at launch came from swapping the change out in an incremental build, not from any version of the code |
 | T006 (`sdd-implementer`) | `opus` | 338,886 | Done |
 | T006a and T007 (`sdd-implementer`) | `opus` | (in the session's log) | Done. One crash report, from a test that let its in-memory store go; fixed. T011 owes the first tap-through test of a pre-filled category |
+| T008 and T009 (`sdd-implementer`) | `opus` | 375,990 | Done, compared with the prototype at 390 pt while building: positions within about 1 pt |

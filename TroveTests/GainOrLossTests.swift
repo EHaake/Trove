@@ -15,25 +15,47 @@ struct GainOrLossTests {
 
     /// Every place that colors a difference.
     enum Place: CaseIterable {
-        case itemPage, soldMark
+        case itemPage, soldMark, collectionChange, collectionGain, collectionSales, collectionCategory
+
+        /// What VoiceOver calls the element it is in. Collection says one more
+        /// than once.
+        var element: String? {
+            switch self {
+            case .itemPage, .soldMark: nil
+            case .collectionChange: "Total value, "
+            case .collectionGain: "Gain, "
+            case .collectionSales: "From sales, "
+            case .collectionCategory: "Photography, "
+            }
+        }
+
+        /// Where in the element, away from what else it draws.
+        func part(of frame: CGRect) -> CGRect {
+            switch self {
+            case .collectionChange: CGRect(x: frame.minX, y: frame.maxY - 22, width: frame.width, height: 22)
+            // Under the value, at the right.
+            case .collectionCategory: CGRect(x: 290, y: frame.minY + 50, width: 60, height: 24)
+            default: frame
+            }
+        }
     }
 
     /// The color as drawn: where a gain draws green, a loss draws red and a zero
     /// draws `muted`, and none of them another's color or a figure's.
     ///
-    /// Its mutations: a zero mapped to green, or to `ink` → red, both; each place back on
+    /// Its mutations: a zero mapped to green, or to `ink` → red, all; each place back on
     /// its own `< 0 ? red : green` → red, that one.
     @Test(arguments: Place.allCases, [UIUserInterfaceStyle.light, .dark])
     func eachPlaceDrawsAZeroInNeitherColor(place: Place, mode: UIUserInterfaceStyle) async throws {
         let colors = mode == .light ? ThemeColors.light : .dark
-        let gain = try await picture(of: place, deltaCents: 20_000, mode)
+        let (gain, room) = try await picture(of: place, deltaCents: 20_000, mode)
         let part = try #require(
-            gain.box(of: colors.green, in: CGRect(x: 0, y: 0, width: ScreenHost.width, height: 812)),
+            gain.box(of: colors.green, in: room),
             "a gain isn't green"
         ).insetBy(dx: -1, dy: -1)
 
         for (change, expected) in [(20_000, colors.green), (-20_000, colors.red), (0, colors.muted)] {
-            let drawing = change > 0 ? gain : try await picture(of: place, deltaCents: change, mode)
+            let drawing = change > 0 ? gain : try await picture(of: place, deltaCents: change, mode).drawing
             let drawn = [colors.green, colors.red, colors.muted, colors.ink].filter { drawing.box(of: $0, in: part) != nil }
             #expect(drawn == [expected], "\(place), \(change) cents")
         }
@@ -64,30 +86,48 @@ struct GainOrLossTests {
     }
 
     /// One place on a phone, showing this difference. Only what was paid
-    /// changes, so everything else on the screen stays where it is.
-    private func picture(of place: Place, deltaCents: Int, _ mode: UIUserInterfaceStyle) async throws -> Drawing {
+    /// changes, so everything else on the screen stays where it is. With it, the
+    /// part of the screen the difference is in.
+    private func picture(
+        of place: Place, deltaCents: Int, _ mode: UIUserInterfaceStyle
+    ) async throws -> (drawing: Drawing, room: CGRect) {
         let worth = 120_000
         let container = try makeInMemoryContainer()
         let context = container.mainContext
         let item = Item(name: "Contax T2", categoryPath: "Photography/Cameras", purchasePriceCents: worth - deltaCents)
         context.insert(item)
         switch place {
-        case .itemPage:
+        case .itemPage, .collectionChange, .collectionGain, .collectionCategory:
             item.setCurrentValue(worth, at: item.updatedAt)
-        case .soldMark:
+        case .soldMark, .collectionSales:
             item.sale = Sale(date: Date(timeIntervalSince1970: 1_780_000_000), priceCents: worth, location: nil, note: nil)
         }
         try context.save()
 
-        let host = try ScreenHost(over: container, height: 812) {
-            NavigationStack { ItemDetailView(modelContext: context, itemID: item.id) }
+        // Collection's first category is lower than a phone is tall.
+        let host = try ScreenHost(over: container, height: place == .collectionCategory ? 1_000 : 812) {
+            NavigationStack {
+                if place.element == nil {
+                    ItemDetailView(modelContext: context, itemID: item.id)
+                } else {
+                    CollectionView(
+                        library: CollectionLibrary(modelContext: context), choices: ScreenHost.freshChoices(),
+                        syncMonitor: .notSyncing
+                    )
+                }
+            }
         }
         defer { host.close() }
         host.set(.large, mode)
         let words = words(at: place, deltaCents: deltaCents)
         let texts = try await host.texts(awaiting: [words])
         try #require(texts.contains { $0.string == words }, "\"\(words)\" isn't drawn, only \(texts.map(\.string))")
-        return try Drawing(host.picture())
+        var room = CGRect(x: 0, y: 0, width: ScreenHost.width, height: 812)
+        if let name = place.element {
+            let element = await host.elements().first { $0.accessibilityLabel?.hasPrefix(name) == true }
+            room = place.part(of: try #require(element, "nothing says \(name)").accessibilityFrame)
+        }
+        return (try Drawing(host.picture()), room)
     }
 
     private func words(at place: Place, deltaCents: Int) -> String {
@@ -96,6 +136,9 @@ struct GainOrLossTests {
         return switch place {
         case .itemPage:
             deltaCents == 0 ? "No change since you paid $1,200" : "\(sign)$\(amount) since you paid $\(deltaCents > 0 ? "1,000" : "1,400")"
+        case .collectionChange: "\(deltaCents == 0 ? "No change" : "\(sign)$\(amount)") in value over the past 3 years"
+        case .collectionGain, .collectionSales: "\(sign)$\(amount)"
+        case .collectionCategory: deltaCents == 0 ? "No change" : "\(sign)$\(amount)"
         case .soldMark: deltaCents > 0 ? "Gain $200 vs paid" : deltaCents < 0 ? "Loss $200 vs paid" : "At cost"
         }
     }

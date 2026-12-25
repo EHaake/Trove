@@ -60,6 +60,7 @@ final class ScreenHost {
                 .environment(router)
                 .environment(SyncMonitor.notSyncing)
                 .environment(appearanceStore)
+                .environment(Self.freshChoices())
                 .modelContainer(container),
             appearanceStore: appearanceStore
         ))
@@ -76,6 +77,14 @@ final class ScreenHost {
         let store = AppearanceStore(defaults: try #require(UserDefaults(suiteName: "TroveTests.ScreenHost")))
         store.choice = .system
         return store
+    }
+
+    /// Nothing chosen yet, whatever the last screen left.
+    static func freshChoices() -> BrowseChoices {
+        let suite = "TroveTests.ScreenHost.choices"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return BrowseChoices(defaults: defaults)
     }
 
     /// Takes the window down. A test calls it in a `defer`.

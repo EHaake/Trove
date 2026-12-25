@@ -223,9 +223,8 @@ struct SettingsWiringTests {
     @Test(arguments: settingsHosts)
     func theScreenAttachesTheSettingsSheetAndReloadsOnDismiss(path: String) throws {
         let code = try SourceScan.production(path)
-        let reload = path == Self.collection ? "library.loadIfStale" : "viewModel.load"
         #expect(
-            code.contains(".sheet(isPresented: $isShowingSettings, onDismiss: \(reload))"),
+            code.contains(".sheet(isPresented: $isShowingSettings, onDismiss: viewModel.load)"),
             "\(path) doesn't present Settings as a sheet that reloads on dismiss"
         )
         let calls = SourceScan.argumentLists(of: "SettingsView", in: code)
