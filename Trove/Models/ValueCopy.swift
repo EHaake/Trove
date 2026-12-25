@@ -28,7 +28,7 @@ nonisolated struct ValueCopy: Equatable, Sendable {
     }
 
     /// Nil for one that rounds to nothing, "+$0".
-    private static func change(_ deltaCents: Int, currencyCode: String) -> String? {
+    static func change(_ deltaCents: Int, currencyCode: String) -> String? {
         func whole(_ cents: Int) -> String { cents.formattedAsWholeCurrency(currencyCode: currencyCode) }
         return whole(abs(deltaCents)) == whole(0) ? nil : deltaCents.formattedAsSignedWholeCurrency(currencyCode: currencyCode)
     }

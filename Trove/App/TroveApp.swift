@@ -6,6 +6,7 @@ struct TroveApp: App {
     private let store: TroveStore
     private let syncMonitor: SyncMonitor
     private let appearanceStore: AppearanceStore
+    private let browseChoices: BrowseChoices
     /// 021: empty except on a launch that asked for the import seed.
     private let seededImportFiles: [ImportTarget: URL]
 
@@ -144,26 +145,28 @@ struct TroveApp: App {
             syncMonitor = SyncMonitor(mode: store.mode) {
                 SettledWork.run(in: context, now: .now)
             }
-            // The appearance choice lives in `UserDefaults`, read synchronously
-            // so the first frame draws in the right palette. Under the in-memory
+            // The appearance choice, and how the person likes to look at the
+            // collection, live in `UserDefaults`, read synchronously so the
+            // first frame draws in the right palette. Under the in-memory
             // (`.ephemeral`) store a UI-test launch built, it reads from a
             // volatile, isolated suite so each run starts from Automatic
             // whatever a previous run left — gated structurally on the mode of
             // the store that was actually built (the `UITestSeed` pattern), not
             // on a second read of the launch argument, so a persistent-store
             // launch can never pick up the volatile suite (plan.md §7, Q8).
-            let appearanceDefaults: UserDefaults
+            let defaults: UserDefaults
             if store.mode == .ephemeral {
                 let suiteName = "TroveUITests.appearance"
                 let suite = UserDefaults(suiteName: suiteName)!
                 // Wipe: `UserDefaults(suiteName:)` persists on disk, so an
                 // unwiped suite could leak a prior run's choice into this one.
                 suite.removePersistentDomain(forName: suiteName)
-                appearanceDefaults = suite
+                defaults = suite
             } else {
-                appearanceDefaults = .standard
+                defaults = .standard
             }
-            appearanceStore = AppearanceStore(defaults: appearanceDefaults)
+            appearanceStore = AppearanceStore(defaults: defaults)
+            browseChoices = BrowseChoices(defaults: defaults)
             // 011: sweep whatever the previous session's share sheet left
             // staged — the launch half of criterion 10's "no residue"; the
             // per-export half lives in FileExportService.stage.
@@ -211,6 +214,8 @@ struct TroveApp: App {
                     .environment(syncMonitor)
                     // The appearance choice, for Settings to read and change.
                     .environment(appearanceStore)
+                    // The chart's period, which every page shares.
+                    .environment(browseChoices)
             }
         }
         .modelContainer(store.container)

@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// The bar under the Overview's total: how much of the collection that total
-/// accounts for. Full when every item has a value, short by whatever the callout
-/// underneath is about to name.
-struct ValueRuler: View {
+/// A share of a whole as a bar, for the eye only: whatever stands beside it says
+/// the same in words.
+struct MeterBar: View {
     /// 0–1.
     let fraction: Double
 
@@ -22,9 +21,7 @@ struct ValueRuler: View {
                 }
             }
             .frame(height: theme.metrics.barHeight)
-            .accessibilityElement()
-            // All in the label: the section reads as one, without its parts' values.
-            .accessibilityLabel("\(Int(fraction * 100))% of items have a value")
+            .accessibilityHidden(true)
     }
 }
 
@@ -32,9 +29,9 @@ struct ValueRuler: View {
     ZStack {
         Theme.dark.colors.page.ignoresSafeArea()
         VStack(alignment: .leading, spacing: 28) {
-            ValueRuler(fraction: 1)
-            ValueRuler(fraction: 0.786)
-            ValueRuler(fraction: 0)
+            MeterBar(fraction: 1)
+            MeterBar(fraction: 0.786)
+            MeterBar(fraction: 0)
         }
         .padding(Theme.dark.metrics.gutter)
     }

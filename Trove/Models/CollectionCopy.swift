@@ -14,10 +14,130 @@ nonisolated enum CollectionCopy {
     /// For pieces whose path stops at the category.
     static let noType = "No type"
 
+    /// "90 pieces in 7 categories", the ones that hold a piece owned.
+    static func summary(pieces: Int, categories: Int) -> String {
+        pieces == 0 ? Self.pieces(0) : "\(Self.pieces(pieces)) in \(count(categories, "category", "categories"))"
+    }
+
+    static func pieces(_ count: Int) -> String { Self.count(count, "piece", "pieces") }
+
+    // MARK: - Keeping it current
+
+    static let keepingCurrent = "Keeping it current"
+
+    static func unvalued(_ count: Int) -> String {
+        "\(pieces(count)) \(count == 1 ? "has" : "have") no value yet"
+    }
+
+    static func unvaluedDetail(_ count: Int) -> String {
+        count == 1 ? "It isn't in the total." : "They aren't in the total."
+    }
+
+    static func showUnvalued(_ count: Int) -> String { count == 1 ? "Show it" : "Show them" }
+
+    // MARK: - A category's lines
+
+    static let categories = "Categories"
+
+    /// "10 pieces, 70% of the collection", or the pieces alone when nothing in it
+    /// has a value.
+    static func line(pieces: Int, share: Double?) -> String {
+        ([Self.pieces(pieces)] + (share.map { ["\(Self.share($0)) of the collection"] } ?? [])).joined(separator: ", ")
+    }
+
+    static func line(allSold sales: Int) -> String { "Nothing here now, \(sales) sold" }
+
     /// A category's part of the collection's value, from 0 to 1: "70%", and
     /// "under 1%" for one that would round down to nothing.
     static func share(_ share: Double) -> String {
         guard share <= 0 || share >= 0.01 else { return "under 1%" }
         return "\(Int((share * 100).rounded()))%"
+    }
+
+    // MARK: - Value over time
+
+    static let totalValue = "Total value"
+    static let paid = "Paid"
+    static let gain = "Gain"
+    static let fromSales = "From sales"
+    /// What the chart's period words are, to VoiceOver.
+    static let period = "Time range"
+    static let now = "Now"
+
+    /// A difference in money in words, and what it is, which its color repeats.
+    struct Difference: Equatable, Sendable {
+        let text: String
+        let kind: GainOrLoss
+    }
+
+    /// "+$350", or "No change" for one that rounds to nothing.
+    static func difference(_ cents: Int) -> Difference {
+        guard let change = ValueCopy.change(cents, currencyCode: "USD") else {
+            return Difference(text: "No change", kind: .neither)
+        }
+        return Difference(text: change, kind: GainOrLoss(deltaCents: cents))
+    }
+
+    /// "+$350" for a figure of its own, which "+$0" is too.
+    static func signed(_ cents: Int) -> Difference {
+        Difference(text: cents.formattedAsSignedWholeCurrency(currencyCode: "USD"), kind: difference(cents).kind)
+    }
+
+    /// "+$188 in value over the past 3 years".
+    static func change(_ cents: Int, over period: ChartPeriod) -> Difference {
+        let difference = difference(cents)
+        return Difference(text: "\(difference.text) in value \(phrase(period))", kind: difference.kind)
+    }
+
+    /// "Includes 5 buys and 7 sales", the kind there was none of left out.
+    static func includes(buys: Int, sales: Int) -> String {
+        let counts = [
+            buys > 0 ? count(buys, "buy", "buys") : nil,
+            sales > 0 ? count(sales, "sale", "sales") : nil,
+        ].compactMap(\.self)
+        return counts.isEmpty ? "No buys or sales in this period" : "Includes \(counts.joined(separator: " and "))"
+    }
+
+    /// "Dec 2023", under the chart's start.
+    static func month(of day: Day) -> String {
+        day.date.formatted(monthFormat(.abbreviated))
+    }
+
+    /// The whole chart as VoiceOver says it: what it is, then what it shows.
+    static func spoken(_ line: ValueLine, over period: ChartPeriod) -> (label: String, value: String) {
+        let cents = line.points.map(\.cents)
+        let change = ValueCopy.change(abs(line.changeCents), currencyCode: "USD").map {
+            "\(line.changeCents < 0 ? "Down" : "Up") \($0.dropFirst())"
+        } ?? "No change"
+        let start = line.start.date.formatted(monthFormat(.wide))
+        return (
+            "Value \(phrase(period))",
+            """
+            \(whole(line.endCents)) now, from \(whole(cents.first ?? 0)) in \(start). \
+            Highest \(whole(cents.max() ?? 0)), lowest \(whole(cents.min() ?? 0)). \
+            \(change) in value. \(includes(buys: line.buys, sales: line.sales)).
+            """
+        )
+    }
+
+    private static func phrase(_ period: ChartPeriod) -> String {
+        switch period {
+        case .month: "over the past month"
+        case .halfYear: "over the past 6 months"
+        case .year: "over the past year"
+        case .threeYears: "over the past 3 years"
+        case .all: "since you started"
+        }
+    }
+
+    /// Gregorian, as the days are counted.
+    private static func monthFormat(_ month: Date.FormatStyle.Symbol.Month) -> Date.FormatStyle {
+        Date.FormatStyle(calendar: Calendar(identifier: .gregorian), timeZone: .gmt).month(month).year()
+    }
+
+    private static func whole(_ cents: Int) -> String { cents.formattedAsWholeCurrency(currencyCode: "USD") }
+
+    private static func count(_ count: Int, _ one: String, _ many: String) -> String {
+        "\(count) \(count == 1 ? one : many)"
     }
 }

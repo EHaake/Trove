@@ -101,8 +101,8 @@ struct ContrastTests {
             "Trove/Views/Shared/TroveButtonStyle.swift": ["soft": 1],
             "Trove/Views/Shared/ChoiceChips.swift": ["tint": 1],
             "Trove/Views/Items/SoldMark.swift": ["tint": 1],
-            // The track of the value bar.
-            "Trove/Views/Dashboard/ValueRuler.swift": ["soft": 1],
+            // The bar's track.
+            "Trove/Views/Shared/MeterBar.swift": ["soft": 1],
             "Trove/App/WordTabBar.swift": ["tint": 1],
             // A picture still loading in either picker.
             "Trove/Views/Market/MarketMatchView.swift": ["soft": 1],

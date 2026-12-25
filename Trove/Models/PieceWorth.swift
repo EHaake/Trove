@@ -29,9 +29,11 @@ nonisolated struct Day: Comparable, Hashable, Sendable {
     /// The same day of the month, or its last when the month is too short. Always
     /// by the Gregorian calendar, as a phone set to another has other months.
     func subtracting(months: Int) -> Day? {
-        let date = Date(timeIntervalSinceReferenceDate: Double(number) * Self.length)
-        return Self.calendar.date(byAdding: .month, value: -months, to: date).map { Day($0, timeZone: .gmt) }
+        Self.calendar.date(byAdding: .month, value: -months, to: date).map { Day($0, timeZone: .gmt) }
     }
+
+    /// Its midnight in GMT, to write it with a format of that time zone.
+    var date: Date { Date(timeIntervalSinceReferenceDate: Double(number) * Self.length) }
 
     static func < (lhs: Day, rhs: Day) -> Bool { lhs.number < rhs.number }
 
