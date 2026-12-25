@@ -23,11 +23,13 @@ struct PageTitle: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(theme.colors.ink)
+            // Not on the layout: that brings the hidden measuring texts back
+            // as blank headings with no place on the screen.
+            .accessibilityAddTraits(.isHeader)
 
             measure("A\nA")
             measure(text.split(whereSeparator: \.isWhitespace).joined(separator: "\n"))
         }
-        .accessibilityAddTraits(.isHeader)
     }
 
     private func measure(_ text: String) -> some View {

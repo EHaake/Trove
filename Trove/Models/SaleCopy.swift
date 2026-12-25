@@ -57,7 +57,7 @@ nonisolated enum SaleCopy {
     /// save. Nothing was changed." ahead of either. The first is what the item's
     /// page says behind the sheet.
     static let itemGone = "This item is gone. It was deleted somewhere else."
-    static let planCompleted = "This plan is completed. Its item may have been bought on another device."
+    static let planCompleted = "This plan is completed. The item you wanted may have been bought on another device."
 
     // MARK: - Return to collection (the alert)
 

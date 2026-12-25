@@ -1721,8 +1721,9 @@ struct ItemDetailSoldTests {
         }
     }
 
-    /// The item was deleted on another device and the sheet is still open: the
-    /// sheet has to be told, or it would close as if it had saved. The message
+    /// The page found its item deleted elsewhere, and a sale is still tried: the
+    /// sheet has to be told, or it would close as if it had saved. A page that
+    /// hasn't re-read the store yet isn't covered here. The message
     /// doesn't outlive the refusal.
     ///
     /// Its mutations: either intent's message for a missing item not set → red,
