@@ -55,16 +55,24 @@ entry below." becomes "**Shipped with `025-new-look`.**"
 At the end of the entry:
 
   **Partly fixed in `025`**: the wishlist form now undoes a refused save, so number 2
-  is gone, and so is the form's step in number 1. `toggle` and `move` still leave
-  their change pending. The stop in number 1 hasn't been tried again. Number 3 stands.
+  is gone, and the form no longer leaves its own change pending. `toggle` and `move`
+  still do, and show no message. Because the form now rolls back, the stop in number 1 may come at the
+  second refusal instead of the third; that is from reading, not tried. Number 3 stands. A refused
+  Keep or wanted level, set on a page, is the same kind: silent, and left pending.
 
-### 6. Three small entries, after "Two amounts in an import…"
+### 6. Six small entries, after "Two amounts in an import…"
 
 - **A PDF writes a sale's gain or loss in dollars, whatever the item's currency** —
   found at `025`, in merged code. `ExportSchema` calls `SaleCopy.rowOutcome` without
   the item's currency. Only an imported file can give an item another currency.
 - **A refused "Return to collection" says nothing** — read from the code at `025`. The
   item stays sold, as stored, but no message appears (`ItemDetailViewModel.returnToCollection`).
+- **The search's clear button at the accessibility sizes** — found by review at `025`. No test
+  covers it there, and at the smallest of those sizes its area may reach about 7 pt over the end of
+  the first line of text.
+- **`TextSizeUITests` doesn't say when it stops short of a page's end** — found by review at `025`.
+  It reads at most 20 pages of a screen, 6 of a sold item and 5 of the import review, and passes.
+- **A total gain under 50 cents reads "+$0" on the Overview**, where an item says "No change".
 - **A sale made from a plan whose wish was deleted on another device says nothing about
   it** — found by review at `025`. The sale is recorded without its link to the plan.
 
@@ -225,10 +233,11 @@ The product decisions are numbered 1–5, with the P-items and two amendments, i
 - **A price is read by Trove, not by the system** (plan §14 D15). The system's parser stops at the
   first thing it can't read and keeps the rest: "12 or 13" was 12, and "1.200,50" on an American
   phone was 1.20. A figure that can't be read whole now stops the Save, and what was typed stays in
-  the field. Another currency's sign is refused, never converted.
+  the field. Another currency's sign is refused, never converted. One reading to know about: a mark
+  that groups thousands is ignored wherever it stands, so "$1,50" on an American phone is $150.
 - **When the store refuses, the sheet stays open and says so.** Before, a refused sale or purchase
-  closed its sheet, and a refused form showed nothing. Every form now says "Couldn't save. Nothing
-  was changed.", undoes the change and keeps what was typed.
+  closed its sheet, and a refused form showed nothing. Every form now says that nothing
+  was changed, undoes the change and keeps what was typed.
 - **What tests run when** (the person's instruction, 2026-12-24, so that a spec moves faster). A
   task runs only the test suites for what it touched. Once, at the end of the spec, everything runs,
   with one round of deliberate breaks to show that the guards can fail. That round covers only

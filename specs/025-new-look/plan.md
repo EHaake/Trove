@@ -1175,6 +1175,9 @@ This one has what they don't say, or say differently.
 - **T014a's note says that nothing guards the tab words' touch height.** Since T020
   `testATabAnswersFromTheTopOfTheBarToItsEnd` does.
 
+- **The tab bar holds two values outside the theme** (`WordTabBar`): its shadow's black, and its
+  words' fixed 14.5 pt font, which must not grow. The scan for colors reads `Trove/Views` only.
+
 ### What was measured
 
 - **Inter sets 6.2% wider than the old text face** in the PDF, which moved rows to other pages. The

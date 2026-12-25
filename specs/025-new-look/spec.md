@@ -112,7 +112,7 @@ with the new navigation in stage 3.
 - [x] 1. Every screen, sheet and empty state uses the new colors and typefaces in
   both light and dark. No old color, typeface, card, dial or gauge remains.
   **Record**: `ThemeTests` pins every color to the prototype's, in both modes, and finds no
-  color written into a view. `FontRegistrationTests.theBundleShipsOnlyTheFacesTheAppUses`
+  color written into a screen (the tab bar's soft shadow, black at a low opacity, is the one). `FontRegistrationTests.theBundleShipsOnlyTheFacesTheAppUses`
   finds the seven new faces and no other. The old names, cards, dial and gauge are deleted
   from the code (T009, T010, T019). Every screen was seen on a small iPhone in both modes (T021a);
   empty states keep their small marks, the Overview's gauge symbol among them (plan §4). What the iPhone draws itself, such as menus and alerts, keeps the iPhone's font
@@ -186,7 +186,9 @@ with the new navigation in stage 3.
   searches and imports on the same screens as before, and finds each export where it was.
   **What moved or went**: search and the category chips now scroll away with the title; an
   item's page gives the difference as an amount and not also as a percentage; a wish's note
-  shows on its page and no longer in its row.
+  shows on its page and no longer in its row; a row names the last part of its category, not
+  the last two; the sale, purchase, item and wish forms have their one Save at the bottom; and a
+  wish's page no longer says "Wanted" above the name.
 - [x] 13. The PDF has the same content and layout in the new typefaces, at the
   same size whatever the text-size setting. CSV files are identical to before.
   **Record**: `PDFComposerTests.theExampleIsLaidOutAsItWasRecorded` compares every line of a

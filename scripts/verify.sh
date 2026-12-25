@@ -45,7 +45,12 @@ case "${1:-unit}" in
           # nothing stops here: it would run nothing and look green beside
           # one that matches.
           if [[ -f "TroveTests/$name.swift" ]]; then
-            suites=($(grep -A3 '^@Suite' "TroveTests/$name.swift" | grep -oE '^(final )?(struct|class|enum|actor) [A-Za-z0-9_]+' | awk '{print $NF}'))
+            # Not every suite says @Suite: one can be a plain type with tests.
+            suites=($(awk '
+              /^(@[A-Za-z]+(\([^)]*\))? )*(final )?(struct|class|enum|actor) [A-Za-z0-9_]+/ {
+                match($0, /(struct|class|enum|actor) [A-Za-z0-9_]+/); split(substr($0, RSTART, RLENGTH), w, " "); type = w[2] }
+              /^extension / { type = $2 }
+              type && /@Test/ && !seen[type]++ { print type }' "TroveTests/$name.swift"))
           else
             suites=($(grep -rhoE "^(final )?(struct|class|enum|actor) $name\\b" TroveTests | awk '{print $NF}'))
           fi

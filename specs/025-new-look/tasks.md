@@ -1601,4 +1601,7 @@ here too.
 | T021b (`general-purpose`) | implementation | 156,448 (92 tool uses, 5 min) | Pass |
 | T022 documents (`sdd-implementer`) | implementation | 364,674 (45 tool uses, 7 min) | Done; also listed the guards with no recorded mutation |
 | Picture sheets (`general-purpose`) | implementation | 285,777 (145 tool uses, 11 min) | 21 sheets, 19 to 39; nothing wrong for its mode |
-| T021a (`general-purpose`) | implementation | not recorded yet | Pass in both modes |
+| T021a (`general-purpose`) | implementation | 179,444 (38 tool uses, 30 min) | Pass in both modes |
+| Sweep A, data and documents (`skeptical-reviewer`) | implementation | 283,869 (48 tool uses, 3 min) | 1 blocking: `verify.sh <file>` skipped suites without `@Suite`, imports among them |
+| Sweep B, list, page and form views (`skeptical-reviewer`) | implementation | 294,995 (47 tool uses, 2 min) | Signed off |
+| Sweep C, shared and other views (`skeptical-reviewer`) | implementation | 360,519 (60 tool uses, 3 min) | Signed off |
