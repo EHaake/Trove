@@ -1,7 +1,7 @@
 # 026 — Collection
 
-**Status**: **Draft** (2026-12-25), for the person's approval. The ten **P-items**
-are Claude's proposals; approving the spec makes them decisions.
+**Status**: **Approved** (2026-12-25) by the person, with the ten **P-items** as
+written; they are now decisions.
 
 **Depends on**: `016-collection-value-history` (the dated values the chart reads),
 `025-new-look` (every shared piece), `021-import-expansion` (import and its review).
@@ -212,4 +212,4 @@ until stage 6. An order dragged by hand stays stored but no longer shows.
 
 ## Open questions
 
-None beyond the P-items.
+None.
