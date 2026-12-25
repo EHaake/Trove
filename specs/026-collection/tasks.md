@@ -28,8 +28,8 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   `design/tokens.md`.
   Pattern: `Trove/Models/GearDrawing.swift` (pure, table-driven); `ContrastTests.neighbouringSwatchesAreTellableApart`.
   Tests: new `CategoryPlaceTests`: about 40 literal paths (case, spaces, doubled and leading slashes, one and four parts, empty,
-  accents composed and decomposed, "No category" typed). New `CategoryTintTests` (G2): the seven names distinct; listed ones
-  unchanged by any others; eight distinct at eight; repeats only from nine; the hash of three names as literals. `ContrastTests` (G3).
+  "No category" typed); "Café" composed and decomposed: one key by its UTF-8 bytes, and one tint. New `CategoryTintTests` (G2): the seven names distinct; first names
+  unchanged by any others, "Photo" by "Photography" included; Photography brass alone and moved only by Photo; eight distinct at eight; repeats only from nine; the hash of three names as literals. `ContrastTests` (G3).
   Files: `Trove/Models/{CategoryPlace,CategoryTint}.swift` (new), `Theme/ThemeColors.swift`, the tests, `design/tokens.md`.
   **Verify:** `scripts/verify.sh CategoryPlaceTests CategoryTintTests ContrastTests ThemeTests` green.
 
@@ -38,21 +38,23 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   `ItemFacts`, with one initializer from `Item`.
   Pattern: `Trove/Models/ValueHistory.swift`; `ValueHistoryTests` for fixed days.
   Tests: new `ValueLineTests` (G4, G5): the worked example's two tables as typed numbers, from a real 100-day span; every tidying rule; the
-  sold piece never valued; a sale back-dated to between two values, every earlier point unmoved; the cleared piece valued again (+), and sold while cleared; each period's start, with a leap day and a month
+  sold piece never valued; a sale back-dated to between two values, every earlier point unmoved; plan §3's second example (bought in the period and since cleared: 1 buy, +50);
+  the start day on a slope and inside a cleared gap; the cleared piece valued again (+), and sold while cleared; each period's start, with a leap day and a month
   end; a collection younger than the period; All as Gain plus From sales; bought today; nothing on the line → nil. G5 over 200
   invented collections from a fixed seed. Purchase dates near midnight in Tokyo and Honolulu.
   Files: `Trove/Models/{PieceWorth,ValueLine}.swift` (new), `TroveTests/ValueLineTests.swift` (new).
   **Verify:** `scripts/verify.sh ValueLineTests` green, re-run by the orchestrator.
 
 - [ ] **T003 — The library and the remembered choices.**
-  Per plan §4. **First** check that `ModelContext.didSave` arrives for the main context; if not, `markChanged()`, and amend §4. Move
+  Per plan §4. **First** check that `ModelContext.didSave` arrives for the main context, on the default simulator and on the oldest iOS among the allowed ones (`xcrun simctl list` for its version,
+  `TROVE_DESTINATION` to run there); if not, `markChanged()`, and amend §4. Move
   `areInSoldOrder` to `SaleOrder.newestFirst` in `Models/Sale.swift` and re-point its callers. `CollectionCopy` starts here.
   Pattern: `DashboardViewModel.load` for the figures; `AppearanceStore` for the choices.
   Tests: new `CollectionLibraryTests` (G1, G6, G15): G6 compares with `DashboardViewModel` over the seeds and types the results out;
-  order of categories, all sold last; no category; a failed fetch; stale after a save, an import and a new day, and not otherwise. New
+  order of categories, all sold last; no category; a failed fetch; stale after a save, an import and a new day, and not otherwise; (G16) after a delete is saved and before any load, the row's copies are gone from every list and `item(_:)`, `wish(_:)` give nil. New
   `BrowseChoicesTests` (G7). `SoldSortOrderTests` runs unedited but for the name.
   Files: `Trove/App/{CollectionLibrary,BrowseChoices}.swift`, `Trove/Models/CollectionCopy.swift` (new), `Models/Sale.swift`, callers, tests.
-  **Verify:** `scripts/verify.sh CollectionLibraryTests BrowseChoicesTests SoldSortOrderTests SellPlanViewModelTests SettingsViewModelTests` green.
+  **Verify:** `scripts/verify.sh CollectionLibraryTests BrowseChoicesTests SoldSortOrderTests SellPlanViewModelTests SettingsViewModelTests` green, and `CollectionLibraryTests` green on the oldest iOS; both versions in the Done note.
 
 - [ ] **T004 — The example collection.**
   Per plan §12: `-seedCollection` and `-seedCollectionLarge`, each with its own guard.
@@ -74,16 +76,25 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: those views and their callers, `Trove/App/ContentView.swift`, tests.
   **Verify:** `scripts/verify.sh GearDrawingAssetTests RowThumbnailTests PhotoCarouselTests PhotoPickerFieldTests ContrastTests ThemeTests` green.
 
-- [ ] **T006 — Three tabs, and + beside the bar.**
-  Per plan §5, except + on Plans. New `AppRouter` with a plain `CollectionView` holding only its title. + opens the item form or the wish form from `ContentView`;
-  the form's `startingIn:` and `onSaved:`. `AddButton` becomes the solid circle in `WordTabBar`; it leaves both lists. **Temporary**: `.oldItems` pushes `ItemListView`, which
-  reads the router's new path and loses its requests; Settings stays the sheet, opened from Collection's header; Wishlist's and Plans' menus still open it as they do.
-  Pattern: `WordTabBar`, `ContentView` as they are.
-  Tests: `AppRouterTests` rewritten for the new routes: + by tab, pre-filled only with a category on top, `showPiece` leaves the category behind it, tab taps. `WordTabBarTests`: three
-  names whole, + 56 round, 10 from the words, both inside the screen at 375 and 390, not in the tab bar's container. `MenuPolicyTests`: no glass at all. `ItemFormViewModelTests`: pre-filled category.
-  Files: `Trove/App/{ContentView,WordTabBar}.swift`, `ViewModels/{AppRouter,ItemFormViewModel}.swift`, `Views/Shared/{AddButton,TabList,TabBarFade}.swift`, `Views/Items/{ItemFormView,ItemListView}.swift`,
-  `Views/Wishlist/WishlistView.swift`, `Views/Plans/PlansView.swift`, `Views/Collection/CollectionView.swift` (new), tests.
-  **Verify:** `scripts/verify.sh AppRouterTests WordTabBarTests MenuPolicyTests ItemFormViewModelTests HeaderBarTests TabBarFadeTests` green.
+- [ ] **T006 — Three tabs; the Overview goes.**
+  Per plan §5: the new `Tab`, `CollectionRoute`, `collectionPath`, `showPiece`, `showPlan`; the old paths, requests and `DashboardScope` go. A plain `CollectionView`: header, title, pull to refresh, the sheet of
+  Settings, and the text button "All items (temporary)". **Deleted**: `DashboardView`, `SoldCard`, `PlansCard`, `OnwardArrow`. `DashboardViewModel` and its suite stay (T022), `ValueRuler` too (T008). **Temporary**: `.oldItems` pushes
+  `ItemListView`, which opens pieces through `collectionPath`, loses its requests, and gets a text "Back" in its header, since it hides the system's bar. The two lists keep their floating + until T006a. `PlansView` loses `wantsActivePlans`.
+  Pattern: `ContentView`, `WordTabBar` as they are.
+  Tests, per plan §13's second and third rows: `AppRouterTests` rewritten: routes, `showPiece` leaves the category behind it, tab taps. `WordTabBarTests`: three names. `DashboardWiringTests` deleted; `OverviewScreenTests` cut to the bar's case; `DashboardMarketWiringTests` out of `MarketWiringTests`;
+  the overview cases out of `ScreenFitTests` (four), `GainOrLossTests` (two), `PageTitleTests` (two), `HeaderControlsWiringTests`, `MenuPolicyTests`' table, `ContrastTests` only if a path moved; `SettingsWiringTests`, `PullToRefreshTests`, `StillSyncingTests`' two handoffs, `TabBarFadeTests`, `ItemListSidesWiringTests` name the
+  new screen or path; `SoldStateWiringTests`' list loses the card. The Done note lists each deleted case as gone or as T009's.
+  Files: `Trove/App/{ContentView,WordTabBar}.swift`, `ViewModels/AppRouter.swift`, `Views/Dashboard/*` but `ValueRuler.swift`, `Views/Items/ItemListView.swift`, `Views/Plans/PlansView.swift`, `Views/Collection/CollectionView.swift` (new), and those suites.
+  **Verify:** `grep -rnE "DashboardView\b|DashboardScope|SoldCard\(|PlansCard\(|OnwardArrow|itemsRequest|wantsAddItemForm|wantsActivePlans|overviewPath|itemsPath" Trove TroveTests --include=*.swift` finds comments at most; `scripts/verify.sh AppRouterTests
+  WordTabBarTests OverviewScreenTests MarketWiringTests ScreenFitTests GainOrLossTests PageTitleTests HeaderControlsWiringTests MenuPolicyTests ContrastTests SettingsWiringTests PullToRefreshTests StillSyncingTests TabBarFadeTests ItemListSidesWiringTests SoldStateWiringTests DashboardViewModelTests` green.
+
+- [ ] **T006a — + beside the bar.**
+  Per plan §5 (*The bar*, *Sheets*). `AddButton` becomes the solid circle in `WordTabBar` and leaves both lists, `hasAddButton` with it; `adding`, `add()` and the forms' sheets in `ContentView`; the form's `startingIn:` and `onSaved:`; `loadIfStale()` and the lists' reload when `adding`
+  returns to nil. On Plans + opens the wish form until T007.
+  Pattern: `WordTabBar`; `ItemListView`'s and `WishlistView`'s own add sheets.
+  Tests: `AppRouterTests`: + by tab, pre-filled only with a category on top. `WordTabBarTests`: + 56 round, 10 from the words, both inside the screen at 375 and 390, not in the tab bar's container. `MenuPolicyTests`: no glass at all; `HeaderControlsWiringTests`' glass test for the + goes. `ItemFormViewModelTests`: pre-filled category.
+  Files: `Trove/App/{ContentView,WordTabBar}.swift`, `ViewModels/{AppRouter,ItemFormViewModel}.swift`, `Views/Shared/{AddButton,TabList,TabBarFade}.swift`, `Views/Items/{ItemFormView,ItemListView}.swift`, `Views/Wishlist/{WishlistView,WishlistFormView}.swift`, `Views/Plans/PlansView.swift`, tests.
+  **Verify:** `scripts/verify.sh AppRouterTests WordTabBarTests MenuPolicyTests HeaderControlsWiringTests ItemFormViewModelTests HeaderBarTests TabBarFadeTests ItemListScreenTests WishlistScreenTests PlansAndSellPlanScreenTests` green.
 
 - [ ] **T007 — + on Plans.**
   Per plan §5 (*+ on Plans*); `PlanStartViewModel`, `PlanStartView`.
@@ -97,17 +108,17 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   spoken sentence is `CollectionCopy`'s.
   Pattern: `ValueRuler`; `SideTabs`; `RuledRowTests` for rendering.
   Tests: new `ValueChartTests`: rendered at 338 × 124, the line's ends at x 3 and 331, within its box for flat, rising, one-day and $0 lines, a jump vertical; spoken sentence and change line as literals, "No change"
-  included. `RuledRowTests` unedited. `TypeGrowthTests`: the new roles.
-  Files: `Views/Collection/{ValueChart,ValueSection}.swift`, `Views/Shared/{MeterBar,MarginNumber}.swift` (new), `RuledRow.swift`, `SideTabs.swift`, `Theme/ThemeTypography.swift`, tests.
-  **Verify:** `scripts/verify.sh ValueChartTests RuledRowTests TypeGrowthTests ThemeTests` green.
+  included; the bar's case from `OverviewScreenTests`, for `MeterBar`. Then `ValueRuler` and `OverviewScreenTests` go, and `ContrastTests`' owner is `MeterBar`. `RuledRowTests` unedited. `TypeGrowthTests`: the new roles.
+  Files: `Views/Collection/{ValueChart,ValueSection}.swift`, `Views/Shared/{MeterBar,MarginNumber}.swift` (new), `Views/Dashboard/ValueRuler.swift` (deleted), `RuledRow.swift`, `SideTabs.swift`, `Theme/ThemeTypography.swift`, tests.
+  **Verify:** `scripts/verify.sh ValueChartTests RuledRowTests TypeGrowthTests ThemeTests ContrastTests` green; `Trove/Views/Dashboard` is gone.
 
 - [ ] **T009 — The Collection page.**
-  Per plan §6; §4 for loading. `CollectionViewModel`. Header with Settings; Search joins in T016. At the foot, for now, a text button "All items (temporary)". "Show them" and "From sales" go to T010's lists; until then `.oldItems`.
-  Pattern: `DashboardView` for scrolling, title and refresh.
+  Per plan §6; §4 for loading. `CollectionViewModel`. The eyebrow "90 pieces in 7 categories". Header with Settings; Search joins in T016. The temporary button of T006 moves to the foot. "Show them" and "From sales" go to T010's lists; until then `.oldItems`.
+  Pattern: `DashboardView` for scrolling, title and refresh (`git show main:Trove/Views/Dashboard/DashboardView.swift`; T006 deleted it).
   Tests: new `CollectionViewModelTests` (G7): line, change and counts move together; one un-valued piece names itself; nothing valued; nothing owned but sales. `ScreenFitTests`: over the
-  example collection, un-valued only, all sold. A category row's words and its one spoken element.
+  example collection, un-valued only, all sold. A category row's words and its one spoken element. The cases T006 listed as this task's, in `ScreenFitTests`, `GainOrLossTests` and `PageTitleTests`. The eyebrow for 0, 1 and many.
   Files: `Trove/ViewModels/CollectionViewModel.swift` (new), `Views/Collection/CollectionView.swift`, `CollectionCopy.swift`, tests.
-  **Verify:** `scripts/verify.sh CollectionViewModelTests CollectionLibraryTests ScreenFitTests` green.
+  **Verify:** `scripts/verify.sh CollectionViewModelTests CollectionLibraryTests ScreenFitTests GainOrLossTests PageTitleTests` green; each of T006's listed cases has a name here.
 
 - [ ] **T010 — Edit, Sell, Delete and Copy, and the two lists. `review: per-task`.**
   Per plan §7 and §6 (*The two lists*). `PieceActionsViewModel` with `saveContext:`; `.pieceActions(_:)`; `PieceListView` for `.unvalued` and `.sales`; rows given plain values and closures. `SoldItemRow` per plan
@@ -137,7 +148,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
 - [ ] **T013 — The way through, in the running app.**
   New `CollectionUITests`, over `-seedCollection`, default and largest size on the small phone (G14): the bar on every page; the last content of Collection, a category's three tabs and both lists scrolls clear of bar and +; a period
   tapped changes the chart's spoken words; a type opens in Pieces; Delete by swipe asks, cancels and deletes; + in Photo pre-fills it, saves and opens the piece, and Back is Photo; + on Plans opens a plan; Settings, export, import and
-  search are reachable.
+  search are reachable. G16: delete a piece from its own page, and its category is there without it; delete the wish a category shows, on the Wishlist, and return to that category.
   Pattern: `TroveUITests.testEveryScreenEndsAboveTheTabBar`, its helpers copied, not shared.
   Files: `TroveUITests/CollectionUITests.swift` (new).
   **Verify:** `scripts/verify.sh TroveUITests/CollectionUITests` green on the default simulator and "Trove SE".
@@ -171,32 +182,32 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   **Verify:** `scripts/verify.sh SearchViewModelTests AppRouterTests ScreenFitTests TroveUITests/CollectionUITests` green.
 
 - [ ] **T017 — Settings as a page.**
-  Per plan §9 up to *Import*, R7, R11. Pushed; the two exports, templates in one row, Market, iCloud and About as they are; four sheets and `sheetColorScheme` go. The PDF export gains a document of sold pieces.
+  Per plan §9 up to *Import*, R7, R11. Pushed on the stack of the tab it was opened from: `WishlistRoute` in place of `wishlistItemID`, `PlansRoute` in `plansPath`; the two exports, templates in one row, Market, iCloud and About as they are; four sheets (the old Items list's too, whose row now calls `showSettings()`) and `sheetColorScheme` go. The PDF export gains a document of sold pieces.
   Pattern: `SettingsView`'s own rows.
-  Tests: `SettingsViewModelTests` with every export test **unedited** (G12); both templates in one set. `SettingsWiringTests`: every tab reaches Settings. A live change of appearance recolors the page (hosted). `ScreenFitTests`.
-  Files: `Views/Settings/SettingsView.swift`, `ViewModels/SettingsViewModel.swift`, `WishlistView.swift`, `PlansView.swift`, `CollectionView.swift`, `Theme/AppearanceChoice+Theme.swift`, tests.
-  **Verify:** `scripts/verify.sh SettingsViewModelTests SettingsWiringTests AppearanceStoreTests AppearanceChoiceTests ExportSchemaTests ScreenFitTests` green.
+  Tests: `SettingsViewModelTests` with every export test **unedited** (G12); both templates in one set. `SettingsWiringTests`: every tab reaches Settings. `AppRouterTests`: `showSettings()` keeps the tab, and a tap on it goes back to its first screen. `CollectionUITests`: Settings from Wishlist and from Plans, and Back is that list. A live change of appearance recolors the page (hosted). `ScreenFitTests`.
+  Files: `Views/Settings/SettingsView.swift`, `ViewModels/{SettingsViewModel,AppRouter}.swift`, `ContentView.swift`, `ItemListView.swift`, `WishlistView.swift`, `PlansView.swift`, `CollectionView.swift`, `Theme/AppearanceChoice+Theme.swift`, tests.
+  **Verify:** `scripts/verify.sh SettingsViewModelTests SettingsWiringTests AppRouterTests WordTabBarTests ExportWiringTests AppearanceStoreTests AppearanceChoiceTests ExportSchemaTests ScreenFitTests TroveUITests/CollectionUITests` green.
 
 - [ ] **T018 — One import for both kinds of file. `review: per-task`.**
-  Per plan §9 (*Import*). `parse(at:)`, `ImportError.unrecognized`, `ImportViewModel`, `.importsSpreadsheet(_:)`, the Settings row. `-seedImport` feeds it the pieces file.
+  Per plan §9 (*Import*, *One at a time*). `parse(at:)`, `ImportError.unrecognized`, `ImportViewModel`, `.importsSpreadsheet(_:)`, the Settings row, `isBusy` over both, the two new sentences in `ImportCopy`. `-seedImport` feeds it the pieces file.
   Pattern: `ItemListViewModel.importCSV`, `confirmImport`, and `WishlistViewModel`'s twins.
   Tests: `ImportServiceTests`: every shipped layout of each list recognized, with columns moved; the template of each; neither; empty; unclosed quote; Latin-1; off the main thread. New `ImportViewModelTests` (G10): each kind through review to
-  the store; cancel; a changed collection; a refused save on a second context. The review UI test, from Settings.
-  Files: `Trove/Import/ImportService.swift`, `Trove/ViewModels/ImportViewModel.swift` (new), `SettingsView.swift`, tests.
-  **Verify:** `scripts/verify.sh ImportServiceTests ImportViewModelTests ImportColumnsTests ImportSchemaTests ImportWiringTests DocsSampleTests` green, re-run by the orchestrator.
+  the store; cancel; a changed collection; a refused save on a second context. `ImportCopyTests`' cases: both sentences, typed. `SettingsViewModelTests` (G17): with an import held open no export starts, and with an export held open no import does. The review UI test, from Settings.
+  Files: `Trove/Import/ImportService.swift`, `Trove/ViewModels/ImportViewModel.swift` (new), `SettingsViewModel.swift`, `SettingsView.swift`, `TestSupport.swift`, tests.
+  **Verify:** `scripts/verify.sh ImportServiceTests ImportViewModelTests SettingsViewModelTests WishlistViewModelTests ItemListViewModelTests ImportColumnsTests ImportSchemaTests ImportWiringTests DocsSampleTests` green, re-run by the orchestrator.
 
 - [ ] **T019 — Delete everything. `review: per-task`.**
   Per plan §9, last part. `DeleteAllCopy` and `DeleteTarget` replaced; `.danger` button.
   Pattern: `SettingsViewModel.confirmDeleteAll`; `SaleRollbackTests` for a refused save.
   Tests: `SettingsViewModelTests` (G11): over `-seedCollection`'s data plus a bought wish with no plan, a photo and a value entry without owners: no row of any model on a second context, market rows cleared; cancelled, and refused by both the seam and a
-  store that refuses saves, every row, link and photo as before, and a message. `DeleteAllCopyTests`: all four kinds, one of each, some at zero, with and without iCloud. `DestructiveColourPolicyTests`.
+  store that refuses saves, every row, link and photo as before, and a message; (G17) refused while an export or an import is held open, and they while it is; only bought wishes left: enabled, and they go. `DeleteAllCopyTests`: all four kinds, one of each, some at zero, only bought wishes, with and without iCloud. `DestructiveColourPolicyTests`.
   Files: `Models/DeleteAllCopy.swift`, `SettingsViewModel.swift`, `SettingsView.swift`, `TroveButtonStyle.swift`, tests, `specs/SYNC-CHECKS.md` (two steps: it reaches the other device whole; both devices show the same tints).
   **Verify:** `scripts/verify.sh SettingsViewModelTests DeleteAllCopyTests DestructiveColourPolicyTests` green, re-run by the orchestrator; `grep -c "026" specs/SYNC-CHECKS.md` at least 1.
 
 - [ ] **T020 — First launch, still syncing, and a failed read.**
   Per plan §10.
   Pattern: `EmptyStateView`; `StillSyncingTests`.
-  Tests: `CollectionViewModelTests`: which of the four states. `StillSyncingTests`, `EmptyStateTests` re-pointed. `ScreenFitTests`: at 375 × 667 and the largest size. `CollectionUITests`: an empty app, Add a piece, and the page fills.
+  Tests: `CollectionViewModelTests`: which of the four states. `StillSyncingTests`, `EmptyStateTests` re-pointed. `ScreenFitTests`: at 375 × 667 and the largest size. `CollectionUITests`: an empty app, Add a piece, and the page fills; (G16) Delete everything over the example collection, then Back, and it is the first launch, from Wishlist's Settings too.
   Files: `Views/Collection/FirstLaunchView.swift` (new), `CollectionView.swift`, `CollectionViewModel.swift`, tests.
   **Verify:** `scripts/verify.sh CollectionViewModelTests StillSyncingTests EmptyStateTests ScreenFitTests TroveUITests/CollectionUITests` green.
 
@@ -215,13 +226,13 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: what `grep` finds under `Trove/`; the copy suites; `design/tokens.md`.
   **Verify:** `scripts/verify.sh WordingTests ExportSchemaTests PDFComposerTests ImportServiceTests ItemDeleteCopyTests SaleCopyTests SellPlanCopyTests MarketCopyTests SettingsViewModelTests` green.
 
-- [ ] **T022 — The Overview and the Items list go.**
-  Per plan's file list and §13's first table. Move the listed cases first, then delete views, view models, `.oldItems` and the temporary button. `documentTitle` and its neighbors move beside the export that uses them. Keep `ManualOrderHelper`
-  (exports, Wishlist) and `CategoryPathHelper`; delete what no longer has a caller.
+- [ ] **T022 — The Items list and the old view models go.**
+  Per plan's file list and §13's first table. Move the listed cases first, then delete the views, `ItemListViewModel`, `DashboardViewModel` (its view went in T006), `.oldItems` and the temporary button. `documentTitle` and its neighbors move beside the export that uses them. `ImportService.parseItems` goes, the
+  protocol's and both spies'; `parseWishlist` stays, the Wishlist calls it. Keep `ManualOrderHelper` (exports, Wishlist) and `CategoryPathHelper`; delete what no longer has a caller.
   Pattern: `025`'s T019.
-  Tests: as §13. The Done note lists each deleted test function and where its claim lives now, or that the behavior is gone and by which P-item.
-  Files: `Views/Dashboard/`, `Views/Items/{ItemListView,OwnedRows,SoldRows}.swift`, the two view models, their suites.
-  **Verify:** every suite edited, moved into or reading a touched source file, by name, green (T028 runs the whole set once); `grep -rnE "Dashboard|ItemListView|oldItems" Trove` finds nothing.
+  Tests: as §13; `ImportServiceTests`, `DocsSampleTests` and `UITestSeedTests` read pieces through `parse(at:)`, expecting what they did. The Done note lists each deleted test function and where its claim lives now, or that the behavior is gone and by which P-item.
+  Files: `Views/Items/{ItemListView,OwnedRows,SoldRows}.swift`, the two view models, `ImportService.swift`, `AppRouter.swift`, `CollectionView.swift`, their suites, `TestSupport.swift`.
+  **Verify:** every suite edited, moved into or reading a touched source file, by name, green (T028 runs the whole set once); `grep -rnE "Dashboard|ItemListView|oldItems|parseItems" Trove --include=*.swift` finds nothing.
 
 - [ ] **T023 — The UI suite, part one.**
   Per plan §13. The helper `openPiece(named:)`, the tab names, then the tests up to and including `006`'s. Links there are: Collection → piece, wish → its plan, Collection → wish, plan start → plan (criterion 14).
@@ -276,6 +287,7 @@ Money, saved data, import and export, sync only. A task that writes such a guard
 | T007 | `rollback()` removed when a plan is refused |
 | G12 (T017) | sold rows left out of the spreadsheet; the order changed |
 | G10 (T018) | wishes tried first; the second plan not compared; `rollback()` removed |
+| G17 (T018, T019) | `isBusy` without the import's half; `mayStart` always true |
 | G11 (T019) | bought wishes left; photos without an owner left; a save per kind; `rollback()` removed |
 
 ## Walkthrough list (for the close-out)
@@ -303,4 +315,4 @@ Reports to the person are in plain words: what can be tried, what differs from t
 
 | Task / invocation | Tier | Tokens | Outcome / miss reason |
 |---|---|---|---|
-| Plan and tasks draft (`sdd-planner`) | `opus` | 110,747 (113 tool uses, 10 min) | Draft at the implementation tier, no override (trial continuing). 30 tasks, 5 phases, 15 guards, 4 open questions |
+| Plan and tasks draft (`sdd-planner`) | `opus` | 110,747 (113 tool uses, 10 min) | Draft at the implementation tier, no override (trial continuing). 30 tasks, 5 phases, 15 guards, 4 open questions. After the sign-off's findings: 31 tasks (T006 split), 17 guards |

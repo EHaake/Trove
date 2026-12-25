@@ -17,8 +17,10 @@ their tints, and the value line), and new pages. **No model, relationship or sto
 
 ## Readings (the plan builds to each; overturn any at sign-off)
 
-- **R1 — A piece without a value** is in no money figure, on no line and in no count of buys, as
-  on today's Overview, whose Spent also covers valued items only. It does count in "90 pieces".
+- **R1 — An owned piece that was never valued** is in no money figure, on no line and in no count of
+  buys, as on today's Overview, whose Spent also covers valued items only. It does count in "90
+  pieces". One whose value was **cleared** is on the line until that day, and counts as a buy if bought
+  in the period; it is in no total and not in Paid, as today.
 - **R2 — A cleared value.** "The change ignores the drop" means a piece carries its last value
   through the gap, for the change only. A later value, or the sale, is measured from that one.
 - **R3 — A sale's last move isn't drawn.** On the sale day the line goes from the total before to
@@ -31,8 +33,8 @@ their tints, and the value line), and new pages. **No model, relationship or sto
 - **R6 — Rows keep today's words** ("Sony E, Keep 3", "+$900 vs paid"). The age of a value belongs
   to the value check, stage 5. Row differences stay muted, `025`'s rule, though the prototype colors
   them on the Sold tab.
-- **R7 — Settings from Wishlist's and Plans' "…"** goes to the same page, on the Collection tab.
-  One Settings, not a page and a sheet, until stage 6 rebuilds those menus.
+- **R7 — Settings from Wishlist's and Plans' "…"** is the same page, pushed on that tab's own stack,
+  so Back returns there.
 - **R8 — One piece without a value** opens its page directly, as today; two or more open a list.
 - **R9 — From a category, "From sales"** goes to that category's Sold tab.
 - **R10 — "This category" in search** is what is owned there, as in the prototype. Sold has a scope
@@ -78,8 +80,9 @@ Trove/Views/Shared/  MarginNumber (out of RuledRow), MeterBar   new
                      SideTabs, RowThumbnail, GearDrawingView, TabList, AddButton,
                      TroveButtonStyle   changed
 Trove/App/  ContentView, WordTabBar, UITestSeed, UITestSeedCollection (new), TroveApp
-Deleted in Phase 4: Views/Dashboard/ (OnwardArrow moves to Shared if still used),
-  ItemListView, OwnedRows, SoldRows, DashboardViewModel, ItemListViewModel
+Deleted in T006: Views/Dashboard/{DashboardView,SoldCard,PlansCard,OnwardArrow}
+Deleted in T008: Views/Dashboard/ValueRuler, once MeterBar has replaced it
+Deleted in T022: ItemListView, OwnedRows, SoldRows, DashboardViewModel, ItemListViewModel
 ```
 
 New files land in synchronized folders. **No `.pbxproj` edit.**
@@ -97,8 +100,9 @@ nonisolated struct CategoryPlace: Equatable, Hashable, Sendable {
 ```
 
 Split at "/", trim each part, make any run of white space one space, drop empty parts. The first part
-is the category, the second the type; the rest only shows on the row. A key is the part lowercased
-with no locale. So "photo / Lenses", "/Photo/Lenses" and "PHOTO/lenses/Sony E" are all Photo, Lenses.
+is the category, the second the type; the rest only shows on the row. A key is the part in composed
+Unicode (`precomposedStringWithCanonicalMapping`), then lowercased with no locale. It happens here and
+nowhere else: Swift calls "é" typed two ways equal, but §2's hash and §4's stored names wouldn't. So "photo / Lenses", "/Photo/Lenses" and "PHOTO/lenses/Sony E" are all Photo, Lenses.
 "", "/" and "  " are none. Every path gives exactly one key, so every piece is in one category
 **by construction** (criterion 7), and pages filter on `categoryKey`, never on a prefix.
 
@@ -128,8 +132,8 @@ they pass, brass, slate and green staying the prototype's.
 `CategoryTints(keys:)` takes the **set** of category keys in use (owned, sold and wishes) and gives
 each a tint:
 
-1. Listed keys, in the table's order, take their own. A second name for a taken tint ("photography"
-   beside "photo") goes on to step 2.
+1. Listed keys take their own, before anything else. Each tint has one first name; "photography" is
+   the only second name, and gets brass only while there is no "photo". Beside it, it goes on to step 2.
 2. The others, sorted by key, each prefer the tint numbered by a hash of the key written out here
    (FNV-1a over UTF-8, modulo 8; Swift's `hashValue` changes at every launch), and take the next free
    one if it is taken.
@@ -137,8 +141,9 @@ each a tint:
    that they repeat.
 
 It never sees a value, a date or an order. Two devices with the same categories agree, with nothing
-synced. **Limit, stated**: adding or removing a category can change the tint of another that isn't in
-the table, when both prefer the same one. The seven named ones never move.
+synced. The seven names of criterion 10, and Music, **never move**, whatever is added. **Limit, stated**: adding
+or removing a category can change the tint of one that isn't a first name: an unlisted one, or
+Photography when Photo is added beside it.
 
 `ThemeColors` gains `tints: [CategoryTint: (tile, line)]` in place of `tile` and `drawing`.
 `GearDrawingView` stays the only file that names them. It takes `categoryPath:`, with no default, and
@@ -183,8 +188,8 @@ day; never valued, at what was paid (spec). Tidying, each a test:
   dropped before the cut: a sale recorded today for last month, on a line still climbing to a newer
   value, would otherwise flatten days already drawn (criterion 5). The change is the same either way.
 
-**One exception to criterion 5, the spec's own**: selling a piece that never had a value puts it on the
-line from its purchase day, where it was absent while owned. So earlier points do rise by what was paid.
+**The spec's one exception**: a piece that never had a value isn't on the line while owned. Once sold it
+is, at what was paid, from its purchase to the sale, so that sale does raise earlier points by that much.
 
 **The start** is today less the period, by calendar, or for All the first purchase. A start before
 the first purchase becomes the first purchase's day, with nothing owned before it (R4). What
@@ -198,8 +203,10 @@ end to within a cent of it.
 **The change** is worked out per piece, not from the drawn line, so gaps can't leak in (R2):
 
     change = Σ (worth at the end − worth at the start)
-    worth at the start: the last value it had by then, or paid if bought in the period
-    worth at the end: the sale price if sold in the period, or the last value it has
+    worth at the start: where its line stands on the start day, slopes included;
+                        off the line because its value was cleared, the last value before that;
+                        bought in the period, what was paid
+    worth at the end:   the sale price if sold in the period, or the last value it has
 
 Pieces sold by the start day are left out. Rounded to cents once, at the end. For pieces without a
 cleared value this equals the spec's formula, and a test compares the two over invented collections.
@@ -232,30 +239,48 @@ Change **+110**: A +100, B 0, C −50, D +60, E 0. By the formula: 1,800 − 2,3
 Gain +300, From sales +110.
 Selling B on day 90 for 500, or buying another at any price with no value change, leaves +110 alone.
 Selling it changes no point before day 90.
+**A second, on its own**: bought day 15 for 400, valued 450 on day 25, cleared on day 70, still owned. The line
+rises by 400 on day 15, reaches 450 and drops it on day 70; change +50, 1 buy, nothing in the total.
 
 ## 4. The library, the choices, and speed
 
 ```swift
 @Observable final class CollectionLibrary {
-    struct Piece: Identifiable { let item: Item; let place: CategoryPlace; let worth: PieceWorth? /* id: persistentModelID */ }
+    struct Piece: Identifiable {            // plain copies only
+        let id: PersistentIdentifier; let itemID: UUID
+        let name, path: String; let serial: String?; let keep: Int
+        let valueCents: Int?; let paidCents: Int; let sale: Sale?
+        let place: CategoryPlace; let worth: PieceWorth?
+    }
+    struct Wish: Identifiable { /* the same idea: id, itemID, name, path, place, how soon, cost, hasPlan */ }
     private(set) var owned: [Piece]         // highest value first; no value last; then name, then id
     private(set) var sold: [Piece]          // SaleOrder.newestFirst (areInSoldOrder, moved)
-    private(set) var wishes: [WishlistItem] // not bought
+    private(set) var wishes: [Wish]         // not bought
     private(set) var categories: [CategoryFigures]
     private(set) var tints: CategoryTints
     private(set) var hasFailed: Bool
     private(set) var changes: Int           // bumped when the store saved or an import landed
     func load(); func loadIfStale()
+    func item(_ id: PersistentIdentifier) -> Item?; func wish(_ id: PersistentIdentifier) -> WishlistItem?
 }
 ```
 
 One fetch of `Item` with `valueHistory` and `photos` prefetched, one of `WishlistItem`. It reads and
 never writes; a test holds `context.hasChanges` false after a load (criterion 17).
 
+**A deleted row is never drawn.** A page under another keeps its place and can redraw, and reading a deleted
+model stops the app. So the figures and the view models hold plain copies and ids, never an `Item` or a
+`WishlistItem`. Only the library keeps the rows, and hands one out through `item(_:)` or `wish(_:)`, which
+give nil if it is deleted or has no context left. `ItemRow`, `SoldItemRow` and the pictures get theirs there as they are drawn,
+and nothing is drawn for nil. On every change that makes it stale the library also drops dead rows and their
+copies **at once**, without a fetch and whether or not a page is showing. The figures wait for the next load.
+
 **When it is stale**: a save on the store (`ModelContext.didSave`), `SyncMonitor.completedImports` or
 `settledCount` moving, or a new day. **To verify first in T003**: that `didSave` arrives for the main
-context, saved by the app and in memory. If it doesn't, the library gets `markChanged()`, called where
-the app already saves and reloads, and the plan is amended. A page calls `loadIfStale()` on
+context, saved by the app and in memory, on the default simulator **and on the oldest iOS among the allowed
+ones** (`TROVE_DESTINATION`). If it doesn't, the library gets `markChanged()`, called where
+the app already saves and reloads, and the plan is amended. `ContentView` also calls `loadIfStale()` when `adding`
+returns to nil, so the tints of a new category settle on every tab. A page calls `loadIfStale()` on
 appear and, only while it is showing, when `changes` moves. A page covered by another waits: changing a rating three pages deep must not
 reload 500 pieces. Pull to refresh calls `load()`.
 
@@ -285,15 +310,19 @@ enum CollectionRoute: Hashable {
     case category(String), piece(UUID), wish(UUID), unvalued, sales, settings, search(category: String?)
     case oldItems                                   // temporary, Phases 2 and 3 (Q6)
 }
-var collectionPath: [CollectionRoute]; var wishlistItemID: UUID?; var plansPath: [UUID]
+enum WishlistRoute: Hashable { case wish(UUID), settings }
+enum PlansRoute: Hashable { case plan(UUID), settings }
+var collectionPath: [CollectionRoute]; var wishlistRoute: WishlistRoute?; var plansPath: [PlansRoute]
 var adding: Adding?                                 // .piece(categoryKey:), .wish, .plan
 func add()                                          // by tab; a category on top pre-fills it
 func showPiece(_ id: UUID, categoryKey: String)     // [.category, .piece]
-func showSettings(); func showPlan(_ id: UUID)
+func showSettings()                                 // on the current tab's stack (R7)
+func showPlan(_ id: UUID)
 ```
 
-`tapTab` keeps its rules. The requests (`itemsRequest`, `wantsAddItemForm`) go with the Overview:
-a route says the same thing. Every push still goes through `tabDestination`.
+`tapTab` keeps its rules. The requests (`itemsRequest`, `wantsAddItemForm`, `wantsActivePlans`) and `DashboardScope` go
+with the Overview: a route says the same thing. Every push still goes through `tabDestination`. The two
+`settings` routes on Wishlist and Plans arrive in T017.
 
 **The bar** (criterion 1). `WordTabBar` draws `HStack(spacing: 10)`: the words' capsule, then a 56 pt
 `brass` circle with a 24 pt plus in `onBrass` and the bar's shadow. Centered, 16 at least from the sides.
@@ -323,6 +352,9 @@ Subhead 22 like title3, `lead` It 17 like body, line height 1.45.
 
 **Header bar** (Collection): two 44 pt buttons at the right, Settings then Search, 22 pt glyphs,
 `slider.horizontal.3` and `magnifyingglass`, ending 14 from the edge.
+
+**Title** (Collection): the eyebrow "90 pieces in 7 categories", 8, "Collection" (`PageTitle`). It counts what is
+owned and the categories holding it; "1 piece in 1 category", "0 pieces". Both scroll with the page, as on the other tabs.
 
 **`ValueSection`** (both pages): 30 above. Label over its rule ("Total value", or "Value"). `total` 58. 8. The
 change, `italic`, all of it in its gain or loss color: "+$188 in value over the past 3 years", or
@@ -385,7 +417,7 @@ collapsed. Margin numbers and bars are hidden.
 ## 7. Edit, Sell, Copy and Delete
 
 `PieceActionsViewModel` takes over `delete(id:row:)`, `duplicate(id:)`, `markSold`,
-`makeSaleFormViewModel` and `picturesACompletedPlan` from `ItemListViewModel`, over items handed in, not looked up in an array.
+`makeSaleFormViewModel` and `picturesACompletedPlan` from `ItemListViewModel`, over the library's `item(_:)`, not an array of its own.
 `.pieceActions(_:)` is the one modifier that hosts the edit sheet, the sale sheet, the delete alert and a
 failure alert, on the category page and the two lists. A refused delete rolls back (`loadForDeletion()`
 first), and **says so**, which today's list doesn't.
@@ -419,12 +451,23 @@ file isn't a list of pieces or wishes. Pieces need Name, Purchase Price and Purc
 Estimated Cost. Nothing was imported." Every other error keeps its sentence. `ImportViewModel` holds
 `ItemListViewModel`'s flow (review shown, planned again on confirm, one save, rollback) for either kind;
 `.importsSpreadsheet(_:)` hosts picker, review and alert for Settings and the first launch. The Wishlist
-keeps its own import until stage 6.
+keeps its own import, and so `parseWishlist`, until stage 6; `parseItems` goes in T022 with the Items list. Two
+sentences change, since there is no Items screen and Settings doesn't know which kind it has: a list of pieces opened
+from the Wishlist reads "This looks like a list of pieces. Import it from Settings instead. Nothing was imported.", and
+too large reads "The file is too large to import. Nothing was imported." for every caller.
+
+**One at a time.** `SettingsViewModel` owns the page's `ImportViewModel`, and its `isBusy` is its own activity or the
+import's. Exports, templates, refresh, import and Delete everything are all disabled by it, and each intent
+checks it again; the importer is given a `mayStart` closure for that, always true at the first launch.
 
 **Delete everything** (criterion 13). The alert counts at the tap: "90 pieces, 7 sales, 5 wishes and 2 plans go from
 this iPhone and iCloud. Export a spreadsheet first if you might want them back." Zero kinds are left out; without
 iCloud, so are its words. Plans are active and completed, `plannedRows()`'s count. It deletes every `Item` and `WishlistItem`, **bought
-ones too**, then any `Photo` or `ValueEntry` left without an owner, and clears the device's market rows, in one save. Items and wishes call `loadForDeletion()` first. A
+ones too**, and any ownerless `Photo` or `ValueEntry`, and clears the device's market rows, in one save. The
+ownerless ones are fetched **first**: once owners are being deleted, theirs look ownerless too. Then items and wishes
+call `loadForDeletion()`, then all go. "Wishes" counts those not bought. A bought wish with no plan shows nowhere in the app, so it isn't counted beside other
+things; when all four counts are 0 and such wishes remain, the sentence is "1 wish you've already bought goes from this
+iPhone and iCloud." The row is disabled only when there is no `Item` and no `WishlistItem` at all. A
 refused save rolls back and says nothing was deleted. `SettingsViewModel` gains `saveContext:` for that test. The drawn button is a red outline,
 1.5 pt, 48 high: `TroveButtonStyle` gets `.danger` back, with a caller. `DeleteTarget` and the three rows go.
 
@@ -439,7 +482,8 @@ All sold and nothing owned is not a first launch: $0, the chart, From sales and 
 
 ## 11. Words
 
-Every string on screen: item → piece, wanted or wishlist item → wish (R12). Not: `ExportSchema`'s headers, titles and file names, the
+Every string on screen: item → piece, wanted or wishlist item → wish (R12). Not: `ExportSchema`'s headers, titles and file names; the PDF's cover count
+("3 items", `PDFComposer`) and coverage line ("All items"); the
 import's column names, identifiers, code. `WordingTests` scans string literals for `item(s)` with a list of the
 allowed ones: a fact about views no other test reaches.
 
@@ -459,13 +503,15 @@ until T023 and T024 re-point them. `CollectionUITests` (new, T013) covers the pa
 
 | What | Happens to it |
 |---|---|
-| `DashboardViewModelTests`, `DashboardWiringTests`, `OverviewScreenTests` | criterion 3's figures move to `CollectionLibraryTests` as literals **before** deletion; the rest go in T022 |
+| `DashboardViewModelTests` | stays until T022, for G6; its figures are literals in `CollectionLibraryTests` by then |
+| `DashboardWiringTests`; `OverviewScreenTests` but for the bar's case; `MarketWiringTests`' `DashboardMarketWiringTests` | deleted in T006. Still true of Collection, so written again there in T009: nothing shares a line it needs at the largest size, each part is spoken as one, no value claims none, From sales only with sales. The bar's case moves to `MeterBar` in T008 |
+| The Overview's lines in `AppRouterTests`, `ContrastTests`, `GainOrLossTests`, `HeaderControlsWiringTests`, `MenuPolicyTests`, `PageTitleTests`, `PullToRefreshTests`, `ScreenFitTests`, `SettingsWiringTests`, `SoldStateWiringTests`, `StillSyncingTests`, `TabBarFadeTests`, `WordTabBarTests` | T006: re-pointed to `CollectionView`, or deleted and written again in T009 |
 | `ItemListViewModelTests`, `ItemReorderTests`, `ItemListSidesWiringTests`, `ItemListScreenTests`, `SoldSortOrderTests` | delete, sell and copy cases move to `PieceActionsViewModelTests`, import to `ImportViewModelTests`, search to `SearchViewModelTests`, newest first to `SaleOrderTests`; sorts, scopes, sides and drags go |
 | `ItemDeletionTests`, `ItemDuplicationTests`, `SaleRollbackTests`, `ValueRecordingTests` | same claims, new type |
 | `AppRouterTests`, `WordTabBarTests`, `HeaderBarTests`, `TabBarFadeTests`, `MenuPolicyTests` (no glass at all), `ContrastTests`, `ThemeTests`, `ScreenFitTests`, `EmptyStateTests`, `StillSyncingTests`, `HeaderControlsWiringTests`, `ExportWiringTests`, `ImportWiringTests` | re-pointed |
 | `SettingsViewModelTests`, `SettingsWiringTests`, `DeleteAllCopyTests`, `ImportServiceTests` | export cases **unedited**; delete and import rewritten |
 | Copy suites | new words only |
-| Model, store, sync, value history, CSV, PDF, market, photo and wishlist suites | untouched; a change there is a stop, words aside |
+| Model, store, sync, value history, CSV, PDF, market, photo and wishlist suites | untouched; a change there is a stop, except words, the Overview's part of `MarketWiringTests`, and `DocsSampleTests` and `UITestSeedTests` moving to `parse(at:)` in T022 |
 
 UI tests: deleted, those for sort and side switching on Items, export submenus, dragging a row on
 Items, the Overview's order menu, the Sold and Plans cards, the three delete-all rows and four tabs.
@@ -475,10 +521,10 @@ Untouched, those that stay on Wishlist or Plans.
 | # | Claim | Test |
 |---|---|---|
 | G1 | Every path has one category, and pages split the collection exactly | `CategoryPlaceTests`; `CollectionLibraryTests` over 40 paths |
-| G2 | Eight distinct tints, the same after values, order or dates change; listed ones never move | `CategoryTintTests`, 200 shuffles, hash literals typed |
+| G2 | Eight distinct tints, the same after values, order or dates change; first names never move, Photography only when Photo joins it; one tint however "é" is typed | `CategoryTintTests`, 200 shuffles, hash literals typed |
 | G3 | Line on tile at least 4.5 in both modes, on `page` too; lines 0.06 apart, tiles 0.02 (Oklab) | `ContrastTests` |
 | G4 | The worked example, every day and figure | `ValueLineTests` |
-| G5 | Buying, or selling at the current value, leaves the change alone; no sale of a valued piece, back-dated ones included, moves an earlier point; the last point is the total; change is the formula | `ValueLineTests`, invented collections from a fixed seed |
+| G5 | Buying, or selling at the current value, leaves the change alone; no sale moves an earlier point, back-dated ones included, except of a piece never valued, which adds exactly what was paid from its purchase; the last point is the total; change is the formula | `ValueLineTests`, invented collections from a fixed seed |
 | G6 | Total, paid, gain, sales are the old view model's | `CollectionLibraryTests`, compared with `DashboardViewModel` while both exist, then literals |
 | G7 | Period changes line, change and counts together; choices survive a new store over the same defaults | `CollectionViewModelTests`, `BrowseChoicesTests`, keys typed |
 | G8 | Sections add up to the category in all three orders | `CategoryViewModelTests` |
@@ -489,6 +535,8 @@ Untouched, those that stay on Wishlist or Plans.
 | G13 | Nothing shortened at 375 pt, three sizes, both modes | `ScreenFitTests`, new screens |
 | G14 | + never covers the last content; pre-fills; opens the new piece over its category; search returns to itself | `CollectionUITests` |
 | G15 | Reading writes nothing | `CollectionLibraryTests` |
+| G16 | No deleted row is handed out or drawn, on a covered page too | `CollectionLibraryTests`; `CollectionUITests`: delete a piece from its page and go back to its category; delete the wish a category shows and return; Delete everything, then Back to the first launch |
+| G17 | Export, import and Delete everything exclude each other | `SettingsViewModelTests`, each held open while the others are asked for |
 
 ## 14. What isn't covered, and limits
 
