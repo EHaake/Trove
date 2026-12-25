@@ -2,8 +2,9 @@
 
 **Status**: **Approved** (2026-12-25) by the person, with the ten **P-items** as
 written; they are now decisions. **Amended** 2026-12-25 by the project's coordinator, not
-yet seen by the person: how a sale moves the chart ("How the chart counts") and
-criterion 5, which contradicted each other. They are to hear of it at the first pause.
+yet seen by the person, who is to hear of it at the first pause: how a sale moves the
+chart ("How the chart counts") and criterion 5, which contradicted each other; Copy
+stays; the PDF gains the sales; criterion 14 covers today's links; the asking-price line goes.
 
 **Depends on**: `016-collection-value-history` (the dated values the chart reads),
 `025-new-look` (every shared piece), `021-import-expansion` (import and its review).
@@ -94,8 +95,8 @@ Records and the Log in stage 8. Nothing on screen points to them until then.
   iPhone. It starts as a list by Type. Groups join in stage 4, as the first choice.
 - **Sold**: what was made on sales, then each sale, newest first, with its gain or loss.
   Fees join in stage 5.
-- A row keeps its swipes for Edit, Sell and Delete. Touching and holding a row or a
-  square offers the same three.
+- A row keeps its swipes for Edit, Sell, Copy and Delete. Touching and holding a row or a
+  square offers the same four.
 
 ### Category tints
 
@@ -119,7 +120,8 @@ Opened from Collection, as a page:
 
 - **Appearance**, as today.
 - **Your data**: Export a spreadsheet, Export a PDF, Import a spreadsheet, Get a blank
-  template. The first two always cover everything (P5). Import tells whether a file
+  template. The first two always cover everything (P5); the PDF export gains the sales as
+  one more file. Import tells whether a file
   holds pieces or wishes and then shows today's review screen.
 - **Market** and **iCloud**, as today. Market leaves with Reverb in stage 5.
 - **Delete everything** replaces the three separate deletes. It names what will go
@@ -151,6 +153,7 @@ import.
 | Sorting sales by price, paid, gain or name | Gone; newest first (P9) |
 | Exporting only what a filter shows | Gone; exports cover everything (P5) |
 | Ordering categories by count | Gone; highest value first (P10) |
+| Overview's Reverb asking-price line | Gone; each piece keeps its own until stage 5 |
 
 Wishlist and Plans keep today's layout, their "…" menus and Wishlist's search field
 until stage 6. An order dragged by hand stays stored but no longer shows.
@@ -174,19 +177,20 @@ until stage 6. An order dragged by hand stays stored but no longer shows.
   path, letter case or number of parts, including one with no category.
 - [ ] 8. Pieces can be organized three ways in both views. Sections add up to the
   category. Each category keeps its own choices after a relaunch.
-- [ ] 9. Edit, Sell and Delete work from a row and from a square, and Delete asks first.
+- [ ] 9. Edit, Sell, Copy and Delete work from a row and from a square, and Delete asks first.
 - [ ] 10. Photo, Audio, Displays, Microphones, Instruments, PC Components and Computers
   have seven different tints, in both modes, that stay the same when values change. Text
   and drawings on them keep the contrast `025` set.
 - [ ] 11. Search finds a piece, a wish and a sale by each field listed, in the right
   scope, and opening a result leads back to the search.
-- [ ] 12. The exports hold the same rows and columns as today's exports of everything. A
+- [ ] 12. The exports hold the same rows and columns as today's exports of everything,
+  plus the PDF of sales. A
   file of pieces and a file of wishes are each recognized, and any other file is refused
   in words.
 - [ ] 13. Delete everything removes all pieces, sales, wishes, plans and photos, and
   nothing if it is cancelled or the save fails.
-- [ ] 14. Links from elsewhere, such as a plan to a piece or a bought wish to its piece,
-  still arrive at the right page.
+- [ ] 14. Links that exist today still arrive at the right page. A link from a plan to a
+  piece and from a bought wish to its piece come in stage 6.
 - [ ] 15. With 500 pieces, Collection, a category and search open and scroll without a
   visible stall.
 - [ ] 16. Every new screen fits a small iPhone, works at the largest text size, and is

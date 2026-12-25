@@ -499,15 +499,11 @@ Untouched, those that stay on Wishlist or Plans.
 - **Amounts in several currencies** are summed as if one, as today.
 - **iCloud**: two steps go to `specs/SYNC-CHECKS.md`; no manual pass.
 
-## Open questions (for the person)
+## Questions settled
 
-1. **Copy.** Spec: "A row keeps its swipes for Edit, Sell and Delete." Today there is a fourth, Copy, which is
-   the only way to duplicate a piece, and the table of what goes doesn't list it. Keep it (recommended, and built so), or drop it?
-   T010.
-2. **The PDF of everything.** Spec: exports "always cover everything" (P5), and "hold the same rows and columns as
-   today's exports of everything". Today's PDF of everything leaves sold pieces out; a PDF of sold pieces exists
-   only on the Items list, which goes. Add it as a third file (recommended), or leave sales out of the PDF? T017.
-3. **Links that don't exist.** Criterion 14 names links from a plan to a piece and from a bought wish to its piece. Neither exists
-   today. Test the links there are (recommended; those two belong to stage 6's pages), or add them now? T013, T023.
-4. **The asking-price line.** The Overview's "Market · $18,400 · 12 of 34 items" isn't on the spec's page or in
-   its table of what goes. Drop it now (recommended, Reverb leaves in stage 5), or keep it until then? T009.
+By the project's coordinator, 2026-12-25; the person hears of them at the first pause. `spec.md` is amended.
+
+1. Copy stays, on the swipe and in the touch-and-hold menu of rows and squares (T010, T015).
+2. Settings' PDF export adds the sold pieces as one more file (T017).
+3. Criterion 14 covers the links that exist today. Plan to piece, and bought wish to piece, are stage 6's (T023).
+4. The Overview's asking-price line isn't on Collection (T009).

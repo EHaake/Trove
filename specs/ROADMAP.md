@@ -390,6 +390,9 @@ actually useful once the app is in daily use.
   Collection, leaving Collection, Wishlist and Plans, and puts the + button beside the bar.
   Icons, if any, are a spec of their own after that, in the style of
   `design/elements/025-new-look/illustrations/`.
+- **Redesign stage 6: two links to a piece** — added 2026-12-25 while planning `026`. From a
+  sell plan to a piece on it, and from a bought wish to the piece it became. Neither exists
+  today; they belong with stage 6's Wishlist and Plans pages.
 - **Reverb matches and refreshes fail** — found 2026-12-24 at `025`'s device pass, in merged
   code; its own branch (`fix/reverb-product-address`). Reverb now answers 404 at
   `/api/comparison_shopping_pages/{id}`, which `ReverbMarketService.product(id:)` asks for, so a

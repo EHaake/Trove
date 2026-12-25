@@ -16,7 +16,7 @@ through a second `ModelContext`. Dates and time zones in tests are fixed. New so
 new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no simulator: tasks marked
 **[general-purpose]** go to that agent, on the simulators already allowed (Trove Look, Look 2, SE).
 
-**Open questions** (plan, end). T009, T010, T017 and T023 build the recommended answer unless the person says otherwise first.
+**Questions settled** at the end of `plan.md`; T009, T010, T015, T017 and T023 build to them.
 
 ---
 
@@ -151,14 +151,14 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
 
   **Phase 2 closes here — review, then PAUSE for the person**, with the sheets. The report says: search, export of a part, sorting and import are for now under
   "All items (temporary)" at the foot of Collection; Settings opens from the header; words still say "item" in places; an empty collection still shows a plain page.
-  It also tells them how a sale moves the chart (the spec's amendment of 2026-12-25, which they haven't seen), and what selling a never-valued piece does to earlier days (plan §3).
+  It also tells them how a sale moves the chart (the spec's amendment of 2026-12-25, which they haven't seen), and what selling a never-valued piece does to earlier days (plan §3), and the four settled questions.
 
 ## Phase 3 — Search, Settings and the first launch · walkthrough: search from Collection and from a category; touch and hold; Settings as a page; import a file; Delete everything on example data; an empty app
 
 - [ ] **T015 — Touch and hold.**
   Per plan §7, last sentence, on rows, squares and sales rows (Delete alone there, as their swipe).
   Pattern: `DetailOverflowMenu`'s rows; `DestructiveColourPolicyTests`.
-  Tests: `CollectionUITests`: from a square and from a row, the three choices open the right thing. `MenuPolicyTests` still green.
+  Tests: `CollectionUITests`: from a square and from a row, the four choices (Edit, Sell, Copy, Delete) do the right thing. `MenuPolicyTests` still green.
   Files: `PieceSections.swift`, `PieceSquare.swift`, `PieceListView.swift`, tests.
   **Verify:** `scripts/verify.sh MenuPolicyTests DestructiveColourPolicyTests TroveUITests/CollectionUITests` green.
 
@@ -171,7 +171,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   **Verify:** `scripts/verify.sh SearchViewModelTests AppRouterTests ScreenFitTests TroveUITests/CollectionUITests` green.
 
 - [ ] **T017 — Settings as a page.**
-  Per plan §9 up to *Import*, R7, R11. Pushed; the two exports, templates in one row, Market, iCloud and About as they are; four sheets and `sheetColorScheme` go. Open question 2 decides whether the PDF has a sold document.
+  Per plan §9 up to *Import*, R7, R11. Pushed; the two exports, templates in one row, Market, iCloud and About as they are; four sheets and `sheetColorScheme` go. The PDF export gains a document of sold pieces.
   Pattern: `SettingsView`'s own rows.
   Tests: `SettingsViewModelTests` with every export test **unedited** (G12); both templates in one set. `SettingsWiringTests`: every tab reaches Settings. A live change of appearance recolors the page (hosted). `ScreenFitTests`.
   Files: `Views/Settings/SettingsView.swift`, `ViewModels/SettingsViewModel.swift`, `WishlistView.swift`, `PlansView.swift`, `CollectionView.swift`, `Theme/AppearanceChoice+Theme.swift`, tests.
@@ -224,7 +224,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   **Verify:** every suite edited, moved into or reading a touched source file, by name, green (T028 runs the whole set once); `grep -rnE "Dashboard|ItemListView|oldItems" Trove` finds nothing.
 
 - [ ] **T023 — The UI suite, part one.**
-  Per plan §13. The helper `openPiece(named:)`, the tab names, then the tests up to and including `006`'s. Links there are: Collection → piece, wish → its plan, Collection → wish, plan start → plan (criterion 14, open question 3).
+  Per plan §13. The helper `openPiece(named:)`, the tab names, then the tests up to and including `006`'s. Links there are: Collection → piece, wish → its plan, Collection → wish, plan start → plan (criterion 14).
   Files: `TroveUITests/TroveUITests.swift`.
   **Verify:** each touched test run by name with `scripts/verify.sh TroveUITests/TroveUITests/<name> …`, count checked; deleted ones listed with their P-item.
 
