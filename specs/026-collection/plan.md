@@ -382,15 +382,15 @@ stays in your charts up to the day it left."
 are buttons, one selected. A section header is a header and a button that says expanded or
 collapsed. Margin numbers and bars are hidden.
 
-## 7. Edit, Sell and Delete
+## 7. Edit, Sell, Copy and Delete
 
 `PieceActionsViewModel` takes over `delete(id:row:)`, `duplicate(id:)`, `markSold`,
 `makeSaleFormViewModel` and `picturesACompletedPlan` from `ItemListViewModel`, over items handed in, not looked up in an array.
 `.pieceActions(_:)` is the one modifier that hosts the edit sheet, the sale sheet, the delete alert and a
 failure alert, on the category page and the two lists. A refused delete rolls back (`loadForDeletion()`
 first), and **says so**, which today's list doesn't.
-Swipes are today's, Copy included (open question 1). Touch and hold is a system `.contextMenu` with Edit,
-Sell and Delete on a row and a square, Delete in red.
+Swipes are today's, Copy included. Touch and hold is a system `.contextMenu` with Edit,
+Sell, Copy and Delete on a row and a square, Delete in red.
 
 ## 8. Search
 
@@ -411,7 +411,7 @@ Layout: 50 pt field line with a 20 pt glass, `searchInput`, "Cancel" in `brass` 
 Settings becomes a pushed page on `page`, not a sheet on `raise`. Its rows have two lines, 58 high at least,
 padding 9: `rowTitle` over `italic`, and a chevron. The sheet's hosts and their color-scheme workaround go.
 
-**Export** stays `exportEverythingAsCSV` and `…AsPDF`, byte for byte (criterion 12). What PDF covers is open question 2.
+**Export** stays `exportEverythingAsCSV` and `…AsPDF`, byte for byte (criterion 12). The PDF export adds one document, of the sold pieces.
 
 **Import.** `ImportService` gains `parse(at:timeZone:locale:) -> ParsedImport` (`.pieces(sheet)`, `.wishes(sheet)`), reading
 the file once: the pieces' columns, then, on `wrongList` or missing columns, the wishes'. Neither: `ImportError.unrecognized`, "This
