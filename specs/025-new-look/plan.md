@@ -541,8 +541,6 @@ Files go to the scratchpad, never the repository.
 - **Hosted screens** see only text that SwiftUI draws. A field's own text and hint, a
   segmented picker, a navigation title and an alert aren't seen; nor is a word broken in
   the middle. A sheet is measured only where `HostedScreen` lists it.
-- **The Plans tab's Completed side** isn't hosted, since only a tap opens it. Its rows are
-  the Active side's.
 
 ## 12. Tests: replaced, re-pointed, untouched
 

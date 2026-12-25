@@ -1159,7 +1159,7 @@ once, and the screens not converted only have to work and pass.
   `TabList` builds its content in the screen's own body on purpose. The Sold side at
   the default size still doesn't fill G19's screen.
 
-- [ ] **T017 — Plans and the Sell Plan.**
+- [x] **T017 — Plans and the Sell Plan.**
   Per plan §3, §4, §6, Q6; criteria 1, 4, 5, 8, 9, 12. The Plans list, both sides; the
   Sell Plan's figures, candidate rows, sold rows, record and empty states. At the
   accessibility sizes both screens' headers sit in one scroll container with what is under
@@ -1198,6 +1198,16 @@ once, and the screens not converted only have to work and pass.
   identity by side. Test that each side opens at its first row, both ways, as on Items.
   **From T013**: "COVERED · 3 OF 5 ITEMS" wraps at the default size and unbalances the card.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
+  **Done**: Plans takes `TabList`, `HeaderBar` and `SideTabs`; the Sell Plan is one
+  scrolling page with only its bar pinned, two 36 pt figures or three at 23, and
+  numbered candidates with a 24 pt checkbox. `RowName` keeps a short slashed part
+  (f/2.8) together on every row. `ItemListHeader.swift` and its tests are deleted.
+  `ScreenFitTests`' known-issue list is empty and its mechanism gone. Plans' last row
+  ends 48 above the bar. Plans has a caps line, "3 ACTIVE". 2,274 tests pass with no
+  known issues; 22 UI tests; 48 of 49 mutations red, the last claimed by no guard.
+  Differs from the prototype: no fund bar or "under the goal" (the spec forbids
+  framing a shortfall), no "Open the wish", "Add pieces", eBay or "New plan", Buy and
+  Delete as words, rules between candidates, no money on the Plans list.
 
 - [x] **T018a — Settings and the import review.**
   Per plan §4, §6, Q9; criteria 1, 8, 9, 12, 14. The appearance as three chips in the same
@@ -1502,3 +1512,4 @@ here too.
 | T019a (`sdd-implementer`, two rounds) | implementation | 253,197 cumulative (50 tool uses, 27 min) | Stopped on a judgment call: page breaks moved; built after the review |
 | T019a decision (`skeptical-reviewer`) | top | 62,847 (4 tool uses, 1 min) | Track Inter by −2.5% in the PDF alone |
 | T016 (`sdd-implementer`) | implementation | 185,167 (211 tool uses, 127 min) | Green; no fix needed |
+| T017 (`sdd-implementer`) | implementation | 348,662 (153 tool uses, 105 min) | Green; no fix needed |
