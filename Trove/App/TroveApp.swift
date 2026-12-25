@@ -114,6 +114,23 @@ struct TroveApp: App {
                     fatalError("Could not seed the example collection: \(error)")
                 }
             }
+            // 026: the ninety pieces the Collection tab is looked at with, and
+            // the five hundred its speed is measured with. Each has its own
+            // argument and guard, like the six above.
+            if UITestSeed.shouldSeedCollection(mode: store.mode, arguments: ProcessInfo.processInfo.arguments) {
+                do {
+                    try UITestSeed.collection(into: store.container.mainContext, now: .now)
+                } catch {
+                    fatalError("Could not seed the collection of ninety: \(error)")
+                }
+            }
+            if UITestSeed.shouldSeedLargeCollection(mode: store.mode, arguments: ProcessInfo.processInfo.arguments) {
+                do {
+                    try UITestSeed.largeCollection(into: store.container.mainContext, now: .now)
+                } catch {
+                    fatalError("Could not seed the collection of five hundred: \(error)")
+                }
+            }
             // Built from the mode rather than independently: a store with no
             // CloudKit mirror has nothing to wait for, and the monitor is
             // what keeps every empty state from having to know that.

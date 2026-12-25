@@ -51,7 +51,7 @@ private func loaded(_ context: ModelContext) -> CollectionLibrary {
 @Suite("Collection library, its figures")
 struct CollectionLibraryTests {
     enum Seed: CaseIterable {
-        case sellPlan, sold, plans, sharedID, look
+        case sellPlan, sold, plans, sharedID, look, collection
 
         func write(into context: ModelContext) throws {
             switch self {
@@ -60,6 +60,7 @@ struct CollectionLibraryTests {
             case .plans: try UITestSeed.plans(into: context, now: noon)
             case .sharedID: try UITestSeed.sharedID(into: context, now: noon)
             case .look: try UITestSeed.look(into: context, now: noon)
+            case .collection: try UITestSeed.collection(into: context, now: noon)
             }
         }
 
@@ -76,6 +77,8 @@ struct CollectionLibraryTests {
                 (3, 0, 585_000, 510_000, 75_000, .init(count: 4, proceedsCents: 950_000, realisedDeltaCents: 160_000))
             case .look:
                 (8, 1, 2_168_000, 1_974_800, 193_200, .init(count: 2, proceedsCents: 205_000, realisedDeltaCents: -89_900))
+            case .collection:
+                (90, 6, 11_726_500, 13_035_600, -1_309_100, .init(count: 12, proceedsCents: 1_663_000, realisedDeltaCents: -326_300))
             }
         }
     }
