@@ -100,8 +100,8 @@ nonisolated struct CategoryPlace: Equatable, Hashable, Sendable {
 ```
 
 Split at "/", trim each part, make any run of white space one space, drop empty parts. The first part
-is the category, the second the type; the rest only shows on the row. A key is the part in composed
-Unicode (`precomposedStringWithCanonicalMapping`), then lowercased with no locale. It happens here and
+is the category, the second the type; the rest only shows on the row. A key is the part
+lowercased with no locale, then in composed Unicode (`precomposedStringWithCanonicalMapping`; "J̌" composes only in lower case). It happens here and
 nowhere else: Swift calls "é" typed two ways equal, but §2's hash and §4's stored names wouldn't. So "photo / Lenses", "/Photo/Lenses" and "PHOTO/lenses/Sony E" are all Photo, Lenses.
 "", "/" and "  " are none. Every path gives exactly one key, so every piece is in one category
 **by construction** (criterion 7), and pages filter on `categoryKey`, never on a prefix.
@@ -122,12 +122,12 @@ they pass, brass, slate and green staying the prototype's.
 | brass | F4E8D3 / 7A4E14 | 383024 / DDB87A | photo, photography |
 | slate | E7E9EA / 44566F | 2E333A / A9BCD8 | music |
 | green | E6ECDF / 3F6246 | 2D362B / A3CBA8 | audio |
-| teal | DDECEA / 24605F | 263736 / 8CCBC6 | displays |
-| rose | F4E1E7 / 8A3F5A | 3B2B31 / E5A6BC | microphones |
-| plum | EBE3F1 / 654A80 | 342D3B / C9B0DE | instruments |
-| olive | ECEBCF / 5C5C1C | 34341F / CDCB84 | pc components |
-| clay | F8E1D6 / 8F4426 | 3D2C24 / EBA483 | computers |
-| neutral | F1EBDF / 6A6153 | 322E27 / B8AE9D | no category |
+| teal | D8EDEB / 076166 | 253737 / 82CBCF | displays |
+| rose | F5E1E6 / 8A3F5A | 3B2B31 / E5A6BC | microphones |
+| plum | E9E3F2 / 654A80 | 342D3B / CBAEE1 | instruments |
+| olive | E8ECCF / 5E5C13 | 34341D / C9CF85 | pc components |
+| clay | F8E0D5 / 92422A | 3F2B25 / EBA383 | computers |
+| neutral | F4EEE4 / 6A6153 | 302D28 / B8AE9D | no category |
 
 `CategoryTints(keys:)` takes the **set** of category keys in use (owned, sold and wishes) and gives
 each a tint:
@@ -522,7 +522,7 @@ Untouched, those that stay on Wishlist or Plans.
 |---|---|---|
 | G1 | Every path has one category, and pages split the collection exactly | `CategoryPlaceTests`; `CollectionLibraryTests` over 40 paths |
 | G2 | Eight distinct tints, the same after values, order or dates change; first names never move, Photography only when Photo joins it; one tint however "é" is typed | `CategoryTintTests`, 200 shuffles, hash literals typed |
-| G3 | Line on tile at least 4.5 in both modes, on `page` too; lines 0.06 apart, tiles 0.02 (Oklab) | `ContrastTests` |
+| G3 | Line on tile at least 4.5 in both modes, on `page` too; lines 0.06 apart, tiles 0.019 (Oklab; the prototype's slate and green are 0.0192) | `ContrastTests` |
 | G4 | The worked example, every day and figure | `ValueLineTests` |
 | G5 | Buying, or selling at the current value, leaves the change alone; no sale moves an earlier point, back-dated ones included, except of a piece never valued, which adds exactly what was paid from its purchase; the last point is the total; change is the formula | `ValueLineTests`, invented collections from a fixed seed |
 | G6 | Total, paid, gain, sales are the old view model's | `CollectionLibraryTests`, compared with `DashboardViewModel` while both exist, then literals |

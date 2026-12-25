@@ -22,7 +22,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
 
 ## Phase 1 — Categories, tints and the value line (**foundational**) · walkthrough: none — calculations and example data; no screen reads them yet
 
-- [ ] **T001 — Which category, and which tint.**
+- [x] **T001 — Which category, and which tint.**
   Per plan §1 and §2. `CategoryPlace`, `CategoryTint`, `CategoryTints(keys:)`; `ThemeColors.tints` beside `tile` and `drawing`,
   which T005 removes. Adjust the starting colors until G3 passes; brass, slate and green stay. Put the final values in plan §2's table and
   `design/tokens.md`.
@@ -318,3 +318,4 @@ Reports to the person are in plain words: what can be tried, what differs from t
 |---|---|---|---|
 | Plan and tasks draft (`sdd-planner`) | `opus` | 110,747 (113 tool uses, 10 min) | Draft at the implementation tier, no override (trial continuing). 30 tasks, 5 phases, 15 guards, 4 open questions. After the sign-off's findings: 31 tasks (T006 split), 17 guards; second run 225,142 (83 tool uses) |
 | Sign-off (`skeptical-reviewer`) | `opus` | 210,352, then 268,268 | 3 blocking: T006 couldn't build, the change's sentence against its example, criterion 5. Re-review: two resolved, T006's tests still short of three suites; fixed by the orchestrator under the cap |
+| T001 (`sdd-implementer`) | `opus` | 101,289 | Stopped on one value: the prototype's slate and green tiles are 0.0192 apart, under the plan's 0.02. The orchestrator kept the approved colors and set the floor at 0.019 |

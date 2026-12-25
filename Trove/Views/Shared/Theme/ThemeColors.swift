@@ -51,6 +51,9 @@ struct ThemeColors: Sendable {
     let tile: Color
     let drawing: Color
 
+    /// The same two for each category. `CategoryTints` says which a category has.
+    let tints: [CategoryTint: (tile: Color, line: Color)]
+
     /// The category bar's swatches, in assignment order: brass and two paler
     /// steps of it. Every later category takes `label`. Green and red stay out,
     /// because they mean a gain and a loss.
@@ -95,6 +98,17 @@ extension ThemeColors {
 
         tile: Color(hex: "#383024"),
         drawing: Color(hex: "#DDB87A"),
+        tints: [
+            .brass: (tile: Color(hex: "#383024"), line: Color(hex: "#DDB87A")),
+            .slate: (tile: Color(hex: "#2E333A"), line: Color(hex: "#A9BCD8")),
+            .green: (tile: Color(hex: "#2D362B"), line: Color(hex: "#A3CBA8")),
+            .teal: (tile: Color(hex: "#253737"), line: Color(hex: "#82CBCF")),
+            .rose: (tile: Color(hex: "#3B2B31"), line: Color(hex: "#E5A6BC")),
+            .plum: (tile: Color(hex: "#342D3B"), line: Color(hex: "#CBAEE1")),
+            .olive: (tile: Color(hex: "#34341D"), line: Color(hex: "#C9CF85")),
+            .clay: (tile: Color(hex: "#3F2B25"), line: Color(hex: "#EBA383")),
+            .neutral: (tile: Color(hex: "#302D28"), line: Color(hex: "#B8AE9D")),
+        ],
 
         categorySwatches: [Color(hex: "#DBA850"), Color(hex: "#A07A3B"), Color(hex: "#6E5730")]
     )
@@ -124,6 +138,17 @@ extension ThemeColors {
 
         tile: Color(hex: "#F4E8D3"),
         drawing: Color(hex: "#7A4E14"),
+        tints: [
+            .brass: (tile: Color(hex: "#F4E8D3"), line: Color(hex: "#7A4E14")),
+            .slate: (tile: Color(hex: "#E7E9EA"), line: Color(hex: "#44566F")),
+            .green: (tile: Color(hex: "#E6ECDF"), line: Color(hex: "#3F6246")),
+            .teal: (tile: Color(hex: "#D8EDEB"), line: Color(hex: "#076166")),
+            .rose: (tile: Color(hex: "#F5E1E6"), line: Color(hex: "#8A3F5A")),
+            .plum: (tile: Color(hex: "#E9E3F2"), line: Color(hex: "#654A80")),
+            .olive: (tile: Color(hex: "#E8ECCF"), line: Color(hex: "#5E5C13")),
+            .clay: (tile: Color(hex: "#F8E0D5"), line: Color(hex: "#92422A")),
+            .neutral: (tile: Color(hex: "#F4EEE4"), line: Color(hex: "#6A6153")),
+        ],
 
         categorySwatches: [Color(hex: "#86581A"), Color(hex: "#B98B4C"), Color(hex: "#DDC08E")]
     )

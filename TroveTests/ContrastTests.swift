@@ -7,7 +7,7 @@ import Testing
 /// 4.5 to 1, in both palettes (criterion 3), and no fill in light mode is dark
 /// (criterion 2). The list is `design/tokens.md`'s "Contrast" table.
 ///
-/// It is complete only while `soft`, `tint`, `tile` and the swipe fills stay inside
+/// It is complete only while `soft`, `tint`, `tile`, `tints` and the swipe fills stay inside
 /// the files that own them, which `onlyTheirOwnersDrawTheGrounds` holds.
 ///
 /// Mutations (T004a), each red on its own: light `label` at 7F7464; dark `red`
@@ -111,7 +111,7 @@ struct ContrastTests {
             // text color (G21).
             "Trove/Views/Shared/GearDrawingView.swift": ["tile": 1, "drawing": 1],
         ]
-        let ground = try Regex(#"\bcolors\.(soft|tint|tile|drawing|redFill|brassFill|neutralFill)\b"#, as: (Substring, Substring).self)
+        let ground = try Regex(#"\bcolors\.(soft|tint|tile|drawing|tints|redFill|brassFill|neutralFill)\b"#, as: (Substring, Substring).self)
             .wordBoundaryKind(.simple)
 
         var found: [String: [String: Int]] = [:]
@@ -190,12 +190,43 @@ struct ContrastTests {
             ("brass", colors.brass), ("tint", colors.tint), ("tile", colors.tile), ("label", colors.label),
             ("redFill", colors.redFill), ("brassFill", colors.brassFill), ("neutralFill", colors.neutralFill),
         ] + colors.categorySwatches.enumerated().map { ("swatch \($0.offset + 1)", $0.element) }
+            + colors.tints.map { ("\($0.key) tile", $0.value.tile) }
 
         for (name, fill) in fills {
             // Black's own luminance is 0, so the ratio against it gives the
             // fill's back.
             let luminance = Contrast.ratio(fill, on: black) * 0.05 - 0.05
             #expect(luminance >= 0.10, "\(name) has a luminance of \(luminance)")
+        }
+    }
+
+    /// A drawing's lines on its category's tile, and on the page, where a wish's
+    /// drawing sits.
+    @Test(arguments: Palette.allCases, CategoryTint.allCases)
+    func aTintsLineReadsOnItsTileAndThePage(palette: Palette, tint: CategoryTint) throws {
+        let colors = palette.colors
+        let (tile, line) = try #require(colors.tints[tint])
+        for (name, ground) in [("its tile", tile), ("page", colors.page)] {
+            let ratio = Contrast.ratio(line, on: ground)
+            #expect(ratio >= 4.5, "\(tint)'s line on \(name) measures \(ratio):1 in \(palette.rawValue)")
+        }
+    }
+
+    /// Every pair, not only neighbours: any two categories can be on a page
+    /// together. The tiles' floor is just under the approved prototype's own closest
+    /// pair, slate and green in light (0.0192).
+    @Test(arguments: Palette.allCases)
+    func tintsAreTellableApart(palette: Palette) throws {
+        let tints = CategoryTint.allCases
+        for (index, first) in tints.enumerated() {
+            for second in tints.dropFirst(index + 1) {
+                let one = try #require(palette.colors.tints[first])
+                let other = try #require(palette.colors.tints[second])
+                let lines = Perceptual.distance(one.line, other.line)
+                let tiles = Perceptual.distance(one.tile, other.tile)
+                #expect(lines >= 0.06, "the lines of \(first) and \(second) are \(lines) apart in \(palette.rawValue)")
+                #expect(tiles >= 0.019, "the tiles of \(first) and \(second) are \(tiles) apart in \(palette.rawValue)")
+            }
         }
     }
 

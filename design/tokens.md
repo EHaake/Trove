@@ -65,6 +65,31 @@ a loss.
 
 Neighbors must stay at least the tested minimum distance apart.
 
+### Category tints
+
+`tints`: the ground and the lines of a gear drawing, by category. Not text
+colors.
+
+| Tint | Light tile | Light line | Dark tile | Dark line | Always |
+|---|---|---|---|---|---|
+| brass | `#F4E8D3` | `#7A4E14` | `#383024` | `#DDB87A` | Photo; Photography while there is no Photo |
+| slate | `#E7E9EA` | `#44566F` | `#2E333A` | `#A9BCD8` | Music |
+| green | `#E6ECDF` | `#3F6246` | `#2D362B` | `#A3CBA8` | Audio |
+| teal | `#D8EDEB` | `#076166` | `#253737` | `#82CBCF` | Displays |
+| rose | `#F5E1E6` | `#8A3F5A` | `#3B2B31` | `#E5A6BC` | Microphones |
+| plum | `#E9E3F2` | `#654A80` | `#342D3B` | `#CBAEE1` | Instruments |
+| olive | `#E8ECCF` | `#5E5C13` | `#34341D` | `#C9CF85` | PC Components |
+| clay | `#F8E0D5` | `#92422A` | `#3F2B25` | `#EBA383` | Computers |
+| neutral | `#F4EEE4` | `#6A6153` | `#302D28` | `#B8AE9D` | no category |
+
+- **A tint comes from the names in use**, never from a value, a date or an
+  order (`CategoryTints`). Any other category takes a free one, and past
+  eight categories they repeat.
+- **A line has at least 4.5 to 1** on its tile and on `page`, where a wish's
+  drawing sits.
+- **Any two lines are at least 0.06 apart and any two tiles 0.019** (Oklab), just under the
+  prototype's own closest pair, slate and green in light.
+
 ### Contrast
 
 Text has at least **4.5 to 1** with its background, in both modes. Large,
@@ -85,7 +110,7 @@ which own every other ground. So this list is complete:
 
 - `label` never goes on `soft` (4.46 in light) or on `tint`.
 - `red` never goes on `tint` (4.22 in dark).
-- `soft`, `tint`, `tile`, `drawing` and the swipe fills are used only in the
+- `soft`, `tint`, `tile`, `drawing`, `tints` and the swipe fills are used only in the
   shared files that own them.
 - A placeholder is `label` at full strength. The prototype's 85% falls
   below 4.5.
