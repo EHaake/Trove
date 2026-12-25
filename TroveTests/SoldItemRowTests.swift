@@ -48,20 +48,22 @@ struct SoldItemRowTests {
         #expect(row.outcomeText == "At cost")
     }
 
-    /// The date line is the *sale's* date, not the purchase's — the two are
-    /// years apart here, so reading the wrong one shows.
-    @Test func theRowNamesTheSaleDateAndNotThePurchaseDate() throws {
+    /// The sale's month and place, and not the purchase's, years before. Without
+    /// a place the month stands alone.
+    ///
+    /// Its mutations: the purchase's date → red; the comma left with no place →
+    /// red.
+    @Test(arguments: [("eBay", "Sold Jun 2026, eBay"), ("A friend", "Sold Jun 2026, A friend"), (nil, "Sold Jun 2026"), ("", "Sold Jun 2026")])
+    func theRowSaysWhenAndWhereItSold(place: String?, line: String) throws {
         let row = SoldItemRow(item: sold(
             paid: 85_000,
             price: 120_000,
             purchased: date(year: 2019, month: 4, day: 2),
-            soldOn: date(year: 2026, month: 9, day: 12)
+            soldOn: date(year: 2026, month: 6, day: 12),
+            place: place
         ))
-        let line = try #require(row.dateLine)
 
-        #expect(line.hasPrefix("Sold "), "the row's date line doesn't say what happened: \(line)")
-        #expect(line.contains("2026"), "the row doesn't show the year it sold in: \(line)")
-        #expect(!line.contains("2019"), "the row's date line is the purchase date: \(line)")
+        #expect(row.saleLine == line)
     }
 
     /// The figure is what it sold for. The item also carries a current value,
@@ -80,7 +82,7 @@ struct SoldItemRowTests {
     @Test func anUnsoldItemDrawsNoSaleLines() throws {
         let row = SoldItemRow(item: Item(name: "Leica M6", purchasePriceCents: 290_000))
 
-        #expect(row.dateLine == nil)
+        #expect(row.saleLine == nil)
         #expect(row.priceText == nil)
         #expect(row.outcomeText == nil)
     }
@@ -92,7 +94,8 @@ struct SoldItemRowTests {
         price: Int,
         purchased: Date = Date(timeIntervalSince1970: 1_500_000_000),
         soldOn: Date = Date(timeIntervalSince1970: 1_780_000_000),
-        name: String = "Technics SL-1200"
+        name: String = "Technics SL-1200",
+        place: String? = "eBay"
     ) -> Item {
         let item = Item(
             name: name,
@@ -100,7 +103,7 @@ struct SoldItemRowTests {
             purchasePriceCents: paid,
             purchaseDate: purchased
         )
-        item.sale = Sale(date: soldOn, priceCents: price, location: "eBay", note: nil)
+        item.sale = Sale(date: soldOn, priceCents: price, location: place, note: nil)
         return item
     }
 

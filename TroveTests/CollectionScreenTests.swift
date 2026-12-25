@@ -231,8 +231,7 @@ struct CollectionScreenTests {
 
     // MARK: - What a tap does
 
-    /// Each place on the page leads where it says. The lists T010 builds are the
-    /// old one until then.
+    /// Each place on the page leads where it says.
     ///
     /// Its mutations: a category pushed by its place in the list → red; either
     /// button without a style of its own → red, both fire.
@@ -240,7 +239,7 @@ struct CollectionScreenTests {
         let container = try makeInMemoryContainer()
         try UITestSeed.collection(into: container.mainContext, now: .now)
         for (label, route) in [
-            ("From sales, ", AppRouter.CollectionRoute.oldItems), ("Show them", .oldItems), ("Instruments, ", .category("instruments")),
+            ("From sales, ", AppRouter.CollectionRoute.sales), ("Show them", .unvalued), ("Instruments, ", .category("instruments")),
         ] {
             let router = AppRouter()
             let host = try Self.page(over: container, router: router)

@@ -5,6 +5,8 @@ import SwiftUI
 /// behind a button at the foot until its replacements are built.
 struct CollectionView: View {
     @State private var viewModel: CollectionViewModel
+    /// For the lists it pushes.
+    private let library: CollectionLibrary
     /// For the list it pushes and for the Settings sheet, which take the monitor
     /// the way this screen does.
     private let syncMonitor: SyncMonitor
@@ -32,6 +34,7 @@ struct CollectionView: View {
 
     init(library: CollectionLibrary, choices: BrowseChoices, syncMonitor: SyncMonitor) {
         _viewModel = State(initialValue: CollectionViewModel(library: library, choices: choices))
+        self.library = library
         self.syncMonitor = syncMonitor
     }
 
@@ -64,6 +67,10 @@ struct CollectionView: View {
             switch route {
             case .piece(let id):
                 ItemDetailView(modelContext: modelContext, itemID: id)
+            case .unvalued:
+                PieceListView(.unvalued, library: library, modelContext: modelContext)
+            case .sales:
+                PieceListView(.sales, library: library, modelContext: modelContext)
             // A category has no page yet, and its pieces are in this list.
             case .category, .oldItems:
                 ItemListView(modelContext: modelContext, syncMonitor: syncMonitor)
@@ -109,9 +116,8 @@ struct CollectionView: View {
                 period: page.period, choose: viewModel.choose
             )
             if page.paid != nil || page.sales != nil {
-                // The list of every sale isn't built yet, and they are in here.
                 ValueStats(paid: page.paid, gain: page.gain, sales: page.sales) {
-                    router.collectionPath.append(.oldItems)
+                    router.collectionPath.append(.sales)
                 }
             }
         }
@@ -151,8 +157,7 @@ struct CollectionView: View {
             Button(CollectionCopy.showUnvalued(unvalued.count)) {
                 switch unvalued.destination {
                 case .piece(let id): router.collectionPath.append(.piece(id))
-                // Their own list isn't built yet, and they are in here.
-                case .list: router.collectionPath.append(.oldItems)
+                case .list: router.collectionPath.append(.unvalued)
                 }
             }
             .buttonStyle(TroveButtonStyle(.small(solid: true)))

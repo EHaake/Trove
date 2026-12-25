@@ -435,7 +435,8 @@ collapsed. Margin numbers and bars are hidden.
 `.pieceActions(_:)` is the one modifier that hosts the edit sheet, the sale sheet, the delete alert and a
 failure alert, on the category page and the two lists. A refused delete rolls back (`loadForDeletion()`
 first), and **says so**, which today's list doesn't.
-Swipes are today's, Copy included. Touch and hold is a system `.contextMenu` with Edit,
+Swipes are today's, Copy included. A swipe's Delete carries no destructive role: the
+list then takes the row away on the tap, and it stays away after "Keep" or a refused save. It is colored `redFill` itself. Touch and hold is a system `.contextMenu` with Edit,
 Sell, Copy and Delete on a row and a square, Delete in red.
 
 ## 8. Search

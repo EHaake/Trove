@@ -22,6 +22,10 @@ final class AppRouter {
         /// By `CategoryPlace.categoryKey`.
         case category(String)
         case piece(UUID)
+        /// Every owned piece with no value.
+        case unvalued
+        /// Every sale.
+        case sales
         /// The old list of every item, until the pages that replace it are built.
         case oldItems
     }

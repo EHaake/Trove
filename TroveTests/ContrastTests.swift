@@ -95,6 +95,7 @@ struct ContrastTests {
         let owners: [String: [String: Int]] = [
             "Trove/Views/Items/OwnedRows.swift": ["redFill": 1, "brassFill": 1, "neutralFill": 2],
             "Trove/Views/Items/SoldRows.swift": ["redFill": 1],
+            "Trove/Views/Collection/PieceListView.swift": ["redFill": 1, "brassFill": 1, "neutralFill": 2],
             "Trove/Views/Wishlist/WishlistRows.swift": ["redFill": 1, "brassFill": 1, "neutralFill": 2],
             "Trove/Views/Plans/PlanRows.swift": ["redFill": 1, "brassFill": 1],
             // A disabled button, a chosen chip, the SOLD tag, and the chosen tab.

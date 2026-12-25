@@ -125,6 +125,7 @@ struct ScreenFitTests {
 /// (`UITestSeed.plans`), or nothing.
 enum HostedScreen: CaseIterable {
     case collection, collectionUnvalued, collectionAllSold
+    case unvaluedList, unvaluedListDone, salesList, salesListEmpty
     case items, itemsWithAskingPrices, itemsEmpty, itemsNoMatch, itemsAllSold, itemsSyncing
     case itemPage, itemPageUnvalued, itemPagePaidNothing, itemPageSold, itemPageWithAskingPrice, itemPageRefreshDue, itemPageStockPhoto, itemPageLongName
     case itemForm, itemFormLongName, itemFormNew, itemFormRejected
@@ -151,6 +152,13 @@ enum HostedScreen: CaseIterable {
         case .collectionUnvalued:
             ["1 PIECE IN 1 CATEGORY", "Collection", "Not yet valued", "1 piece has no value yet", "It isn't in the total.", "Show it", "Photography", "1 piece", "Cameras"]
         case .collectionAllSold: ["0 PIECES", "Collection", "$0", "From sales", "+$150", "No category", "Nothing here now, 1 sold"]
+        case .unvaluedList:
+            ["6 PIECES", "No value yet", "Boss CE-2W Chorus", "Pedals, Keep\u{00A0}3", "Not yet valued", "Peak Design Everyday Backpack 20L", "ThinkPad X1 Carbon Gen 11", "01", "06"]
+        case .unvaluedListDone: ["0 PIECES", "No value yet", "Everything has a value", CollectionCopy.allValuedDetail]
+        case .salesList:
+            ["12 SALES", "Sales", "Gibson ES-335", "$3,050", "Sold May 2026, Reverb", "Gain $550 vs paid", "Sold Feb 2026, Audiogon",
+             "MacBook Pro 16-inch Intel", "Loss $1,349 vs paid", "Canon EOS 5D Mark IV", "Sold Feb 2020, eBay"]
+        case .salesListEmpty: ["0 SALES", "Sales", SaleCopy.nothingSoldHeadline, SaleCopy.nothingSoldDetail]
         case .items:
             ["Items", "Search name or serial", longName, "Hasselblad 500C/\u{2060}M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
              "Rega Planar 3", "Leica Noctilux-M 50mm f/\u{2060}0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued",
@@ -272,14 +280,14 @@ extension HostedScreen {
         let router = AppRouter()
 
         switch self {
-        case .itemsEmpty, .itemsSyncing, .wishlistEmpty, .plansEmpty, .plansNoneCompleted, .planStartNoneLeft: break
+        case .unvaluedListDone, .salesListEmpty, .itemsEmpty, .itemsSyncing, .wishlistEmpty, .plansEmpty, .plansNoneCompleted, .planStartNoneLeft: break
         case .itemsAllSold, .collectionAllSold:
             let item = Item(name: "Fender Blues Junior IV", purchasePriceCents: 45_000)
             context.insert(item)
             try ItemSaleStore.markSold(
                 item, sale: Sale(date: Self.now, priceCents: 60_000, location: nil, note: nil), toward: nil, at: Self.now, in: context
             )
-        case .collection: try UITestSeed.collection(into: context, now: Self.now)
+        case .collection, .unvaluedList, .salesList: try UITestSeed.collection(into: context, now: Self.now)
         case .collectionUnvalued:
             context.insert(Item(name: "Contax T2", categoryPath: "Photography/Cameras", purchasePriceCents: 80_000))
             try context.save()
@@ -338,6 +346,10 @@ extension HostedScreen {
             // The seed's own day, or the chart would end on the real one.
             let library = CollectionLibrary(modelContext: context, now: { Self.now })
             return try page(CollectionView(library: library, choices: ScreenHost.freshChoices(), syncMonitor: .notSyncing))
+        case .unvaluedList, .unvaluedListDone, .salesList, .salesListEmpty:
+            let library = CollectionLibrary(modelContext: context, now: { Self.now })
+            let kind = self == .unvaluedList || self == .unvaluedListDone ? PieceListView.Kind.unvalued : .sales
+            return try page(PieceListView(kind, library: library, modelContext: context))
         case .items, .itemsWithAskingPrices, .itemsEmpty, .itemsAllSold:
             return try page(ItemListView(modelContext: context))
         case .itemsNoMatch:

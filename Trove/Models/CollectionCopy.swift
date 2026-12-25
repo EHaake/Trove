@@ -35,6 +35,26 @@ nonisolated enum CollectionCopy {
 
     static func showUnvalued(_ count: Int) -> String { count == 1 ? "Show it" : "Show them" }
 
+    // MARK: - The two lists
+
+    static let noValueYet = "No value yet"
+    static let sales = "Sales"
+
+    /// "12 sales".
+    static func sales(_ count: Int) -> String { Self.count(count, "sale", "sales") }
+
+    static let allValuedHeadline = "Everything has a value"
+    static let allValuedDetail = "Nothing is left out of your totals. They're as complete as the values you've entered."
+
+    // MARK: - A refused save
+
+    static func notDeleted(_ name: String) -> String { "Couldn't delete \(name)" }
+    static func notCopied(_ name: String) -> String { "Couldn't copy \(name)" }
+
+    /// - Parameter reason: the system's own words, which can leave out that
+    ///   nothing was saved.
+    static func nothingChanged(_ reason: String) -> String { "Nothing was changed. \(reason)" }
+
     // MARK: - A category's lines
 
     static let categories = "Categories"
@@ -93,7 +113,7 @@ nonisolated enum CollectionCopy {
     static func includes(buys: Int, sales: Int) -> String {
         let counts = [
             buys > 0 ? count(buys, "buy", "buys") : nil,
-            sales > 0 ? count(sales, "sale", "sales") : nil,
+            sales > 0 ? Self.sales(sales) : nil,
         ].compactMap(\.self)
         return counts.isEmpty ? "No buys or sales in this period" : "Includes \(counts.joined(separator: " and "))"
     }

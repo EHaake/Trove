@@ -177,6 +177,13 @@ final class ScreenHost {
         ((view as? UIButton).map { $0.menu == nil ? [] : [$0] } ?? []) + view.subviews.flatMap(menuButtons(in:))
     }
 
+    /// The alert that is up, if there is one.
+    var alert: UIAlertController? {
+        var shown = window.rootViewController
+        while let next = shown?.presentedViewController { shown = next }
+        return shown as? UIAlertController
+    }
+
     var textField: UITextField? { Self.textField(in: window) }
 
     /// Every one-line field, in the screen's order.

@@ -135,7 +135,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Trove/ViewModels/CollectionViewModel.swift` (new), `Views/Collection/CollectionView.swift`, `CollectionCopy.swift`, tests.
   **Verify:** `scripts/verify.sh CollectionViewModelTests CollectionLibraryTests ScreenFitTests GainOrLossTests PageTitleTests` green; each of T006's listed cases has a name here.
 
-- [ ] **T010 — Edit, Sell, Delete and Copy, and the two lists. `review: per-task`.**
+- [x] **T010 — Edit, Sell, Delete and Copy, and the two lists. `review: per-task`.**
   Per plan §7 and §6 (*The two lists*). `PieceActionsViewModel` with `saveContext:`; `.pieceActions(_:)`; `PieceListView` for `.unvalued` and `.sales`; rows given plain values and closures. `SoldItemRow` per plan
   §6 (*Sold*). `ItemListView` keeps its own copy until T022.
   Pattern: `ItemListViewModel.delete`, `duplicate`, `markSold`; `OwnedRows`.
@@ -143,6 +143,10 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   `SoldItemRowTests`: the new line.
   Files: `Trove/ViewModels/PieceActionsViewModel.swift`, `Views/Collection/PieceListView.swift` (new), `SoldItemRow.swift`, `CollectionView.swift`, tests.
   **Verify:** `scripts/verify.sh PieceActionsViewModelTests SoldItemRowTests ItemDeletionTests ItemDuplicationTests SaleRollbackTests ScreenFitTests` green, re-run by the orchestrator.
+
+- [ ] **T010a — A copy keeps its photo's credit, and a stale test** (found in T010). A copied piece's stock photo keeps its author, license and source, through one way
+  to copy a `Photo` that can't leave them out; the Wishlist's copy stays on `ROADMAP.md`. `ItemListSidesWiringTests` still looks for `isAddingItem = true`, which T006a moved.
+  **Verify:** `scripts/verify.sh PieceActionsViewModelTests ItemListSidesWiringTests` green.
 
 - [ ] **T011 — A category's page, and its Overview.**
   Per plan §6. `CategoryViewModel`, `CategoryView` (tabs, bar), `CategoryOverview`.
@@ -162,7 +166,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
 
 - [ ] **T013 — The way through, in the running app.**
   New `CollectionUITests`, over `-seedCollection`, default and largest size on the small phone (G14): the bar on every page; the last content of Collection, a category's three tabs and both lists scrolls clear of bar and +; a period
-  tapped changes the chart's spoken words; a type opens in Pieces; Delete by swipe asks, cancels and deletes; + in Photo pre-fills it, saves and opens the piece, and Back is Photo; + on Plans opens a plan; Settings, export, import and
+  tapped changes the chart's spoken words; a type opens in Pieces; Delete by swipe asks, after "Keep" the row is still there (a swipe with a destructive role takes it away; no unit test sees that), and deletes; a row opens its piece; + in Photo pre-fills it, saves and opens the piece, and Back is Photo; + on Plans opens a plan; Settings, export, import and
   search are reachable. G16: delete a piece from its own page, and its category is there without it; delete the wish a category shows, on the Wishlist, and return to that category.
   Pattern: `TroveUITests.testEveryScreenEndsAboveTheTabBar`, its helpers copied, not shared.
   Files: `TroveUITests/CollectionUITests.swift` (new).
@@ -342,3 +346,4 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | T006 (`sdd-implementer`) | `opus` | 338,886 | Done |
 | T006a and T007 (`sdd-implementer`) | `opus` | (in the session's log) | Done. One crash report, from a test that let its in-memory store go; fixed. T011 owes the first tap-through test of a pre-filled category |
 | T008 and T009 (`sdd-implementer`) | `opus` | 375,990 | Done, compared with the prototype at 390 pt while building: positions within about 1 pt |
+| T010 (`sdd-implementer`) | `opus` | 414,385 | Done. Found in the running app: a destructive swipe hides the row even when nothing is deleted |

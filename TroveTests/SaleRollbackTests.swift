@@ -9,7 +9,7 @@ import Testing
 /// stored, in the store and in the app's own object, and the try has to work.
 @Suite("A sale or a purchase rolled back")
 struct SaleRollbackTests {
-    enum Host: CaseIterable { case list, page, sellPlan, correction }
+    enum Host: CaseIterable { case list, piece, page, sellPlan, correction }
 
     private let sale = Sale(date: Date(timeIntervalSince1970: 1_780_000_000), priceCents: 60_000, location: "Reverb", note: "Shipped")
 
@@ -64,6 +64,11 @@ struct SaleRollbackTests {
             switch host {
             case .list:
                 #expect(ItemListViewModel(modelContext: context).markSold(item, sale: sale))
+            case .piece:
+                let library = CollectionLibrary(modelContext: context)
+                library.load()
+                let actions = PieceActionsViewModel(library: library, modelContext: context)
+                #expect(actions.markSold(item.persistentModelID, sale: sale) == nil)
             case .page, .correction:
                 let page = ItemDetailViewModel(modelContext: context, itemID: id)
                 page.load()

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One sold item on the Items tab's Sold side: the Owned row's shape, with the
+/// One sold item in a list of sales: the Owned row's shape, with the
 /// sale where the category and the current value would be.
 ///
 /// No keep rating and no trend arrow, deliberately (plan §4): both speak about
@@ -12,12 +12,12 @@ import SwiftUI
 /// too, so a row and the page cannot drift (Decision 11). They carry the meaning
 /// on their own: a row takes no gain or loss color (`025` plan §14 D6).
 ///
-/// One element to VoiceOver (criterion 16): name, sold date, price and outcome
+/// One element to VoiceOver (criterion 16): name, sale, price and outcome
 /// arrive as one announcement rather than four stops.
 struct SoldItemRow: View {
     let item: Item
 
-    /// Its place in the list as shown.
+    /// Its place in the list as shown, or nil in a list without numbers.
     var number: Int?
     var isLast = false
 
@@ -32,15 +32,8 @@ struct SoldItemRow: View {
     // measured for colour but not for words, and "a loss row reads Loss $150"
     // is exactly the claim worth guarding.
 
-    /// "Sold Sep 12, 2026" — the sale's own date, through the `formatted(date: .abbreviated, time: .omitted)` every
-    /// other date in the app goes through, so it follows the device's format.
-    /// The word is `SaleCopy.soldMark` rather than a literal typed here
-    /// (plan Q11): the row's date line and the page's tag say the same thing
-    /// about the same fact.
-    var dateLine: String? {
-        guard let sale else { return nil }
-        return "\(SaleCopy.soldMark) \(sale.date.formatted(date: .abbreviated, time: .omitted))"
-    }
+    /// "Sold Jun 2026, eBay".
+    var saleLine: String? { sale.map(SaleCopy.rowLine) }
 
     /// What it sold for — never what it is worth now, which a sold item no
     /// longer has an opinion about.
@@ -68,8 +61,8 @@ struct SoldItemRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     RowName(item.name)
 
-                    if let dateLine {
-                        Text(dateLine)
+                    if let saleLine {
+                        Text(saleLine)
                             .font(theme.typography.italic)
                             .foregroundStyle(theme.colors.muted)
                     }
