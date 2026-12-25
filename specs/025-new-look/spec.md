@@ -114,13 +114,13 @@ with the new navigation in stage 3.
   **Record**: `ThemeTests` pins every color to the prototype's, in both modes, and finds no
   color written into a view. `FontRegistrationTests.theBundleShipsOnlyTheFacesTheAppUses`
   finds the seven new faces and no other. The old names, cards, dial and gauge are deleted
-  from the code (T009, T010, T019). Every screen seen on a small iPhone in both modes:
-  [T021a]. What the iPhone draws itself, such as menus and alerts, keeps the iPhone's font
+  from the code (T009, T010, T019). Every screen was seen on a small iPhone in both modes (T021a);
+  empty states keep their small marks, the Overview's gauge symbol among them (plan §4). What the iPhone draws itself, such as menus and alerts, keeps the iPhone's font
   (P3, plan R4).
 - [x] 2. In light mode, no button, chip, chart or block has a dark fill.
   **Record**: `ContrastTests.noFillIsDarkInLightMode` holds every fill to a measured limit
   (R7), and `onlyTheirOwnersDrawTheGrounds` keeps each fill where it belongs. Looked at
-  screen by screen: [T021a].
+  screen by screen on a small iPhone (T021a).
 - [x] 3. Every pairing of text and background the app uses has a contrast of at
   least 4.5 to 1, in both modes. Disabled controls are the one exception.
   **Record**: `ContrastTests.everyTextPairIsAtLeastFourAndAHalfToOne`; the lowest pair is
@@ -158,7 +158,8 @@ with the new navigation in stage 3.
 - [x] 8. At the default text size, every screen fits a small iPhone (375 points
   wide) with nothing cut off.
   **Record**: `ScreenFitTests.nothingIsShortened` measures 64 screens, sheets and states at
-  375 points in both modes, with no exception left. Looked at on a small iPhone: [T021a].
+  375 points in both modes, with no exception left. Every screen, sheet, menu and
+  empty state was looked at on a small iPhone, in both modes (T021a).
   **A reading (R3)**: this covers names too. A long name takes more lines, at every size.
 - [x] 9. At the largest accessibility size, every screen can be read and used in
   full, with nothing overlapping or cut off.

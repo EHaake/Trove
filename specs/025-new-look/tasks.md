@@ -1398,7 +1398,7 @@ once, and the screens not converted only have to work and pass.
   Save scroll test read the form before its scroll had stopped; it now waits. No
   mutations (the new rule).
 
-- [ ] **T021 — Device passes. [three dispatches, `general-purpose` agents with simulator tools]**
+- [x] **T021 — Device passes. [three dispatches, `general-purpose` agents with simulator tools]**
   Per plan §3, §6, §8–§10; criteria 1, 2, 5, 8–11, 13. Each dispatch gets only its own
   section and returns a short pass/fail list. `-uiTesting -seedLook` except where said.
   **(a) Small iPhone**, on "Trove SE", default size, light then dark: every screen, sheet
@@ -1428,6 +1428,10 @@ once, and the screens not converted only have to work and pass.
   Known limit unless it is cheap.
   **Verify:** the three lists in the Done note; `git worktree list` shows none from this
   pass; the full set of screenshots, light and dark, ready for the person.
+  **(a) done (2026-12-25)**, on "Trove SE": 85 pictures in light and 87 in dark, every group passes.
+  While the keyboard is up, a search with no match shows its mark and hides its sentence behind the
+  keyboard, until the keyboard goes. Not visited: the PDF submenu, a category's order menu, the
+  Wishlist's right-hand swipe.
   **(b) done (2026-12-25)**, on iPhone 18 Pro, the largest size on "Trove SE" having been read in
   T020: an item's page, Items, the Overview and a half-typed form all follow a live change and
   back; a dragged row stays and the numbers follow; the swipe trays' words are whole; at xxxLarge
@@ -1597,3 +1601,4 @@ here too.
 | T021b (`general-purpose`) | implementation | 156,448 (92 tool uses, 5 min) | Pass |
 | T022 documents (`sdd-implementer`) | implementation | 364,674 (45 tool uses, 7 min) | Done; also listed the guards with no recorded mutation |
 | Picture sheets (`general-purpose`) | implementation | 285,777 (145 tool uses, 11 min) | 21 sheets, 19 to 39; nothing wrong for its mode |
+| T021a (`general-purpose`) | implementation | not recorded yet | Pass in both modes |
