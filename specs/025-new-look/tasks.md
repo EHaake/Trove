@@ -1548,3 +1548,4 @@ here too.
 | Phase 4 review A (`skeptical-reviewer`) | implementation | 349,400 (38 tool uses, 3 min) | 1 blocking: a refused sale could close silently |
 | Phase 4 review B (`skeptical-reviewer`) | implementation | 320,044 (35 tool uses, 3 min) | 2 blocking: unnumbered Reverb results; rows reading the view model |
 | T019b (`sdd-implementer`) | implementation | 306,983+ (47+ tool uses, 51 min) | Green; every finding was real |
+| Phase 4 re-review (`skeptical-reviewer`) | implementation | see run log | Signed off. Notes for the small-fix round before close-out: "Its item may have been bought" is ambiguous; the comment on `aSaleOfAnItemThatIsGoneSaysSo` overclaims; a sync check for an item deleted elsewhere while its sale sheet is open |
