@@ -821,6 +821,55 @@ final class TroveUITests: XCTestCase {
         XCTAssertTrue(notNow.waitForNonExistence(timeout: 5))
     }
 
+    /// The value step scrolls (`025` T018b), so its slider and its scroll share
+    /// the finger: a drag along the slider or a tap on it moves the amount, and a
+    /// scroll that begins on it leaves the amount alone.
+    ///
+    /// Its mutations: the drag starting at the touch → red, the scroll; the drag
+    /// off → red; the tap off → red.
+    @MainActor
+    func testTheValueStepsSliderDragsAndAScrollOverItChangesNothing() {
+        for size in [[], ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-seedSellPlan"] + size
+            app.launch()
+            app.buttons["Items"].firstMatch.tap()
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Telecaster,'")).firstMatch
+            _ = row.waitForExistence(timeout: 5)
+            scrollUntilFound(row, in: app)
+            scrollUntilHittable(row, in: app)
+            row.tap()
+            let adopt = app.buttons["market.adopt"]
+            XCTAssertTrue(adopt.waitForExistence(timeout: 5), "an item with a fresh asking price must offer it")
+            scrollUntilHittable(adopt, in: app)
+            adopt.tap()
+
+            let use = app.buttons["market.value.use"]
+            let slider = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'market.value.slider' AND label == 'Your value'")).firstMatch
+            XCTAssertTrue(use.waitForExistence(timeout: 5))
+            scrollUntilHittable(slider, in: app)
+            func amount() -> String { use.label }
+
+            let asked = amount()
+            func point(_ x: Double) -> XCUICoordinate { slider.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
+            // At the usual sizes the step fits, and nothing scrolls.
+            if !size.isEmpty {
+                let top = slider.frame.minY
+                point(0.2).press(forDuration: 0.05, thenDragTo: point(0.2).withOffset(CGVector(dx: 0, dy: -120)))
+                XCTAssertLessThan(slider.frame.minY, top - 40, "a scroll that began on the slider went nowhere")
+                XCTAssertEqual(amount(), asked, "a scroll that began on the slider changed the amount")
+            }
+
+            scrollUntilHittable(slider, in: app)
+            point(0.5).press(forDuration: 0.05, thenDragTo: point(0.95))
+            let dragged = amount()
+            XCTAssertNotEqual(dragged, asked, "a drag along the slider must change the amount")
+            point(0.1).tap()
+            XCTAssertNotEqual(amount(), dragged, "a tap on the slider must change the amount")
+            app.terminate()
+        }
+    }
+
     /// 002 criterion 14's reachable half: both list screens offer the two
     /// market sort rows in the Sort By dropdown. The view-model suites pin
     /// what each order sorts by; this pins that a person can pick them.

@@ -150,8 +150,8 @@ enum HostedScreen: CaseIterable {
     case wishlist, wishlistByHowSoon, wishlistEmpty, wantedPage, wantedForm
     case plans, plansEmpty, sellPlan, sellPlanCompleted, sellPlanWithAskingPrices, sellPlanOfKeepers
     case settings, importReview
-    case marketNotice, marketSearch, marketFetching, marketValue
-    case photoNotice, photoSearch
+    case marketNotice, marketSearch, marketSearchEmpty, marketSearchFailed, marketFetching, marketValue
+    case photoNotice, photoSearch, photoSearchEmpty
 
     static let sizes: [DynamicTypeSize] = [.large, .xxxLarge, .accessibility5]
 
@@ -229,12 +229,17 @@ enum HostedScreen: CaseIterable {
         case .importReview:
             [ImportCopy.noticeMessage(for: .collectionChanged), "Import this file?", "UPDATED", longName, "Current value", "Was $1,650", "Now $1,700",
              "ADDED", "Minolta CLE", "Row 7 — no name", "Not used: Shelf."]
-        case .marketNotice: ["Continue", "Not now", "See the privacy policy"]
-        case .marketSearch: [longName, "Lowest used asking price $1,200 · 24 listed", "View on Reverb"]
-        case .marketFetching: [longName, "Fetching asking prices…"]
-        case .marketValue: ["$12,400", "$10,100–$14,850", "Use $12,400 as my value", "Not now"]
-        case .photoNotice: ["Continue", "Not now", "See the privacy policy"]
-        case .photoSearch: ["An Example Photographer", "CC BY-SA 4.0"]
+        case .marketNotice: ["Find on Reverb", MarketCopy.noticeBody, "Continue", "Not now", "See the privacy policy"]
+        case .marketSearch: ["Find on Reverb", "Cancel", "Telecaster", longName, "Fender", "Lowest used asking price $1,200", "24 listed", "View on Reverb"]
+        case .marketSearchEmpty: ["Find on Reverb", "Cancel", "No matches for “Telecaster” on Reverb", MarketCopy.noCandidatesDetail]
+        case .marketSearchFailed: ["Find on Reverb", "Cancel", MarketCopy.rateLimited, "Try again"]
+        case .marketFetching: ["Find on Reverb", longName, "Fetching asking prices…"]
+        case .marketValue:
+            ["Set your value", "On Reverb · \(longName) · 1975", "$12,400", "34 listed", "$10,100–$14,850", "$10,800", "median", "$13,900",
+             MarketCopy.valueGuidance, "Use $12,400 as my value", "Not now"]
+        case .photoNotice: ["Choose a photo", StockPhotoCopy.noticeBody, "Continue", "Not now", "See the privacy policy"]
+        case .photoSearch: ["Choose a photo", "Cancel", "Leica M6", "An Example Photographer", "CC BY-SA 4.0"]
+        case .photoSearchEmpty: ["Choose a photo", "Cancel", StockPhotoCopy.emptyState, "Search again"]
         }
     }
 
@@ -284,9 +289,6 @@ enum HostedScreen: CaseIterable {
         case .sellPlanWithAskingPrices:
             [KnownIssue(name, ["Squier Classic Vibe", "Blues Junior", "Telecaster"], at: largest),
              KnownIssue("the asking price is held to one line", ["$170 on Reverb", "$600 on Reverb", "$1,400 on Reverb"], at: largest)]
-        case .photoSearch:
-            [KnownIssue("a photo's credit holds its author to one line", ["An Example Photographer"], at: all),
-             KnownIssue("a photo's license keeps its width and leaves the dot none", ["·"], at: largest)]
         default: []
         }
     }
@@ -453,8 +455,10 @@ extension HostedScreen {
             ))
 
         case .marketNotice: return try sheet(MarketNoticeView(continueAction: {}, declineAction: {}))
-        case .marketSearch:
-            let service = MarketServiceSpy(search: [.success([Self.candidate])])
+        case .marketSearch, .marketSearchEmpty, .marketSearchFailed:
+            let service = MarketServiceSpy(search: [
+                self == .marketSearchFailed ? .failure(.rateLimited) : .success(self == .marketSearch ? [Self.candidate] : [])
+            ])
             return try sheet(MarketMatchView(
                 viewModel: MarketMatchViewModel(seed: "Telecaster", service: service), pick: { _ in }, cancel: {}
             ))
@@ -466,8 +470,8 @@ extension HostedScreen {
             ))
 
         case .photoNotice: return try sheet(PhotoNoticeView(continueAction: {}, declineAction: {}))
-        case .photoSearch:
-            let service = StockPhotoServiceSpy(search: [.success([Self.stockPhoto])])
+        case .photoSearch, .photoSearchEmpty:
+            let service = StockPhotoServiceSpy(search: [.success(self == .photoSearch ? [Self.stockPhoto] : [])])
             return try sheet(PhotoPickerSheetView(
                 viewModel: PhotoFetchViewModel(seed: "Leica M6", service: service), store: { _ in }, cancel: {}
             ))

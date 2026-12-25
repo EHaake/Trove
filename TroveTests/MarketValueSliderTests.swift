@@ -256,7 +256,7 @@ struct MarketValueSliderTests {
 }
 
 /// The slider in pixels (guard B6) — the half no source scan can see: a fill
-/// that stopped at the midpoint, or was swapped to the dimmer brass, leaves
+/// that stopped at the midpoint, or was swapped to the rule, leaves
 /// every scan green and every artboard wrong. The `TrendArrowRenderTests`
 /// instrument: render, sample, measure.
 @Suite("Market value slider render")
@@ -291,13 +291,13 @@ struct MarketValueSliderRenderTests {
             "the fill reaches \(knobCentre / trackWidth) of the track, not \(medianFraction)"
         )
 
-        // …and stops there: past the knob the track is the divider again.
+        // …and stops there: past the knob the track is the rule again.
         let beyond = try #require(bitmap.pixel(at: CGPoint(x: medianFraction * trackWidth + 40, y: MarketValueSlider.trackTop)))
         #expect(
-            Perceptual.distance(beyond, colors.accentBrass) > tolerance,
+            Perceptual.distance(beyond, colors.brass) > tolerance,
             "the fill runs past the knob — measured \(beyond) 40 points beyond it"
         )
-        #expect(Perceptual.distance(beyond, colors.divider) < tolerance, "the unfilled track is the divider — measured \(beyond)")
+        #expect(Perceptual.distance(beyond, colors.rule) < tolerance, "the unfilled track is the rule — measured \(beyond)")
     }
 
     /// The fill's own ink, sampled well clear of the knob and its shadow.
@@ -308,14 +308,14 @@ struct MarketValueSliderRenderTests {
             "nothing was drawn where the fill should be"
         )
         #expect(
-            Perceptual.distance(ink, colors.accentBrass) < tolerance,
-            "the fill is not accentBrass — measured \(ink), ΔE \(Perceptual.distance(ink, colors.accentBrass))"
+            Perceptual.distance(ink, colors.brass) < tolerance,
+            "the fill is not brass — measured \(ink), ΔE \(Perceptual.distance(ink, colors.brass))"
         )
         // The mutation this is really watching for: the fill swapped for the
-        // dimmer brass the median's mark wears, which no scan would notice.
+        // rule it lies on, which no scan would notice.
         #expect(
-            Perceptual.distance(ink, colors.accentBrass) < Perceptual.distance(ink, colors.accentBrassDim),
-            "the fill read closer to accentBrassDim than to accentBrass — measured \(ink)"
+            Perceptual.distance(ink, colors.brass) < Perceptual.distance(ink, colors.rule),
+            "the fill read closer to rule than to brass — measured \(ink)"
         )
     }
 
@@ -364,8 +364,8 @@ struct MarketValueSliderRenderTests {
 
     // MARK: - Helpers
 
-    /// The slider at the frame's own width, as pixels. Both dimensions are
-    /// required, so a layout surprise fails here rather than quietly moving
+    /// The slider at the frame's own width, as pixels. Its size
+    /// is required, so a layout surprise fails here rather than quietly moving
     /// every row the measurements read.
     private func render(_ step: MarketValueStep) throws -> Bitmap {
         let view = MarketValueSlider(step: step, isWanted: false, onChange: { _ in })
@@ -373,10 +373,8 @@ struct MarketValueSliderRenderTests {
         let image = try #require(renderBitmap(view), "ImageRenderer produced nothing to sample.")
         let bitmap = try #require(Bitmap(image), "Couldn't read the rendered pixels.")
         try #require(bitmap.width == Int(trackWidth), "rendered \(bitmap.width) points wide, not \(Int(trackWidth))")
-        try #require(
-            bitmap.height == Int(MarketValueSlider.height),
-            "rendered \(bitmap.height) points tall, not \(Int(MarketValueSlider.height))"
-        )
+        let least = Int(MarketValueSlider.trackRowHeight + MarketValueSlider.rowGap)
+        try #require(bitmap.height > least + 10, "rendered \(bitmap.height) points tall, with no captions")
         return bitmap
     }
 
@@ -389,7 +387,7 @@ struct MarketValueSliderRenderTests {
         var start: Int?
         for x in 0..<bitmap.width {
             let isBrass = bitmap.pixel(at: CGPoint(x: x, y: row))
-                .map { Perceptual.distance($0, colors.accentBrass) < tolerance } ?? false
+                .map { Perceptual.distance($0, colors.brass) < tolerance } ?? false
             if isBrass, start == nil { start = x }
             if !isBrass, let began = start {
                 runs.append(began...(x - 1))

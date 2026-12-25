@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The one-time notice that stands in front of the picker the first time a
-/// match is found on this device (spec Decision 14, P15; plan §6, Q5; the
-/// visual is `design/elements/002-market-values/PickerNotice`).
+/// match is found on this device (spec Decision 14, P15; plan §6, Q5). It has
+/// the picker's title, so the two read as one sheet.
 ///
 /// A sheet rather than an alert, because an alert can hold no link (Q9),
 /// and the first phase of the *same* sheet the picker uses, so no
@@ -21,58 +21,24 @@ struct MarketNoticeView: View {
 
     @Environment(\.theme) private var theme
 
-    /// The artboard's own padding and rhythm: `22 24 32`, `24px` from the
-    /// prose to the buttons, `8px` between them.
-    private static let topPadding: CGFloat = 22
-    private static let bottomPadding: CGFloat = 32
-    private static let proseLineSpacing: CGFloat = 4
-    private static let linkGap: CGFloat = 4
-
     var body: some View {
-        ZStack {
-            theme.colors.background.ignoresSafeArea()
+        SheetStep(title: MarketCopy.pickerTitle) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(MarketCopy.noticeBody)
+                    .font(theme.typography.italic)
+                    .foregroundStyle(theme.colors.muted)
+                    .lineSpacing(3)
 
-            VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
-                prose
-                buttons
+                // On a line of its own: a `Link` is a view, and can't flow
+                // inside a `Text`.
+                Link(destination: MarketCopy.privacyPolicyURL) {
+                    Text(MarketCopy.noticeLinkTitle).multilineTextAlignment(.leading)
+                }
+                .buttonStyle(TroveButtonStyle(.text))
+                .accessibilityIdentifier("market.notice.privacy")
             }
-            .padding(.top, Self.topPadding)
-            .padding(.horizontal, theme.metrics.screenGutter)
-            .padding(.bottom, Self.bottomPadding)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    /// The body, then the privacy link. The artboard runs the link inline
-    /// at the end of the paragraph; a SwiftUI `Link` is a view and cannot
-    /// flow inside a `Text`, and the alternative — a markdown link inside
-    /// the string — would put the copy's shape in `MarketCopy` and lose the
-    /// real `Link` this must be (criterion 20's `.isLink` trait, the same
-    /// reasoning as `MarketReverbLink`).
-    private var prose: some View {
-        VStack(alignment: .leading, spacing: Self.linkGap) {
-            Text(MarketCopy.noticeBody)
-                .font(theme.typography.body)
-                .foregroundStyle(theme.colors.textBody)
-                .lineSpacing(Self.proseLineSpacing)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Link(destination: MarketCopy.privacyPolicyURL) {
-                Text(MarketCopy.noticeLinkTitle)
-                    .font(theme.typography.button)
-                    .foregroundStyle(theme.colors.accentBrass)
-                    .frame(minHeight: TroveButtonStyle.tapHeight, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityIdentifier("market.notice.privacy")
-        }
-    }
-
-    /// Continue filled — it is the one that writes the device's flag —
-    /// and Not now outlined, stacked.
-    private var buttons: some View {
-        VStack(spacing: theme.metrics.fieldGap) {
+            .padding(.top, 14)
+        } buttons: {
             Button(action: continueAction) {
                 Text(MarketCopy.noticeContinue).frame(maxWidth: .infinity)
             }
@@ -89,9 +55,6 @@ struct MarketNoticeView: View {
 }
 
 #Preview {
-    ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
-        MarketNoticeView(continueAction: {}, declineAction: {})
-    }
-    .environment(\.theme, .dark)
+    MarketNoticeView(continueAction: {}, declineAction: {})
+        .environment(\.theme, .dark)
 }

@@ -293,7 +293,7 @@ struct MarketWiringTests {
             code.contains("MarketCopy.fetchingAskingPrices"),
             "the fetching phase doesn't say that asking prices are being fetched"
         )
-        #expect(code.contains("MarketStatusLine("), "the fetching phase doesn't use the picker's status line")
+        #expect(code.contains("StatusLine("), "the fetching phase doesn't use the picker's status line")
     }
 
     /// The value step draws Trove's own slider — bound to the view model's

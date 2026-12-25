@@ -647,30 +647,35 @@ value).
 
 | Property | Value |
 |---|---|
-| Sheet | on `raise`; the notice and value steps at a medium height, the picker at large. The bar, grabber, corners and scrim are the system's |
-| Notice | its paragraph in `body`, "See the privacy policy" as a text button under it (a SwiftUI `Link` can't flow inside a `Text`), then Continue `.solid` over Not now `.outline`, `8` apart. Swiping down means Not now |
+| Sheet | on `raise`; the notice and value steps at a medium height, the picker at large. The grabber, corners and scrim are the system's |
+| Header | the item form's, in place of a navigation bar: the title in `heading` at the left, Cancel in the picker as a plain `ink` word at the right, a hairline once scrolled. "Find on Reverb" stays through the notice, the picker and the fetching |
+| Steps without a search (`SheetStep`) | title, what it says, and the buttons pinned at the foot; what is between scrolls. At the accessibility sizes the buttons scroll with it |
+| The picker (`SearchSheet`) | the search line scrolls with what came back; only the header is pinned, and at the accessibility sizes nothing is |
+| Notice | its paragraph in `italic`, `muted`, "See the privacy policy" as a text button under it (a SwiftUI `Link` can't flow inside a `Text`), then Continue `.solid` over Not now `.outline`, `8` apart. Swiping down means Not now |
 | Search | the shared `SearchField`; the picker searches on submit only |
 | Status line | a supporting line with a small spinner, `8` apart |
 | Candidate | no card; a rule between candidates. The body picks it, and its link is the only target that leaves the app |
-| Candidate's photo | `64` square with the thumbnail radius, the `soft` placeholder when there is no image |
-| Candidate's text | the title in `rowTitle`, wrapping in full; the brand and the reading as supporting lines |
+| Candidate's photo | a row's, `56 × 42`; `soft` while it loads, and the gear drawing for its title when there is none |
+| Candidate's text | the title in `rowTitle`, wrapping in full; the brand and the reading in `italic`, `muted`. Where the price and the count don't fit on one line, a break takes the dot's place |
 | Empty and failed | `EmptyStateView` with the `magnifyingglass` mark. Empty has no action; failed has "Try again" |
 
 ### The value step and the slider (`002` Amendment B)
 
-The sheet's fourth phase: the title, the figure as the Market section
-draws it with the true spread, Trove's own slider between the trimmed
-bounds, the guidance line, the solid button with the live amount, Not now.
+The sheet's fourth phase: the title over the source line, the figure as the
+Market section draws it with the true spread at its right, Trove's own slider
+between the trimmed bounds, the guidance line, the solid button with the live
+amount, Not now.
 
 | Property | Value |
 |---|---|
 | Title | `heading` — "Set your value" / "Set your estimated cost" |
-| Figure block | the Market section's own pieces (`MarketQuietLine`, `MarketFigureRow`, `MarketSpreadLine`), so the two surfaces draw one composition. The spread is the true low–high, not the slider's ends (Decision 36) |
+| Figure block | the Market section's own pieces (`MarketFigureRow`, `MarketSpreadLine`), one under the other where they don't fit side by side, so the two surfaces draw one composition. The spread is the true low–high, not the slider's ends (Decision 36) |
 | Track | `2` tall, `rule`, full width; `brass` from the left end to the knob |
 | Knob | `20` circle in `brass` with a `3` ring in the sheet's own ground, no shadow; centered on the chosen amount |
 | Marks | the two ends `1 × 12` in `rule`; the median `1.5 × 18` in `brass`, taller than the ends (`MarketValueSlider.marks`); a zero-width range draws the median alone |
-| Captions | the bounds' amounts under the ends and "median" under its mark, in `muted`, with room to grow |
+| Captions | the bounds' amounts under the ends and "median" under its mark, in `rowItalic`, `muted`. They grow, and one that would run into another takes the next line |
 | Default | the knob at the whole-currency median |
+| Touch | a tap anywhere on its row, `44` tall, moves the knob there; a drag starts after `15` pt, so that a scroll which begins on it stays a scroll |
 | Snap and step | snaps to the median within `6`; the accessibility step is 1% of the range in whole currency, at least one unit |
 | Buttons | the notice's pair: `.solid` "Use $1,450 as my value", which changes as the knob moves, over `.outline` "Not now" |
 | Zero-width range | one mark, the drag inert, the button live at that amount |
@@ -706,9 +711,9 @@ so these tables cover only what is new. The original drawings are in
 | Property | Value |
 |---|---|
 | Search | the shared `SearchField`, seeded with the item's name; searches on submit only |
-| Grid | 2 columns, `12` between columns, `16` between rows |
-| Photo | square, **fill-cropped**, the thumbnail radius, the `soft` placeholder while loading; the whole cell is the tap target |
-| Credit | `7` under the photo: author, `·`, license, in `muted`. The compact form; the linked form is on the detail screen |
+| Grid | 2 columns, `18` between columns, `20` between rows; one column at the accessibility sizes |
+| Photo | 4:3, as every picture of a piece is, **fill-cropped**, the thumbnail radius, the `soft` placeholder while loading; the whole cell is the tap target |
+| Credit | `9` under the photo: author, `·`, license, in `rowItalic`, `muted`, whole; on two lines a break takes the dot's place. The linked form is on the detail screen |
 | Downloading | the whole grid dims under one large `brass` spinner |
 | Empty and failed | `EmptyStateView` with "Search again" |
 

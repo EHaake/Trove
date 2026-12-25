@@ -65,6 +65,12 @@ nonisolated enum StockPhotoCopy {
         "Photo: \(author) \(creditSeparator)\u{00A0}\(licenseName.replacingOccurrences(of: " ", with: "\u{00A0}"))"
     }
 
+    /// The credit under a photo in the picker, where it fits on one line. Where
+    /// it doesn't, a line break takes the dot's place.
+    static func compactCredit(author: String, licenseName: String) -> String {
+        "\(author) \(creditSeparator) \(licenseName)"
+    }
+
     // MARK: - The replace/keep alert (Decision 4a)
 
     static let replaceKeepMessage = "This item has a stock photo. Keep it, or replace it with your photo?"

@@ -1214,7 +1214,7 @@ once, and the screens not converted only have to work and pass.
   pinned notice is about 320 pt at the largest size. Committed pictures leave out
   Settings' About, which shows an address.
 
-- [ ] **T018b — The market and photo sheets.**
+- [x] **T018b — The market and photo sheets.**
   Per plan §4, §6; criteria 1, 8, 9, 12, 14. The market match, notice, fetching and value
   steps with the slider; the photo notice and picker, with its credit. Sheets at a medium
   height scroll.
@@ -1228,6 +1228,20 @@ once, and the screens not converted only have to work and pass.
   **From T004's review**: the slider's label row, caption tracking and height grow with its text.
   **From T012**: the credit mixes Inter with an italic license, and its arrow touches "Commons".
   **Verify:** `scripts/verify.sh` green; mutations recorded.
+  **Done**: Both notices, the fetching step and the value step share `SheetStep`
+  (serif title, scrolling content, buttons pinned at the foot, scrolling with the text
+  at the accessibility sizes); both pickers share `SearchSheet` (the item form's
+  header, not a system bar, since that is the prototype's sheet). `StatusLine`
+  replaces two copies. Candidate photos are 56 by 42, the photo grid is 4:3 and one
+  column at the accessibility sizes. The value step now scrolls, and a scroll begun on
+  the slider changed the amount, so a drag starts after 15 pt and a tap still sets it;
+  one new UI test. 2,257 tests pass, 28 known issues; 4 UI tests; 22 mutations red.
+  Differs from the prototype: Cancel is a word, two buttons stay at the foot, no 54 pt
+  figure with minus and plus, no margin numbers or right-hand price in Reverb's
+  results. Search, results, failed and fetching steps were seen only as hosted renders
+  with invented pictures: T021 looks at real results once, and tries the slider. T020:
+  `SearchField` breaks a long word beside its clear button at the largest size; an "On
+  Reverb" line can end in a dot when it wraps.
 
 - [ ] **T019 — The PDF, and everything old leaves.**
   Per plan §7, §9; criteria 1, 13. **First**, before any change, record the PDF with the
@@ -1464,3 +1478,4 @@ here too.
 | T015 (`sdd-implementer`) | implementation | 423,010 (69 tool uses, 59 min) | Green; no fix needed |
 | T018a (`sdd-implementer`) | implementation | 410,829 (70 tool uses, 51 min) | Green; no fix needed |
 | T014a (`sdd-implementer`) | implementation | 300,978 (68 tool uses, 155 min) | Green; merged by the orchestrator with T015 |
+| T018b (`sdd-implementer`) | implementation | 417,911 (91 tool uses, 63 min) | Green; no fix needed. Found and fixed a scroll that moved the slider |

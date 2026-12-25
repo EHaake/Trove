@@ -10,8 +10,8 @@ import SwiftUI
 /// instead, worded as the PDF has it.
 struct StockPhotoCredit: View {
     /// Which credit this is. `.full` is the linked one under the photo;
-    /// `.compact` is the grid cell's `author · licence`, with no link and no
-    /// "Photo:" prefix.
+    /// `.compact` is a photo's in the picker: the author and the license, with no
+    /// link, since the whole cell is the tap target.
     enum Style { case full; case compact }
 
     let attribution: StockPhotoAttribution
@@ -24,7 +24,16 @@ struct StockPhotoCredit: View {
         case .full:
             full
         case .compact:
-            compact
+            ViewThatFits(in: .horizontal) {
+                Text(StockPhotoCopy.compactCredit(author: attribution.author, licenseName: attribution.licenseName))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(attribution.author)
+                    Text(attribution.licenseName)
+                }
+            }
+            .font(theme.typography.rowItalic)
+            .foregroundStyle(theme.colors.muted)
+            .multilineTextAlignment(.leading)
         }
     }
 
@@ -62,40 +71,11 @@ struct StockPhotoCredit: View {
         source[source.index(beforeCharacter: source.endIndex)...].kern = 1.5
         return source
     }
-
-    /// The grid cell's credit: the author takes the slack and truncates, a
-    /// quiet separator, and the licence in mono that never shrinks. No link,
-    /// no "Photo:" prefix — the whole cell is the tap target, and the source
-    /// link lives on the detail hero (item C of T008's brief). The `lineLimit`
-    /// here is T008's deliberate call for the grid, not the hero's rule.
-    private var compact: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(attribution.author)
-                .font(theme.typography.secondary)
-                .foregroundStyle(theme.colors.textLabelSecondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text(StockPhotoCopy.creditSeparator)
-                .font(theme.typography.secondary)
-                .foregroundStyle(theme.colors.textQuiet)
-                .padding(.horizontal, Self.compactSeparatorPadding)
-
-            Text(attribution.licenseName)
-                .font(theme.typography.monoMeta)
-                .foregroundStyle(theme.colors.textMonoMeta)
-                .fixedSize(horizontal: true, vertical: false)
-        }
-    }
-
-    /// The `·`'s side padding in the compact form (the artboard's `5px`).
-    private static let compactSeparatorPadding: CGFloat = 5
 }
 
 #Preview {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         StockPhotoCredit(
             attribution: StockPhotoAttribution(
                 author: "Rama, Wikimedia Commons, Cc-by-sa-2.0-fr",
@@ -103,7 +83,7 @@ struct StockPhotoCredit: View {
                 sourceURL: URL(string: "https://commons.wikimedia.org/wiki/File:Example.jpg")!
             )
         )
-        .padding(Theme.dark.metrics.screenGutter)
+        .padding(Theme.dark.metrics.gutter)
     }
     .environment(\.theme, .dark)
 }

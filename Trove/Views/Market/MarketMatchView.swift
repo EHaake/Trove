@@ -1,31 +1,26 @@
 import SwiftUI
 
 /// The candidate picker — the second phase of the match sheet (spec 002
-/// criterion 3, plan §6, Q10; the visuals are
-/// `design/elements/002-market-values/PickerResults`, `PickerSearching`,
-/// `PickerEmpty` and `PickerFailed`).
-///
-/// Searching happens on submit, and once on appear with the query the view
-/// model was seeded with — the item's name. There is deliberately no
-/// as-you-type search: it would send fragments of the name to Reverb as
-/// separate requests, which criterion 3 does not allow.
+/// criterion 3, plan §6, Q10), in the shape `SearchSheet` gives it. The search
+/// starts with the item's name.
 ///
 /// Candidate thumbnails are drawn by `AsyncImage`, straight from Reverb's
 /// URL through the OS's shared URL cache (P14, Q17) — transport, never app
-/// storage, and the one place in `Trove/Views` that fetches an image. The
-/// card's body picks; its footer links out (Decision 28), so a person can
-/// check a candidate on Reverb before committing to it.
+/// storage. A candidate's body picks; the link under it leaves the app (Decision
+/// 28), so a person can check it on Reverb before committing to it.
 ///
 /// Every word comes from `MarketCopy`; this file may not contain a string
 /// literal with a space in it, and `MarketVocabularyTests` holds it to that.
 struct MarketMatchView: View {
     @State private var viewModel: MarketMatchViewModel
     /// Async since Amendment B: the pick now runs that product's refresh in
-    /// the same sheet (spec Decision 33), so the card's button awaits it.
+    /// the same sheet (spec Decision 33), so the row's button awaits it.
     private let pick: (MarketCandidate) async -> Void
     private let cancel: () -> Void
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var arrowSize: CGFloat = 11
 
     /// The view model is made by the detail screen's own (its
     /// `makeMatchViewModel()`), so the seed and the service both come from
@@ -41,88 +36,41 @@ struct MarketMatchView: View {
         self.cancel = cancel
     }
 
-    /// The artboard's own measures: the gap under the search field, the
-    /// card's 64pt thumbnail, the 2pt lift of the reading off the brand,
-    /// the footer's 40pt target and the glyph's gap.
-    ///
-    /// The first two are internal because `MarketFetchingView` stands the
-    /// picked card in the same bar and the same padding (plan Amendment B) —
-    /// the sheet must not shift when the phase changes, so the two phases
-    /// read one set of numbers rather than a copy each.
-    static let contentGap: CGFloat = 14
-    static let topPadding: CGFloat = 6
-    private static let footerHeight: CGFloat = 40
-    private static let linkGap: CGFloat = 5
-    private static let glyphSize: CGFloat = 11
-
     var body: some View {
-        NavigationStack {
-            ZStack {
-                theme.colors.background.ignoresSafeArea()
-
-                VStack(alignment: .leading, spacing: Self.contentGap) {
-                    SearchField(placeholder: MarketCopy.searchPlaceholder, text: $viewModel.query)
-                        .accessibilityIdentifier("market.search")
-
-                    phase
-                }
-                .padding(.horizontal, theme.metrics.screenGutter)
-                .padding(.top, Self.topPadding)
-                .padding(.bottom, theme.metrics.screenGutter)
-            }
-            .navigationTitle(MarketCopy.pickerTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(MarketCopy.cancel, action: cancel)
-                        .foregroundStyle(theme.colors.accentBrass)
+        SearchSheet(
+            title: MarketCopy.pickerTitle,
+            placeholder: MarketCopy.searchPlaceholder,
+            identifier: "market.search",
+            query: $viewModel.query,
+            status: viewModel.phase == .searching ? MarketCopy.searching : nil,
+            emptyState: emptyState,
+            search: viewModel.search,
+            cancelLabel: MarketCopy.cancel,
+            cancel: cancel
+        ) {
+            if case .results(let candidates) = viewModel.phase {
+                LazyVStack(spacing: 0) {
+                    ForEach(candidates) { row($0, isLast: $0.id == candidates.last?.id) }
                 }
             }
         }
-        // Submit, not change: the search field's return key is the only
-        // thing that starts a search after this one (Q10).
-        .onSubmit(of: .text, search)
-        .task { await viewModel.search() }
     }
 
-    private func search() {
-        Task { await viewModel.search() }
-    }
-
-    @ViewBuilder
-    private var phase: some View {
+    private var emptyState: EmptyStateView? {
         switch viewModel.phase {
-        case .idle:
-            Spacer()
-
-        case .searching:
-            statusLine
-            Spacer()
-
-        case .results(let candidates):
-            ScrollView {
-                LazyVStack(spacing: theme.metrics.listRowGap) {
-                    ForEach(candidates) { card($0) }
-                }
-                // The plate's cast shadow falls outside the card's own
-                // bounds, and a `ScrollView` clips at its edges.
-                .padding(.vertical, MarketCandidateCard.readingLift)
-            }
-            .scrollDismissesKeyboard(.immediately)
-
         case .empty(let query):
             EmptyStateView(
                 mark: .system("magnifyingglass"),
                 headline: MarketCopy.noCandidates(query: query),
                 detail: MarketCopy.noCandidatesDetail
             )
-
         case .failed(let failure):
             EmptyStateView(
                 mark: .system("magnifyingglass"),
                 headline: message(for: failure),
-                action: .init(label: MarketCopy.tryAgain, perform: search)
+                action: .init(label: MarketCopy.tryAgain) { Task { await viewModel.search() } }
             )
+        case .idle, .searching, .results: nil
         }
     }
 
@@ -136,152 +84,114 @@ struct MarketMatchView: View {
         }
     }
 
-    private var statusLine: some View {
-        MarketStatusLine(text: MarketCopy.searching)
-    }
-
     // MARK: - A candidate
 
-    /// The body picks, the footer links out — one card, two targets, split
-    /// by the artboard's hairline.
-    private func card(_ candidate: MarketCandidate) -> some View {
-        VStack(spacing: 0) {
-            Button {
-                Task { await pick(candidate) }
-            } label: {
-                MarketCandidateCard(candidate: candidate)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("market.candidate")
+    /// Two targets in one row: the candidate, and the way out to Reverb.
+    private func row(_ candidate: MarketCandidate, isLast: Bool) -> some View {
+        RuledRow(number: nil, isLast: isLast) {
+            VStack(alignment: .leading, spacing: 0) {
+                Button {
+                    Task { await pick(candidate) }
+                } label: {
+                    MarketCandidateCard(candidate: candidate)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("market.candidate")
 
-            footer(candidate)
+                link(candidate)
+                    // Under the name.
+                    .padding(.leading, typeSize.isAccessibilitySize ? 0 : theme.metrics.thumbnailSize.width + theme.metrics.rowGap)
+                    .padding(.bottom, typeSize.isAccessibilitySize ? 0 : -8)
+            }
         }
-        .extrudedPlate()
     }
 
-    /// Decision 28: every candidate carries its own way out to Reverb, so a
-    /// person can look at the product before committing the match. A real
+    /// Decision 28: every candidate carries its own way out to Reverb. A real
     /// `Link`, for the reason `MarketReverbLink` records.
-    private func footer(_ candidate: MarketCandidate) -> some View {
-        VStack(spacing: 0) {
-            theme.colors.surfaceInset
-                .frame(height: theme.metrics.hairline)
-
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                Link(destination: ReverbAPI.productURL(slug: candidate.slug)) {
-                    HStack(spacing: Self.linkGap) {
-                        Text(MarketCopy.viewOnReverb)
-                            .font(theme.typography.buttonCompact)
-                        Image(systemName: "arrow.up.right")
-                            .font(.system(size: Self.glyphSize, weight: .medium))
-                            .accessibilityHidden(true)
-                    }
-                    .foregroundStyle(theme.colors.accentBrass)
-                    .frame(minHeight: Self.footerHeight)
-                    .contentShape(Rectangle())
-                }
-                .accessibilityLabel(MarketCopy.viewOnReverb)
-                .accessibilityHint(MarketCopy.reverbLinkHint)
-                .accessibilityIdentifier("market.candidate.link")
+    private func link(_ candidate: MarketCandidate) -> some View {
+        Link(destination: ReverbAPI.productURL(slug: candidate.slug)) {
+            HStack(spacing: 5) {
+                Text(MarketCopy.viewOnReverb).multilineTextAlignment(.leading)
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: arrowSize, weight: .medium))
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, theme.metrics.rowPadding)
         }
+        .buttonStyle(TroveButtonStyle(.text))
+        .accessibilityLabel(MarketCopy.viewOnReverb)
+        .accessibilityHint(MarketCopy.reverbLinkHint)
+        .accessibilityIdentifier("market.candidate.link")
     }
 }
 
-/// One candidate, as the artboard draws it: the thumbnail, the title never
-/// truncated, the brand, and the catalog's used reading.
+/// One candidate: its photo, its name, which is never cut, its brand, and the
+/// catalog's used reading.
 ///
 /// Its own view since T024, because the fetching phase stands the *picked*
-/// candidate's card in the same sheet while its listings are fetched (plan
-/// Amendment B) — the person keeps seeing what they chose. It stays in this
-/// file so `onlyThePickerFetchesAnImageFromTheNetwork` still names one file:
-/// `AsyncImage` lives here and nowhere else under `Trove/Views`.
-///
-/// The plate and whatever takes the tap belong to the caller: the picker
-/// wraps it in a `Button` over `.extrudedPlate()`, the fetching phase in the
-/// plate alone.
+/// candidate in the same sheet while its listings are fetched (plan Amendment
+/// B) — the person keeps seeing what they chose. It stays in this file so
+/// `onlyThePickerFetchesAnImageFromTheNetwork` still names one file:
+/// `AsyncImage` lives here and nowhere else under `Trove/Views/Market`.
 struct MarketCandidateCard: View {
     let candidate: MarketCandidate
 
     @Environment(\.theme) private var theme
 
-    /// The 2pt lift of the reading off the brand, and the picker's 64pt
-    /// thumbnail — the artboard's own measures.
-    static let readingLift: CGFloat = 2
-    private static let thumbnailSide: CGFloat = 64
-    private static let cardTextGap: CGFloat = 4
-
     var body: some View {
-        HStack(alignment: .top, spacing: theme.metrics.rowContentGap) {
-            thumbnail
+        StackingRow(alignment: .top, spacing: theme.metrics.rowGap) {
+            photo
 
-            VStack(alignment: .leading, spacing: Self.cardTextGap) {
-                // Never truncated: the title is how the person tells two
-                // variants of the same instrument apart (criterion 3).
-                Text(candidate.title)
-                    .font(theme.typography.rowTitle)
-                    .foregroundStyle(theme.colors.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 1) {
+                // Whole: the title is how the person tells two variants of the
+                // same instrument apart (criterion 3).
+                RowName(candidate.title)
 
-                if let brand = candidate.brand, !brand.isEmpty {
-                    Text(brand)
-                        .font(theme.typography.secondary)
-                        .foregroundStyle(theme.colors.textLabelSecondary)
+                Group {
+                    if let brand = candidate.brand, !brand.isEmpty {
+                        Text(brand)
+                    }
+                    reading
                 }
-
-                Text(MarketCopy.candidateReading(usedLowCents: candidate.usedLowCents, usedTotal: candidate.usedTotal))
-                    .font(theme.typography.monoMeta)
-                    .foregroundStyle(theme.colors.textMonoMeta)
-                    .monospacedDigit()
-                    .padding(.top, Self.readingLift)
-                    .fixedSize(horizontal: false, vertical: true)
+                .font(theme.typography.italic)
+                .foregroundStyle(theme.colors.muted)
             }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(theme.metrics.rowPadding)
         .contentShape(Rectangle())
     }
 
-    /// `RowThumbnail`'s slot, over a URL instead of a stored photo: fixed
-    /// square, the same inset placeholder while there is nothing to draw,
-    /// and hidden from VoiceOver — the title and brand beside it say what
-    /// the candidate is.
-    private var thumbnail: some View {
-        AsyncImage(url: candidate.imageURL) { image in
-            image.resizable().scaledToFill()
-        } placeholder: {
-            ZStack {
-                theme.colors.surfaceInset
-                Image(systemName: "photo")
-                    .font(.system(size: Self.thumbnailSide * 0.3, weight: .light))
-                    .foregroundStyle(theme.colors.textInactive)
+    /// The price and the count, on a line each where one doesn't hold both: the
+    /// break takes the dot's place.
+    private var reading: some View {
+        let reading = MarketCopy.candidateReading(usedLowCents: candidate.usedLowCents, usedTotal: candidate.usedTotal)
+        return ViewThatFits(in: .horizontal) {
+            Text(reading)
+            VStack(alignment: .leading, spacing: 1) {
+                ForEach(reading.components(separatedBy: MarketCopy.separator), id: \.self) { part in
+                    Text(part.trimmingCharacters(in: .whitespaces))
+                }
             }
         }
-        .frame(width: Self.thumbnailSide, height: Self.thumbnailSide)
+    }
+
+    /// `RowThumbnail`'s slot over a URL, with a drawing where there is no photo.
+    /// Hidden from VoiceOver: the words beside it say what the candidate is.
+    private var photo: some View {
+        AsyncImage(url: candidate.imageURL) { phase in
+            if let image = phase.image {
+                image.resizable().scaledToFill()
+            } else if candidate.imageURL == nil || phase.error != nil {
+                GearDrawingView(
+                    drawing: .matching(categoryPath: "", name: candidate.title), size: theme.metrics.thumbnailSize.width
+                )
+            } else {
+                theme.colors.soft
+            }
+        }
+        .frame(width: theme.metrics.thumbnailSize.width, height: theme.metrics.thumbnailSize.height)
         .clipShape(RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius))
         .accessibilityHidden(true)
-    }
-}
-
-/// `PhotoPickerField`'s status line, in the mono meta register the
-/// `PickerSearching` artboard sets it in: a small spinner and a quiet line
-/// saying what is running. Shared by the picker's search and the fetching
-/// phase's own line (plan Amendment B), so the two read identically.
-struct MarketStatusLine: View {
-    let text: String
-
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        HStack(spacing: theme.metrics.fieldGap) {
-            ProgressView()
-                .controlSize(.small)
-                .tint(theme.colors.accentBrass)
-            Text(text)
-                .font(theme.typography.monoMeta)
-                .foregroundStyle(theme.colors.textQuiet)
-        }
     }
 }

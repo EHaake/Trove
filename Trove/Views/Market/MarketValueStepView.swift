@@ -18,11 +18,10 @@ struct MarketValueStepActions {
 }
 
 /// The match sheet's fourth phase — the value step (spec Decisions 34 and
-/// 36, criterion 23, plan Amendment B; the visual is
-/// `design/elements/002-market-values/ValueStep`).
+/// 36, criterion 23, plan Amendment B).
 ///
-/// The figure it came from, drawn in the section's own registers
-/// (`MarketFigureRow`, `MarketSpreadLine`, `MarketQuietLine` — the same
+/// What it was read from under the title, then the figure, drawn in the section's own registers
+/// (`MarketFigureRow`, `MarketSpreadLine` — the same
 /// pieces `MarketSection` draws, so the two can't drift), then the slider
 /// between the trimmed bounds, the guidance line, and the two buttons.
 /// The spread is the **true** low–high, deliberately not the slider's ends
@@ -47,63 +46,33 @@ struct MarketValueStepView: View {
     let year: Int?
     let actions: MarketValueStepActions
 
-    @Environment(\.theme) private var theme
-
-    /// The artboard's own rhythm: `22 24 32` padding as the notice sheet
-    /// has, `20px` between blocks, `10px` inside the figure block, and the
-    /// prose line-height the section's quiet lines carry.
-    private static let topPadding: CGFloat = 22
-    private static let bottomPadding: CGFloat = 32
-    private static let blockGap: CGFloat = 20
-    private static let figureGap: CGFloat = 10
-
     var body: some View {
-        ZStack {
-            theme.colors.background.ignoresSafeArea()
-
-            VStack(alignment: .leading, spacing: Self.blockGap) {
-                title
-                figureBlock
-                slider
+        SheetStep(
+            title: MarketCopy.valueStepTitle(wanted: isWanted),
+            subject: MarketCopy.sourceLine(title: productTitle, year: year)
+        ) {
+            VStack(alignment: .leading, spacing: 0) {
+                // Side by side, so that at the usual sizes the whole step
+                // fits at half height.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        figure
+                        Spacer(minLength: 0)
+                        spread
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        figure
+                        spread
+                    }
+                }
+                MarketValueSlider(step: step, isWanted: isWanted, onChange: actions.choose)
+                    .accessibilityIdentifier("market.value.slider")
+                    .padding(.top, 12)
                 MarketQuietLine(text: MarketCopy.valueGuidance)
-                buttons
+                    .padding(.top, 12)
             }
-            .padding(.top, Self.topPadding)
-            .padding(.horizontal, theme.metrics.screenGutter)
-            .padding(.bottom, Self.bottomPadding)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        }
-        // The figure, the slider and the buttons each keep their own label,
-        // as the section's parts do (criterion 20's reasoning).
-        .accessibilityElement(children: .contain)
-    }
-
-    private var title: some View {
-        Text(MarketCopy.valueStepTitle(wanted: isWanted))
-            .font(theme.typography.emptyStateTitle)
-            .foregroundStyle(theme.colors.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    /// The reading the step stands on, in the section's registers: where it
-    /// came from, the median and the count, and the true spread.
-    private var figureBlock: some View {
-        VStack(alignment: .leading, spacing: Self.figureGap) {
-            MarketQuietLine(text: MarketCopy.sourceLine(title: productTitle, year: year))
-            MarketFigureRow(medianCents: step.medianCents, count: step.count)
-            MarketSpreadLine(lowCents: step.lowCents, highCents: step.highCents)
-        }
-    }
-
-    private var slider: some View {
-        MarketValueSlider(step: step, isWanted: isWanted, onChange: actions.choose)
-            .accessibilityIdentifier("market.value.slider")
-    }
-
-    /// Filled to write the person's own number, outlined to step back
-    /// (`tokens.md`'s button rule) — the notice sheet's pair.
-    private var buttons: some View {
-        VStack(spacing: theme.metrics.fieldGap) {
+            .padding(.top, 14)
+        } buttons: {
             Button {
                 actions.use(step.chosenCents)
             } label: {
@@ -119,6 +88,14 @@ struct MarketValueStepView: View {
             .buttonStyle(TroveButtonStyle(.outline))
             .accessibilityIdentifier("market.value.notNow")
         }
+    }
+
+    private var figure: some View {
+        MarketFigureRow(medianCents: step.medianCents, count: step.count)
+    }
+
+    private var spread: some View {
+        MarketSpreadLine(lowCents: step.lowCents, highCents: step.highCents)
     }
 }
 

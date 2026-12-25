@@ -107,6 +107,9 @@ struct ContrastTests {
             // The track of the value bar.
             "Trove/Views/Dashboard/ValueRuler.swift": ["soft": 1],
             "Trove/App/WordTabBar.swift": ["tint": 1],
+            // A picture still loading in either picker.
+            "Trove/Views/Market/MarketMatchView.swift": ["soft": 1],
+            "Trove/Views/Photos/PhotoPickerSheetView.swift": ["soft": 1],
             // The drawing where there is no photo, and its lines, which are no
             // text color (G21).
             "Trove/Views/Shared/GearDrawingView.swift": ["tile": 1, "drawing": 1],
