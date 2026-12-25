@@ -204,11 +204,14 @@ with the new navigation in stage 3.
   shape. `testAChipAndAnOutlineButtonRespondAwayFromTheirWords`,
   `testWhatScrollsSidewaysInAFormAnswersInItsMargins` and
   `testATabAnswersFromTheTopOfTheBarToItsEnd` tap away from the words.
-- [ ] 15. The person has seen the main screens in light and dark and says the look
+- [x] 15. The person has seen the main screens in light and dark and says the look
   matches the prototype.
-  **Record**: Waits for the merge. On 2026-12-24 the person saw the Items list, the item
+  **Record**: On 2026-12-24 the person saw the Items list, the item
   page and the item form beside the prototype, in both modes, and said "Ok this looks much
-  better!" They haven't yet been asked about the other screens.
+  better!" On 2026-12-25, with pictures of every screen in both modes to hand, they ran the
+  finished app on a simulator and said "Looks fantastic. [...] it really looks great now.
+  [...] Go ahead and merge". They didn't say which modes they ran it in, and added that
+  there is still work to do.
 
 ## Non-goals
 
