@@ -126,6 +126,7 @@ struct ScreenFitTests {
 enum HostedScreen: CaseIterable {
     case collection, collectionUnvalued, collectionAllSold
     case unvaluedList, unvaluedListDone, salesList, salesListEmpty
+    case category, categoryPieces, categorySquares, categorySold, categoryUnvalued, categoryNoneSold, categoryEmptied
     case items, itemsWithAskingPrices, itemsEmpty, itemsNoMatch, itemsAllSold, itemsSyncing
     case itemPage, itemPageUnvalued, itemPagePaidNothing, itemPageSold, itemPageWithAskingPrice, itemPageRefreshDue, itemPageStockPhoto, itemPageLongName
     case itemForm, itemFormLongName, itemFormNew, itemFormRejected
@@ -159,6 +160,20 @@ enum HostedScreen: CaseIterable {
             ["12 SALES", "Sales", "Gibson ES-335", "$3,050", "Sold May 2026, Reverb", "Gain $550 vs paid", "Sold Feb 2026, Audiogon",
              "MacBook Pro 16-inch Intel", "Loss $1,349 vs paid", "Canon EOS 5D Mark IV", "Sold Feb 2020, eBay"]
         case .salesListEmpty: ["0 SALES", "Sales", SaleCopy.nothingSoldHeadline, SaleCopy.nothingSoldDetail]
+        case .category:
+            ["8 PIECES", "Microphones", "Overview", "Pieces", "Sold", "VALUE", "$6,680", "3Y", "Paid", "$7,975", "\u{2212}\u{2060}$1,295", "From sales", "\u{2212}\u{2060}$69",
+             "BY TYPE", "Condenser  4 pieces", "$4,920", "Ribbon  1 piece", "Dynamic  3 pieces", "$700", "NEXT ON YOUR WISHLIST", "Coles 4038", "Ribbon, Soon", "$1,250",
+             "Pieces here you rated 1 or 2 are worth $345.", "Up the most", "Royer R-121", "+8%", "Down the most", "Rode NT1 5th Generation", "\u{2212}\u{2060}38%"]
+        case .categoryPieces:
+            ["8 PIECES", "Microphones", "Type", "Keep", "Value", "Condenser", "Type, 4 pieces", "$4,920", "01", "Neumann U 87 Ai", "Condenser, Keep\u{00A0}5", "$2,725",
+             "\u{2212}\u{2060}$475 vs paid", "Dynamic", "Type, 3 pieces", "Electro-Voice RE20", "08"]
+        case .categorySquares:
+            ["8 PIECES", "Condenser", "Type, 4 pieces", "Neumann U 87 Ai", "Condenser, Keep\u{00A0}5", "$2,725", "Dynamic", "Shure SM57", "$65"]
+        case .categorySold:
+            ["8 PIECES", "MADE ON SALES", "\u{2212}\u{2060}$69", "On 1 sale for $110", "Rode NT1-A", "Sold Jun 2023, Craigslist", "$110", "Loss $69 vs paid"]
+        case .categoryUnvalued: ["1 PIECE", "Photography", "Cameras", "Type, 1 piece", "No value yet", "Contax T2", "Not yet valued"]
+        case .categoryNoneSold: ["1 PIECE", "Photography", CollectionCopy.nothingSold]
+        case .categoryEmptied: ["0 PIECES", "Photography", "Overview", "Nothing in Photography yet.", "Add a piece"]
         case .items:
             ["Items", "Search name or serial", longName, "Hasselblad 500C/\u{2060}M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
              "Rega Planar 3", "Leica Noctilux-M 50mm f/\u{2060}0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued",
@@ -287,8 +302,8 @@ extension HostedScreen {
             try ItemSaleStore.markSold(
                 item, sale: Sale(date: Self.now, priceCents: 60_000, location: nil, note: nil), toward: nil, at: Self.now, in: context
             )
-        case .collection, .unvaluedList, .salesList: try UITestSeed.collection(into: context, now: Self.now)
-        case .collectionUnvalued:
+        case .collection, .unvaluedList, .salesList, .category, .categoryPieces, .categorySquares, .categorySold: try UITestSeed.collection(into: context, now: Self.now)
+        case .collectionUnvalued, .categoryUnvalued, .categoryNoneSold, .categoryEmptied:
             context.insert(Item(name: "Contax T2", categoryPath: "Photography/Cameras", purchasePriceCents: 80_000))
             try context.save()
         case .itemPagePaidNothing:
@@ -346,6 +361,25 @@ extension HostedScreen {
             // The seed's own day, or the chart would end on the real one.
             let library = CollectionLibrary(modelContext: context, now: { Self.now })
             return try page(CollectionView(library: library, choices: ScreenHost.freshChoices(), syncMonitor: .notSyncing))
+        case .category, .categoryPieces, .categorySquares, .categorySold, .categoryUnvalued, .categoryNoneSold, .categoryEmptied:
+            let library = CollectionLibrary(modelContext: context, now: { Self.now })
+            let choices = ScreenHost.freshChoices()
+            if self == .categorySquares { choices.setLayout(.squares, in: "microphones") }
+            if self == .categoryEmptied {
+                // Its last piece goes while the page is open.
+                library.load()
+                try context.delete(model: Item.self)
+                try context.save()
+                library.load()
+            }
+            let key = [.categoryUnvalued, .categoryNoneSold, .categoryEmptied].contains(self) ? "photography" : "microphones"
+            let host = try page(CategoryView(key: key, library: library, choices: choices, modelContext: context))
+            switch self {
+            case .categoryPieces, .categorySquares, .categoryUnvalued: try await host.tap("Pieces")
+            case .categorySold, .categoryNoneSold: try await host.tap("Sold")
+            default: break
+            }
+            return host
         case .unvaluedList, .unvaluedListDone, .salesList, .salesListEmpty:
             let library = CollectionLibrary(modelContext: context, now: { Self.now })
             let kind = self == .unvaluedList || self == .unvaluedListDone ? PieceListView.Kind.unvalued : .sales

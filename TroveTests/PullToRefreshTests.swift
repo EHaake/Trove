@@ -23,6 +23,7 @@ struct PullToRefreshTests {
         ("Trove/Views/Items/ItemListView.swift", "viewModel.load()"),
         ("Trove/Views/Wishlist/WishlistView.swift", "viewModel.load()"),
         ("Trove/Views/Collection/CollectionView.swift", "viewModel.refresh()"),
+        ("Trove/Views/Collection/CategoryView.swift", "viewModel.refresh()"),
         ("Trove/Views/Collection/PieceListView.swift", "library.load()"),
     ]
 

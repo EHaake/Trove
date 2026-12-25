@@ -22,6 +22,7 @@ final class AppRouter {
         /// By `CategoryPlace.categoryKey`.
         case category(String)
         case piece(UUID)
+        case wish(UUID)
         /// Every owned piece with no value.
         case unvalued
         /// Every sale.

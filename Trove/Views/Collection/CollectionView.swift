@@ -5,8 +5,9 @@ import SwiftUI
 /// behind a button at the foot until its replacements are built.
 struct CollectionView: View {
     @State private var viewModel: CollectionViewModel
-    /// For the lists it pushes.
+    /// For the pages it pushes.
     private let library: CollectionLibrary
+    private let choices: BrowseChoices
     /// For the list it pushes and for the Settings sheet, which take the monitor
     /// the way this screen does.
     private let syncMonitor: SyncMonitor
@@ -35,6 +36,7 @@ struct CollectionView: View {
     init(library: CollectionLibrary, choices: BrowseChoices, syncMonitor: SyncMonitor) {
         _viewModel = State(initialValue: CollectionViewModel(library: library, choices: choices))
         self.library = library
+        self.choices = choices
         self.syncMonitor = syncMonitor
     }
 
@@ -65,14 +67,17 @@ struct CollectionView: View {
         // to push, so a tap on the tab clears whatever is open.
         .tabDestination(for: AppRouter.CollectionRoute.self) { route in
             switch route {
+            case .category(let key):
+                CategoryView(key: key, library: library, choices: choices, modelContext: modelContext)
             case .piece(let id):
                 ItemDetailView(modelContext: modelContext, itemID: id)
+            case .wish(let id):
+                WishlistDetailView(modelContext: modelContext, itemID: id)
             case .unvalued:
                 PieceListView(.unvalued, library: library, modelContext: modelContext)
             case .sales:
                 PieceListView(.sales, library: library, modelContext: modelContext)
-            // A category has no page yet, and its pieces are in this list.
-            case .category, .oldItems:
+            case .oldItems:
                 ItemListView(modelContext: modelContext, syncMonitor: syncMonitor)
             }
         }
@@ -289,7 +294,7 @@ private struct CategoryRow: View {
     }
 }
 
-private extension View {
+extension View {
     /// Money too long for its line is drawn smaller. At its own height, or a
     /// stacked row short of room would shrink it too.
     func oneLine() -> some View {
@@ -298,7 +303,7 @@ private extension View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// A row of the page's list: `top` above it, the gutters beside it, and
+    /// A row of a page's list: `top` above it, the gutters beside it, and
     /// nothing of the list's own.
     func listRow(top: CGFloat) -> some View {
         modifier(CollectionListRow(top: top))

@@ -121,6 +121,8 @@ struct PieceListView: View {
 /// closures, and never the view model (`OwnedRows`).
 struct PieceRows: View {
     let pieces: [CollectionLibrary.Piece]
+    /// Where the count is, in a page with other rows above.
+    var firstNumber = 1
     /// The row behind a piece, or nil once it is deleted.
     let item: (PersistentIdentifier) -> Item?
     let open: (CollectionLibrary.Piece) -> Void
@@ -134,7 +136,7 @@ struct PieceRows: View {
     var body: some View {
         ForEach(Array(pieces.enumerated()), id: \.element.id) { index, piece in
             if let item = item(piece.id) {
-                ItemRow(item: item, number: index + 1, isLast: index == pieces.count - 1)
+                ItemRow(item: item, number: firstNumber + index, isLast: index == pieces.count - 1)
                     .listRowBackground(theme.colors.page)
                     .listRowSeparator(.hidden)
                     .listRowInsets(theme.metrics.ruledRowInsets)

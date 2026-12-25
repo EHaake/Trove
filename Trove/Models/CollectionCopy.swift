@@ -74,6 +74,64 @@ nonisolated enum CollectionCopy {
         return "\(Int((share * 100).rounded()))%"
     }
 
+    // MARK: - A category's page
+
+    static let overview = "Overview"
+    static let pieces = "Pieces"
+    static let sold = "Sold"
+    /// What the three words are, to VoiceOver.
+    static let view = "View"
+
+    static let value = "Value"
+    static let byType = "By type"
+    static let nextWish = "Next on your wishlist"
+    static let upTheMost = "Up the most"
+    static let downTheMost = "Down the most"
+
+    /// Under the next wish: what those pieces could put toward it.
+    static func readyToSell(worth cents: Int) -> String {
+        "Pieces here you rated 1 or 2 are worth \(whole(cents))."
+    }
+
+    /// "+40%" of what was paid, from a share of it. Nil for one that rounds to
+    /// nothing, which is neither up nor down.
+    static func percent(_ share: Double) -> Difference? {
+        let percent = Int((share * 100).rounded())
+        guard percent != 0 else { return nil }
+        let amount = abs(percent).formatted(.number.locale(Locale(identifier: "en_US")))
+        // The joiner is `formattedAsSignedWholeCurrency`'s.
+        return Difference(text: "\(percent < 0 ? "\u{2212}\u{2060}" : "+")\(amount)%", kind: GainOrLoss(deltaCents: percent))
+    }
+
+    static let organizeBy = "Organize by"
+    static let type = "Type"
+    static let keep = "Keep"
+    static let showAsList = "Show as a list"
+    static let showAsSquares = "Show as squares"
+
+    static let allPieces = "All pieces"
+
+    /// A section's second line: "Type, 3 pieces".
+    static func section(_ kind: String, pieces count: Int) -> String { "\(kind), \(pieces(count))" }
+    static func keepRating(_ level: Int) -> String { "Keep rating \(level)" }
+    static let highestFirst = "Highest value first"
+
+    static let expanded = "Expanded"
+    static let collapsed = "Collapsed"
+
+    static let madeOnSales = "Made on sales"
+
+    /// "On 4 sales for $1,370".
+    static func onSales(_ totals: SaleTotals) -> String { "On \(sales(totals.count)) for \(whole(totals.proceedsCents))" }
+
+    /// - Parameter category: nil for the pieces without one.
+    static func nothing(in category: String?) -> String { "Nothing \(category.map { "in \($0)" } ?? "here") yet." }
+
+    static let nothingSold = """
+        Nothing sold from here yet. When you mark a piece sold, it moves to this page and stays in your charts \
+        up to the day it left.
+        """
+
     // MARK: - Value over time
 
     static let totalValue = "Total value"

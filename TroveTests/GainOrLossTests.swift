@@ -15,7 +15,7 @@ struct GainOrLossTests {
 
     /// Every place that colors a difference.
     enum Place: CaseIterable {
-        case itemPage, soldMark, collectionChange, collectionGain, collectionSales, collectionCategory
+        case itemPage, soldMark, collectionChange, collectionGain, collectionSales, collectionCategory, categorySales
 
         /// What VoiceOver calls the element it is in. Collection says one more
         /// than once.
@@ -26,6 +26,7 @@ struct GainOrLossTests {
             case .collectionGain: "Gain, "
             case .collectionSales: "From sales, "
             case .collectionCategory: "Photography, "
+            case .categorySales: "Made on sales, "
             }
         }
 
@@ -35,6 +36,8 @@ struct GainOrLossTests {
             case .collectionChange: CGRect(x: frame.minX, y: frame.maxY - 22, width: frame.width, height: 22)
             // Under the value, at the right.
             case .collectionCategory: CGRect(x: 290, y: frame.minY + 50, width: 60, height: 24)
+            // The figure, between the rule and the line under it.
+            case .categorySales: CGRect(x: frame.minX, y: frame.minY + 30, width: frame.width, height: 64)
             default: frame
             }
         }
@@ -99,7 +102,7 @@ struct GainOrLossTests {
         switch place {
         case .itemPage, .collectionChange, .collectionGain, .collectionCategory:
             item.setCurrentValue(worth, at: item.updatedAt)
-        case .soldMark, .collectionSales:
+        case .soldMark, .collectionSales, .categorySales:
             item.sale = Sale(date: Date(timeIntervalSince1970: 1_780_000_000), priceCents: worth, location: nil, note: nil)
         }
         try context.save()
@@ -109,6 +112,11 @@ struct GainOrLossTests {
             NavigationStack {
                 if place.element == nil {
                     ItemDetailView(modelContext: context, itemID: item.id)
+                } else if place == .categorySales {
+                    CategoryView(
+                        key: "photography", library: CollectionLibrary(modelContext: context), choices: ScreenHost.freshChoices(),
+                        modelContext: context
+                    )
                 } else {
                     CollectionView(
                         library: CollectionLibrary(modelContext: context), choices: ScreenHost.freshChoices(),
@@ -119,6 +127,7 @@ struct GainOrLossTests {
         }
         defer { host.close() }
         host.set(.large, mode)
+        if place == .categorySales { try await host.tap("Sold") }
         let words = words(at: place, deltaCents: deltaCents)
         let texts = try await host.texts(awaiting: [words])
         try #require(texts.contains { $0.string == words }, "\"\(words)\" isn't drawn, only \(texts.map(\.string))")
@@ -137,7 +146,7 @@ struct GainOrLossTests {
         case .itemPage:
             deltaCents == 0 ? "No change since you paid $1,200" : "\(sign)$\(amount) since you paid $\(deltaCents > 0 ? "1,000" : "1,400")"
         case .collectionChange: "\(deltaCents == 0 ? "No change" : "\(sign)$\(amount)") in value over the past 3 years"
-        case .collectionGain, .collectionSales: "\(sign)$\(amount)"
+        case .collectionGain, .collectionSales, .categorySales: "\(sign)$\(amount)"
         case .collectionCategory: deltaCents == 0 ? "No change" : "\(sign)$\(amount)"
         case .soldMark: deltaCents > 0 ? "Gain $200 vs paid" : deltaCents < 0 ? "Loss $200 vs paid" : "At cost"
         }

@@ -72,7 +72,7 @@ struct ContentView: View {
             NavigationStack {
                 ItemFormView(
                     modelContext: modelContext,
-                    startingIn: library?.categories.first { $0.key == categoryKey }?.name,
+                    startingIn: categoryKey.flatMap { library?.name(ofCategory: $0) },
                     onSaved: { item in
                         let id = item.id, key = CategoryPlace(path: item.categoryPath).categoryKey
                         openAdded = { router.showPiece(id, categoryKey: key) }

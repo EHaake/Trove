@@ -130,7 +130,7 @@ struct TypeGrowthTests {
             ("sectionHeading", .sectionHeading, 22, 1.15, 0.9255),
             ("stat", .stat, 23, 1.15, 0.9255),
             ("rowFigure", .rowFigure, 19, 1.2, 0.9505),
-            ("smallFigure", .smallFigure, 18, 1.2, 0.9505),
+            ("smallFigure", .smallFigure, 18, 1.35, 1.0255),
         ]
         for size in [DynamicTypeSize.large, Self.largest] {
             for (name, role, points, height, baseline) in roles {

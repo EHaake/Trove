@@ -166,7 +166,7 @@ struct SerifRole {
     static let sectionHeading = SerifRole(font: \.sectionHeading, size: 22, growsLike: .title, tracking: -0.012, lineHeight: 1.15)
     static let stat = SerifRole(font: \.stat, size: 23, growsLike: .title2, tracking: -0.012, lineHeight: 1.15)
     static let rowFigure = SerifRole(font: \.rowFigure, size: 19, growsLike: .title3, tracking: -0.012, lineHeight: 1.2)
-    static let smallFigure = SerifRole(font: \.smallFigure, size: 18, growsLike: .title3, tracking: -0.012, lineHeight: 1.2)
+    static let smallFigure = SerifRole(font: \.smallFigure, size: 18, growsLike: .title3, tracking: -0.012, lineHeight: 1.35)
 }
 
 private struct SerifStyle: ViewModifier {

@@ -86,6 +86,9 @@ final class CollectionLibrary {
     /// calls ``loadIfStale()`` when it moves; a covered one waits.
     private(set) var changes = 0
 
+    /// By key. The name of a category whose last piece has gone stays, since its
+    /// page can still be open, and + there still adds to it.
+    private var categoryNames: [String: String] = [:]
     private var items: [PersistentIdentifier: Item] = [:]
     private var wishItems: [PersistentIdentifier: WishlistItem] = [:]
 
@@ -208,6 +211,7 @@ final class CollectionLibrary {
 
     private func makeCategories(_ items: [Item]) -> [CategoryFigures] {
         let names = Self.shownNames(items)
+        categoryNames.merge(names.categories) { $1 }
         let ownedByKey = Dictionary(grouping: owned, by: \.place.categoryKey)
         return Dictionary(grouping: items) { CategoryPlace(path: $0.categoryPath).categoryKey }
             .map { key, items in
@@ -291,13 +295,16 @@ final class CollectionLibrary {
     }
 
     /// Nil when the names are the same but for case.
-    private static func isNamedFirst(_ lhs: String, _ rhs: String) -> Bool? {
+    static func isNamedFirst(_ lhs: String, _ rhs: String) -> Bool? {
         switch lhs.localizedCaseInsensitiveCompare(rhs) {
         case .orderedAscending: true
         case .orderedDescending: false
         case .orderedSame: nil
         }
     }
+
+    /// As the category is shown, or nil when it has held nothing since launch.
+    func name(ofCategory key: String) -> String? { categoryNames[key] }
 
     // MARK: - The rows themselves
 

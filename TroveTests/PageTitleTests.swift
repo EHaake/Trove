@@ -122,7 +122,7 @@ struct PageTitleTests {
     ///
     /// Its mutation: the trait off `PageTitle` → red, all.
     @Test(arguments: [
-        (HostedScreen.collection, "Collection"), (.salesList, "Sales"), (.items, "Items"),
+        (HostedScreen.collection, "Collection"), (.category, "Microphones"), (.salesList, "Sales"), (.items, "Items"),
         (.itemPage, "Hasselblad 500C/M"), (.sellPlan, "Leica M6"), (.settings, "Settings"), (.importReview, "Import this file?"),
     ])
     func aPagesTitleIsItsOneHeading(screen: HostedScreen, title: String) async throws {

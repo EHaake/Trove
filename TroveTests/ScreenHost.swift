@@ -121,6 +121,18 @@ final class ScreenHost {
     /// What VoiceOver would find on the screen.
     func elements() async -> [NSObject] { await window.accessibilityElementsAtRest() }
 
+    /// Taps the first element VoiceOver says this of, or whose words start so,
+    /// once it is there.
+    func tap(_ label: String) async throws {
+        var found: NSObject?
+        for _ in 0..<20 where found == nil {
+            let elements = await elements()
+            found = elements.first { $0.accessibilityLabel == label }
+                ?? elements.first { $0.accessibilityLabel?.hasPrefix("\(label), ") == true }
+        }
+        #expect(try #require(found, "nothing says \"\(label)\"").accessibilityActivate())
+    }
+
     /// Types into the screen's first text field, focusing it if it isn't.
     func type(_ text: String) async throws {
         let field = try #require(textField, "the screen has no text field")
@@ -286,6 +298,8 @@ extension UIWindow {
     }
 
     private func elements(in object: NSObject) -> [NSObject] {
+        // A list keeps the cells of rows that have gone, hidden.
+        if (object as? UIView)?.isHidden == true { return [] }
         if object.isAccessibilityElement { return [object] }
         let count = object.accessibilityElementCount()
         if count != NSNotFound, count > 0 {

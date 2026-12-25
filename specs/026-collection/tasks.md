@@ -144,11 +144,18 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Trove/ViewModels/PieceActionsViewModel.swift`, `Views/Collection/PieceListView.swift` (new), `SoldItemRow.swift`, `CollectionView.swift`, tests.
   **Verify:** `scripts/verify.sh PieceActionsViewModelTests SoldItemRowTests ItemDeletionTests ItemDuplicationTests SaleRollbackTests ScreenFitTests` green, re-run by the orchestrator.
 
-- [ ] **T010a — A copy keeps its photo's credit, and a stale test** (found in T010). A copied piece's stock photo keeps its author, license and source, through one way
-  to copy a `Photo` that can't leave them out; the Wishlist's copy stays on `ROADMAP.md`. `ItemListSidesWiringTests` still looks for `isAddingItem = true`, which T006a moved.
+- [x] **T010a — A copy keeps its photo's credit, and a stale test** (found in T010). A copied piece's stock photo keeps its author, license and source, through one way
+  to copy a `Photo` that can't leave them out; the Wishlist's copy stays on `ROADMAP.md`. It keeps `year` and `reverbProductID` too (T010's review; `002` Q4), and no market rows. `ItemListSidesWiringTests` still looks for `isAddingItem = true`, which T006a moved.
   **Verify:** `scripts/verify.sh PieceActionsViewModelTests ItemListSidesWiringTests` green.
 
-- [ ] **T011 — A category's page, and its Overview.**
+- [ ] **T010b — What T010's review found around it.**
+  (1) A refused delete on a piece's or a wish's own page is undone and says so (`ROADMAP.md` "Refused saves", 3): left pending, a Copy or Sell in the new lists would carry it out. (2) `.piece` in
+  `CollectionRoute` opens the row that was tapped, not the first with its `id`, so of two pieces sharing one the right one is opened and deleted. (3) An edit or sale sheet closes when its row is gone.
+  (4) Tests: the new delete's path in `ValueRecordingTests.RefusedPath`; after a refused delete the live object keeps its links.
+  Files: `ItemDetailViewModel.swift`, `WishlistDetailViewModel.swift`, `AppRouter.swift`, `PieceListView.swift` and callers, tests.
+  **Verify:** `scripts/verify.sh PieceActionsViewModelTests ItemDetailViewModelTests WishlistDetailViewModelTests ValueRecordingTests ItemDeletionTests AppRouterTests CollectionScreenTests` green, re-run by the orchestrator.
+
+- [x] **T011 — A category's page, and its Overview.**
   Per plan §6. `CategoryViewModel`, `CategoryView` (tabs, bar), `CategoryOverview`.
   Pattern: `ItemDetailView` for a pushed page's bar; `PlansView` for tabs in a `TabList`.
   Tests: new `CategoryViewModelTests`: figures are the library's; types with bars that add up; the soonest wish; the sentence about 1 and 2; up and down, with paid 0, all up, and one piece; each part absent when empty.
@@ -156,13 +163,18 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Trove/ViewModels/CategoryViewModel.swift`, `Views/Collection/{CategoryView,CategoryOverview}.swift` (new), tests.
   **Verify:** `scripts/verify.sh CategoryViewModelTests ScreenFitTests` green.
 
-- [ ] **T012 — Pieces and Sold.**
+- [x] **T012 — Pieces and Sold.**
   Per plan §6. `PieceSections`, `PieceSquare`; list and squares; the remembered choice; a type tapped on the Overview; both empty texts.
   Pattern: `OwnedRows` for swipes; `PieceListView`.
   Tests: `CategoryViewModelTests` (G8): three orders, sums, numbers running through, un-valued last, "No type" last, closing one section, choices per category over a new store. `ScreenFitTests`: list, squares
   and Sold at three sizes.
   Files: `Views/Collection/{PieceSections,PieceSquare}.swift` (new), `CategoryView.swift`, `CategoryViewModel.swift`, tests.
   **Verify:** `scripts/verify.sh CategoryViewModelTests BrowseChoicesTests ScreenFitTests` green.
+
+- [ ] **T012a — What the pictures showed** (compared 2026-12-25, before T014).
+  (1) A medium set of drawings for a square, whose lines come out 1.5 pt at 160 wide as the prototype's do: large gives 1.05 and small 1.9. From `scripts/gear-drawings.sh`. (2) Sale rows, in Sold and in "Sales": the outcome signed and in color,
+  short, spoken in words; pictures not faded. The old list and search keep theirs. (3) The Settings glyph is the prototype's two sliders. (4) `design/tokens.md` has the new type roles, small and even tabs, and the glyphs.
+  **Verify:** `scripts/verify.sh GearDrawingAssetTests SoldItemRowTests PieceListScreenTests CategoryScreenTests GainOrLossTests HeaderControlsWiringTests CollectionScreenTests ContrastTests` green.
 
 - [ ] **T013 — The way through, in the running app.**
   New `CollectionUITests`, over `-seedCollection`, default and largest size on the small phone (G14): the bar on every page; the last content of Collection, a category's three tabs and both lists scrolls clear of bar and +; a period
@@ -176,7 +188,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   One dispatch per page: Collection; category Overview; Pieces as list and squares; Sold. Launch with `-uiTesting -seedCollection`; light and dark at 390 or the nearest width; then the small phone, and the largest text. Sheets with the prototype's
   picture on the left and ours on the right, whole page and first screen, saved to `design/elements/026-collection/checkpoint/`. Report each difference in size, spacing, weight or alignment with its number from `style.css`, apart from
   what later stages add. Then the seven tints together, both modes.
-  The Settings glyph becomes the prototype's two sliders, and `design/tokens.md` gets T008's type roles and tabs, in T014a. Routine differences go to the implementer as T014a and the sheets are taken again **before** the pause.
+  Routine differences go to the implementer as T014a and the sheets are taken again **before** the pause.
   **Verify:** the sheets exist and open; the list of differences is empty or each has a reason in the Done note.
 
   **Phase 2 closes here — review, then PAUSE for the person**, with the sheets. The report says: search, export of a part, sorting and import are for now under
@@ -347,3 +359,5 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | T006a and T007 (`sdd-implementer`) | `opus` | (in the session's log) | Done. One crash report, from a test that let its in-memory store go; fixed. T011 owes the first tap-through test of a pre-filled category |
 | T008 and T009 (`sdd-implementer`) | `opus` | 375,990 | Done, compared with the prototype at 390 pt while building: positions within about 1 pt |
 | T010 (`sdd-implementer`) | `opus` | 414,385 | Done. Found in the running app: a destructive swipe hides the row even when nothing is deleted |
+| T010 review (`skeptical-reviewer`) | `opus` | (in the session's log) | One blocking: the copy lost its year and Reverb match, now in T010a. The rest is T010b |
+| T010a, T011 and T012 (`sdd-implementer`) | `opus` | 449,373 | Done, compared with the prototype while building; three differences became T012a. `.wish` is already in `CollectionRoute` for T016 |

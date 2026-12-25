@@ -361,7 +361,7 @@ trailing item without glass. Settings and the two lists do the same.
 
 Points at the default size; gutter 26. What `tokens.md` lacks is here. New type roles: `sectionHeading`
 Subhead 22 like title, `smallFigure` Subhead 18 like title3, `axis` Inter 12 like caption, `searchInput`
-Subhead 22 like title3, `lead` It 17 like body, line height 1.45, `bodySmall` Inter Regular 13.5 like footnote. `ValueStats` (Paid, Gain, From sales) is in
+Subhead 22 like title3, `lead` It 17 like body, line height 1.45, `smallFigure` 1.35, `bodySmall` Inter Regular 13.5 like footnote. `ValueStats` (Paid, Gain, From sales) is in
 `ValueSection.swift`. What stands beside a section's rule moves nothing below it (`DetailSection`).
 
 **Header bar** (Collection): two 44 pt buttons at the right, Settings then Search, 22 pt glyphs,
@@ -408,7 +408,8 @@ as one. All sold: "Nothing here now, 3 sold" and no figure, pictures or types.
   Squares: two columns 18 apart, rows 20 apart, picture 4:3 across the column, radius 8; 9; name, `italic`
   line, value in `smallFigure`. One column at the accessibility sizes.
 - *Sold*: 30; "Made on sales", the signed sum in `total` and its color; 8; "On 4 sales for $1,370"; 16; rows
-  without numbers: "Sold Jun 2026, eBay", price, outcome.
+  without numbers: "Sold Jun 2026, eBay", price, outcome. The outcome is the prototype's, signed and in its color ("+$80"), and
+  spoken in words. The pictures aren't faded here, where everything is sold.
 
 Types are ordered by value, "No type" last; Keep from 5 to 1, only those with pieces. Un-valued
 pieces come last in every section, and the section's sum says nothing of them; a section with no value
