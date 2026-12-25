@@ -198,6 +198,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
 
 - [ ] **T014a — What the sheets showed.** (1) At the accessibility sizes the scrolled title in Collection's bar grows, though a category's stays small: hold it as the system does. (2) There, "Keeping it current" sits on "Show them": the button goes
   under the rule, with room. (3) At 375 pt and the largest ordinary size a row's margin number touches its picture. (4) Sheet 8 and a 375 pt sheet 9, from hosted renders at 375: Collection top and end, a category's Overview, Pieces, squares and Sold.
+  (5) "From sales" on a category's Overview switches to Sold but leaves the page scrolled; at the largest size the three words are off screen. It goes to the page's top, as a type goes to its section. Tapping a tab by hand keeps its place.
   **Verify:** `scripts/verify.sh HeaderBarTests CollectionScreenTests CategoryScreenTests RuledRowTests ScreenFitTests` green; the sheets exist.
 
   **Phase 2 closes here — review, then PAUSE for the person**, with the sheets. The report says: search, export of a part, sorting and import are for now under
