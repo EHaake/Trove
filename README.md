@@ -11,16 +11,15 @@ purchases.
 
 - **Owned gear tracking** — name, category, purchase price and date,
   whether you bought it new or used, current estimated value, condition,
-  photos, and a "desire to keep" rating that doubles as a quiet signal
+  photos, and a **Keep** rating from 1 to 5 that doubles as a quiet signal
   for what might be worth selling. New or used is optional and never
   guessed: an item you haven't said it for just reads "Bought", and
-  nothing is inferred from its condition. Condition is a six-grade scale
-  — New, Excellent, Very Good, Good, Fair, Broken — on one row you slide
-  sideways.
-- **A wishlist** with its own "desire to own" rating, separate from
-  desire-to-keep — three levels (Someday / Soon / Next), shown as a
-  three-segment gauge rather than a recolored version of the owned-item
-  dial, since the two ratings mean structurally different things. An
+  nothing is inferred from its condition. Condition is a six-grade scale,
+  from 1 for Broken to 6 for New. Both are a row of numerals: tap one, and
+  its meaning stands beside it in words.
+- **A wishlist** with its own rating for how much you want a thing, in
+  three words: Someday, Soon or Next. It isn't a number like Keep, since
+  the two ratings mean different things. An
   entry can also say whether you're looking for the thing new or used —
   optional, like its owned twin — which decides which Reverb listings its
   market figure is read from and is already chosen for you when you mark
@@ -39,17 +38,17 @@ purchases.
   sheet you have to confirm, and an undo would have to delete the item
   the purchase created. A purchase made by mistake is corrected by
   deleting the item and adding the want back.
-- **A dashboard** — total current value, total spent, the gap between
+- **An Overview** — total current value, total spent, the gap between
   them, and a category breakdown, with un-valued items excluded from
   every figure rather than silently treated as worthless; and a Market
   line — the sum of the current medians over the matched items, always
   stated with its coverage ("12 of 34 items"), so a partial picture
   never reads as a whole one.
 - **The Sell Plan** — an advisory, persisted shortlist of owned items
-  with low desire-to-keep, reachable from any wishlist item, for
+  with a low Keep rating, reachable from any wishlist item, for
   answering "is this a reasonable time to buy, and what would make sense
   to sell if I did" — deliberately not a goal to complete or a sales
-  ledger. Within a desire level it lists what Reverb's asking prices say
+  ledger. Within a Keep level it lists what Reverb's asking prices say
   is rising first and falling last, with the median beside each matched
   item and one dated sentence on a rising row saying by how much.
 - **Sell plans, in a tab of their own** — a sell plan is something you
@@ -67,7 +66,7 @@ purchases.
   completed plan opens as a read-only record of what sold toward it and
   when it was bought. Deleting a plan deletes only the plan: nothing you
   own or sold is touched, and the record of what sold toward it stays. The
-  Overview gains an "active sell plans" card that takes you straight to
+  Overview has an "active sell plans" line that takes you straight to
   the Plans tab. Plans you'd already made before this feature carry over
   on their own.
 - **Marking something sold** — the Items tab has an Owned side and a
@@ -76,13 +75,13 @@ purchases.
   sale was a gain or a loss and by how much — and it can be returned to
   the collection, its sale details removed, after a confirmation, if it
   comes home. A sold item leaves your collection totals and every sell
-  plan's candidates but keeps its photos and history; the dashboard
-  gains a Sold card — how many, for how much, and how that compares to
+  plan's candidates but keeps its photos and history; the Overview
+  has a Sold line — how many, for how much, and how that compares to
   what you paid — and a sell plan keeps listing what was sold toward
   it, each row marked sold, even once every candidate has gone. Marking
   something sold is on the swipe as well as in the item's menu — Sell,
   between Edit and Copy, opening the same sheet — and the sold item's
-  page shows the sale directly under its name. The Sold side has the
+  page leads with the sale, under its picture. The Sold side has the
   same search, category chips and sort the Owned side does, with sorts
   that fit things already sold: date sold, price, what you paid, gain or
   loss, or name. Each side keeps its own search, chip and sort while you
@@ -158,25 +157,28 @@ purchases.
   want a copy" right there; deleting all sell plans leaves every item,
   wanted item and sale where it was), and About — the Reverb attribution, the contact address and
   the privacy policy.
-- **Appearance** — a System / Light / Dark choice in Settings, where Light is a paper-ground variant of the same brass/moss/rust identity rather than a new palette, System follows the device live, and the choice is stored per-device (Dark by default, so an existing install updates to exactly today's look).
-- **System controls, Trove content** — every menu in the app is the
-  system's: Sort By, every tab's "…" and the dashboard's category order
-  open iOS's own menu, drawn and animated by iOS like the one in an
-  item's navigation bar. The buttons in each tab's header wear Liquid
-  Glass like the tab bar — Sort By sized to its label, the "…" a glass
-  circle, and on Items and Plans a side toggle between them that shows
-  Owned or Sold (Active or Completed) and flips to the other side on a
-  tap — and the add button is a brass glass disc. Everything else is
-  Trove's own drawing: the headers' type and meta lines, the cards, rows
-  and chips, the desire dial, the gauge and the value slider. (`013`'s
-  bespoke in-page dropdown was retired by `018`.)
+- **Appearance** — Automatic, Light or Dark, in Settings. Light is warm ivory
+  with a deep brass accent, and Dark is warm charcoal with a brighter one.
+  Automatic follows the iPhone, live, and is where everyone starts who hasn't
+  chosen. The choice stays on the device.
+- **Text size** — the app's text follows the iPhone's setting, up to the largest
+  accessibility size. What no longer fits side by side moves onto more lines.
+  The words in the tab bar stay one size, and holding one shows it large.
+- **Drawings** — a piece with no photo shows a drawing of its kind of gear, chosen
+  from its category and its name. Your own photo always takes its place, and a
+  drawing is never saved or exported.
+- **System menus, Trove's own drawing** — every menu is iOS's own: the sort, every
+  tab's "…" and the Overview's category order. The rest is drawn by Trove: serif
+  titles and figures, rows on short rules with a small number in the margin, the
+  rating numerals, and a tab bar of four words. The add button is a brass glass
+  disc.
 - **iCloud sync** across your own devices via CloudKit, with real
   handling for the window between signing in and your existing
   collection actually finishing its first download.
 
 ## Status
 
-Seventeen specs shipped: `001-core-inventory` (v1 — item tracking, the
+Eighteen specs shipped: `001-core-inventory` (v1 — item tracking, the
 dashboard, the wishlist, the Sell Plan, CloudKit sync),
 `010-item-management-enhancements` (merged 2026-08-30 — swipe actions,
 drag-to-reorder, duplication, expanded sorting, and a design-depth
@@ -200,7 +202,7 @@ one-time notice came with it), `003-trend-aware-sell-plan` (merged
 within a desire level, with the median on each matched row and one
 dated sentence saying why), `004-themes` (merged 2026-09-09 — light
 mode of the brass/moss/rust identity, with a System/Light/Dark choice
-in Settings), `005-stock-photos` (merged 2026-09-13 — an item with
+in Settings, since repainted by `025`), `005-stock-photos` (merged 2026-09-13 — an item with
 no photo of its own can borrow a credited one from Wikimedia Commons,
 in the app and in the PDF export), `006-mark-as-sold` (merged
 2026-09-15 — mark an item sold from its page or from a sell plan and
@@ -222,16 +224,19 @@ Delete all sell plans in Settings), `018-system-design-language`
 (merged 2026-10-01 — every menu in the app is the system's own, the
 header's Sort By, side toggle and "…" and the add button wear Liquid
 Glass like the tab bar, and the Owned/Sold and Active/Completed switches
-became one glass toggle, brass on the primary side),
+became one glass toggle, brass on the primary side; `025` has since replaced the glass
+and the toggle with plain words and tabs),
 `020-purchase-provenance` (merged 2026-10-07 — whether you bought each
 thing new or used, whether you're looking for a wanted one new or used,
-with its market figure read from the matching listings, and Very Good on
-a six-grade condition row that scrolls), `021-import-expansion`
+with its market figure read from the matching listings, and Very Good as
+a sixth condition grade), `021-import-expansion`
 (merged 2026-12-22 — your own spreadsheet imports as it is, an edited
 export updates the items it came from, and a full screen shows every
-change before it is written), and `016-collection-value-history`
+change before it is written), `016-collection-value-history`
 (merged 2026-12-22 — every value an item is given is kept with its date,
-ready for the charts to come; nothing on screen changes yet).
+ready for the charts to come; nothing on screen changes yet), and `025-new-look` (merged 2026-12-25 — a new look in light and dark, with
+Source Serif and Inter, drawings for gear without a photo, ratings as numerals,
+and text that follows the iPhone's size setting).
 See
 [`specs/ROADMAP.md`](specs/ROADMAP.md) for what's shipped, what's in
 progress, and what's next.
@@ -245,6 +250,10 @@ progress, and what's next.
 - **Testing**: Swift Testing for unit tests, XCTest for UI automation
 - **Dependencies**: none — Apple frameworks only, by policy (see
   `CLAUDE.md`)
+- **Type**: [Source Serif 4](https://github.com/adobe-fonts/source-serif) by Adobe
+  and [Inter](https://github.com/rsms/inter) by The Inter Project Authors, both
+  unmodified and under the SIL Open Font License 1.1. The licenses are in
+  `Trove/Fonts/` and ship inside the app. "Source" is a trademark of Adobe.
 
 ## Building it
 
@@ -293,7 +302,7 @@ Trove/                 App source
   ViewModels/            One per screen
   Views/                 Dashboard/, Items/, Wishlist/, Plans/, Settings/, Market/, Photos/, Shared/
   Extensions/            Small, flagged UIKit-bridge exceptions live here
-Trove/Fonts/            Bundled type (Archivo, IBM Plex Sans/Mono)
+Trove/Fonts/            Bundled type (Source Serif 4, Inter) and their licenses
 TroveTests/             Swift Testing, one file per view model
 TroveUITests/           XCTest smoke tests
 specs/
@@ -310,17 +319,18 @@ specs/
   014-sold-side-parity/  Shipped — Sell on the swipe, and the Sold side's search, chips and sort
   015-mark-as-bought/    Shipped — the purchase: a wanted item becomes an owned one
   009-sell-plan-list/    Sell plans you create, the Plans tab and its Dashboard card
-  018-system-design-language/ Shipped — the system's menus, Liquid Glass on the header's controls
+  018-system-design-language/ Shipped — the system's menus; its glass header controls, until 025
   020-purchase-provenance/ Shipped — bought new or used, looking for new or used, Very Good
   021-import-expansion/  Shipped — lenient CSV import, updates by re-import, the review screen
   016-collection-value-history/ Shipped — every value kept with its date, for the charts to come
+  025-new-look/          Shipped — the new look, and the iPhone's text size, on every screen
   SYNC-CHECKS.md         Every untested sync check, from all specs, for one pass
   ROADMAP.md             Backlog of future specs
 design/
   brief.md               Visual/interaction direction
   tokens.md               Colors, type, spacing as implemented
   screens/                Design references
-  elements/               Design-pass artboards per spec (002's market surfaces, 005's photo surfaces, 006's sale surfaces)
+  elements/               Design-pass artboards per spec (002's market surfaces, 005's photo surfaces, 006's sale surfaces, 025's prototype and drawings)
 docs/
   csv-reference.md       The CSV columns, formats, and Excel caveats
   samples/                Tested sample CSVs for every import state

@@ -45,6 +45,7 @@ about sync is listed there.
 | `020-purchase-provenance` | **Shipped** — merged to `main` 2026-10-07 via [PR #33](https://github.com/EHaake/Trove/pull/33); every task through T015's close-out and the pre-merge sweep done (2026-10-06); fifteen tasks (T001–T015) and one sub-lettered addition (T015a, the pre-merge sweep's fix round) — the two phase-pause findings became spec Decisions 11 and 12 rather than fix tasks, and the device pass found no failure — **1805 unit tests in 236 suites** and **42 UI tests** green after the pre-merge sweep's fix round (1804 at the close-out), and both suites twice back to back after the device pass (the counts are in `tasks.md`). Twenty-seven of twenty-eight criteria verified with per-criterion records in `spec.md`; **one honest partial named**: criterion 27 (Bought, Looking for and Very Good reaching a second signed-in device) stays unticked until `specs/SYNC-CHECKS.md` steps 3.11 and 3.12 are run, and with it the half of P4 no test here can reach — whether an older copy of the app editing a row keeps Bought and Looking for. **Bought new or used** on every owned item and **Looking for new or used** on every wishlist entry, both optional, never defaulted and never inferred from condition; **Very Good** joins the condition scale between Excellent and Good, and the six grades sit on **one row that scrolls sideways** (the person's call at the Phase 1 pause, on seeing them wrap). A wanted item looking for new reads its market figure from Reverb's new stock and says "new listings"; used or unstated keeps exactly the figure it had. Marking a wanted item bought prefills the sheet from the preference. One appended CSV column on each list, files from before it still importing; the PDF and the item's page carry new/used in the purchase-date row's label. No figure and no grade moved on update — checked by upgrading in place on a device. |
 | `021-import-expansion` | **Shipped** — merged to `main` 2026-12-22 via [PR #34](https://github.com/EHaake/Trove/pull/34); every task through T015's close-out and the pre-merge sweep done; twenty-two tasks (T001–T022) with fourteen sub-lettered additions, **2,066 unit tests in 253 suites** and **44 UI tests** green at the close-out (the counts are in `tasks.md`). Fifty-three of fifty-four criteria verified with per-criterion records in `spec.md`; **one honest partial named**: criterion 40 (the same Trove ID on a second device, and an imported update reaching it) stays unticked until `specs/SYNC-CHECKS.md` steps 3.13 and 3.14 are run. **The importer reads a sheet as a person keeps it**: columns by name in any order, `$` prices with commas, slash dates, `N/A` as empty, a totals row left out. The person's own 90-item file imports as it is. **And a sheet can now edit the collection**: every export ends in a **Trove ID**, and a re-imported row with one updates its item, on both lists. An empty cell changes nothing, nothing is ever deleted, and a sale is made or undone only in the app. After trying the pop-up, the person asked to see what would change, so a **full review screen** now shows every update with its old and new values, every addition and every skipped row before anything is written. Trove IDs survive Google Sheets, from the person's own re-save; Excel and Numbers are untested. |
 | `016-collection-value-history` | **Shipped** — merged to `main` 2026-12-22 via [PR #35](https://github.com/EHaake/Trove/pull/35); every task through T008's close-out and the pre-merge sweep done; eight tasks (T001–T008) and one sub-lettered addition (T006a), **2,139 unit tests in 267 suites** and **44 UI tests** green at the close-out. Fifteen of sixteen criteria verified with per-criterion records in `spec.md`; **one honest partial named**: criterion 16 (history reaching a second device, and one starting entry when two devices update separately) stays unticked until `specs/SYNC-CHECKS.md` steps 3.15 to 3.17 are run. **Every value an item is given is now kept with its date**, however it was set: the form, the Reverb slider, an import, a purchase or a copy. Each item already in a collection starts with the value it had, dated its last edit. **Nothing on screen changes yet**; the charts come later. It records each item's own values and not the collection's total, since the total for any date can be worked out from them, and so can a chart per item or per category. Checked by updating in place on a simulator: no field moved. |
+| `025-new-look` | **Shipped** — merged to `main` 2026-12-25 via [PR #36](https://github.com/EHaake/Trove/pull/36); every task through T022's close-out and the pre-merge sweep done; forty-nine tasks, counting lettered ones, **2,283 unit tests in 295 suites** and **81 UI tests** green in the end-of-spec run. All seventeen criteria met, with a record for each in `spec.md`. **Stage 2 of the redesign: every screen has the new look, and every screen follows the iPhone's text size.** Warm ivory in light and warm charcoal in dark, Source Serif and Inter, no cards, short rules with a small number in the margin, and a drawing of the gear where an item has no photo. Keep and condition are numerals to tap, with their meaning in words. The tab bar is four words. Someone who never chose an appearance now follows their iPhone. A price can be pasted as it stands, and one that can't be read stops the Save. **It takes in `017-dynamic-type`.** Not checked by anyone: how VoiceOver sounds, and iOS 26. |
 
 ## Future specs
 
@@ -99,8 +100,8 @@ actually useful once the app is in daily use.
   a ranking no real device had the history for. Follow-ups it recorded:
   - **Dynamic Type** (spec Decision 11) — every font in the app is
     fixed-size, a `001` limitation this spec inherited; worth its own
-    spec, since it touches every screen. **Numbered `017-dynamic-type`
-    on 2026-09-19** — see its entry below.
+    spec, since it touches every screen. **Shipped with
+    `025-new-look`.**
   - **Fixed** (`fix/stale-trend-arrows`, 2026-09-07) — **the list rows'
     stale arrows** (Decision 12): the item list and wishlist rows drew
     the trend arrow on a figure older than thirty days, where the Sell
@@ -403,6 +404,19 @@ actually useful once the app is in daily use.
 - **Two amounts in an import can be too large to add up** — read from the code at `025`, not
   run. `ImportSchema.cents(from:)` takes anything that fits an `Int`, and the Overview's sums
   could then overflow at launch. Forms stop at 1,000,000,000,000 since `025`; the import should.
+- **A PDF writes a sale's gain or loss in dollars, whatever the item's currency** —
+  found at `025`, in merged code. `ExportSchema` calls `SaleCopy.rowOutcome` without
+  the item's currency. Only an imported file can give an item another currency.
+- **A refused "Return to collection" says nothing** — read from the code at `025`. The
+  item stays sold, as stored, but no message appears (`ItemDetailViewModel.returnToCollection`).
+- **The search's clear button at the accessibility sizes** — found by review at `025`. No test
+  covers it there, and at the smallest of those sizes its area may reach about 7 pt over the end of
+  the first line of text.
+- **`TextSizeUITests` doesn't say when it stops short of a page's end** — found by review at `025`.
+  It reads at most 20 pages of a screen, 6 of a sold item and 5 of the import review, and passes.
+- **A total gain under 50 cents reads "+$0" on the Overview**, where an item says "No change".
+- **A sale made from a plan whose wish was deleted on another device says nothing about
+  it** — found by review at `025`. The sale is recorded without its link to the plan.
 - **Refused saves that are never undone** — three defects in already-merged code,
   recorded 2026-12-22 while fixing the wishlist crash
   (`fix/refused-save-relationships`). One cause: when `modelContext.save()` throws,
@@ -431,6 +445,11 @@ actually useful once the app is in daily use.
   A bare `rollback()` isn't enough everywhere: `toggle` and `move` change what is on
   screen before saving, so they must also reload, and anything that rolls back must
   first have called `loadRelationships()` or `loadForDeletion()` (`DECISIONS.md`).
+  **Partly fixed in `025`**: the wishlist form now undoes a refused save, so number 2
+  is gone, and the form no longer leaves its own change pending. `toggle` and `move`
+  still do, and show no message. Because the form now rolls back, the stop in number 1 may come at the
+  second refusal instead of the third; that is from reading, not tried. Number 3 stands. A refused
+  Keep or wanted level, set on a page, is the same kind: silent, and left pending.
 - **`007-auto-categorization`** — Suggest a category path from a photo
   instead of typing it. The category field being a plain string path
   (not a fixed enum) since `001` is what keeps this a pure addition.
@@ -608,40 +627,23 @@ actually useful once the app is in daily use.
   `fix/refused-save-relationships`,
   except one rare case (`DECISIONS.md`). The functions that don't roll back a refused
   save are still for a `fix/` branch.
-- **`017-dynamic-type`** — the iOS text-size setting, which Trove ignores
-  completely. Recorded as a follow-up in `003`'s Decision 11 on 2026-09-07
-  and never given a number; it is given one here so it stops aging inside
-  another spec's footnotes.
-
-  The state of it, from the code rather than from memory: every font in the
-  app is built by one function, `ThemeTypography.font(_:size:weight:)`, and
-  it returns `.custom(name, fixedSize: size)`. **`fixedSize:` is the
-  initializer that explicitly opts out of scaling.** Below it sit hard
-  numbers taken off Design's mock — a 30pt screen title, a 68pt dashboard
-  total, 13.5pt body, 10.5pt mono labels. There is not one `relativeTo:`
-  and not one `dynamicTypeSize` reference in the 127 source files. Set a
-  phone to the largest accessibility size and Trove renders identically to
-  the smallest, alone among the apps on the device.
-
-  Two reasons it matters. It is an **accessibility floor, not a
-  preference** — 10.5pt is unreadable for some people and there is
-  currently nothing they can do about it; `014`'s criterion 12 needed an
-  Accessibility Inspector pass by hand, the second spec running where
-  accessibility was the person's manual step rather than something the
-  suite covers. And **the bill grows with every screen**: the font change
-  itself is nearly trivial (one function, one initializer, a text style per
-  role), while the real work is every fixed row height, the desire dial's
-  numeral sized off its own diameter, the header `014` already measured
-  wrapping at default sizes, and the PDF export, which must *not* scale —
-  `PrintPalette` is paper-fixed and its type should be too. `008`'s chips
-  and `009`'s card rows would both be built at fixed sizes and then
-  revisited.
-
-  Related but distinct from `019` below: both are "the layout has only ever
-  been asked to render one way." Dynamic Type stretches it vertically, the
-  foldable horizontally, and a plausible scoping merges them. Kept separate
-  because this one is an accessibility obligation the app owes today and
-  the other waits on hardware.
+- **`025-new-look`** (**Shipped 2026-12-25** via
+  [PR #36](https://github.com/EHaake/Trove/pull/36) — see
+  `specs/025-new-look/` for the full record) — stage 2 of the redesign: the new
+  colors, type and shared pieces on today's screens. It went before the new
+  layouts so that each later stage is built once, from finished pieces. **What
+  changed on the way**: after the first pictures the person asked for a comparison
+  with the prototype, and three screens were rebuilt closer to it before the rest
+  followed. They then asked for words in place of the tab bar's icons. **For the
+  stages that follow**: `design/tokens.md` holds every size and color, and
+  `design/elements/025-new-look/` the prototype they come from. A list takes
+  `TabList`, a form `FormLayout`, a sheet with steps `SheetStep`. **Left open**: how
+  VoiceOver sounds, and one check with two devices (`specs/SYNC-CHECKS.md` 3.18).
+- **`017-dynamic-type`** (**Absorbed by `025-new-look`**, shipped 2026-12-25; it
+  has no folder of its own) — the iOS text-size setting, which Trove used to
+  ignore. Every font was being replaced anyway, so the setting came with them.
+  All text the app draws now grows with it, up to the largest accessibility size,
+  except the words in the tab bar. The PDF doesn't, on purpose.
 - **`018-system-design-language`** (**Shipped 2026-10-01** via
   [PR #32](https://github.com/EHaake/Trove/pull/32) — see
   `specs/018-system-design-language/` for the full record) — deciding,
@@ -690,6 +692,10 @@ actually useful once the app is in daily use.
   system toolbar. **Settle this before `019`**, for the same reason `018`
   came first: a foldable layout should not be drawn around a header that
   is about to be replaced.
+  **Changed by `025`**: the header this entry describes is gone. The title now
+  scrolls away with the list, and a plain sort word and "…" stay above it in a bar
+  the app draws, without glass. The question left is whether the system's bar should
+  replace that one.
 
 - **`019-foldable-layout`** — a design for the foldable iPhone Duo,
   announced for release soon (noted 2026-09-19). The occasion is new
