@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 /// Guards the two claims `RowThumbnail` makes that a reader would otherwise
 /// have to take on trust — plan.md states both as prose.
 ///
-/// Same instinct as the CloudKit schema test and the desire dial's colour
+/// Same instinct as the CloudKit schema test and the palette's contrast
 /// guards: "every row keeps the same left edge whether or not it has a photo"
 /// is a visual claim, and a visual claim is still a claim. Rendering the view
 /// and measuring it is the check; reading the source and agreeing with it
@@ -23,31 +23,86 @@ struct RowThumbnailTests {
     @Test func theSlotIsTheSameSizeWithAPhotoAndWithout() throws {
         let photo = Photo(imageData: try makePNGData(red: 0, green: 200, blue: 0))
 
-        let empty = try renderedSize(RowThumbnail(photos: []))
-        let filled = try renderedSize(RowThumbnail(photos: [photo]))
+        let empty = try renderedSize(RowThumbnail(photos: [], drawing: .range))
+        let filled = try renderedSize(RowThumbnail(photos: [photo], drawing: .range))
 
         #expect(empty == filled)
-        // 52, tokens.md's `010` row treatment — the plate tightened the rows
-        // and the slot with them (was 72).
-        #expect(empty == CGSize(width: 52, height: 52))
+        #expect(empty == CGSize(width: 56, height: 42))
     }
 
-    /// A photo whose data won't decode falls back to the placeholder rather
+    /// A photo whose data won't decode falls back to the drawing rather
     /// than collapsing — the same state as having no photo at all, which is
     /// the case a `if let image` written slightly differently would drop.
     @Test func anUndecodablePhotoStillOccupiesTheSlot() throws {
         let corrupt = Photo(imageData: Data([0xDE, 0xAD, 0xBE, 0xEF]))
 
-        let size = try renderedSize(RowThumbnail(photos: [corrupt]))
+        let slot = try Drawing(RowThumbnail(photos: [corrupt], drawing: .range), .light, .large)
 
-        #expect(size == CGSize(width: 52, height: 52))
+        #expect(slot.size == CGSize(width: 56, height: 42))
+        #expect(slot.box(of: ThemeColors.light.drawing) != nil, "no drawing in its place")
     }
 
-    @Test(arguments: [44.0, 72.0, 96.0])
-    func theSlotHonoursTheSideItWasGiven(side: Double) throws {
-        let size = try renderedSize(RowThumbnail(photos: [], side: side))
+    /// With no photo, the drawing fills the prototype's 56 × 42 tile: its own
+    /// ground, 8 pt corners, and the camera's body from 20 to 140 of 160 across.
+    ///
+    /// Its mutations: `soft` for the ground → red; the corner at 2 → red; the
+    /// drawing at 48 → red; the slot 56 tall → red.
+    @Test(arguments: [false, true])
+    func theEmptySlotIsADrawingOnItsTile(isDark: Bool) throws {
+        let theme: Theme = isDark ? .dark : .light
+        let slot = try Drawing(RowThumbnail(photos: [], drawing: .range), theme, .large)
+        let tile = try #require(slot.box(of: theme.colors.tile, within: 0.004), "no tile")
+        #expect(tile.size == CGSize(width: 56, height: 42))
+        #expect(slot.pixel(atX: 1.2, y: 1.2) != slot.pixel(atX: 28, y: 3), "the corner isn't cut")
+        #expect(slot.pixel(atX: 3.5, y: 3.5) == slot.pixel(atX: 28, y: 3), "the corner is cut deeper than 8")
 
-        #expect(size == CGSize(width: side, height: side))
+        let lines = try #require(slot.box(of: theme.colors.drawing), "no lines in `drawing`")
+        for (edge, expected) in [(lines.minX, 6.7), (lines.maxX, 49.3), (lines.minY, 9.8), (lines.maxY, 33.9)] {
+            #expect(abs(edge - expected) < 0.7, "the lines stand in \(lines)")
+        }
+    }
+
+    /// A sold thing's drawing is at 0.6, on the same ground, and its photo is
+    /// not dimmed.
+    ///
+    /// Its mutations: `isSold` not passed on → red; the whole tile at 0.6 → red.
+    @Test(arguments: [false, true])
+    func aSoldDrawingIsFainterAndASoldPhotoIsNot(isDark: Bool) throws {
+        let theme: Theme = isDark ? .dark : .light
+        let drawing = try Drawing(RowThumbnail(photos: [], drawing: .case, isSold: true), theme, .large)
+        #expect(drawing.box(of: theme.colors.tile, within: 0.004)?.size == CGSize(width: 56, height: 42))
+        // The case's lid line, at 60 of 120 down.
+        let line = drawing.pixel(atX: 35, y: 21)
+        let faint = GearDrawingAssetTests.blend(theme.colors.drawing, [0.6], over: theme.colors.tile)
+        #expect(GearDrawingAssetTests.difference(line, faint) <= 2, "the line is \(line), not \(faint)")
+
+        let photo = Photo(imageData: try makePNGData(red: 0, green: 200, blue: 0))
+        let shown = try centrePixel(of: render(RowThumbnail(photos: [photo], drawing: .case, isSold: true)))
+        #expect(shown == (0, 200, 0), "the photo is dimmed to \(shown)")
+    }
+
+    /// A wanted thing's drawing is at 0.72 on the page itself, in an outline with
+    /// the tile's corners. A photo of it has no outline.
+    ///
+    /// Its mutations: `isWanted` not passed on → red; no outline → red; the
+    /// lines at full strength → red; the outline round the photo too → red.
+    @Test(arguments: [false, true])
+    func aWantedDrawingStandsInAnOutline(isDark: Bool) throws {
+        let theme: Theme = isDark ? .dark : .light
+        let drawing = try Drawing(RowThumbnail(photos: [], drawing: .case, isWanted: true), theme, .large)
+        // Between the outline and the lines.
+        #expect(Perceptual.distance(drawing.pixel(atX: 28, y: 3), theme.colors.page) < 0.004, "it has a ground of its own")
+        for (x, y) in [(28.0, 0.5), (28, 41.5), (0.5, 21), (55.5, 21)] {
+            #expect(Perceptual.distance(drawing.pixel(atX: x, y: y), theme.colors.rule) < 0.02, "no outline at \(x), \(y)")
+        }
+        #expect(Perceptual.distance(drawing.pixel(atX: 0.5, y: 0.5), theme.colors.rule) > 0.02, "the corner isn't round")
+        let line = drawing.pixel(atX: 35, y: 21)
+        let faint = GearDrawingAssetTests.blend(theme.colors.drawing, [0.72], over: theme.colors.page)
+        #expect(GearDrawingAssetTests.difference(line, faint) <= 2, "the line is \(line), not \(faint)")
+
+        let photo = Photo(imageData: try makePNGData(red: 0, green: 200, blue: 0))
+        let shown = try Drawing(RowThumbnail(photos: [photo], drawing: .case, isWanted: true), theme, .large)
+        #expect(shown.pixel(atX: 28, y: 0.5) == shown.pixel(atX: 28, y: 21), "the photo has an outline")
     }
 
     // MARK: - Which photo shows
@@ -63,7 +118,7 @@ struct RowThumbnailTests {
         let green = Photo(imageData: try makePNGData(red: 0, green: 200, blue: 0), sortOrder: 0)
         let red = Photo(imageData: try makePNGData(red: 200, green: 0, blue: 0), sortOrder: 1)
 
-        let pixel = try centrePixel(of: try render(RowThumbnail(photos: [red, green])))
+        let pixel = try centrePixel(of: try render(RowThumbnail(photos: [red, green], drawing: .range)))
 
         #expect(pixel.green > 150, "Expected the sortOrder-0 photo; got \(pixel)")
         #expect(pixel.red < 100, "Expected the sortOrder-0 photo; got \(pixel)")
@@ -94,8 +149,9 @@ struct RowThumbnailTests {
             Photo(imageData: brightPNG, source: .device, sortOrder: 0),
         ]
 
-        let stockImage = try render(RowThumbnail(photos: stockOnly))
-        let ownedImage = try render(RowThumbnail(photos: ownedLeading))
+        // Over white, or the darkest pixel would be a rounded corner's clear one.
+        let stockImage = try render(RowThumbnail(photos: stockOnly, drawing: .range).background(Color.white))
+        let ownedImage = try render(RowThumbnail(photos: ownedLeading, drawing: .range).background(Color.white))
 
         // The darkest pixel of the stock render is the mark's ground.
         let mark = try darkestPixel(of: stockImage)
@@ -106,6 +162,38 @@ struct RowThumbnailTests {
         let ownedAtMark = try pixel(of: ownedImage, x: mark.x, y: mark.y)
         #expect(ownedAtMark.red + ownedAtMark.green + ownedAtMark.blue > 600,
                 "Expected the bright leading image (no mark); got \(ownedAtMark)")
+        #expect(
+            try difference(between: stockImage, and: ownedImage) == CGRect(x: 4, y: 4, width: 16, height: 16),
+            "the mark isn't 16 pt, 4 from the corner"
+        )
+    }
+
+    // MARK: - The rows
+
+    enum Row: CaseIterable { case item, sold, wish }
+
+    /// Each row chooses its drawing from its own category and its own name: a
+    /// lens and two kinds of camera, told apart by the category and then by the
+    /// name.
+    ///
+    /// Its mutations: `.case` in a row → red, that row; the name left out of a
+    /// row's choice → red, that row.
+    @Test(arguments: Row.allCases)
+    func aRowDrawsItsOwnKindOfGear(row: Row) throws {
+        func tile(_ path: String, _ name: String) throws -> CGImage {
+            let drawn: CGImage
+            switch row {
+            case .item: drawn = try render(ItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323))
+            case .sold: drawn = try render(SoldItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323))
+            case .wish: drawn = try render(WishlistRow(item: WishlistItem(name: name, categoryPath: path)).frame(width: 323))
+            }
+            return try #require(drawn.cropping(to: CGRect(x: 0, y: 12, width: 56, height: 42)))
+        }
+        let lens = try tile("Photography/Lenses", "Summicron")
+        let slr = try tile("Photography/Cameras", "Nikon F3")
+        let range = try tile("Photography/Cameras", "Leica M6")
+        #expect(try difference(between: lens, and: slr) != nil, "a lens and a camera are drawn alike")
+        #expect(try difference(between: slr, and: range) != nil, "a Nikon F3 and a Leica M6 are drawn alike")
     }
 }
 
@@ -196,6 +284,23 @@ private func withPixels(
         let offset = (y * width + x) * 4
         return (Int(bytes[offset]), Int(bytes[offset + 1]), Int(bytes[offset + 2]))
     }
+}
+
+/// Around every pixel that differs between two images of one size, or nil.
+private func difference(between first: CGImage, and second: CGImage) throws -> CGRect? {
+    try #require(first.width == second.width && first.height == second.height)
+    var box: CGRect?
+    try withPixels(of: first) { width, height, one in
+        try withPixels(of: second) { _, _, other in
+            for y in 0..<height {
+                for x in 0..<width where one(x, y) != other(x, y) {
+                    let here = CGRect(x: x, y: y, width: 1, height: 1)
+                    box = box?.union(here) ?? here
+                }
+            }
+        }
+    }
+    return box
 }
 
 /// The location and brightness of the darkest pixel in the image.

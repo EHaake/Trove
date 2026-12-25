@@ -39,9 +39,9 @@ struct SaleFormWiringTests {
     @Test func confirmingHandsTheSaleOutAndWritesNothing() throws {
         let code = try SourceScan.production(Self.sheet)
 
-        let confirms = SourceScan.argumentLists(of: "Button", in: code)
-            .filter { $0.contains("viewModel.confirmLabel") }
+        let confirms = SourceScan.closureBodies(after: "Button(action: record)", in: code)
         try #require(confirms.count == 1, "the sheet builds \(confirms.count) confirm buttons, expected exactly 1")
+        #expect(confirms[0].contains("viewModel.confirmLabel"))
 
         #expect(code.contains("viewModel.sale()"), "the sheet never asks the view model for the sale")
         #expect(code.contains("confirm(sale)"), "the sheet doesn't hand the sale to its host")
@@ -53,6 +53,36 @@ struct SaleFormWiringTests {
             !code.contains("ItemSaleStore"),
             "the sale sheet writes through ItemSaleStore — the host records the sale, this view doesn't"
         )
+    }
+
+    /// `everyPurchaseHostHandsTheRefusalToTheSheet`, for a sale: each host
+    /// closes the sheet only once the sale is recorded, and until then hands it
+    /// the message. That there is one is
+    /// `ItemDetailViewModelTests.aRefusedSaveRollsBackAndReReadsWhatIsStored`',
+    /// and that the sheet draws it `SaleAndPurchaseScreenTests`'.
+    ///
+    /// Its mutations: any one host answering nil to a refusal → red, that one;
+    /// any one closing whatever the view model answered → red, that one.
+    @Test(arguments: [
+        ("Trove/Views/Items/ItemDetailView.swift", "isRecorded", "saleFailureMessage", "viewModel.saleSheet = nil"),
+        ("Trove/Views/Items/ItemListView.swift", "viewModel.markSold(item, sale: sale)", "loadFailureMessage", "itemBeingSold = nil"),
+        ("Trove/Views/Wishlist/SellPlanView.swift", "viewModel.markSold(item, sale: sale)", "saveFailureMessage", "viewModel.saleCandidate = nil"),
+    ])
+    func everySaleHostHandsTheRefusalToTheSheet(path: String, isRecorded: String, message: String, closes: String) throws {
+        let code = try SourceScan.production(path)
+        let forms = SourceScan.argumentLists(of: "SaleFormView", in: code)
+        try #require(forms.count == 1, "\(path) hosts \(forms.count) sale sheets, expected exactly 1")
+        var confirm = try #require(SourceScan.closureBodies(after: "confirm:", in: forms[0]).first, "\(path): no confirm closure")
+        // The item's page has two intents behind its sheet, in a function.
+        if confirm.contains("record(sale, from: sheet)") {
+            confirm = try #require(SourceScan.closureBodies(after: "private func record(", in: code).first)
+            let intents = try #require(SourceScan.closureBodies(after: "let isRecorded = switch sheet", in: confirm).first, "\(confirm)")
+            #expect(intents.contains("viewModel.markSold(sale)") && intents.contains("viewModel.editSale(sale)"), "\(intents)")
+        }
+
+        let refused = try #require(confirm.range(of: "guard \(isRecorded) else { return viewModel.\(message) }"), "\(path) doesn't hand the sheet why:\n\(confirm)")
+        let closing = confirm.ranges(of: closes)
+        #expect(closing.count == 1 && closing[0].lowerBound > refused.upperBound, "\(path) closes the sheet over a refusal too:\n\(confirm)")
     }
 
     /// Every word on the sheet comes from `SaleCopy` (the 005/T007 shape):
@@ -93,10 +123,10 @@ struct SaleFormWiringTests {
         #expect(code.contains("sale.sheet.confirm"))
     }
 
-    /// The Design pass's size and bar: both detents, so the sheet has
-    /// somewhere to go when the keyboard rises, and Cancel in the bar rather
-    /// than a bottom save bar.
-    @Test func theSheetTakesBothDetentsAndCarriesCancelInTheBar() throws {
+    /// The Design pass's size: both detents, so the sheet has somewhere to go
+    /// when the keyboard rises. Since `025` T014 Cancel is in the form's own
+    /// header, and nothing is left in a bar of the system's.
+    @Test func theSheetTakesBothDetentsAndCarriesCancelInItsHeader() throws {
         let code = try SourceScan.production(Self.sheet)
 
         let detents = SourceScan.argumentLists(of: "presentationDetents", in: code)
@@ -105,7 +135,9 @@ struct SaleFormWiringTests {
         #expect(detent.contains(".medium"), "the sheet doesn't offer the medium detent")
         #expect(detent.contains(".large"), "the sheet can't grow when the keyboard rises")
 
-        #expect(code.contains("placement: .cancellationAction"), "Cancel isn't in the bar")
-        #expect(code.contains("placement: .confirmationAction"), "the confirm button isn't in the bar")
+        let headers = SourceScan.argumentLists(of: "ItemFormHeader", in: code)
+        try #require(headers.count == 1, "the sheet builds \(headers.count) headers, expected exactly 1")
+        #expect(headers[0].contains("cancel: cancel"), "the header's Cancel doesn't cancel: \(headers[0])")
+        #expect(!code.contains("ToolbarItem") && !code.contains("NavigationStack"), "the sheet has a bar of the system's as well")
     }
 }

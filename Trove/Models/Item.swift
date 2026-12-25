@@ -46,7 +46,7 @@ final class Item {
     /// that skips the history does not compile.
     private(set) var currentValueCents: Int?
 
-    /// 1 (ready to sell) to 5 (absolutely keeping it). The valid range is
+    /// 1 (ready to sell) to 5 (never selling). The valid range is
     /// enforced in the view model, not the schema.
     var desireToKeep: Int = 3
 

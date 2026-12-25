@@ -1,95 +1,71 @@
 import SwiftUI
 
-/// What a sold item's page says about its sale, under the title block —
-/// below the photo and above the paid/value stats (`014` Decision 6; it sat
-/// first in the scroll content through `006`). `006` plan §5 has the rest;
-/// the artboards are `design/elements/006-mark-as-sold/DetailSoldGain` and
-/// `DetailSoldLoss`: the SOLD tag, the outcome beside it, the sale line
-/// beneath, and the sale's note under that when there is one (`006` spec
-/// Decision 11).
+/// What a sold item's page says about its sale, under the photo where an owned
+/// one says what it is worth (`design/tokens.md`, "Mark as sold"; `025` plan §14
+/// D7): the price as the page's figure, with the SOLD tag at the section's
+/// right, then the outcome, when and where, and the sale's note if it has one
+/// (`006` spec Decision 11).
 ///
-/// Unplated, so the mark reads as a stamp on the page rather than another
-/// card: the page below it is the familiar one, read-only.
+/// The words come from `SaleCopy` — the same `pageOutcome` the Sold side's row
+/// reads, so the two can't drift apart. The *colour* is `GainOrLoss`'s, as on
+/// every other gain or loss. A sale at cost takes neither.
 ///
-/// Every word comes from `SaleCopy` — the same `pageOutcome` and `saleLine`
-/// the Sold-side row reads, so a row and the page can't drift apart. The
-/// *colour* is not `SaleCopy`'s business (it is a `Trove/Models/` file and
-/// names none): the rule is `SaleOutcome.isLoss`, which this view maps to
-/// `accentRustText` / `accentMossText` exactly as `ItemRow` maps its delta —
-/// so a sale at cost is moss, the way a zero delta already is.
-///
-/// One element to VoiceOver (criterion 16): "Sold", the outcome and the sale
-/// line arrive as one announcement rather than three stops.
+/// One element to VoiceOver (`006` criterion 16).
 struct SoldMark: View {
     let sale: Sale
     let outcome: SaleOutcome
+    let currencyCode: String
 
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Centred, not baselined: the artboard sets the small caps tag
-            // against a 15pt figure, and a shared baseline hangs the tag low.
-            HStack(alignment: .center, spacing: 10) {
-                tag
-                Text(SaleCopy.pageOutcome(deltaCents: outcome.deltaCents))
-                    .font(theme.typography.monoValue)
-                    .foregroundStyle(outcomeColor)
-            }
+        DetailSection(title: SaleCopy.soldFor) {
+            VStack(alignment: .leading, spacing: 8) {
+                PageFigure(text: sale.priceCents.formattedAsWholeCurrency(currencyCode: currencyCode))
 
-            Text(saleLine)
-                .font(theme.typography.monoMeta)
-                .foregroundStyle(theme.colors.textBody)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(SaleCopy.pageOutcome(deltaCents: outcome.deltaCents, currencyCode: currencyCode))
+                        .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: outcome.deltaCents)))
+                    Text(SaleCopy.saleLine(sale).holdingDots)
+                        .foregroundStyle(theme.colors.muted)
+                        .accessibilityLabel(SaleCopy.saleLine(sale))
+                }
+                .font(theme.typography.italic)
 
-            if let note = sale.note, !note.isEmpty {
-                Text(note)
-                    .font(theme.typography.secondary)
-                    .foregroundStyle(theme.colors.textQuiet)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let note = sale.note, !note.isEmpty {
+                    Text(note)
+                        .font(theme.typography.note)
+                        .foregroundStyle(theme.colors.muted)
+                }
             }
+        } aside: {
+            // "Sold for" has said it.
+            Text(SaleCopy.soldMark).soldTag().accessibilityHidden(true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("sold.mark")
     }
+}
 
-    /// The word itself, inverted — the page's ink on the page's text colour,
-    /// at the thumbnail's radius, which is the smallest corner the app draws.
-    private var tag: some View {
-        Text(SaleCopy.soldMark)
-            .monoLabel(color: theme.colors.background)
-            .padding(.leading, 7)
-            .padding(.trailing, 6)
-            .padding(.vertical, 3)
-            .background(
-                RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius)
-                    .fill(theme.colors.textPrimary)
-            )
+extension View {
+    /// The ground behind the word Sold, on an item's page and in a Sell Plan's
+    /// rows. The trailing side is a point tighter because the small caps'
+    /// tracking leaves a gap after the last letter.
+    func soldTag() -> some View {
+        modifier(SoldTag())
     }
+}
 
-    /// The moss/rust rule, from the model's `isLoss` rather than from the
-    /// sign of a figure re-derived here.
-    private var outcomeColor: Color {
-        guard outcome.deltaCents != 0 else { return theme.colors.textBody }
-        return outcome.isLoss ? theme.colors.accentRustText : theme.colors.accentMossText
-    }
+private struct SoldTag: ViewModifier {
+    @Environment(\.theme) private var theme
 
-    /// "Sep 12, 2026 · $1,200 · eBay" with the price lifted — the Design
-    /// pass's one emphasis inside the line.
-    ///
-    /// The string stays `SaleCopy`'s: the lift is applied to the second
-    /// component, which is the price by `SaleCopy.saleLine`'s own order
-    /// (date, price, place), rather than by formatting a second copy of the
-    /// money here where it could drift from the one on the row.
-    private var saleLine: AttributedString {
-        let line = SaleCopy.saleLine(sale)
-        var attributed = AttributedString(line)
-        let parts = line.components(separatedBy: SaleCopy.separator)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-        guard parts.count > 1, let price = attributed.range(of: parts[1]) else { return attributed }
-        attributed[price].font = ThemeTypography.font(.mono, size: 11.5, weight: .medium)
-        attributed[price].foregroundColor = theme.colors.textPrimary
-        return attributed
+    func body(content: Content) -> some View {
+        content
+            .eyebrow(color: theme.colors.onTint)
+            .padding(EdgeInsets(top: 3, leading: 7, bottom: 3, trailing: 6))
+            .background {
+                RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius).fill(theme.colors.tint)
+            }
     }
 }
 
@@ -97,20 +73,23 @@ struct SoldMark: View {
     VStack(alignment: .leading, spacing: 24) {
         SoldMark(
             sale: Sale(date: .now, priceCents: 120_000, location: "eBay", note: nil),
-            outcome: SaleOutcome(salePriceCents: 120_000, purchasePriceCents: 85_000)
+            outcome: SaleOutcome(salePriceCents: 120_000, purchasePriceCents: 85_000),
+            currencyCode: "USD"
         )
         SoldMark(
             sale: Sale(date: .now, priceCents: 54_000, location: nil, note: "Kept the footswitch."),
-            outcome: SaleOutcome(salePriceCents: 54_000, purchasePriceCents: 69_000)
+            outcome: SaleOutcome(salePriceCents: 54_000, purchasePriceCents: 69_000),
+            currencyCode: "USD"
         )
         SoldMark(
             sale: Sale(date: .now, priceCents: 66_000, location: nil, note: nil),
-            outcome: SaleOutcome(salePriceCents: 66_000, purchasePriceCents: 66_000)
+            outcome: SaleOutcome(salePriceCents: 66_000, purchasePriceCents: 66_000),
+            currencyCode: "USD"
         )
     }
     .padding(24)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background(Theme.dark.colors.background)
+    .background(Theme.dark.colors.page)
     .environment(\.theme, .dark)
     .preferredColorScheme(.dark)
 }

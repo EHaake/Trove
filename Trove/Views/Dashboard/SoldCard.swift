@@ -1,30 +1,21 @@
 import SwiftUI
 
-/// The Dashboard's Sold card, per the Design pass's
-/// `design/elements/006-mark-as-sold/DashboardRoot` and `DashboardCategory`
-/// artboards (`006` plan §6): the SOLD header, how many and for how much, the
-/// realised gain or loss beneath, and the arrow that says the whole plate is a
-/// way through to the Items tab's Sold side.
+/// The Overview's Sold section (`design/tokens.md`, "Overview"; `006` plan §6):
+/// how many and for how much, the realised gain or loss beneath, and the arrow
+/// that says the whole section is a way through to the Items tab's Sold side.
 ///
-/// A ledger apart from the collection's totals, which is why it is its own
-/// plate below the un-valued callout rather than a fourth figure inside
-/// `spentAndGain` — sold money and collection money are never added together
-/// (spec, Non-goals). It is only composed when something in scope has been
-/// sold; a card reading "0 items · $0" is the claim the Dashboard's other
-/// gates exist to avoid, so the caller hides it rather than this view drawing
-/// zeroes.
+/// A ledger apart from the collection's totals: sold money and collection money
+/// are never added together (spec, Non-goals). It is only composed when
+/// something in scope has been sold; "0 items · $0" is the claim the screen's
+/// other gates exist to avoid, so the caller hides it.
 ///
 /// The words are not composed here: both lines arrive already made by
 /// `DashboardViewModel` out of `SaleCopy`, which is the same table the Sold
-/// side's summary reads, so the card and the summary cannot drift (AC7). The
-/// *colour* is not `SaleCopy`'s business (plan Q11): the rule is
-/// `SaleTotals.isLoss`, which this view maps to `accentRustText` /
-/// `accentMossText` exactly as `SoldMark` and `SoldItemRow` do — so a ledger
-/// that broke even is moss, the way a zero Gain already is.
+/// side's summary reads, so the two cannot drift (AC7). The *colour* is
+/// `GainOrLoss`'s, as in `SoldMark` — so a ledger that broke even is neither
+/// green nor red.
 ///
-/// One element to VoiceOver (criterion 16): the header, the figures and the
-/// realised line arrive as one announcement with one hint, rather than three
-/// stops in front of a button.
+/// One element to VoiceOver (criterion 16), with one hint.
 struct SoldCard: View {
     /// "3 items · $2,400" — `DashboardViewModel.soldLine`.
     let line: String
@@ -40,34 +31,22 @@ struct SoldCard: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .center, spacing: theme.metrics.cardPadding) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(SaleCopy.cardHeader).monoLabel()
-
+            DetailSection(title: SaleCopy.cardHeader) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(figures)
+                        .serif(.rowFigure)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .padding(.top, 6)
+                        .minimumScaleFactor(0.5)
 
                     Text(deltaLine)
-                        .font(theme.typography.monoMeta)
-                        .foregroundStyle(deltaColor)
-                        .lineLimit(1)
-                        .padding(.top, 4)
+                        .font(theme.typography.italic)
+                        .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: realisedDeltaCents)))
                 }
-
-                Spacer(minLength: 0)
-
-                // The un-valued callout's arrow without its "VALUE" word:
-                // the header already says what the card is about, and the
-                // person settled on the arrow alone (spec Decision 11).
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(theme.colors.accentBrass)
+            } aside: {
+                OnwardArrow()
             }
-            .padding(theme.metrics.cardPadding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .extrudedPlate()
+            // With no ground, only the words would take a tap (009 T014a).
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -75,44 +54,26 @@ struct SoldCard: View {
         .accessibilityIdentifier("dashboard.soldCard")
     }
 
-    /// The count and the proceeds in one mono line with the money lifted —
-    /// the artboard's one emphasis inside the line, applied the way `SoldMark`
-    /// lifts the price inside `SaleCopy.saleLine`: to the composed string's
-    /// second component, rather than by formatting a second copy of the figure
-    /// here where it could drift from the one the Sold side shows.
-    ///
-    /// The base weight is the regular mono face at the money size, which has
-    /// no token of its own — `monoValue` is the medium cut, and that is what
-    /// the proceeds are lifted *to*. A line whose second component can't be
-    /// found renders uniform, which is legible rather than wrong.
+    /// The count and the proceeds in one line with the money in `ink`, applied
+    /// to the composed string's second component rather than by formatting a
+    /// second copy of the figure here, where it could drift from the one the
+    /// Sold side shows. A line whose second component can't be found renders
+    /// uniform, which is legible rather than wrong.
     private var figures: AttributedString {
         var attributed = AttributedString(line)
-        attributed.font = ThemeTypography.font(.mono, size: 15)
-        attributed.foregroundColor = theme.colors.textBody
+        attributed.foregroundColor = theme.colors.muted
 
         let parts = line.components(separatedBy: SaleCopy.separator)
             .map { $0.trimmingCharacters(in: .whitespaces) }
         guard parts.count > 1, let proceeds = attributed.range(of: parts[1]) else { return attributed }
-        attributed[proceeds].font = theme.typography.monoValue
-        attributed[proceeds].foregroundColor = theme.colors.textPrimary
+        attributed[proceeds].foregroundColor = theme.colors.ink
         return attributed
-    }
-
-    /// The moss/rust rule from the model, not from a sign test repeated in a
-    /// view — and from the rule over a *sum* of sales, `SaleTotals.isLoss`,
-    /// which the Sold side's summary line reads too. Until T017a this stood a
-    /// `SaleOutcome` up over the delta to borrow the single sale's rule,
-    /// which agreed with it by arithmetic accident rather than by design.
-    private var deltaColor: Color {
-        SaleTotals.isLoss(realisedDeltaCents: realisedDeltaCents)
-            ? theme.colors.accentRustText
-            : theme.colors.accentMossText
     }
 }
 
 #Preview {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         VStack(spacing: 24) {
             SoldCard(
                 line: SaleCopy.dashboardSummary(
@@ -130,7 +91,7 @@ struct SoldCard: View {
                 realisedDeltaCents: -15_000
             ) {}
         }
-        .padding(Theme.dark.metrics.screenGutter)
+        .padding(Theme.dark.metrics.gutter)
     }
     .environment(\.theme, .dark)
     .preferredColorScheme(.dark)

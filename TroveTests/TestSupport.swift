@@ -379,12 +379,11 @@ func setValueHistory(_ entries: [ValueEntry], of item: Item) throws {
 /// The perceptual colour model the design-correctness tests measure against.
 ///
 /// Oklab: a space built so equal steps look like equal steps, which HSV hue
-/// degrees emphatically are not — the reason "the hues are evenly spaced" was a
-/// misleading way to check the dial's ramp in the first place. ΔE here is plain
-/// Euclidean distance in (L, a, b).
+/// degrees emphatically are not. ΔE here is plain Euclidean distance in
+/// (L, a, b).
 ///
-/// Shared rather than duplicated per suite: the dial checks palette tokens and
-/// the gauge checks pixels sampled off a rendered view, and two copies of this
+/// Shared rather than duplicated per suite: `ContrastTests` checks palette
+/// tokens and the render suites check sampled pixels, and two copies of this
 /// matrix drifting apart would make the two sets of thresholds incomparable.
 enum Perceptual {
     /// ΔE between two palette colours.
@@ -456,10 +455,9 @@ private func linearised(_ encoded: Double) -> Double {
 
 /// WCAG 2.1 contrast, counting the foreground's alpha.
 ///
-/// Most text tokens are one ink at an opacity, and a formula that ignores it
-/// measures the ink at full strength. The blend is done **on the encoded
-/// channels**, as the screen does it, and only then linearised: blending in
-/// linear light reads the light palette's `textBody` as about 3.3:1.
+/// A formula that ignores alpha measures a translucent ink at full strength.
+/// The blend is done **on the encoded channels**, as the screen does it, and
+/// only then linearised: blending in linear light gives another ratio.
 enum Contrast {
     /// `background` is taken as opaque.
     static func ratio(_ foreground: Color, on background: Color) -> Double {
@@ -646,7 +644,7 @@ enum SourceScan {
     /// to "the text a person can read on screen".
     ///
     /// Scanning whole source for a forbidden *word* catches identifiers that
-    /// merely contain it — `sectionGap` and `listRowGap` both contain "gap",
+    /// merely contain it — `sectionGap` and `rowGap` both contain "gap",
     /// which is why the Sell Plan's framing guard originally scanned only the
     /// view model and left the copy unguarded. Literals are the right unit.
     static func stringLiterals(in source: String) -> [String] {

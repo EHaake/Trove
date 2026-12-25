@@ -34,7 +34,7 @@ struct MarketWiringTests {
     /// this project has shipped twice), and pinning only the call would be
     /// satisfied by a helper that had stopped building a section. Each screen
     /// wraps the composition in a helper the way it wraps `statPair`,
-    /// `desireCard` and `details` — so the scan follows the call rather than
+    /// `keepSection` and `details` — so the scan follows the call rather than
     /// demanding the screens break their own shape.
     @Test func bothDetailScreensComposeTheSectionInsideTheirContent() throws {
         for (file, declaration) in Self.detailScreens {
@@ -293,7 +293,7 @@ struct MarketWiringTests {
             code.contains("MarketCopy.fetchingAskingPrices"),
             "the fetching phase doesn't say that asking prices are being fetched"
         )
-        #expect(code.contains("MarketStatusLine("), "the fetching phase doesn't use the picker's status line")
+        #expect(code.contains("StatusLine("), "the fetching phase doesn't use the picker's status line")
     }
 
     /// The value step draws Trove's own slider — bound to the view model's
@@ -488,14 +488,14 @@ struct MarketLinkRenderTests {
     @Test func theLinkIsDrawnInTheBrassTheDesignGivesIt() throws {
         let ink = try linkInk()
         #expect(
-            Perceptual.distance(ink, colors.accentBrass) < tolerance,
-            "the link is not accentBrass — measured \(ink), ΔE \(Perceptual.distance(ink, colors.accentBrass))"
+            Perceptual.distance(ink, colors.brass) < tolerance,
+            "the link is not brass — measured \(ink), ΔE \(Perceptual.distance(ink, colors.brass))"
         )
         // The mutation this is really watching for: brass swapped to the
         // ink the readings are set in, which no scan would notice.
         #expect(
-            Perceptual.distance(ink, colors.accentBrass) < Perceptual.distance(ink, colors.textPrimary),
-            "the link read closer to textPrimary than to brass — measured \(ink)"
+            Perceptual.distance(ink, colors.brass) < Perceptual.distance(ink, colors.ink),
+            "the link read closer to ink than to brass — measured \(ink)"
         )
     }
 

@@ -25,13 +25,11 @@ final class WishlistDetailViewModel {
     private(set) var item: WishlistItem?
     private(set) var deleteFailureMessage: String?
 
-    /// A refused purchase (015 plan Q10). Its own property rather than a
-    /// share of `deleteFailureMessage`: `delete()` clears that one on entry,
-    /// so an unrelated delete attempt would wipe a purchase refusal. T012b
-    /// gave it the alert this page shows, and the two other hosts a property
-    /// of this name and shape. Settable so the alert's binding can clear it
-    /// on OK, the `exportFailureMessage` shape.
-    var purchaseFailureMessage: String?
+    /// A refused purchase (015 plan Q10), which the purchase sheet shows. Its
+    /// own property rather than a share of `deleteFailureMessage`, which
+    /// `delete()` clears on entry. The three other hosts have one of this name
+    /// and shape.
+    private(set) var purchaseFailureMessage: String?
 
     /// R2: a detail screen already pushed onto an entry that has since been
     /// bought takes itself off the stack rather than offering to buy it again.
@@ -100,6 +98,7 @@ final class WishlistDetailViewModel {
 
         // 002: the device's market rows for this item go with it, in the
         // same save (plan §1, "who clears").
+        item.loadForDeletion()
         modelContext.delete(item)
         do {
             try MarketLocalStore.clear(subjectID: item.id, in: modelContext)
@@ -122,7 +121,8 @@ final class WishlistDetailViewModel {
     /// `everyHostSeedsThePurchaseSheetIdentically` pins the four hosts equal.
     func makePurchaseFormViewModel() -> PurchaseFormViewModel {
         PurchaseFormViewModel(
-            estimatedCostCents: item?.estimatedCostCents ?? 0, lookingFor: item?.lookingFor, now: now
+            estimatedCostCents: item?.estimatedCostCents ?? 0, lookingFor: item?.lookingFor,
+            currencyCode: item?.currencyCode ?? "USD", now: now
         )
     }
 
@@ -133,7 +133,7 @@ final class WishlistDetailViewModel {
     /// save — the `store(_:)` shape, one intent, one immediate save.
     ///
     /// Returns false on a refused save, which rolls back and says so in
-    /// `purchaseFailureMessage` — the alert this page shows.
+    /// `purchaseFailureMessage`, for the sheet to show.
     @discardableResult
     func markBought(purchase: Purchase) -> Bool {
         purchaseFailureMessage = nil

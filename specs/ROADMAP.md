@@ -44,6 +44,7 @@ about sync is listed there.
 | `018-system-design-language` | **Shipped** — merged to `main` 2026-10-01 via [PR #32](https://github.com/EHaake/Trove/pull/32); every task through T014's close-out and the pre-merge sweep done (2026-09-30); fourteen tasks (T001–T014) with nine sub-lettered additions, every one from the person's walkthroughs (T004a–T004b at the Phase 1 pause, T006a at Phase 2, T009a–T009f at Phase 3), **1740 unit tests in 231 suites** and **38 UI tests** green at the close-out, both suites twice back to back (the counts are in `tasks.md`). Thirteen of sixteen criteria verified with per-criterion records in `spec.md`; **criteria 8, 11 and 15 wait on the person** — the Dark add button's plus at 2.6:1, the Accessibility Inspector pass, and the one-language attestation *(update this sentence at the merge if the person has answered)*. **The rule `013` wrote is reversed, in the open: system controls, Trove content.** Every menu in the app is now the system's, the header's buttons wear Liquid Glass like the tab bar, and `MenuPolicyTests` guards the new line after `CLAUDE.md`'s example of it was reworded in its own commit. The spec measured T029c's tear before converting anything (gone on iOS 27.0; a self-correcting transient on 26.5 that the person accepted to keep the system's morph). The system segmented control proved unstyleable, so the Owned/Sold and Active/Completed switches became a glass side toggle, brass on the primary side. Six bespoke files and four test suites retired. The system navigation bar and toolbar on the tab roots are the next spec, `020`, before `019`. |
 | `020-purchase-provenance` | **Shipped** — merged to `main` 2026-10-07 via [PR #33](https://github.com/EHaake/Trove/pull/33); every task through T015's close-out and the pre-merge sweep done (2026-10-06); fifteen tasks (T001–T015) and one sub-lettered addition (T015a, the pre-merge sweep's fix round) — the two phase-pause findings became spec Decisions 11 and 12 rather than fix tasks, and the device pass found no failure — **1805 unit tests in 236 suites** and **42 UI tests** green after the pre-merge sweep's fix round (1804 at the close-out), and both suites twice back to back after the device pass (the counts are in `tasks.md`). Twenty-seven of twenty-eight criteria verified with per-criterion records in `spec.md`; **one honest partial named**: criterion 27 (Bought, Looking for and Very Good reaching a second signed-in device) stays unticked until `specs/SYNC-CHECKS.md` steps 3.11 and 3.12 are run, and with it the half of P4 no test here can reach — whether an older copy of the app editing a row keeps Bought and Looking for. **Bought new or used** on every owned item and **Looking for new or used** on every wishlist entry, both optional, never defaulted and never inferred from condition; **Very Good** joins the condition scale between Excellent and Good, and the six grades sit on **one row that scrolls sideways** (the person's call at the Phase 1 pause, on seeing them wrap). A wanted item looking for new reads its market figure from Reverb's new stock and says "new listings"; used or unstated keeps exactly the figure it had. Marking a wanted item bought prefills the sheet from the preference. One appended CSV column on each list, files from before it still importing; the PDF and the item's page carry new/used in the purchase-date row's label. No figure and no grade moved on update — checked by upgrading in place on a device. |
 | `021-import-expansion` | **Shipped** — merged to `main` 2026-12-22 via [PR #34](https://github.com/EHaake/Trove/pull/34); every task through T015's close-out and the pre-merge sweep done; twenty-two tasks (T001–T022) with fourteen sub-lettered additions, **2,066 unit tests in 253 suites** and **44 UI tests** green at the close-out (the counts are in `tasks.md`). Fifty-three of fifty-four criteria verified with per-criterion records in `spec.md`; **one honest partial named**: criterion 40 (the same Trove ID on a second device, and an imported update reaching it) stays unticked until `specs/SYNC-CHECKS.md` steps 3.13 and 3.14 are run. **The importer reads a sheet as a person keeps it**: columns by name in any order, `$` prices with commas, slash dates, `N/A` as empty, a totals row left out. The person's own 90-item file imports as it is. **And a sheet can now edit the collection**: every export ends in a **Trove ID**, and a re-imported row with one updates its item, on both lists. An empty cell changes nothing, nothing is ever deleted, and a sale is made or undone only in the app. After trying the pop-up, the person asked to see what would change, so a **full review screen** now shows every update with its old and new values, every addition and every skipped row before anything is written. Trove IDs survive Google Sheets, from the person's own re-save; Excel and Numbers are untested. |
+| `016-collection-value-history` | **Shipped** — merged to `main` 2026-12-22 via [PR #35](https://github.com/EHaake/Trove/pull/35); every task through T008's close-out and the pre-merge sweep done; eight tasks (T001–T008) and one sub-lettered addition (T006a), **2,139 unit tests in 267 suites** and **44 UI tests** green at the close-out. Fifteen of sixteen criteria verified with per-criterion records in `spec.md`; **one honest partial named**: criterion 16 (history reaching a second device, and one starting entry when two devices update separately) stays unticked until `specs/SYNC-CHECKS.md` steps 3.15 to 3.17 are run. **Every value an item is given is now kept with its date**, however it was set: the form, the Reverb slider, an import, a purchase or a copy. Each item already in a collection starts with the value it had, dated its last edit. **Nothing on screen changes yet**; the charts come later. It records each item's own values and not the collection's total, since the total for any date can be worked out from them, and so can a chart per item or per category. Checked by updating in place on a simulator: no field moved. |
 
 ## Future specs
 
@@ -380,6 +381,56 @@ actually useful once the app is in daily use.
   being speculative. It is mechanical, it wants its own diff, and
   `SettingsWiringTests.everyTabsRootReachesSettings`, which derives the
   hosts from the tab list, is the guard to keep green through it.
+- **Redesign stage 3: three tabs, and the tab bar's icons** — added 2026-12-23, changed
+  2026-12-24 after the person's answer on `025`: "I'd just remove the icons and replace them
+  with the text from the prototype for now. We can do a tab bar icon spec later. Also the
+  prototype has 3 while Trove currently has 4, we should probably consolidate down to the 3".
+  `025` drops the icons and keeps the four names. Stage 3 merges Overview and Items into
+  Collection, leaving Collection, Wishlist and Plans, and puts the + button beside the bar.
+  Icons, if any, are a spec of their own after that, in the style of
+  `design/elements/025-new-look/illustrations/`.
+- **Reverb matches and refreshes fail** — found 2026-12-24 at `025`'s device pass, in merged
+  code; its own branch (`fix/reverb-product-address`). Reverb now answers 404 at
+  `/api/comparison_shopping_pages/{id}`, which `ReverbMarketService.product(id:)` asks for, so a
+  picked match and every refresh say "This product is no longer on Reverb." `/api/csps/{id}`
+  answered 200 for the same three products, with every field the app reads. Change the address
+  there, in `ReverbMarketServiceTests` and in `scripts/record-reverb-fixtures.sh`, and check one
+  real match by hand. **Not fixed on purpose for now**: redesign stage 5 removes Reverb
+  altogether, and the fix is only worth making if the person wants matches working before then.
+- **A busy Wikimedia reads as "No usable photos found"** — found the same day. It can answer 200
+  with an error in the body (`cirrussearch-too-busy-error`); `WikimediaPhotoService` checks the
+  status alone. It should be the failure sentence, with a way to try again.
+- **Two amounts in an import can be too large to add up** — read from the code at `025`, not
+  run. `ImportSchema.cents(from:)` takes anything that fits an `Int`, and the Overview's sums
+  could then overflow at launch. Forms stop at 1,000,000,000,000 since `025`; the import should.
+- **Refused saves that are never undone** — three defects in already-merged code,
+  recorded 2026-12-22 while fixing the wishlist crash
+  (`fix/refused-save-relationships`). One cause: when `modelContext.save()` throws,
+  these functions show the message but don't call `rollback()`, so the change stays
+  pending. **Fix them where the redesign rebuilds the screens, stages 5 and 6**, each
+  with a test that refuses the save. Measured on the iOS 27.0 simulator; no stored data
+  was harmed. To reproduce, make the save fail (a store opened with `allowsSave: false`
+  is a real refusal).
+  1. **The app stops after three refused saves in a row.** Tick or untick an item on a
+     wishlist entry's sell plan, with the entry's photos not yet loaded
+     (`SellPlanViewModel.toggle`); add a photo in that entry's form and save
+     (`WishlistFormViewModel.save`); then any other save that rolls back, such as Mark
+     as sold. The app stops inside `rollback()`. A save that succeeds in between clears
+     it. Any other change left pending on the entry does the same.
+     `WishlistViewModel.move` leaves one too, and `ItemListViewModel.move` has the same
+     shape on items; neither was tried, nor was the item form.
+  2. **A new wishlist entry stored twice.** Save a new entry and have it refused; tap
+     Save again and let it succeed. `WishlistFormViewModel.save` makes and inserts a
+     second `WishlistItem` beside the pending first, and both are stored. Read from the
+     code, not run. `016` fixed the same case in the item form; copy that.
+  3. **A refused delete that happens later.** Delete from an item's or an entry's own
+     page and have the save refused; then make any change that saves. The delete goes
+     through with it (`ItemDetailViewModel.delete`, `WishlistDetailViewModel.delete`).
+     Read from the code, not run.
+
+  A bare `rollback()` isn't enough everywhere: `toggle` and `move` change what is on
+  screen before saving, so they must also reload, and anything that rolls back must
+  first have called `loadRelationships()` or `loadForDeletion()` (`DECISIONS.md`).
 - **`007-auto-categorization`** — Suggest a category path from a photo
   instead of typing it. The category field being a plain string path
   (not a fixed enum) since `001` is what keeps this a pure addition.
@@ -536,33 +587,27 @@ actually useful once the app is in daily use.
   hand. Two consequences are accepted rather than solved, both `009`'s to
   address: the corrected entry's original marked-bought row stays in the store
   unreachable, and it will read as a completed plan once `009` has a screen.
-- **`016-collection-value-history`** — how the collection's value has moved
-  over time. The app knows what you paid and what things are worth right
-  now, and the gap between those two numbers is its entire framing — but
-  it is a snapshot with no past tense. `002` keeps per-product market
-  history in the device-local store; **nothing records your collection's
-  own total**, and `006`'s realized gains and losses from actual sales are
-  charted nowhere.
-
-  The unusual argument for doing this early rather than when it feels due:
-  **it is the one spec whose value depends on having shipped it sooner.**
-  A history feature built in six months opens on an empty chart either way.
-  Built now, it has six months of data by then. Every month it waits is a
-  month of history that does not exist.
-
-  To scope: what gets snapshotted (total current value, total purchase
-  cost, item count — and whether sold items' realized gain joins them),
-  how often and on what trigger, and where the snapshots live. That last
-  one is the interesting question and echoes a decision already made
-  twice: `002` put market figures in a second, unsynced store because they
-  are per-device facts, and `004` put the theme choice in `UserDefaults`
-  for the same reason. A value history is *not* per-device — it is the
-  person's own data and belongs in the synced store, which makes it the
-  first new synced entity since `001` and brings the CloudKit rules with
-  it (every property optional or defaulted, no `@Attribute(.unique)`,
-  `CloudKitSchemaTests` extended). Where it surfaces is a Design question:
-  a Dashboard line, a card that opens a chart, or a sparkline beside the
-  hero total.
+- **`016-collection-value-history`** (**Shipped 2026-12-22** via
+  [PR #35](https://github.com/EHaake/Trove/pull/35) — see
+  `specs/016-collection-value-history/` for the full record) — how what you own
+  has moved in value over time. Trove kept one current value per item, and each
+  new one overwrote the last. **It went early because it can't be rebuilt**: a
+  value overwritten before it shipped is gone. **What shipped**: every value an
+  item is given, with the day it was set. Several changes in one day count once,
+  clearing a value is recorded, and selling or returning an item changes nothing.
+  Nothing on screen shows it yet. **What changed from the idea**: this entry
+  first asked for regular snapshots of the collection's total. Each item's own
+  values are recorded instead, because they give the total for any date and also
+  the per-item and per-category charts the redesign draws. **For the specs that
+  follow**: read the history through the item (`Item.valueEntries`), never the
+  entries on their own (`DECISIONS.md`). Reading costs grow with the history, so
+  measure a chart over a large one. **Left open**: criterion 16 waits on the
+  two-device pass (`specs/SYNC-CHECKS.md` 3.15 to 3.17); and the CloudKit schema has
+  to be deployed to Production before the first TestFlight build (6.1). Refused
+  saves in the wishlist form and wishlist deletes were fixed afterwards in
+  `fix/refused-save-relationships`,
+  except one rare case (`DECISIONS.md`). The functions that don't roll back a refused
+  save are still for a `fix/` branch.
 - **`017-dynamic-type`** — the iOS text-size setting, which Trove ignores
   completely. Recorded as a follow-up in `003`'s Decision 11 on 2026-09-07
   and never given a number; it is given one here so it stops aging inside
@@ -817,9 +862,8 @@ actually useful once the app is in daily use.
   which probably folds in here or goes just before; the jumps need
   filters the list does not have yet (place, year), which is why `022`
   comes first. Swift Charts is an Apple framework, so no dependency
-  question. A chart of the collection's **value over time** needs
-  `016`'s snapshots, not this spec — and a collection this size is one
-  more argument for starting `016` early. Expected to be a serious
+  question. A chart of the collection's **value over time**
+  draws on the item values `016` records. Expected to be a serious
   redesign — a design pass before the spec.
 - **Organising by system or brand** — spotted in the session: the
   person's spreadsheet is grouped by **camera system** (Sony, Canon R5,

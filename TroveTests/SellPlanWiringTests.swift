@@ -84,9 +84,9 @@ struct SellPlanWiringTests {
         for member in ["SaleCopy.sellPlanFigureHeader", "viewModel.soldValueCents", "SaleCopy.sellPlanSoldCaption("] {
             #expect(branch.contains(member), "the third cell doesn't read \(member)")
             // Counted over the whole screen, not over `figures(for:)`: the
-            // two-figure card is a function of its own, so a Sold cell added
+            // cells are a function of their own, so a Sold cell added
             // *there* would sit outside the header body entirely — which is
-            // exactly how this half passed over a mutation that put it there.
+            // exactly how this half once passed over a mutation.
             #expect(
                 code.ranges(of: member).count == 1,
                 "\(member) is composed \(code.ranges(of: member).count) times — a plan with no sales would show a Sold figure too"
@@ -110,42 +110,14 @@ struct SellPlanWiringTests {
 
     // MARK: - The Sold section (P15)
 
-    /// The section is under the candidates, inside the same scroll, and only
-    /// when there are sales.
-    @Test func theSoldSectionFollowsTheCandidatesAndOnlyWhenThereAreSales() throws {
-        let code = try SourceScan.production(Self.screen)
-        let bodies = SourceScan.closureBodies(after: "private var candidateList: some View", in: code)
-        try #require(bodies.count == 1, "the screen declares \(bodies.count) candidateList bodies, expected exactly 1")
-        let list = try #require(bodies.first)
-
-        let branch = try hasSalesBranch(in: list, describing: "candidateList")
-        #expect(branch.contains("soldSection"), "the Sold section isn't gated on the plan having sales")
-
-        let candidates = try #require(
-            list.range(of: "ForEach(viewModel.candidates"),
-            "the candidate list no longer lists the candidates — wrong target?"
-        )
-        let section = try #require(list.range(of: "soldSection"), "the candidate list doesn't carry the Sold section")
-        #expect(
-            candidates.upperBound < section.lowerBound,
-            "the Sold section is composed above the candidates, not under them (P15)"
-        )
-    }
-
-    /// The same section under the other half of `content(for:)`: selling the
-    /// last candidate empties the pool, and the plan still lists what was sold
-    /// toward it (spec Decision 14). One `soldSection`, hosted once per
-    /// branch, gated on `hasSales` in both.
+    /// One section, hosted once on each face, and only when there are sales:
+    /// by the plan under its candidates or its empty state, and by a bought
+    /// plan's record (009 plan §9, Q19), whose branch is the section and nothing
+    /// else. Where it stands is `PlansAndSellPlanScreenTests`'.
     ///
-    /// **009 adds a third host** (plan §9, Q19): a bought plan's record is
-    /// the same section, gated the same way, so the count moves from three to
-    /// four — one declaration and three hosts — and the record's branch is
-    /// required to be the section and nothing else.
-    ///
-    /// Mutation: drop `soldSection` from the empty branch, or send
-    /// `content(for:)` straight back to `emptyState(reason)` → red. 009:
-    /// drop it from the record → red.
-    @Test func theSoldSectionIsHostedUnderTheEmptyStateToo() throws {
+    /// Mutations: a third `soldSection` in the candidate list → red; one more
+    /// line beside it in the record → red.
+    @Test func theSoldSectionIsHostedOnceOnEachFace() throws {
         let code = try SourceScan.production(Self.screen)
 
         let contents = SourceScan.closureBodies(
@@ -153,44 +125,18 @@ struct SellPlanWiringTests {
             in: code
         )
         try #require(contents.count == 1, "the screen declares \(contents.count) content(for:) bodies, expected exactly 1")
-        let content = try #require(contents.first)
+        let hosted = try hasSalesBranch(in: contents[0], describing: "content(for:)")
+        #expect(trimmed(hosted) == "soldSection", "the plan hosts something other than the Sold section:\n\(hosted)")
 
-        #expect(content.contains("candidateList"), "the screen no longer lists the candidates — wrong target?")
-        #expect(
-            content.contains("emptyPlan(reason)"),
-            "an emptied plan is composed as the bare empty state, which can host nothing under it (Decision 14)"
-        )
-
-        let empties = SourceScan.closureBodies(
-            after: "private func emptyPlan(_ reason: SellPlanViewModel.EmptyReason) -> some View",
-            in: code
-        )
-        try #require(empties.count == 1, "the screen declares \(empties.count) emptyPlan(_:) bodies, expected exactly 1")
-        let empty = try #require(empties.first)
-
-        #expect(empty.contains("emptyState(reason)"), "the empty branch stopped saying why the pool is empty — wrong target?")
-
-        let branch = try hasSalesBranch(in: empty, describing: "emptyPlan(_:)")
-        #expect(
-            branch.contains("soldSection"),
-            "an emptied plan drops the sales already made toward it — they stay listed (Decision 14)"
-        )
-
-        // 009: the record is the third host, inside its own `hasSales`
-        // branch and as the whole of it.
-        let record = try recordBody()
-        let recorded = try hasSalesBranch(in: record, describing: "record(for:)")
+        let recorded = try hasSalesBranch(in: try recordBody(), describing: "record(for:)")
         #expect(
             trimmed(recorded) == "soldSection",
             "a bought plan's record doesn't host the Sold section as the whole of its hasSales branch:\n\(recorded)"
         )
 
-        // One section, three hosts: its own declaration plus one mention in
-        // each. A second copy of the rows, or a host that quietly stopped
-        // composing it, moves this count.
         #expect(
-            code.ranges(of: "soldSection").count == 4,
-            "soldSection is named \(code.ranges(of: "soldSection").count) times — expected one declaration and three hosts"
+            code.ranges(of: "soldSection").count == 3,
+            "soldSection is named \(code.ranges(of: "soldSection").count) times — expected one declaration and two hosts"
         )
     }
 
@@ -205,7 +151,7 @@ struct SellPlanWiringTests {
 
         #expect(section.contains("SaleCopy.sellPlanSectionTitle"), "the section's title isn't SaleCopy's word")
         #expect(
-            section.contains("ForEach(viewModel.soldItems"),
+            section.contains("let items = viewModel.soldItems"),
             "the section lists something other than the view model's sold items"
         )
         #expect(
@@ -213,11 +159,10 @@ struct SellPlanWiringTests {
             "the section totals the sales under them — the Sold figure is the header's, and it is not a sum drawn twice"
         )
 
-        let rows = SourceScan.closureBodies(after: "private func soldRow(_ item: Item) -> some View", in: code)
+        let rows = SourceScan.closureBodies(after: "private func soldRow(_ item: Item, number: Int, isLast: Bool) -> some View", in: code)
         try #require(rows.count == 1, "the screen declares \(rows.count) soldRow(_:) bodies, expected exactly 1")
         let row = try #require(rows.first)
 
-        #expect(row.contains("item.name"), "a sold row doesn't name the item")
         #expect(row.contains("sale.date"), "a sold row doesn't date the sale")
         #expect(
             row.contains("sale.priceCents"),
@@ -233,33 +178,18 @@ struct SellPlanWiringTests {
         )
     }
 
-    /// Every row in the section carries the mark, so it reads as sold on its
-    /// own rather than by the header above it — which is the whole of what an
-    /// emptied plan shows (spec Decision 14). The mark is composed before the
-    /// name, so the row's one combined announcement opens with the word
-    /// (criterion 16), and it is `SaleCopy`'s word: the file's inline-copy
-    /// scan next door only filters literals with a space in them, so a bare
-    /// `"Sold"` typed here would walk straight past it.
+    /// The mark is `SaleCopy`'s word: the file's inline-copy scan next door only
+    /// filters literals with a space in them, so a bare `"Sold"` typed here
+    /// would walk straight past it. That each row says it, and says it first
+    /// (criterion 16), is `PlansAndSellPlanScreenTests`'.
     ///
-    /// Mutation: drop the mark, type the word inline, or compose it after the
-    /// name → red.
-    @Test func eachSoldRowCarriesTheSoldMark() throws {
+    /// Mutation: type the word inline → red.
+    @Test func aSoldRowTypesNoWordOfItsOwn() throws {
         let code = try SourceScan.production(Self.screen)
-        let rows = SourceScan.closureBodies(after: "private func soldRow(_ item: Item) -> some View", in: code)
+        let rows = SourceScan.closureBodies(after: "private func soldRow(_ item: Item, number: Int, isLast: Bool) -> some View", in: code)
         try #require(rows.count == 1, "the screen declares \(rows.count) soldRow(_:) bodies, expected exactly 1")
-        let row = try #require(rows.first)
 
-        let mark = try #require(
-            row.range(of: "SaleCopy.soldMark"),
-            "a sold row doesn't say it is sold — only the section's header does, and an emptied plan is nothing but rows"
-        )
-        let name = try #require(row.range(of: "item.name"), "a sold row doesn't name the item — wrong target?")
-        #expect(
-            mark.upperBound < name.lowerBound,
-            "the mark is composed after the name, so the row's combined label doesn't open with it (criterion 16)"
-        )
-
-        let typed = SourceScan.stringLiterals(in: row).filter { $0.localizedCaseInsensitiveContains("sold") }
+        let typed = SourceScan.stringLiterals(in: rows[0]).filter { $0.localizedCaseInsensitiveContains("sold") }
         #expect(
             typed.isEmpty,
             "the row types a sale's word inline instead of reading SaleCopy: \(typed.joined(separator: " | "))"
@@ -431,7 +361,7 @@ struct SellPlanWiringTests {
         let sections = SourceScan.closureBodies(after: "private var soldSection: some View", in: code)
         try #require(sections.count == 1, "the screen declares \(sections.count) soldSection bodies, expected exactly 1")
         let section = try #require(sections.first)
-        let rows = SourceScan.closureBodies(after: "private func soldRow(_ item: Item) -> some View", in: code)
+        let rows = SourceScan.closureBodies(after: "private func soldRow(_ item: Item, number: Int, isLast: Bool) -> some View", in: code)
         try #require(rows.count == 1, "the screen declares \(rows.count) soldRow(_:) bodies, expected exactly 1")
         let row = try #require(rows.first)
 
@@ -455,8 +385,7 @@ struct SellPlanWiringTests {
     /// required whole — a fixed `ToolbarSpacer` and then one top-right item
     /// holding one `.destructive` button, whose whole action is raising the
     /// confirmation, so Delete still takes its second tap. The spacer is
-    /// what splits the shared glass capsule iOS 26 draws around adjacent bar
-    /// items; it is required to sit ahead of the item, between it and Buy.
+    /// required to sit ahead of the item, between it and Buy.
     /// And no "…" anywhere on the screen: no `DetailOverflowMenu` and no
     /// system `Menu`, since a menu of one row read as a menu with nothing in
     /// it.
@@ -483,7 +412,7 @@ struct SellPlanWiringTests {
         // The separation: the spacer, whole, ahead of the item.
         let spacer = try #require(
             gate.range(of: "ToolbarSpacer(.fixed, placement: .topBarTrailing)"),
-            "nothing sets Delete apart from Buy \u{2014} adjacent bar items share one glass capsule:\n\(gate)"
+            "nothing sets Delete apart from Buy:\n\(gate)"
         )
         let item = try #require(
             gate.range(of: "ToolbarItem(placement: .topBarTrailing)"),
@@ -504,8 +433,8 @@ struct SellPlanWiringTests {
             "Delete does something other than raise the confirmation \u{2014} it keeps its second tap:\n\(buttons[0])"
         )
         #expect(
-            gate.contains("Text(SellPlanCopy.deleteConfirm)"),
-            "the button doesn't wear SellPlanCopy's word Delete:\n\(gate)"
+            gate.contains("barWord(Text(SellPlanCopy.deleteConfirm), in: theme.colors.red)"),
+            "the button isn't SellPlanCopy's word Delete in red:\n\(gate)"
         )
 
         // No "…" on this screen at all.

@@ -36,14 +36,18 @@ final class ItemDetailViewModel {
     private let photoService: any StockPhotoService
     private let noticeStore: any PhotoNoticeStore
     private let now: () -> Date
+    private let saveContext: (ModelContext) throws -> Void
 
+    /// `saveContext` makes a sale's saves, and is there for the tests, as the
+    /// item form's is.
     init(
         modelContext: ModelContext,
         itemID: UUID,
         marketService: (any MarketService)? = nil,
         photoService: (any StockPhotoService)? = nil,
         noticeStore: (any PhotoNoticeStore)? = nil,
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
     ) {
         self.modelContext = modelContext
         self.itemID = itemID
@@ -51,6 +55,7 @@ final class ItemDetailViewModel {
         self.photoService = photoService ?? WikimediaPhotoService()
         self.noticeStore = noticeStore ?? UserDefaultsPhotoNoticeStore()
         self.now = now
+        self.saveContext = saveContext
     }
 
     func load() {
@@ -546,6 +551,9 @@ final class ItemDetailViewModel {
     /// behave the same way.
     var saleSheet: SaleSheet?
 
+    /// Why the last sale or correction wasn't recorded, for the sheet to show.
+    private(set) var saleFailureMessage: String?
+
     /// The sheet's view model, seeded per spec P1. `.edit` pre-fills from the
     /// sale that is already recorded; `.mark` pre-fills the price from the
     /// item's own current value when it has one and leaves it blank when it
@@ -562,6 +570,7 @@ final class ItemDetailViewModel {
             mode: mode,
             prefill: mode == .edit ? item?.sale : nil,
             currentValueCents: item?.currentValueCents,
+            currencyCode: item?.currencyCode ?? "USD",
             now: now
         )
     }
@@ -576,16 +585,21 @@ final class ItemDetailViewModel {
     /// owned.
     @discardableResult
     func markSold(_ sale: Sale) -> Bool {
-        guard let item else { return false }
+        saleFailureMessage = nil
+        guard let item else {
+            saleFailureMessage = SaleCopy.itemGone
+            return false
+        }
         do {
             try ItemSaleStore.markSold(item, sale: sale, toward: nil, at: now(), in: modelContext)
-            try modelContext.save()
+            try saveContext(modelContext)
         } catch {
             // `rollback()` discards every pending change on the shared
             // context, not only this intent's — the same recovery
             // `store(_:)` and the market intents use; `load()` then shows
             // what is stored, which is the item as it was, unsold.
             modelContext.rollback()
+            saleFailureMessage = error.localizedDescription
             load()
             return false
         }
@@ -599,12 +613,17 @@ final class ItemDetailViewModel {
     /// (G21).
     @discardableResult
     func editSale(_ sale: Sale) -> Bool {
-        guard let item else { return false }
+        saleFailureMessage = nil
+        guard let item else {
+            saleFailureMessage = SaleCopy.itemGone
+            return false
+        }
         ItemSaleStore.editSale(item, sale: sale, at: now())
         do {
-            try modelContext.save()
+            try saveContext(modelContext)
         } catch {
             modelContext.rollback()
+            saleFailureMessage = error.localizedDescription
             load()
             return false
         }
@@ -621,7 +640,7 @@ final class ItemDetailViewModel {
         guard let item else { return false }
         ItemSaleStore.returnToCollection(item, at: now())
         do {
-            try modelContext.save()
+            try saveContext(modelContext)
         } catch {
             modelContext.rollback()
             load()

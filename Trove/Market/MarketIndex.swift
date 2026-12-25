@@ -291,7 +291,7 @@ enum MarketSheetStep: Equatable, Sendable {
     }
 }
 
-/// The one rust line above the actions when a refresh didn't land (spec
+/// The one red line above the actions when a refresh didn't land (spec
 /// criterion 11, Q3): the reading beneath it is left exactly as it was.
 enum MarketNotice: Equatable, Sendable {
     /// Offline, a server error, or a body we couldn't read — dated by the

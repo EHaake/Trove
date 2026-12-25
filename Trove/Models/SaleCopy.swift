@@ -8,13 +8,12 @@ import Foundation
 ///
 /// Strings only. This is a `Trove/Models/` file, so it imports no SwiftUI and
 /// names no colour (plan Q11): the *rule* behind the colour is
-/// `SaleOutcome.isLoss`, and each view maps that to `accentRustText` /
-/// `accentMossText` itself.
+/// `GainOrLoss`, and `ThemeColors.color(for:)` maps that to a colour.
 ///
 /// The outcome line is one form on a row and on the page alike, settled by
 /// the Design pass (spec Decision 11): "Gain $350 vs paid" / "Loss $150 vs
 /// paid" / "At cost". The words, not the colour, carry which one it is — the
-/// page only sets the same string larger, so `pageOutcome` forwards to
+/// two set the same string differently, so `pageOutcome` forwards to
 /// `rowOutcome` rather than composing its own.
 nonisolated enum SaleCopy {
     // MARK: - Actions
@@ -52,6 +51,14 @@ nonisolated enum SaleCopy {
     static let noteLabel = "Note"
     static let notePlaceholder = "Anything worth remembering"
 
+    // MARK: - A sale that can't be recorded
+
+    /// The two reasons that aren't the store's own. The sheet says "Couldn't
+    /// save. Nothing was changed." ahead of either. The first is what the item's
+    /// page says behind the sheet.
+    static let itemGone = "This item is gone. It was deleted somewhere else."
+    static let planCompleted = "This plan is completed. The item you wanted may have been bought on another device."
+
     // MARK: - Return to collection (the alert)
 
     static func returnTitle(_ name: String) -> String {
@@ -72,6 +79,8 @@ nonisolated enum SaleCopy {
     /// Each surface carries its own literal rather than aliasing `sold`, so
     /// one of them can be reworded without silently rewording the others.
     static let soldMark = "Sold"
+    /// The section a sold item's page opens with, its price under it.
+    static let soldFor = "Sold for"
     static let cardHeader = "Sold"
     static let sellPlanFigureHeader = "Sold"
     static let sellPlanSectionTitle = "Sold"
@@ -164,31 +173,31 @@ nonisolated enum SaleCopy {
     /// A sold item's outcome — "Gain $350 vs paid" / "Loss $150 vs paid" /
     /// "At cost". Words first, then the amount, then the basis: "vs paid" is
     /// the app's existing phrase, and it names what the figure is measured
-    /// against on a page where WORTH NOW sits just below (Decision 11).
-    static func rowOutcome(deltaCents: Int) -> String {
+    /// against on a page where Worth now stands just below (Decision 11). The
+    /// amount is in the item's currency, as its price is.
+    static func rowOutcome(deltaCents: Int, currencyCode: String = currencyCode) -> String {
         guard deltaCents != 0 else { return atCost }
         let magnitude = abs(deltaCents).formattedAsWholeCurrency(currencyCode: currencyCode)
         return "\(deltaCents < 0 ? "Loss" : "Gain") \(magnitude) vs paid"
     }
 
-    /// The sold page's outcome — the same string the row shows, which the
-    /// page sets larger. An alias rather than a second body, so the two
+    /// The sold page's outcome — the same string the row shows. An alias rather than a second body, so the two
     /// surfaces cannot drift apart; the name stays so each call site reads
     /// for the surface it is on.
-    static func pageOutcome(deltaCents: Int) -> String {
-        rowOutcome(deltaCents: deltaCents)
+    static func pageOutcome(deltaCents: Int, currencyCode: String = currencyCode) -> String {
+        rowOutcome(deltaCents: deltaCents, currencyCode: currencyCode)
     }
 
-    /// The sale in one line — "Sep 12, 2026 · $1,200 · eBay", the place
-    /// omitted when there isn't one. It drops the word "Sold": the tag above
-    /// it on the sold page already says so (Decision 11). The date goes
+    /// When and where it sold — "Sep 12, 2026 · eBay", the place omitted when
+    /// there isn't one. It leaves out the price, which is the figure above it on
+    /// the sold page, the only place it is drawn (`025` plan §14 D7), and the
+    /// word "Sold", which the tag there says (Decision 11). The date goes
     /// through the same `formatted(date: .abbreviated, time: .omitted)` the
     /// detail's "Bought" row uses, so it follows the device's own format
     /// (plan Q11) — "Sep 12, 2026" on a US device; the spec's example is the
     /// same date written in a day-first locale, not a fixed order.
     static func saleLine(_ sale: Sale) -> String {
         var parts = [sale.date.formatted(date: .abbreviated, time: .omitted)]
-        parts.append(sale.priceCents.formattedAsWholeCurrency(currencyCode: currencyCode))
         if let location = sale.location, !location.isEmpty {
             parts.append(location)
         }

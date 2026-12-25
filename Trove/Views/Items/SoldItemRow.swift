@@ -1,28 +1,28 @@
 import SwiftUI
 
-/// One sold item on the Items tab's Sold side, per the Design pass's
-/// `design/elements/006-mark-as-sold/Main` artboard: the Owned row's shape —
-/// the same plate, the same 52 pt thumbnail, the same padding — with the sale
-/// where the category and the current value used to be.
+/// One sold item on the Items tab's Sold side: the Owned row's shape, with the
+/// sale where the category and the current value would be.
 ///
-/// No dial and no trend arrow, deliberately (plan §4): both speak about gear
-/// you still own. A sold item has no desire to keep and no market line, and
-/// drawing either would be the page asserting something it withdrew when the
-/// sale was recorded.
+/// No keep rating and no trend arrow, deliberately (plan §4): both speak about
+/// gear you still own. A sold item has no desire to keep and no market line,
+/// and drawing either would be the page asserting something it withdrew when
+/// the sale was recorded.
 ///
 /// The words are `SaleCopy`'s — `rowOutcome` is the string the sold page shows
-/// too, so a row and the page cannot drift (Decision 11). The *colour* is not
-/// `SaleCopy`'s business: the rule is `SaleOutcome.isLoss`, which this view
-/// maps to `accentRustText` / `accentMossText` exactly as `SoldMark` does, and
-/// the words carry the meaning on their own — the colour only repeats them
-/// (Decision 10).
+/// too, so a row and the page cannot drift (Decision 11). They carry the meaning
+/// on their own: a row takes no gain or loss color (`025` plan §14 D6).
 ///
 /// One element to VoiceOver (criterion 16): name, sold date, price and outcome
 /// arrive as one announcement rather than four stops.
 struct SoldItemRow: View {
     let item: Item
 
+    /// Its place in the list as shown.
+    var number: Int?
+    var isLast = false
+
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var sale: Sale? { item.sale }
     private var outcome: SaleOutcome? { item.saleOutcome }
@@ -32,8 +32,7 @@ struct SoldItemRow: View {
     // measured for colour but not for words, and "a loss row reads Loss $150"
     // is exactly the claim worth guarding.
 
-    /// "SOLD SEP 12, 2026" once `monoLabel` has raised it — the sale's own
-    /// date, through the `formatted(date: .abbreviated, time: .omitted)` every
+    /// "Sold Sep 12, 2026" — the sale's own date, through the `formatted(date: .abbreviated, time: .omitted)` every
     /// other date in the app goes through, so it follows the device's format.
     /// The word is `SaleCopy.soldMark` rather than a literal typed here
     /// (plan Q11): the row's date line and the page's tag say the same thing
@@ -53,33 +52,32 @@ struct SoldItemRow: View {
     /// "Gain $350 vs paid" / "Loss $150 vs paid" / "At cost".
     var outcomeText: String? {
         guard let outcome else { return nil }
-        return SaleCopy.rowOutcome(deltaCents: outcome.deltaCents)
+        return SaleCopy.rowOutcome(deltaCents: outcome.deltaCents, currencyCode: item.currencyCode)
     }
 
     var body: some View {
-        HStack(spacing: theme.metrics.rowContentGap) {
-            RowThumbnail(photos: item.photos ?? [])
+        RuledRow(number: number, isLast: isLast) {
+            StackingRow(spacing: theme.metrics.rowGap) {
+                RowThumbnail(
+                    photos: item.photos ?? [],
+                    drawing: .matching(categoryPath: item.categoryPath, name: item.name),
+                    isSold: true
+                )
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text(item.name)
-                    .font(theme.typography.rowTitle)
-                    .foregroundStyle(theme.colors.textPrimary)
-                    .lineLimit(1)
+                VStack(alignment: .leading, spacing: 1) {
+                    RowName(item.name)
 
-                if let dateLine {
-                    Text(dateLine)
-                        .monoLabel()
-                        .lineLimit(1)
+                    if let dateLine {
+                        Text(dateLine)
+                            .font(theme.typography.italic)
+                            .foregroundStyle(theme.colors.muted)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-                valueLine
+                proceeds.layoutPriority(1)
             }
-
-            Spacer(minLength: 0)
         }
-        .padding(theme.metrics.rowPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .extrudedPlate()
         .accessibilityElement(children: .combine)
         // The `005` corner mark rides a sold row too (Design pass), so it
         // carries the same announcement `ItemRow` gives it — same predicate,
@@ -88,60 +86,71 @@ struct SoldItemRow: View {
             ? StockPhotoCopy.badgeAccessibilityLabel : "")
     }
 
-    /// The price, then the outcome in words — the Owned row's value line with
-    /// "vs paid" measured against the sale rather than against today.
-    private var valueLine: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+    /// The price over the outcome in words, "vs paid" measured against the
+    /// sale rather than against today.
+    private var proceeds: some View {
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 0) {
             if let priceText {
                 Text(priceText)
-                    .font(theme.typography.monoValue)
-                    .foregroundStyle(theme.colors.textPrimary)
+                    .serif(.rowFigure)
+                    .foregroundStyle(theme.colors.ink)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.5)
             }
 
             if let outcomeText {
-                Text(outcomeText)
-                    .font(theme.typography.monoMeta)
-                    .foregroundStyle(outcomeColor)
-                    .lineLimit(1)
-                    .layoutPriority(-1)
+                // The money comes before the name. The words don't: at the
+                // largest ordinary size their one line left the name too little
+                // for "Sennheiser", which broke inside the word.
+                ShareOfWidth(share: typeSize.isAccessibilitySize ? 1 : 0.5) {
+                    Text(outcomeText)
+                        .font(theme.typography.rowItalic)
+                        .foregroundStyle(theme.colors.muted)
+                        .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+                }
             }
         }
     }
+}
 
-    /// The moss/rust rule from the model's `isLoss`, not from the sign of a
-    /// figure re-derived here. A sale at exactly what was paid is neither, so
-    /// it takes the row's quiet label tone and lets the word "At cost" say it.
-    private var outcomeColor: Color {
-        guard let outcome, outcome.deltaCents != 0 else { return theme.colors.textLabelSecondary }
-        return outcome.isLoss ? theme.colors.accentRustText : theme.colors.accentMossText
+/// Offers its one view a share of the width there is, and is as wide as that
+/// view turns out.
+private struct ShareOfWidth: Layout {
+    let share: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width.map { $0 * share }, height: proposal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
 #Preview {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
-        VStack(spacing: 10) {
+        Theme.dark.colors.page.ignoresSafeArea()
+        VStack(spacing: 0) {
             SoldItemRow(item: sold(
                 name: "Technics SL-1200",
                 paid: 85_000,
                 price: 120_000,
                 daysAgo: 2
-            ))
+            ), number: 1)
             SoldItemRow(item: sold(
                 name: "Vox AC15C1",
                 paid: 66_000,
                 price: 66_000,
                 daysAgo: 11
-            ))
+            ), number: 2)
             SoldItemRow(item: sold(
                 name: "Fender Blues Junior IV",
                 paid: 69_000,
                 price: 54_000,
                 daysAgo: 15
-            ))
+            ), number: 3, isLast: true)
         }
-        .padding(Theme.dark.metrics.screenGutter)
+        .padding(.horizontal, Theme.dark.metrics.gutter)
     }
     .environment(\.theme, .dark)
     .preferredColorScheme(.dark)

@@ -380,15 +380,30 @@ read-only query the step prints:
 - **A refused save.** The form's is simulated by a test seam that throws before saving.
   The catch-up's is real, against a read-only store. For the value writer, an import
   update and a new item, tests call `rollback()` themselves (G7).
-- **Refused saves outside `016`'s paths.** Mark as sold, Mark as bought and deleting a
-  plan change relationships without loading them first, and can stop the app when a save
-  is refused. A save really refused by a read-only store aborts there too;
-  only deletes didn't. They do on `main` too; `016` leaves them for a `fix/` branch.
+- **Refused saves outside `016`'s paths.** (Corrected 2026-12-22,
+  `fix/refused-save-relationships`.) This said Mark as sold, Mark as bought and deleting
+  a plan can stop the app when a save is refused. That was carried over from photo
+  changes, not measured on those paths. Measured since on the iOS 27.0 simulator, they,
+  Return to collection, editing a sale and creating a plan all roll back cleanly,
+  including against a store that really refuses. In every failing edit measured,
+  something newly created had joined one of the object's lists. The one such path left
+  was a photo added in the wishlist form, which now calls
+  `WishlistItem.loadRelationships()` first. The safe paths were checked by hand and have
+  no automated test.
+- **One case still stops the app** (measured the same day). The load comes too late if
+  the wishlist entry already has an unsaved change and its photos weren't loaded before
+  it. Ticking or unticking an item on a sell plan leaves one when its save is refused,
+  since that isn't rolled back.
+  Any other change to the entry left unsaved does the same; reordering the wishlist
+  leaves one too, but wasn't tried. If a photo is then added in the entry's form and that
+  save is refused too, the next rollback stops the app. A save that succeeds in between
+  clears it.
 - **A refused delete.** Rolling back an unsaved delete stopped the app on any item with
   an entry or a photo. The three item deletes now load both first (§2). Tests cover the
   method and each of the three calls to it. A save refused by a read-only store didn't stop the
   app even without the fix; other kinds of refusal weren't measured. Deleting a wish that
-  has photos has the same shape, was not measured and is unchanged.
+  has photos behaved the same way. Its three deletes now call
+  `WishlistItem.loadForDeletion()` (`fix/refused-save-relationships`).
 - **A refused delete on the item page** isn't rolled back, so the page can lose its photos
   and a later save can carry out the delete. The missing rollback predates `016`; left for
   a `fix/` branch.
@@ -507,6 +522,7 @@ All on the iOS 27.0 simulator.
 
 ### Left for a `fix/` branch
 
-Both were there before `016`. Mark as sold, Mark as bought and deleting a plan can
-stop the app when a save is refused. A refused delete on the item page isn't rolled
-back, so a later save can carry it out.
+Both were there before `016`. The first, that Mark as sold, Mark as bought and deleting
+a plan can stop the app when a save is refused, turned out to be wrong (§5). Still open:
+a refused delete on the item's page or the wishlist entry's page isn't rolled back, so a
+later save can carry it out.

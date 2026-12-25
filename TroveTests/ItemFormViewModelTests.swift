@@ -727,6 +727,149 @@ struct ItemFormViewModelValueHistoryTests {
     }
 }
 
+/// `025` G44: what a Save refused for its fields leaves for the form to show.
+@Suite("ItemFormViewModel — refused fields")
+struct ItemFormViewModelRefusedFieldsTests {
+    private final class AnnouncerSpy: Announcer {
+        private(set) var sentences: [String] = []
+        func announce(_ sentence: String) { sentences.append(sentence) }
+    }
+
+    private let announcer = AnnouncerSpy()
+
+    private func form(editing item: Item? = nil) throws -> ItemFormViewModel {
+        let context = try makeInMemoryContext()
+        if let item { context.insert(item) }
+        return ItemFormViewModel(modelContext: context, editing: item, announcer: announcer)
+    }
+
+    /// Everything that can be refused, refused.
+    private func wrongForm() throws -> ItemFormViewModel {
+        let form = try form()
+        form.purchasePrice = -1
+        form.currentValue = -1
+        form.yearText = "12"
+        #expect(form.refusedFields.isEmpty && form.refusal == nil, "marked before Save")
+        #expect(!form.save())
+        return form
+    }
+
+    /// Its mutations: a mark cleared by any change → red; none cleared → red,
+    /// all five; the errors cleared with the marks → red.
+    @Test(arguments: ItemFormViewModel.Field.allCases)
+    func aChangeClearsTheMarkOfItsOwnFieldAlone(field: ItemFormViewModel.Field) throws {
+        let form = try wrongForm()
+        let sentence = form.refusalSentence
+        #expect(form.refusedFields == Set(ItemFormViewModel.Field.allCases))
+
+        switch field {
+        case .name: form.name = "L"
+        case .category: form.categoryPath = "P"
+        case .price: form.purchasePrice = -12
+        case .currentValue: form.currentValue = -12
+        case .year: form.yearText = "120"
+        }
+        #expect(form.refusedFields == Set(ItemFormViewModel.Field.allCases).subtracting([field]))
+        #expect(form.refusalSentence == sentence && form.refusal?.first == .name, "the sentence stays while the person types")
+    }
+
+    /// Writing back what a field already holds isn't a change: the system does
+    /// it when a money field loses the focus. Its mutation: the comparison
+    /// dropped from one of them → red.
+    @Test func theSameTextAgainChangesNothing() throws {
+        let form = try wrongForm()
+        form.name += ""
+        form.categoryPath += ""
+        form.yearText += ""
+        form.purchasePrice = -1
+        form.currentValue = -1
+        #expect(form.refusedFields.count == 5)
+    }
+
+    /// Each field is first once the ones above it are right. Its mutations: the
+    /// order of any two fields swapped → red; More details opened for every
+    /// refusal, or for none → red.
+    @Test func theFirstRefusedFieldIsTheOneHighestOnTheForm() throws {
+        let form = try wrongForm()
+        let fixes: [(ItemFormViewModel.Field, () -> Void)] = [
+            (.name, { form.name = "Leica M6" }), (.category, { form.categoryPath = "Photography" }),
+            (.price, { form.purchasePrice = 1 }), (.currentValue, { form.currentValue = 1 }), (.year, { form.yearText = "1984" }),
+        ]
+        for (field, fix) in fixes {
+            #expect(form.refusal?.first == field)
+            #expect(form.showsMoreDetails, "\(field): More details hides a field that was refused")
+            form.showsMoreDetails = false
+            fix()
+            #expect(form.save() == (field == .year))
+        }
+        #expect(form.refusal == nil && form.refusedFields.isEmpty && !form.showsMoreDetails)
+    }
+
+    @Test func moreDetailsStaysClosedWhenNothingInItIsRefused() throws {
+        let form = try form()
+        #expect(!form.save())
+        #expect(!form.showsMoreDetails)
+        #expect(try self.form(editing: Item(name: "Leica M6")).showsMoreDetails, "an item being edited has it open")
+    }
+
+    /// G52 (`025` plan §14 D13): a price or a value that can't be read refuses
+    /// the Save, and changes nothing that is stored. Corrected, it saves.
+    ///
+    /// Its mutations: either one's unreadable case not refused → red, that one;
+    /// `priceUnreadable` said as "a price" → red.
+    @Test(arguments: [ItemFormViewModel.Field.price, .currentValue])
+    func anAmountThatCantBeReadRefusesTheSave(field: ItemFormViewModel.Field) throws {
+        let item = Item(name: "Leica M6", categoryPath: "Photography", purchasePriceCents: 290_000, currentValueCents: 345_000)
+        let form = try form(editing: item)
+        func type(_ entry: MoneyEntry) {
+            if field == .price { form.priceEntry = entry } else { form.currentValueEntry = entry }
+        }
+
+        type(.unreadable("abc"))
+        #expect(!form.save())
+        #expect(form.refusedFields == [field] && form.refusal?.first == field)
+        #expect(form.refusalSentence == (field == .price ? "Needs a price in numbers only" : "Needs a value in numbers only"))
+        #expect(announcer.sentences == [form.refusalSentence])
+        #expect(item.purchasePriceCents == 290_000 && item.currentValueCents == 345_000)
+        #expect((field == .price ? form.priceEntry : form.currentValueEntry) == .unreadable("abc"), "the text is gone")
+
+        type(.unreadable("abcd"))
+        #expect(form.refusedFields.isEmpty, "the text changed, and the field is still marked")
+        type(.amount(1_200))
+        #expect(form.save())
+        #expect((field == .price ? item.purchasePriceCents : item.currentValueCents) == 120_000)
+        #expect(announcer.sentences.count == 1)
+    }
+
+    /// Empty still means no value, and it still takes one away. Its mutation:
+    /// nil refused for Current value → red.
+    @Test func anEmptyValueSavesAsNone() throws {
+        let item = Item(name: "Leica M6", categoryPath: "Photography", purchasePriceCents: 290_000, currentValueCents: 345_000)
+        let form = try form(editing: item)
+        form.currentValueEntry = nil
+        #expect(form.save())
+        #expect(item.currentValueCents == nil)
+    }
+
+    /// The form scrolls and VoiceOver speaks on every refusal, the same one
+    /// twice too. Its mutations: no number in the refusal → red; nothing
+    /// announced → red.
+    @Test func everyRefusalIsNewsAndIsSaidOnce() throws {
+        let form = try form()
+        form.name = "Leica M6"
+        form.categoryPath = "Photography"
+        #expect(!form.save())
+        let first = try #require(form.refusal)
+        #expect(!form.save())
+        #expect(form.refusal != first && form.refusal?.first == .price)
+        #expect(announcer.sentences == ["Needs a price", "Needs a price"])
+
+        form.purchasePrice = 1
+        #expect(form.save())
+        #expect(announcer.sentences.count == 2, "a Save that went through said something")
+    }
+}
+
 /// 016 G8 (criterion 14): a save the store refuses, and the retry.
 @Suite("ItemFormViewModel — a refused save")
 struct ItemFormViewModelRefusedSaveTests {
@@ -780,7 +923,7 @@ struct ItemFormViewModelRefusedSaveTests {
         form.photos = PhotoSelection.appending([Data([1]), Data([2])], to: form.photos)
 
         #expect(form.save() == false)
-        #expect(form.saveFailureMessage == "The store refused")
+        #expect(form.refusalSentence == "Couldn't save. Nothing was changed. The store refused")
         #expect(!context.hasChanges)
         #expect(form.name == "Telecaster")
         #expect(shown(form.photos) == [Data([1]), Data([2])])
@@ -792,7 +935,7 @@ struct ItemFormViewModelRefusedSaveTests {
         #expect(try between.fetchCount(FetchDescriptor<Photo>()) == 0)
 
         #expect(form.save())
-        #expect(form.saveFailureMessage == nil)
+        #expect(form.refusalSentence == nil)
         let after = ModelContext(container)
         let items = try after.fetch(FetchDescriptor<Item>())
         #expect(items.map(\.name) == ["Telecaster"])
@@ -827,7 +970,7 @@ struct ItemFormViewModelRefusedSaveTests {
         form.photos = PhotoSelection.removing(try #require(form.photos.first), from: form.photos)
 
         #expect(form.save() == false)
-        #expect(form.saveFailureMessage == "The store refused")
+        #expect(form.refusalSentence == "Couldn't save. Nothing was changed. The store refused")
         #expect(!context.hasChanges)
         try expectEveryLink(on: item, photos: [1, 2], history: [Recorded(400, "2026-03-08")])
         #expect(item.name == "Telecaster")

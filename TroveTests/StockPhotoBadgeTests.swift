@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Trove
 
@@ -32,31 +33,23 @@ struct StockPhotoBadgeTests {
         #expect(code.ranges(of: button).isEmpty, "the credit drives its link from a Button")
     }
 
-    /// The `.full` credit is one paragraph that links only its source run and
-    /// keeps the whole author (T015b, plan §6): the characters are exactly the
-    /// copy string — so a rebuilt-from-pieces or truncated line fails — exactly
-    /// one run carries `.link`, that link is the Commons file page, and that
-    /// run's characters are exactly `creditSource`, so linking the whole line
-    /// fails too. The author is the real Commons worst case.
-    @Test func theCreditLinksOnlyItsSourceRunAndKeepsTheWholeAuthor() {
+    /// The credit on screen says what VoiceOver and the PDF say, with a line
+    /// break for the second dot, and links only its source (`025` plan §14 D10).
+    /// The author is the real Commons worst case.
+    ///
+    /// Its mutations: the author cut short → red; the link left out → red.
+    @Test func theCreditSaysTheWholeCopyAndLinksItsSource() {
         let attribution = StockPhotoAttribution(
             author: "Rama, Wikimedia Commons, Cc-by-sa-2.0-fr",
             licenseName: "CC BY-SA 2.0 FR",
             sourceURL: URL(string: "https://commons.wikimedia.org/wiki/File:Nikon_F3.jpg")!
         )
-        let credit = StockPhotoCredit.attributedCredit(attribution, theme: .dark)
+        let line = StockPhotoCredit.creditLine(attribution, theme: .dark), source = StockPhotoCredit.source(attribution)
 
-        let plain = StockPhotoCopy.credit(
-            author: attribution.author, licenseName: attribution.licenseName)
-        #expect(String(credit.characters) == plain,
-                "the credit's words aren't exactly StockPhotoCopy.credit(author:licenseName:)")
-
-        let linked = credit.runs.filter { $0.link != nil }
-        #expect(linked.count == 1, "\(linked.count) runs carry a link — exactly the source run should")
-        #expect(linked.first?.link == attribution.sourceURL, "the link doesn't open the Commons file page")
-        let linkedText = linked.first.map { String(credit.characters[$0.range]) }
-        #expect(linkedText == StockPhotoCopy.creditSource,
-                "the linked run is \(linkedText ?? "nothing"), not just the source segment")
+        let shown = [line, source].map { String($0.characters) }.joined(separator: " \u{00B7} ")
+        #expect(shown.replacingOccurrences(of: "\u{00A0}", with: " ")
+            == StockPhotoCopy.credit(author: attribution.author, licenseName: attribution.licenseName))
+        #expect(line.runs.allSatisfy { $0.link == nil } && source.runs.allSatisfy { $0.link == attribution.sourceURL })
     }
 
     /// The link carries a hint that it leaves the app (criterion 11).
@@ -83,11 +76,32 @@ struct StockPhotoBadgeTests {
     }
 
     /// The badge uppercases by style, not by string: the view uses
-    /// `.textCase(.uppercase)` and the stored copy stays "Stock photo".
+    /// `.eyebrow(color:)`, which carries the `.textCase(.uppercase)`
+    /// (`TypeGrowthTests` measures the capitals), and the stored copy stays
+    /// "Stock photo".
     @Test func theBadgeUppercasesByStyleNotByString() throws {
         let code = try SourceScan.production(Self.badge)
-        #expect(code.contains(".textCase(.uppercase)"), "the badge doesn't uppercase its label by style")
+        #expect(code.contains(".eyebrow(color:"), "the badge doesn't uppercase its label by style")
         #expect(StockPhotoCopy.badge == "Stock photo", "the stored badge string was changed")
+    }
+
+    /// Both badges are drawn in `ink` at full strength, on their own ground
+    /// over a photo as light as the ink or as dark (`025` plan §1). The ground
+    /// is `page` at 90%, so it stays near `page` over either.
+    ///
+    /// Its mutations: the glyph at 72% → red, the mark; the ground at 50% →
+    /// red, all.
+    @Test(arguments: [StockPhotoBadge.Style.full, .mark], [false, true])
+    func theBadgeIsInkOnItsOwnGround(style: StockPhotoBadge.Style, isDark: Bool) throws {
+        let theme: Theme = isDark ? .dark : .light
+        for photo in [Color(hex: "#000000"), Color(hex: "#FFFFFF")] {
+            let badge = try Drawing(StockPhotoBadge(style: style).background(photo), theme, .large)
+            #expect(badge.box(of: theme.colors.ink) != nil, "nothing in the badge is ink")
+            let ground = style == .full
+                ? badge.pixel(atX: 6, y: badge.size.height / 2) : badge.pixel(atX: 8, y: 1.8)
+            let gap = Perceptual.distance(ground, theme.colors.page)
+            #expect(gap < 0.12, "over \(photo) the badge's ground is \(ground), \(gap) from the page")
+        }
     }
 
     /// The no-author fallback composes correctly (T001 carry-forward): when the
@@ -108,7 +122,7 @@ struct StockPhotoBadgeTests {
 @Suite("Row stock a11y wiring")
 struct RowStockA11yTests {
     private static let itemRow = "Trove/Views/Items/ItemRow.swift"
-    private static let wishlistView = "Trove/Views/Wishlist/WishlistView.swift"
+    private static let wishlistRow = "Trove/Views/Wishlist/WishlistRow.swift"
 
     /// `ItemRow` announces the stock thumbnail via the shared predicate and the
     /// copy string, never a typed-in literal.
@@ -122,9 +136,9 @@ struct RowStockA11yTests {
                 "ItemRow types its stock a11y wording inline")
     }
 
-    /// `WishlistRow` (inside `WishlistView`) does the same.
+    /// `WishlistRow` does the same.
     @Test func wishlistRowAnnouncesTheStockThumbnailFromTheSharedSources() throws {
-        let code = try SourceScan.production(Self.wishlistView)
+        let code = try SourceScan.production(Self.wishlistRow)
         #expect(code.contains("PhotoSelection.leadsWithStock"),
                 "WishlistRow doesn't gate its stock a11y value on the shared predicate")
         #expect(code.contains("StockPhotoCopy.badgeAccessibilityLabel"),
@@ -134,97 +148,93 @@ struct RowStockA11yTests {
     }
 }
 
-/// The credit's trailing glyph (T015c).
-///
-/// The T015b device pass found the `arrow.up.right` appended after the link run
-/// scaling with Dynamic Type while the theme's fixed-size text beside it did
-/// not, and drawing in the primary ink rather than the link's brass — an
-/// unstyled `Text(Image(systemName:))` falls through to the environment's body
-/// font, and the paragraph's `.tint` reaches `.link` runs and nothing else.
-///
-/// **This is a source scan because a render cannot see it, which was measured,
-/// not assumed.** `ImageRenderer` draws a symbol inside a `Text` as a constant
-/// 51x55 white placeholder — identical at `.large` and `.accessibility5`, and
-/// identical with or without a font or foreground on the `Text` (a plain
-/// `Image` view renders correctly at 13x12 in brass, so the harness itself is
-/// fine). A size-comparison test over the real construct therefore passes no
-/// matter what the code does: exactly the false-passing shape `CLAUDE.md`
-/// warns about, caught here by probing before trusting it. The behaviour is
-/// attested on the device instead (T015c's accessibility-XXXL screenshot); what
-/// these guards hold is the wiring that produced it.
-@Suite("Stock photo credit glyph")
-struct StockPhotoCreditGlyphTests {
-    private static let credit = "Trove/Views/Shared/StockPhotoCredit.swift"
+/// G43 (`025` plan §14 D10): the credit as the phone draws it, in the room a
+/// 320 pt phone leaves.
+@Suite("Stock photo credit", .serialized)
+struct StockPhotoCreditTests {
+    private static let attribution = StockPhotoAttribution(
+        author: "Rama, Wikimedia Commons, Cc-by-sa-2.0-fr",
+        licenseName: "CC BY-SA 2.0 FR",
+        sourceURL: URL(string: "https://commons.wikimedia.org/wiki/File:Nikon_F3.jpg")!
+    )
 
-    /// The glyph takes *the credit's own* font — read out of `attributedCredit`
-    /// rather than named here, so changing the credit's base font without
-    /// moving the glyph with it goes red, which is the defect restated.
-    @Test func theGlyphTakesTheCreditsOwnFixedFont() throws {
-        let code = try SourceScan.production(Self.credit)
-        let creditFont = try creditBaseFont(in: code)
-        let glyph = try body(of: "static func sourceGlyph(theme: Theme) -> Text {", in: code)
+    /// A long author wraps and is never cut, and no line can end in the dot. The
+    /// arrow stays on the source's last line.
+    ///
+    /// Its mutations: an ordinary space after the dot → red; the line held to one
+    /// → red, both sizes.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+    func aLongAuthorIsntCutAndNoLineEndsInADot(size: DynamicTypeSize) async throws {
+        let host = try Self.host()
+        defer { host.close() }
+        host.set(size)
+        let texts = try await host.texts(awaiting: ["Wikimedia Commons\u{FFFC}"])
 
-        #expect(
-            glyph.contains(".font(\(creditFont))"),
-            "the glyph doesn't take the credit's own font (\(creditFont)) — it follows Dynamic Type: \(glyph)"
-        )
+        #expect(texts.count == 2 && !texts.contains(where: \.isShortened), "drawn are \(texts)")
+        let shown = texts.map(\.string).joined(separator: "\n")
+        #expect(shown.contains("\u{00B7}"))
+        #expect(shown.split(separator: "\u{00B7}").dropFirst().allSatisfy { $0.hasPrefix("\u{00A0}") }, "a dot can end a line: \(shown)")
+        #expect(texts.first { $0.string.hasPrefix("Wiki") }?.lineCount == (size == .large ? 1 : 2), "drawn are \(texts)")
     }
 
-    /// And the brass, which the tint can't hand it.
-    @Test func theGlyphCarriesTheBrassItself() throws {
-        let code = try SourceScan.production(Self.credit)
-        let glyph = try body(of: "static func sourceGlyph(theme: Theme) -> Text {", in: code)
+    /// The arrow is `brass`, as tall as the letters beside it at any text size,
+    /// and 4 after the word: a symbol in a `Text` with no font of its own once
+    /// took the system's, five times the credit's (`005` T015c).
+    ///
+    /// Its mutations: the arrow without its color → red; the space left out → red;
+    /// the font put on the two lines' words alone → red, the largest size.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+    func theArrowBelongsToItsWord(size: DynamicTypeSize) async throws {
+        let host = try Self.host()
+        defer { host.close() }
+        host.set(size)
+        _ = try await host.texts(awaiting: ["Wikimedia Commons\u{FFFC}"])
 
-        #expect(
-            glyph.contains(".foregroundStyle(theme.colors.accentBrass)"),
-            "the glyph carries no brass of its own, so it draws in the primary ink: \(glyph)"
-        )
-    }
-
-    /// And the paragraph composes the styled glyph rather than a bare one — the
-    /// guard that keeps the two above from being bypassed at the call site.
-    @Test func theParagraphAppendsTheStyledGlyph() throws {
-        let code = try SourceScan.production(Self.credit)
-        let full = try body(of: "private var full: some View {", in: code)
-
-        #expect(
-            full.contains("Self.sourceGlyph(theme: theme)"),
-            "the credit doesn't append the styled glyph: \(full)"
-        )
-        #expect(
-            !full.contains("Text(Image("),
-            "the credit appends a bare, unstyled glyph beside the styled one: \(full)"
-        )
-    }
-
-    // MARK: - Helpers
-
-    /// The font `attributedCredit` sets on the whole credit, as written.
-    private func creditBaseFont(in code: String) throws -> String {
-        let assignment = try #require(
-            code.range(of: "credit.font = "),
-            "attributedCredit no longer sets a base font — this guard is measuring nothing"
-        )
-        let rest = code[assignment.upperBound...]
-        let end = try #require(rest.firstIndex(where: { $0.isNewline }), "the base font assignment never ends")
-        return String(rest[..<end]).trimmingCharacters(in: .whitespaces)
-    }
-
-    /// `TrendArrowWiringTests`' brace matcher: the question is what a single
-    /// declaration's body contains.
-    private func body(of declaration: String, in code: String) throws -> String {
-        let start = try #require(code.range(of: declaration), "\(declaration) is gone")
-        var depth = 1
-        var index = start.upperBound
-        while index < code.endIndex {
-            if code[index] == "{" { depth += 1 }
-            if code[index] == "}" {
-                depth -= 1
-                if depth == 0 { return String(code[start.upperBound..<index]) }
-            }
-            index = code.index(after: index)
+        let picture = try Drawing(host.picture()), brass = ThemeColors.light.brass
+        let source = try #require(picture.box(of: brass), "nothing is brass")
+        // Its last line: "Wikimedia Commons" fits one at the default size.
+        let line = size == .large ? source : CGRect(x: 0, y: source.midY, width: 375, height: source.height / 2 + 1)
+        let filled = stride(from: line.minX, to: 375, by: 1.0 / 3).filter { x in
+            picture.box(of: brass, in: CGRect(x: x, y: line.minY, width: 1.0 / 3, height: line.height)) != nil
         }
-        Issue.record("\(declaration) never closes")
-        return ""
+        let gaps = zip(filled, filled.dropFirst()).map { (from: $0, to: $1) }
+        // Letters stand closer than this.
+        let gap = try #require(gaps.last { $0.to - $0.from > (size == .large ? 2 : 5) })
+        let arrow = try #require(picture.box(of: brass, in: CGRect(x: gap.to, y: line.minY, width: 100, height: line.height)))
+        let word = try #require(picture.box(of: brass, in: CGRect(x: line.minX, y: line.minY, width: gap.from - line.minX, height: line.height)))
+        print("Credit, \(size): the word \(word), \(gap.to - gap.from), the arrow \(arrow)")
+        // The arrow's own margin is in it, and grows.
+        #expect((3.5...(size == .large ? 4.5 : 8)).contains(gap.to - gap.from), "\(gap.to - gap.from) between the word and its arrow")
+        #expect(abs(arrow.width - arrow.height) < 1, "\(arrow) isn't the arrow")
+        #expect((0.6...1.3).contains(arrow.height / word.height), "the arrow is \(arrow.height) tall, the word \(word.height)")
+        #expect(abs(arrow.midY - word.midY) < word.height / 3, "the arrow is at \(arrow), the word at \(word)")
+    }
+
+    /// VoiceOver finds one link, which says the whole credit and opens the page.
+    ///
+    /// Its mutation: the representation left out → red.
+    @Test func theCreditIsOneSpokenLink() async throws {
+        let opened = Opened()
+        let host = try Self.host(opened)
+        defer { host.close() }
+        host.set(.large)
+        let elements = await host.elements()
+
+        #expect(elements.map(\.accessibilityLabel) == [StockPhotoCopy.credit(
+            author: Self.attribution.author, licenseName: Self.attribution.licenseName
+        )])
+        #expect(elements.first?.accessibilityHint == StockPhotoCopy.creditLinkHint)
+        #expect(elements.first?.accessibilityActivate() == true)
+        #expect(opened.url == Self.attribution.sourceURL)
+    }
+
+    private final class Opened { var url: URL? }
+
+    private static func host(_ opened: Opened = Opened()) throws -> ScreenHost {
+        try ScreenHost(over: makeInMemoryContainer(), height: 900) {
+            StockPhotoCredit(attribution: attribution)
+                .frame(width: 268)
+                .environment(\.openURL, OpenURLAction { opened.url = $0; return .handled })
+        }
     }
 }

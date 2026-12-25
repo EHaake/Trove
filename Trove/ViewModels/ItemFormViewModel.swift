@@ -17,17 +17,42 @@ final class ItemFormViewModel {
         /// be rejected even though "free" is a legitimate answer.
         case priceMissing
         case priceNegative
+        /// Something was typed that no amount can be read from (`025` plan §14
+        /// D13). Never saved as if the field were empty.
+        case priceUnreadable
         case currentValueNegative
+        case currentValueUnreadable
         /// 002 Amendment A (P18): something was typed in the year field that
         /// isn't four digits between 1900 and next year. Blank is not this —
         /// the field is optional, and blank means "any year".
         case yearInvalid
+
+        fileprivate var field: Field {
+            switch self {
+            case .nameMissing: .name
+            case .categoryMissing: .category
+            case .priceMissing, .priceNegative, .priceUnreadable: .price
+            case .currentValueNegative, .currentValueUnreadable: .currentValue
+            case .yearInvalid: .year
+            }
+        }
+    }
+
+    /// The fields a Save can refuse, in the form's order.
+    enum Field: CaseIterable {
+        case name, category, price, currentValue, year
+
+        fileprivate var isInMoreDetails: Bool { self == .currentValue || self == .year }
     }
 
     static let desireToKeepRange = 1...5
 
-    var name: String = ""
-    var categoryPath: String = ""
+    var name: String = "" {
+        didSet { if name != oldValue { refusals.changed(.name) } }
+    }
+    var categoryPath: String = "" {
+        didSet { if categoryPath != oldValue { refusals.changed(.category) } }
+    }
     /// Optional so a new form starts blank rather than pre-filled with `0`.
     /// A pre-filled zero can't be typed over — the digits append to it, so
     /// every new item began "$0…" until the user deleted the zero, which is at
@@ -37,15 +62,31 @@ final class ItemFormViewModel {
     /// alongside name, category and date. A typed `0` still saves, because a
     /// gift is a real thing to own — the difference is deliberate zero versus
     /// untouched field.
-    var purchasePrice: Decimal?
+    var purchasePrice: Decimal? {
+        get { priceEntry?.amount }
+        set { priceEntry = newValue.map(MoneyEntry.amount) }
+    }
+    /// The price as its field holds it, with text that can't be read.
+    var priceEntry: MoneyEntry? {
+        didSet { if priceEntry != oldValue { refusals.changed(.price) } }
+    }
     var purchaseDate: Date = .now
     var serialNumber: String = ""
     /// Held as text, not `Int?`, so a half-typed "19" is a state the field can
     /// be in and be told about, rather than something the binding silently
     /// discards. Parsed at save time into `Item.year`.
-    var yearText: String = ""
+    var yearText: String = "" {
+        didSet { if yearText != oldValue { refusals.changed(.year) } }
+    }
     var purchaseLocation: String = ""
-    var currentValue: Decimal?
+    var currentValue: Decimal? {
+        get { currentValueEntry?.amount }
+        set { currentValueEntry = newValue.map(MoneyEntry.amount) }
+    }
+    /// As `priceEntry`. Blank means no value.
+    var currentValueEntry: MoneyEntry? {
+        didSet { if currentValueEntry != oldValue { refusals.changed(.currentValue) } }
+    }
     var condition: Condition = .excellent
     var conditionNotes: String = ""
     /// 020: bought new or used. nil is "not recorded" — where a new form
@@ -71,7 +112,21 @@ final class ItemFormViewModel {
     }
 
     private(set) var validationErrors: Set<ValidationError> = []
-    private(set) var saveFailureMessage: String?
+
+    private let refusals: SaveRefusals<Field>
+    /// The last Save, if it was refused.
+    var refusal: SaveRefusals<Field>.Refusal? { refusals.last }
+    /// The fields it refused that haven't been changed since.
+    var refusedFields: Set<Field> { refusals.marked }
+    /// What it refused, or what the store said.
+    var refusalSentence: String? { refusals.sentence }
+
+    /// What its amounts are in.
+    let currencyCode: String
+
+    /// Open from the start on an item being edited, whose optional fields are
+    /// usually filled in, and would look lost behind a closed row.
+    var showsMoreDetails: Bool
 
     /// Category paths already in use, for the picker's autocomplete. Fetched
     /// here rather than by the field so the view stays free of store access.
@@ -98,6 +153,7 @@ final class ItemFormViewModel {
         editing item: Item? = nil,
         photoService: (any StockPhotoService)? = nil,
         noticeStore: (any PhotoNoticeStore)? = nil,
+        announcer: (any Announcer)? = nil,
         now: @escaping () -> Date = Date.init,
         saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
     ) {
@@ -105,8 +161,11 @@ final class ItemFormViewModel {
         self.editingItem = item
         self.photoService = photoService ?? WikimediaPhotoService()
         self.noticeStore = noticeStore ?? UserDefaultsPhotoNoticeStore()
+        refusals = SaveRefusals(announcer: announcer)
+        currencyCode = item?.currencyCode ?? "USD"
         self.now = now
         self.saveContext = saveContext
+        showsMoreDetails = item != nil
         if let item {
             populate(from: item)
         }
@@ -118,12 +177,15 @@ final class ItemFormViewModel {
     }
 
     /// Validates, then creates or updates. Returns whether anything was
-    /// written; on `false`, `validationErrors` or `saveFailureMessage` says why.
+    /// written; on `false`, `refusalSentence` says why.
     @discardableResult
     func save() -> Bool {
-        saveFailureMessage = nil
         validationErrors = validate()
-        guard validationErrors.isEmpty else { return false }
+        guard validationErrors.isEmpty else {
+            refuse()
+            return false
+        }
+        refusals.clear()
 
         let item = editingItem ?? Item()
         // Before the first change, so a `rollback()` is safe.
@@ -173,9 +235,38 @@ final class ItemFormViewModel {
             // and a retry would store a new item twice. The form's own fields
             // keep what was typed.
             modelContext.rollback()
-            saveFailureMessage = error.localizedDescription
+            refusals.storeRefused(because: error.localizedDescription)
             return false
         }
+    }
+
+    // MARK: - A refused Save
+
+    /// What is missing or wrong, in one sentence.
+    private var fieldsSentence: String {
+        let errors = validationErrors
+        var missing: [String] = []
+        if errors.contains(.nameMissing) { missing.append("name") }
+        if errors.contains(.categoryMissing) { missing.append("category") }
+        if errors.contains(.priceMissing) { missing.append("a price") }
+        if errors.contains(.priceNegative) { missing.append("a price of zero or more") }
+        if errors.contains(.priceUnreadable) { missing.append("a price in numbers only") }
+        if errors.contains(.currentValueNegative) { missing.append("a value of zero or more") }
+        if errors.contains(.currentValueUnreadable) { missing.append("a value in numbers only") }
+
+        // The year's message is a whole sentence from MarketCopy rather than
+        // one more item for the "Needs" list, so it's appended instead of
+        // folded into it.
+        let year = errors.contains(.yearInvalid)
+            ? MarketCopy.yearValidationError(nextYear: maximumYear)
+            : nil
+        return [SaveRefusals<Field>.needs(missing), year].compactMap { $0 }.joined(separator: " ")
+    }
+
+    private func refuse() {
+        let fields = Set(validationErrors.map(\.field))
+        if fields.contains(where: \.isInMoreDetails) { showsMoreDetails = true }
+        refusals.refuse(fields, saying: fieldsSentence)
     }
 
     // MARK: - Stock photo (005)
@@ -250,12 +341,16 @@ final class ItemFormViewModel {
         var errors: Set<ValidationError> = []
         if FieldNormalization.trimmed(name).isEmpty { errors.insert(.nameMissing) }
         if FieldNormalization.trimmed(categoryPath).isEmpty { errors.insert(.categoryMissing) }
-        if let purchasePrice {
-            if purchasePrice < 0 { errors.insert(.priceNegative) }
-        } else {
-            errors.insert(.priceMissing)
+        switch priceEntry {
+        case .amount(let price): if price < 0 { errors.insert(.priceNegative) }
+        case .unreadable: errors.insert(.priceUnreadable)
+        case nil: errors.insert(.priceMissing)
         }
-        if let currentValue, currentValue < 0 { errors.insert(.currentValueNegative) }
+        switch currentValueEntry {
+        case .amount(let value): if value < 0 { errors.insert(.currentValueNegative) }
+        case .unreadable: errors.insert(.currentValueUnreadable)
+        case nil: break
+        }
         if !FieldNormalization.trimmed(yearText).isEmpty, parsedYear == nil { errors.insert(.yearInvalid) }
         return errors
     }

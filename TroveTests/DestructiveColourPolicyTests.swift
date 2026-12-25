@@ -3,9 +3,9 @@ import Testing
 @testable import Trove
 
 /// `009` plan §9a (T009d), the person's standard: **a destructive action is
-/// always drawn in rust.** Where the app draws the control, the colour goes on
-/// the control itself; where the system draws it, the role alone does it —
-/// `design/tokens.md`, "Destructive actions".
+/// always drawn in red** (rust until `025`). Where the app draws the control,
+/// the colour goes on the control itself; where the system draws it, the role
+/// alone does it — `design/tokens.md`, "Destructive actions".
 ///
 /// The reason it needs a guard: `ContentView`'s brass `.tint` cascades over
 /// the destructive role's red on every control the app draws, so a
@@ -20,8 +20,8 @@ import Testing
 ///   system draws it: exempt;
 /// - otherwise the nearest enclosing call must be `Button(` — anything else
 ///   is an unclassified site, and fails — and that Button's extent (its
-///   parentheses, trailing closures and modifier chain) must name
-///   `accentRust`.
+///   parentheses, trailing closures and modifier chain) must name `red`, or
+///   `redFill` behind a swipe's white label.
 ///
 /// A file whose brackets don't balance was misread, and its sites can't be
 /// trusted — so every file holding a `.destructive` must end with an empty
@@ -35,14 +35,14 @@ import Testing
 ///
 /// What it proves is that the colour is *named* on the control, not that it
 /// renders — that half is the device check. It does not reach a destructive
-/// action without the role, nor which rust token a site chose.
+/// action without the role, nor which of the two reds a site chose.
 @Suite("Destructive colour policy")
 struct DestructiveColourPolicyTests {
     private let systemDrawn: Set<String> = [".alert", ".confirmationDialog", ".contextMenu", "Menu"]
     private let settingsFile = "Trove/Views/Settings/SettingsView.swift"
-    private let settingsColour = "isDestructive ? theme.colors.accentRustText"
+    private let settingsColour = "isDestructive ? theme.colors.red"
 
-    @Test func everyAppDrawnDestructiveControlIsColouredRust() throws {
+    @Test func everyAppDrawnDestructiveControlIsColouredRed() throws {
         let files = try SourceScan.swiftFiles(under: "Trove/Views", minimum: 40)
             + SourceScan.swiftFiles(under: "Trove/App", minimum: 5)
 
@@ -55,6 +55,7 @@ struct DestructiveColourPolicyTests {
         var miscounted: [String] = []
         var offenders: [String] = []
         let destructive = try Regex(#"\.destructive\b"#)
+        let red = try Regex(#"\bcolors\.red(Fill)?\b"#).wordBoundaryKind(.simple)
 
         for file in files {
             let text = try SourceScan.production(file)
@@ -90,8 +91,8 @@ struct DestructiveColourPolicyTests {
                     continue
                 }
                 let extent = Self.buttonExtent(openParen: call.start, in: code, matches: scan.matches)
-                if !String(code[call.start...extent]).contains("accentRust") {
-                    offenders.append("app-drawn destructive Button not coloured rust — \(location)")
+                if !String(code[call.start...extent]).contains(red) {
+                    offenders.append("app-drawn destructive Button not coloured red — \(location)")
                 }
             }
         }
@@ -109,7 +110,7 @@ struct DestructiveColourPolicyTests {
         try #require(appDrawn >= 6, "found only \(appDrawn) app-drawn destructive sites")
 
         // The exemption is only honest while Settings still colours its
-        // destructive rows rust on its own, and still has one to colour.
+        // destructive rows red on its own, and still has one to colour.
         #expect(settingsExempted >= 1, "SettingsView has no app-drawn destructive site — the exemption is stale")
         let settings = try SourceScan.production(settingsFile)
         #expect(settings.contains(settingsColour), "SettingsActionRow.color must read `\(settingsColour)`")

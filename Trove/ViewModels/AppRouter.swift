@@ -38,6 +38,16 @@ final class AppRouter {
 
     var selectedTab: Tab = .overview
 
+    /// Categories pushed onto the Overview's stack.
+    var overviewPath: [DashboardScope] = []
+
+    /// The wanted item open on the Wishlist's stack, if any.
+    var wishlistItemID: UUID?
+
+    /// How often each tab was tapped while its first screen showed, which asks
+    /// that screen for its top. `returnsToTop(on:to:)` answers.
+    private(set) var topRequests: [Tab: Int] = [:]
+
     /// Items pushed onto the Items tab's stack, by id.
     var itemsPath: [UUID] = []
 
@@ -63,6 +73,22 @@ final class AppRouter {
     private(set) var wantsAddItemForm = false
 
     // MARK: - Intents
+
+    /// A tap in the tab bar. Another tab opens as it was left. The current one
+    /// goes back to its first screen, from any depth, and there to its top.
+    func tapTab(_ tab: Tab) {
+        guard tab == selectedTab else {
+            selectedTab = tab
+            return
+        }
+        switch tab {
+        case .overview where !overviewPath.isEmpty: overviewPath = []
+        case .items where !itemsPath.isEmpty: itemsPath = []
+        case .wishlist where wishlistItemID != nil: wishlistItemID = nil
+        case .plans where !plansPath.isEmpty: plansPath = []
+        default: topRequests[tab, default: 0] += 1
+        }
+    }
 
     /// Show the Items tab narrowed to one category.
     func showItems(inCategory path: String) {

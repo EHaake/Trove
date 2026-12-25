@@ -1,17 +1,22 @@
 import PhotosUI
 import SwiftUI
 
-/// Multi-photo selection from the user's own library, shown as the thumbnail
-/// strip plus dashed add-tile from `design/screens/Trove Item Detail.png`.
+/// Multi-photo selection from the user's own library: a strip of tiles, then
+/// the one that adds more (`025` plan §14 D8).
 ///
 /// This field only ever *adds* device photos — every `Photo` it makes is
 /// `.device`. An item may already hold a fetched stock photo (spec 005), and
 /// adding a device photo to such an item asks the person whether to replace the
 /// stock photo or keep both (Decision 4a); the field never fetches a stock
 /// photo itself — that is the separate Find a photo… sheet the host presents.
+///
+/// It stands a gutter in from the screen's edges, which its tiles reach.
 struct PhotoPickerField: View {
-    var label: String = "Photos"
+    /// Nil where the strip leads the form and needs no name.
+    var label: String? = "Photos"
     @Binding var photos: [Photo]
+    /// What stands in for a photo, where there is none or it can't be read.
+    let drawing: GearDrawing
 
     @Environment(\.theme) private var theme
     @State private var pickerItems: [PhotosPickerItem] = []
@@ -22,32 +27,40 @@ struct PhotoPickerField: View {
     @State private var pendingDeviceData: [Data] = []
     @State private var isPromptingReplaceKeep = false
 
-    /// Derived from Design's thumbnail strip: four tiles across the content
-    /// width at roughly 10:7. tokens.md gives the corner radius but not the
-    /// tile size, so this is measured rather than specified.
-    private let thumbnailSize = CGSize(width: 80, height: 56)
+    /// So wide that the second tile starts where the item form's values do.
+    static let tileSize = CGSize(width: 118, height: 88.5)
 
     private var orderedPhotos: [Photo] { PhotoSelection.inDisplayOrder(photos) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            HStack {
-                Text(label).monoLabel()
-                Spacer()
-                if !photos.isEmpty {
-                    Text("\(photos.count)").monoLabel(color: theme.colors.textQuiet)
+        VStack(alignment: .leading, spacing: 10) {
+            if let label {
+                HStack {
+                    Text(label).eyebrow()
+                    Spacer()
+                    if !photos.isEmpty {
+                        Text("\(photos.count)").eyebrow()
+                    }
                 }
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: theme.metrics.listRowGap) {
+                HStack(spacing: RemovePhotoButton.tileGap) {
+                    if photos.isEmpty {
+                        tile { drawn }
+                    }
                     ForEach(orderedPhotos, id: \.id, content: thumbnail)
-                    addTile
+                    AddPhotoButton(selection: $pickerItems)
+                        .accessibilityLabel(photos.isEmpty ? "Add photos" : "Add more photos")
                 }
-                // Room for the remove buttons, which sit proud of the tiles.
-                .padding(.top, 6)
-                .padding(.trailing, 6)
+                // A scroll view catches no tap outside its frame, so that holds
+                // the remove buttons, which sit proud of the tiles, and the
+                // form's margins.
+                .padding(.top, RemovePhotoButton.overhang)
+                .padding(.horizontal, theme.metrics.gutter)
             }
+            .padding(.top, -RemovePhotoButton.overhang)
+            .padding(.horizontal, -theme.metrics.gutter)
 
             statusLine
         }
@@ -83,20 +96,20 @@ struct PhotoPickerField: View {
     private var statusLine: some View {
         if isLoading {
             Text("Adding photos…")
-                .font(theme.typography.secondary)
-                .foregroundStyle(theme.colors.textQuiet)
+                .font(theme.typography.note)
+                .foregroundStyle(theme.colors.muted)
         } else if unreadableCount > 0 {
             Text(unreadableCount == 1
                  ? "One photo couldn't be read."
                  : "\(unreadableCount) photos couldn't be read.")
-                .font(theme.typography.secondary)
-                .foregroundStyle(theme.colors.accentRustText)
+                .font(theme.typography.note)
+                .foregroundStyle(theme.colors.red)
         }
     }
 
     private func thumbnail(_ photo: Photo) -> some View {
         ZStack(alignment: .topTrailing) {
-            Group {
+            tile {
                 if let image = Image(imageData: photo.imageData) {
                     image
                         .resizable()
@@ -104,71 +117,25 @@ struct PhotoPickerField: View {
                 } else {
                     // A photo whose data won't decode still occupies its slot,
                     // so the strip doesn't silently renumber around it.
-                    theme.colors.surfaceInset
+                    drawn
                 }
             }
-            .frame(width: thumbnailSize.width, height: thumbnailSize.height)
-            .clipShape(RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius))
-            .overlay(
-                RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius)
-                    .strokeBorder(theme.colors.divider, lineWidth: theme.metrics.hairline)
-            )
 
-            removeButton(for: photo)
-                .offset(x: 6, y: -6)
+            RemovePhotoButton { photos = PhotoSelection.removing(photo, from: photos) }
+                .offset(x: RemovePhotoButton.tileGap, y: -RemovePhotoButton.overhang)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Photo \(photo.sortOrder + 1) of \(photos.count)")
     }
 
-    private func removeButton(for photo: Photo) -> some View {
-        Button {
-            photos = PhotoSelection.removing(photo, from: photos)
-        } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(theme.colors.textPrimary)
-                .frame(width: 18, height: 18)
-                .background(Circle().fill(theme.colors.background))
-                .overlay(
-                    Circle().strokeBorder(theme.colors.divider, lineWidth: theme.metrics.hairline)
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Remove photo")
+    private func tile(@ViewBuilder content: () -> some View) -> some View {
+        content()
+            .frame(width: Self.tileSize.width, height: Self.tileSize.height)
+            .clipShape(RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius))
     }
 
-    private var addTile: some View {
-        // `PhotosPicker`'s label builder is `@Sendable`, so reading the
-        // MainActor-isolated `theme` inside it warns. Read the four values
-        // here, on the main actor, and let the closure capture plain
-        // `Sendable` colours and lengths instead — the alternative is
-        // annotating around a shared component, which is a bigger change than
-        // the problem.
-        let plusColor = theme.colors.textLabel
-        let borderColor = theme.colors.divider
-        let radius = theme.metrics.thumbnailRadius
-        let hairline = theme.metrics.hairline
-
-        return PhotosPicker(
-            selection: $pickerItems,
-            selectionBehavior: .ordered,
-            matching: .images,
-            photoLibrary: .shared()
-        ) {
-            Image(systemName: "plus")
-                .font(.system(size: 15, weight: .regular))
-                .foregroundStyle(plusColor)
-                .frame(width: thumbnailSize.width, height: thumbnailSize.height)
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius)
-                        .strokeBorder(
-                            borderColor,
-                            style: StrokeStyle(lineWidth: hairline, dash: [4, 3])
-                        )
-                )
-        }
-        .accessibilityLabel(photos.isEmpty ? "Add photos" : "Add more photos")
+    private var drawn: some View {
+        GearDrawingView(drawing: drawing, size: Self.tileSize.width)
     }
 
     /// Each picker session adds to what's already there, rather than replacing
@@ -200,13 +167,81 @@ struct PhotoPickerField: View {
     }
 }
 
+/// The outlined tile that opens the photo library. It grows with its words.
+struct AddPhotoButton: View {
+    @Binding var selection: [PhotosPickerItem]
+
+    @Environment(\.theme) private var theme
+    @ScaledMetric(relativeTo: .footnote) private var iconSize: CGFloat = 22
+
+    var body: some View {
+        // `PhotosPicker`'s label is `@Sendable`, so what it draws with is read
+        // here, on the main actor.
+        let theme = theme, iconSize = iconSize
+
+        PhotosPicker(selection: $selection, selectionBehavior: .ordered, matching: .images, photoLibrary: .shared()) {
+            VStack(spacing: 3) {
+                Image(systemName: "camera")
+                    .font(.system(size: iconSize * 0.64, weight: .medium))
+                    .frame(height: iconSize)
+                    .opacity(0.72)
+                Text("Add photo")
+                    .font(theme.typography.buttonSmall)
+            }
+            .foregroundStyle(theme.colors.brass)
+            // The words look low in the middle of the tile.
+            .padding(EdgeInsets(top: 12, leading: 12, bottom: 14, trailing: 12))
+            .frame(minWidth: PhotoPickerField.tileSize.width, minHeight: PhotoPickerField.tileSize.height)
+            .overlay {
+                RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius)
+                    .strokeBorder(theme.colors.rule, lineWidth: theme.metrics.hairline)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// The × on a photo's corner: 18 pt drawn, 44 to a tap.
+///
+/// The rest of its area lies over the photo, which nothing else answers a tap
+/// on, and ends where the next tile starts.
+struct RemovePhotoButton: View {
+    /// Between two tiles.
+    static let tileGap: CGFloat = 10
+    /// How far the circle rises above the photo, and past its trailing edge.
+    static let overhang: CGFloat = 6
+
+    let action: () -> Void
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(theme.colors.ink)
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(theme.colors.page))
+                .overlay(
+                    Circle().strokeBorder(theme.colors.rule, lineWidth: theme.metrics.hairline)
+                )
+                .padding(.trailing, Self.tileGap - Self.overhang)
+                .frame(width: TroveButtonStyle.tapHeight, height: TroveButtonStyle.tapHeight, alignment: .topTrailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Remove photo")
+    }
+}
+
 #Preview {
     @Previewable @State var photos: [Photo] = []
 
     return ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
-        PhotoPickerField(photos: $photos)
-            .padding(Theme.dark.metrics.screenGutter)
+        Theme.dark.colors.page.ignoresSafeArea()
+        PhotoPickerField(photos: $photos, drawing: .slr)
+            .padding(Theme.dark.metrics.gutter)
     }
     .environment(\.theme, .dark)
 }

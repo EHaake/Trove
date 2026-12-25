@@ -21,10 +21,27 @@ final class WishlistFormViewModel {
         /// field is not.
         case costMissing
         case costNegative
+        /// Something was typed that no amount can be read from (`025` plan §14
+        /// D15). Never saved as if the field were empty.
+        case costUnreadable
         /// 002 Amendment A (P18), as on the item form: something was typed in
         /// the year field that isn't four digits between 1900 and next year.
         /// Blank is not this — the field is optional.
         case yearInvalid
+
+        fileprivate var field: Field {
+            switch self {
+            case .nameMissing: .name
+            case .categoryMissing: .category
+            case .costMissing, .costNegative, .costUnreadable: .cost
+            case .yearInvalid: .year
+            }
+        }
+    }
+
+    /// The fields a Save can refuse, in the form's order.
+    enum Field: CaseIterable {
+        case name, category, cost, year
     }
 
     /// Design's row of quick-pick amounts under the cost field. Fixed rather
@@ -35,13 +52,26 @@ final class WishlistFormViewModel {
 
     static let desireToOwnRange = 1...3
 
-    var name: String = ""
-    var categoryPath: String = ""
-    var estimatedCost: Decimal?
+    var name: String = "" {
+        didSet { if name != oldValue { refusals.changed(.name) } }
+    }
+    var categoryPath: String = "" {
+        didSet { if categoryPath != oldValue { refusals.changed(.category) } }
+    }
+    var estimatedCost: Decimal? {
+        get { estimatedCostEntry?.amount }
+        set { estimatedCostEntry = newValue.map(MoneyEntry.amount) }
+    }
+    /// The cost as its field holds it, with text that can't be read.
+    var estimatedCostEntry: MoneyEntry? {
+        didSet { if estimatedCostEntry != oldValue { refusals.changed(.cost) } }
+    }
     /// Held as text rather than `Int?` for the reason the item form's does — a
     /// half-typed year is a state the field can be in. Parsed at save time
     /// into `WishlistItem.year`.
-    var yearText: String = ""
+    var yearText: String = "" {
+        didSet { if yearText != oldValue { refusals.changed(.year) } }
+    }
     /// 020: looking for new or used. nil is "not recorded" — where a new
     /// form starts, and a state it may be saved in: as with the item form's
     /// `bought`, there is deliberately no validation case for it.
@@ -70,30 +100,47 @@ final class WishlistFormViewModel {
     }
 
     private(set) var validationErrors: Set<ValidationError> = []
-    private(set) var saveFailureMessage: String?
+
+    private let refusals: SaveRefusals<Field>
+    /// The last Save, if it was refused.
+    var refusal: SaveRefusals<Field>.Refusal? { refusals.last }
+    /// The fields it refused that haven't been changed since.
+    var refusedFields: Set<Field> { refusals.marked }
+    /// What it refused, or what the store said.
+    var refusalSentence: String? { refusals.sentence }
+
     private(set) var categorySuggestions: [String] = []
 
     private let modelContext: ModelContext
     private let editingItem: WishlistItem?
     private let photoService: any StockPhotoService
     private let noticeStore: any PhotoNoticeStore
+    private let saveContext: (ModelContext) throws -> Void
 
     var isEditing: Bool { editingItem != nil }
+
+    /// What the cost is in.
+    var currencyCode: String { editingItem?.currencyCode ?? "USD" }
 
     /// The year field's upper bound, and the number the validation message
     /// names — read from the calendar each time, as on the item form.
     var maximumYear: Int { Calendar.current.component(.year, from: .now) + 1 }
 
+    /// `saveContext` is there for the tests, as the item form's is.
     init(
         modelContext: ModelContext,
         editing item: WishlistItem? = nil,
         photoService: (any StockPhotoService)? = nil,
-        noticeStore: (any PhotoNoticeStore)? = nil
+        noticeStore: (any PhotoNoticeStore)? = nil,
+        announcer: (any Announcer)? = nil,
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
     ) {
         self.modelContext = modelContext
         self.editingItem = item
         self.photoService = photoService ?? WikimediaPhotoService()
         self.noticeStore = noticeStore ?? UserDefaultsPhotoNoticeStore()
+        refusals = SaveRefusals(announcer: announcer)
+        self.saveContext = saveContext
         if let item {
             populate(from: item)
         }
@@ -113,11 +160,16 @@ final class WishlistFormViewModel {
 
     @discardableResult
     func save() -> Bool {
-        saveFailureMessage = nil
         validationErrors = validate()
-        guard validationErrors.isEmpty else { return false }
+        guard validationErrors.isEmpty else {
+            refusals.refuse(Set(validationErrors.map(\.field)), saying: fieldsSentence)
+            return false
+        }
+        refusals.clear()
 
         let item = editingItem ?? WishlistItem()
+        // Before the first change, so a `rollback()` is safe.
+        item.loadRelationships()
         item.name = FieldNormalization.trimmed(name)
         item.categoryPath = canonicalCategoryPath()
         item.estimatedCostCents = Money.cents(from: estimatedCost ?? 0)
@@ -134,7 +186,8 @@ final class WishlistFormViewModel {
         for orphan in PhotoSelection.orphaned(previous: item.photos ?? [], current: photos) {
             modelContext.delete(orphan)
         }
-        item.photos = photos
+        // Numbered again, for the reason the item form's are.
+        item.photos = PhotoSelection.renumbered(photos)
 
         if editingItem == nil {
             // New entries go to the end of the manual order — see
@@ -145,12 +198,34 @@ final class WishlistFormViewModel {
         }
 
         do {
-            try modelContext.save()
+            try saveContext(modelContext)
             return true
         } catch {
-            saveFailureMessage = error.localizedDescription
+            // Nothing of the edit stays pending, or a later save would keep it
+            // and a retry would store a new entry twice. The form's own fields
+            // keep what was typed.
+            modelContext.rollback()
+            refusals.storeRefused(because: error.localizedDescription)
             return false
         }
+    }
+
+    /// What is missing or wrong, in one sentence.
+    private var fieldsSentence: String {
+        let errors = validationErrors
+        var missing: [String] = []
+        if errors.contains(.nameMissing) { missing.append("a name") }
+        if errors.contains(.categoryMissing) { missing.append("category") }
+        if errors.contains(.costMissing) { missing.append("an estimated cost") }
+        if errors.contains(.costNegative) { missing.append("a cost of zero or more") }
+        if errors.contains(.costUnreadable) { missing.append("a cost in numbers only") }
+
+        // A whole sentence from MarketCopy, so it's appended, as the item
+        // form's is.
+        let year = errors.contains(.yearInvalid)
+            ? MarketCopy.yearValidationError(nextYear: maximumYear)
+            : nil
+        return [SaveRefusals<Field>.needs(missing), year].compactMap { $0 }.joined(separator: " ")
     }
 
     // MARK: - Stock photo (005)
@@ -225,10 +300,10 @@ final class WishlistFormViewModel {
         var errors: Set<ValidationError> = []
         if FieldNormalization.trimmed(name).isEmpty { errors.insert(.nameMissing) }
         if FieldNormalization.trimmed(categoryPath).isEmpty { errors.insert(.categoryMissing) }
-        if let estimatedCost {
-            if estimatedCost < 0 { errors.insert(.costNegative) }
-        } else {
-            errors.insert(.costMissing)
+        switch estimatedCostEntry {
+        case .amount(let cost): if cost < 0 { errors.insert(.costNegative) }
+        case .unreadable: errors.insert(.costUnreadable)
+        case nil: errors.insert(.costMissing)
         }
         if !FieldNormalization.trimmed(yearText).isEmpty, parsedYear == nil { errors.insert(.yearInvalid) }
         return errors
@@ -258,7 +333,9 @@ final class WishlistFormViewModel {
         estimatedCost = Money.amount(fromCents: item.estimatedCostCents)
         yearText = item.year.map(String.init) ?? ""
         notes = item.notes ?? ""
-        photos = item.photos ?? []
+        // The relationship comes back unordered, and `save()` numbers the photos
+        // in the order held here.
+        photos = PhotoSelection.inDisplayOrder(item.photos ?? [])
         desireToOwn = item.desireToOwn
         lookingFor = item.lookingFor
     }

@@ -26,7 +26,7 @@ nonisolated enum SellPlanCopy {
     // MARK: - The wanted item's entry point
 
     static let createPlan = "Create a sell plan"
-    static let noPlanSubtitle = "Browse your lowest desire-to-keep items"
+    static let noPlanSubtitle = "Browse your lowest Keep items"
     static let viewPlan = "View your sell plan"
 
     // MARK: - A row's lines

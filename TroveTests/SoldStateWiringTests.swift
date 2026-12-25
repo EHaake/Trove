@@ -182,16 +182,17 @@ struct SoldStateWiringTests {
             "the mark is built from something other than the view model's sale and outcome"
         )
 
-        // G21, where it sits (`014` criterion 11, plan Q11): photo, name, the
-        // mark, then the stats — one `sectionGap` stack, so the order *is* the
-        // layout. Mutation: move the mark back above `photoHero` → red.
+        // G21, where it sits (`014` criterion 11, plan Q11; the name first since
+        // `025` plan §14 D7): name, photo, the mark, then the stats — one stack,
+        // so the order *is* the layout. Mutations: the mark moved above
+        // `photoHero` → red; the name under the photo → red.
         let hero = try #require(branch.range(of: "photoHero"), "the sold page draws no photo — wrong target?")
         let title = try #require(branch.range(of: "titleBlock(for: item)"), "the sold page names the item nowhere — wrong target?")
         let mark = try #require(branch.range(of: "SoldMark("), "the sold page doesn't stamp the Sold mark")
         let stats = try #require(branch.range(of: "statPair(for: item)"), "the sold page shows no paid/value stats — wrong target?")
 
-        #expect(hero.upperBound < title.lowerBound, "the sold page's name is composed above the photo")
-        #expect(title.upperBound < mark.lowerBound, "the Sold mark is composed above the item's name (criterion 11)")
+        #expect(title.upperBound < hero.lowerBound, "the sold page's name is composed below the photo")
+        #expect(hero.upperBound < mark.lowerBound, "the Sold mark is composed above the photo (criterion 11)")
         #expect(mark.upperBound < stats.lowerBound, "the Sold mark is composed below the paid/value stats (criterion 11)")
     }
 
@@ -212,19 +213,19 @@ struct SoldStateWiringTests {
         #expect(!branch.contains("canFindPhoto"), "a sold item's page still asks whether it may fetch a photo (Q8)")
     }
 
-    /// The dial comes along for the read only (Q8): the sold branch's card is
-    /// built `isInteractive: false`, the owned one true.
-    @Test func theSoldPagesDialIsNotInteractive() throws {
+    /// The keep rating comes along for the read only (Q8): the sold branch's
+    /// is built `isInteractive: false`, the owned one true.
+    @Test func theSoldPagesKeepRatingIsFixed() throws {
         let content = try pageContent()
         let branch = try soldBranch()
 
         #expect(
-            branch.contains("desireCard(for: item, isInteractive: false)"),
-            "a sold item's dial is still editable (Q8)"
+            branch.contains("keepSection(for: item, isInteractive: false)"),
+            "a sold item's keep rating can still be changed (Q8)"
         )
         #expect(
-            content.contains("desireCard(for: item, isInteractive: true)"),
-            "the owned page's dial stopped being editable — the flag is wired the wrong way round"
+            content.contains("keepSection(for: item, isInteractive: true)"),
+            "the owned page's keep rating can't be changed — the flag is wired the wrong way round"
         )
     }
 
@@ -273,21 +274,21 @@ struct SoldStateWiringTests {
 
     // MARK: - Colour (plan Q11)
 
-    /// Every surface that shows an outcome maps the model's `isLoss` to the
-    /// theme's rust/moss text tokens, and none of them re-derives the rule
-    /// from the sign of a figure of its own or names a colour literal.
+    /// Every surface that shows an outcome takes its colour from the theme's one
+    /// answer for a `GainOrLoss` (`025` T013a), and none of them picks red or
+    /// green for it itself or names a colour literal. What is actually drawn is
+    /// `GainOrLossTests`' business.
     ///
-    /// Every surface on the list now exists — the Sold mark, the Sold side's
-    /// row, the Dashboard's card and the Sold side's summary line — so none
+    /// Every surface on the list now exists — the Sold mark, the Dashboard's
+    /// card and the Sold side's summary line; the row takes no color — so none
     /// of them is skipped by name any more (T017a/B2). A path that can't be
     /// read throws out of `SourceScan.production` instead of being passed
     /// over, and the `#require` below is the second lock: it records what was
     /// actually scanned, so a skip arm put back here fails rather than
     /// quietly covering nothing.
-    @Test func everySoldSurfaceMapsIsLossToTheRustAndMossTokens() throws {
+    @Test func everySoldSurfaceTakesItsColourFromTheOneRule() throws {
         let surfaces = [
             "Trove/Views/Items/SoldMark.swift",
-            "Trove/Views/Items/SoldItemRow.swift",
             "Trove/Views/Dashboard/SoldCard.swift",
             "Trove/Views/Items/ItemListView.swift",
         ]
@@ -297,15 +298,14 @@ struct SoldStateWiringTests {
             let code = try SourceScan.production(path)
             scanned.append(path)
 
-            #expect(code.contains("isLoss"), "\(path) shows an outcome without reading the model's isLoss rule")
-            #expect(
-                code.contains("theme.colors.accentRustText"),
-                "\(path) doesn't paint a loss with the rust text token"
-            )
-            #expect(
-                code.contains("theme.colors.accentMossText"),
-                "\(path) doesn't paint a gain with the moss text token"
-            )
+            #expect(code.contains("theme.colors.color("), "\(path) shows an outcome without asking the one colour rule")
+            for token in ["theme.colors.red", "theme.colors.green"] {
+                // `redFill`, the Delete swipe's ground, isn't the text's red.
+                #expect(
+                    code.replacingOccurrences(of: "theme.colors.redFill", with: "").contains(token) == false,
+                    "\(path) picks \(token) itself"
+                )
+            }
             #expect(
                 !code.contains("Color(hex:"),
                 "\(path) names a colour literal instead of a theme token"

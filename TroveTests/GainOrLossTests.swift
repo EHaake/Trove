@@ -1,0 +1,119 @@
+import SwiftData
+import SwiftUI
+import Testing
+@testable import Trove
+
+/// A gain, a loss, or neither, and the color each place draws it in (`025`
+/// T013a). A row draws it in none.
+@Suite("Gain, loss or neither", .serialized)
+struct GainOrLossTests {
+    /// Its mutations: `==` 0 read as a gain, or as a loss → red.
+    @Test(arguments: [(-1, GainOrLoss.loss), (0, .neither), (1, .gain)])
+    func theSignDecides(deltaCents: Int, change: GainOrLoss) {
+        #expect(GainOrLoss(deltaCents: deltaCents) == change)
+    }
+
+    /// Every place that colors a difference.
+    enum Place: CaseIterable {
+        case itemPage, soldMark, soldTotals, overviewGain, overviewSoldCard
+
+        /// How far down the screen the difference can be. Below the Sold side's
+        /// totals its rows say the same thing again.
+        var end: CGFloat { self == .soldTotals ? 220 : 812 }
+    }
+
+    /// The color as drawn: where a gain draws green, a loss draws red and a zero
+    /// draws `muted`, and none of them another's color or a figure's.
+    ///
+    /// Its mutations: a zero mapped to green, or to `ink` → red, all five; each place back on
+    /// its own `< 0 ? red : green` → red, that one.
+    @Test(arguments: Place.allCases, [UIUserInterfaceStyle.light, .dark])
+    func eachPlaceDrawsAZeroInNeitherColor(place: Place, mode: UIUserInterfaceStyle) async throws {
+        let colors = mode == .light ? ThemeColors.light : .dark
+        let gain = try await picture(of: place, deltaCents: 20_000, mode)
+        let part = try #require(
+            gain.box(of: colors.green, in: CGRect(x: 0, y: 0, width: ScreenHost.width, height: place.end)),
+            "a gain isn't green"
+        ).insetBy(dx: -1, dy: -1)
+
+        for (change, expected) in [(20_000, colors.green), (-20_000, colors.red), (0, colors.muted)] {
+            let drawing = change > 0 ? gain : try await picture(of: place, deltaCents: change, mode)
+            let drawn = [colors.green, colors.red, colors.muted, colors.ink].filter { drawing.box(of: $0, in: part) != nil }
+            #expect(drawn == [expected], "\(place), \(change) cents")
+        }
+    }
+
+    /// G31: a row says a gain or a loss in words, with its sign, and draws the
+    /// line in `muted`, its trend arrow too.
+    ///
+    /// Its mutation: either row's line back on the color rule → red, that row's
+    /// gain and loss, both modes.
+    @Test(arguments: [false, true], [ContrastTests.Palette.light, .dark])
+    func aRowDrawsNoGreenAndNoRed(isSold: Bool, palette: ContrastTests.Palette) throws {
+        let theme: Theme = palette == .light ? .light : .dark
+        for deltaCents in [20_000, -20_000] {
+            let item = Item(name: "Contax T2", purchasePriceCents: 120_000 - deltaCents, currentValueCents: 120_000)
+            item.sale = isSold ? Sale(date: Date(timeIntervalSince1970: 1_780_000_000), priceCents: 120_000, location: nil, note: nil) : nil
+            let row = Group {
+                if isSold { SoldItemRow(item: item) } else { ItemRow(item: item, trend: deltaCents > 0 ? .up : .down) }
+            }
+            // Past the drawing, whose shading has colors of its own.
+            let words = CGRect(x: 60, y: 0, width: 263, height: 66)
+            let drawing = try Drawing(row.frame(width: 323), theme, .large)
+            let drawn = [theme.colors.green, theme.colors.red].filter { drawing.box(of: $0, in: words) != nil }
+            #expect(drawn.isEmpty, "\(deltaCents) cents draws \(drawn)")
+            let line = try #require(drawing.box(of: theme.colors.muted, in: CGRect(x: 180, y: 36, width: 143, height: 24)))
+            #expect(line.maxX > 318, "nothing muted under the price: \(line)")
+        }
+    }
+
+    /// One place on a phone, showing this difference. Only what was paid
+    /// changes, so everything else on the screen stays where it is.
+    private func picture(of place: Place, deltaCents: Int, _ mode: UIUserInterfaceStyle) async throws -> Drawing {
+        let worth = 120_000
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let item = Item(name: "Contax T2", categoryPath: "Photography/Cameras", purchasePriceCents: worth - deltaCents)
+        context.insert(item)
+        switch place {
+        case .itemPage, .overviewGain:
+            item.setCurrentValue(worth, at: item.updatedAt)
+        case .soldMark, .soldTotals, .overviewSoldCard:
+            item.sale = Sale(date: Date(timeIntervalSince1970: 1_780_000_000), priceCents: worth, location: nil, note: nil)
+        }
+        // Owned and not valued, so the Overview has a page to draw the card on.
+        if place == .overviewSoldCard { context.insert(Item(name: "Rega Planar 3", purchasePriceCents: 45_000)) }
+        try context.save()
+
+        let router = AppRouter()
+        if place == .soldTotals { router.showSoldItems() }
+        let host = try ScreenHost(over: container, router: router, height: 812) {
+            NavigationStack {
+                switch place {
+                case .itemPage, .soldMark: ItemDetailView(modelContext: context, itemID: item.id)
+                case .soldTotals: ItemListView(modelContext: context)
+                case .overviewGain, .overviewSoldCard: DashboardView(modelContext: context)
+                }
+            }
+        }
+        defer { host.close() }
+        host.set(.large, mode)
+        let words = words(at: place, deltaCents: deltaCents)
+        let texts = try await host.texts(awaiting: [words])
+        try #require(texts.contains { $0.string == words }, "\"\(words)\" isn't drawn, only \(texts.map(\.string))")
+        return try Drawing(host.picture())
+    }
+
+    private func words(at place: Place, deltaCents: Int) -> String {
+        let sign = deltaCents < 0 ? "\u{2212}\u{2060}" : "+"
+        let amount = abs(deltaCents) / 100
+        return switch place {
+        case .itemPage:
+            deltaCents == 0 ? "No change since you paid $1,200" : "\(sign)$\(amount) since you paid $\(deltaCents > 0 ? "1,000" : "1,400")"
+        case .soldMark: deltaCents > 0 ? "Gain $200 vs paid" : deltaCents < 0 ? "Loss $200 vs paid" : "At cost"
+        case .soldTotals: "1 SOLD · $1,200 · \(sign)$\(amount) VS PAID"
+        case .overviewGain: "\(sign)$\(amount)"
+        case .overviewSoldCard: "\(sign)$\(amount) vs paid"
+        }
+    }
+}

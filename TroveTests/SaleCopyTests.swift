@@ -38,6 +38,11 @@ struct SaleCopyTests {
         #expect(SaleCopy.notePlaceholder == "Anything worth remembering")
     }
 
+    @Test func whyASaleWasNotRecorded() {
+        #expect(SaleCopy.itemGone == "This item is gone. It was deleted somewhere else.")
+        #expect(SaleCopy.planCompleted == "This plan is completed. The item you wanted may have been bought on another device.")
+    }
+
     @Test func theReturnAlert() {
         #expect(SaleCopy.returnTitle("Leica M6") == "Return Leica M6 to your collection?")
         #expect(SaleCopy.returnMessage == "Its sale details will be removed.")
@@ -49,6 +54,7 @@ struct SaleCopyTests {
         #expect(SaleCopy.owned == "Owned")
         #expect(SaleCopy.sold == "Sold")
         #expect(SaleCopy.soldMark == "Sold")
+        #expect(SaleCopy.soldFor == "Sold for")
         #expect(SaleCopy.cardHeader == "Sold")
         #expect(SaleCopy.sellPlanFigureHeader == "Sold")
         #expect(SaleCopy.sellPlanSectionTitle == "Sold")
@@ -89,7 +95,7 @@ struct SaleCopyTests {
     /// real minus sign, not a hyphen, like every other signed figure.
     @Test func theRealisedLineAtAGainALossAndZero() {
         #expect(SaleCopy.realised(deltaCents: 35_000) == "+$350 vs paid")
-        #expect(SaleCopy.realised(deltaCents: -15_000) == "−$150 vs paid")
+        #expect(SaleCopy.realised(deltaCents: -15_000) == "−\u{2060}$150 vs paid")
         #expect(SaleCopy.realised(deltaCents: 0) == "+$0 vs paid")
     }
 
@@ -97,7 +103,7 @@ struct SaleCopyTests {
         #expect(SaleCopy.soldSideSummary(totals(count: 3, proceeds: 240_000, delta: 35_000))
             == "3 sold · $2,400 · +$350 vs paid")
         #expect(SaleCopy.soldSideSummary(totals(count: 3, proceeds: 240_000, delta: -15_000))
-            == "3 sold · $2,400 · −$150 vs paid")
+            == "3 sold · $2,400 · −\u{2060}$150 vs paid")
         #expect(SaleCopy.soldSideSummary(totals(count: 3, proceeds: 240_000, delta: 0))
             == "3 sold · $2,400 · +$0 vs paid")
     }
@@ -134,8 +140,7 @@ struct SaleCopyTests {
         #expect(SaleCopy.atCost == "At cost")
     }
 
-    /// The page says exactly what the row says (Decision 11) — it only sets
-    /// it larger. Pinned as its own strings rather than as
+    /// The page says exactly what the row says (Decision 11). Pinned as its own strings rather than as
     /// `pageOutcome == rowOutcome`, which today's forwarding body could not
     /// make false: give `pageOutcome` a body of its own and this goes red.
     @Test func thePageOutcomeReadsTheSameAsTheRow() {
@@ -156,7 +161,7 @@ struct SaleCopyTests {
 
     /// The word and the colour must not disagree. `rowOutcome` and
     /// `pageOutcome` re-derive the loss boundary with their own
-    /// `deltaCents < 0`, while the colour comes from `SaleOutcome.isLoss`
+    /// `deltaCents < 0`, while the colour comes from `GainOrLoss`
     /// (breaking even is not a loss) — so the two are compared directly at
     /// the boundary and either side of it.
     @Test func theOutcomeWordAgreesWithTheColourRuleAtTheBoundary() {
@@ -167,9 +172,10 @@ struct SaleCopyTests {
                 salePriceCents: purchase + delta,
                 purchasePriceCents: purchase
             )
+            let isLoss = GainOrLoss(deltaCents: outcome.deltaCents) == .loss
 
-            #expect(SaleCopy.rowOutcome(deltaCents: delta).hasPrefix("Loss") == outcome.isLoss)
-            #expect(SaleCopy.pageOutcome(deltaCents: delta).hasPrefix("Loss") == outcome.isLoss)
+            #expect(SaleCopy.rowOutcome(deltaCents: delta).hasPrefix("Loss") == isLoss)
+            #expect(SaleCopy.pageOutcome(deltaCents: delta).hasPrefix("Loss") == isLoss)
         }
     }
 
@@ -177,13 +183,16 @@ struct SaleCopyTests {
     /// row's formatter — so the expectation composes it the same way rather
     /// than pinning one locale's order. Changing the style in `SaleCopy`
     /// turns this red; changing the device's locale does not. The line opens
-    /// on the date: the word "Sold" is gone (Decision 11).
+    /// on the date: the word "Sold" is gone (Decision 11), and so is the price,
+    /// which is the page's figure above it (`025` plan §14 D7).
+    ///
+    /// Its mutation: the price back in the line → red, all three.
     @Test func theSaleLineWithAPlace() {
         let date = Date(timeIntervalSince1970: 1_789_000_000)
         let sale = Sale(date: date, priceCents: 120_000, location: "eBay", note: nil)
         let day = date.formatted(date: .abbreviated, time: .omitted)
 
-        #expect(SaleCopy.saleLine(sale) == "\(day) · $1,200 · eBay")
+        #expect(SaleCopy.saleLine(sale) == "\(day) · eBay")
     }
 
     /// No place, no trailing separator — and the note never appears in the
@@ -193,7 +202,7 @@ struct SaleCopyTests {
         let sale = Sale(date: date, priceCents: 120_000, location: nil, note: "Paid in cash")
         let day = date.formatted(date: .abbreviated, time: .omitted)
 
-        #expect(SaleCopy.saleLine(sale) == "\(day) · $1,200")
+        #expect(SaleCopy.saleLine(sale) == day)
         #expect(!SaleCopy.saleLine(sale).contains("Sold"))
         #expect(!SaleCopy.saleLine(sale).contains("Paid in cash"))
     }
@@ -205,7 +214,7 @@ struct SaleCopyTests {
         let sale = Sale(date: date, priceCents: 120_000, location: "", note: nil)
         let day = date.formatted(date: .abbreviated, time: .omitted)
 
-        #expect(SaleCopy.saleLine(sale) == "\(day) · $1,200")
+        #expect(SaleCopy.saleLine(sale) == day)
     }
 
     // MARK: - Helpers

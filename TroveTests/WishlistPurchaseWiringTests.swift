@@ -15,26 +15,25 @@ import Testing
 struct WishlistPurchaseWiringTests {
     private nonisolated static let sheet = "Trove/Views/Wishlist/PurchaseFormView.swift"
     private nonisolated static let list = "Trove/Views/Wishlist/WishlistView.swift"
+    private nonisolated static let rows = "Trove/Views/Wishlist/WishlistRows.swift"
     private nonisolated static let detail = "Trove/Views/Wishlist/WishlistDetailView.swift"
     private nonisolated static let plan = "Trove/Views/Wishlist/SellPlanView.swift"
     private nonisolated static let plans = "Trove/Views/Plans/PlansView.swift"
-
-    /// The four screens that can mark an entry bought — the Plans tab the
-    /// fourth since 009 (Q13). Not the sheet: it hands a `Purchase` to its
-    /// host and learns nothing about what became of it.
-    private nonisolated static let purchaseHosts = [list, detail, plan, plans]
 
     /// The spec's field order, twice over: the six elements — five fields
     /// and the comparison line — are *declared* in that order, and the
     /// sheet's one column *composes* them in that order — two different
     /// edits, and either alone would move the comparison line out from under
     /// the price it comments on, or the Bought chips away from the condition
-    /// chips they sit above.
+    /// they sit above.
     ///
     /// **Rewritten in `020` (T007, guard G15), to the rule rather than
     /// loosened to it.** The sheet gained a fifth field, Bought, between
     /// Bought from and Condition (020 plan §6), so both lists gained it in
     /// that place; as `015` wrote it this pinned four fields and the line.
+    ///
+    /// Since `025` T014 each field has a row of its own, so the line stands
+    /// right under the price's, over the date's.
     ///
     /// Mutation: swap any two of the six, in either place → red.
     @Test func theFiveFieldsAndTheComparisonLineAppearInTheSpecsOrder() throws {
@@ -53,15 +52,12 @@ struct WishlistPurchaseWiringTests {
             what: "the sheet's fields, declared"
         )
 
-        let columns = SourceScan.closureBodies(
-            after: "VStack(alignment: .leading, spacing: theme.metrics.sectionGap)",
-            in: code
-        )
+        let columns = SourceScan.closureBodies(after: "private var fields: some View", in: code)
         try #require(columns.count == 1, "the sheet builds \(columns.count) form columns, expected exactly 1")
         let column = try #require(columns.first)
 
         try expectAscending(
-            ["priceAndDate", "comparison", "boughtFromField", "boughtField", "conditionField"],
+            ["priceField", "comparison", "dateField", "boughtFromField", "boughtField", "conditionField"],
             in: column,
             what: "the sheet's fields, composed"
         )
@@ -95,26 +91,25 @@ struct WishlistPurchaseWiringTests {
         )
     }
 
-    /// Confirming asks the view model first: the toolbar button runs
+    /// Confirming asks the view model first: the one button runs
     /// `record`, and `record` guards on `viewModel.purchase()` — returning
     /// rather than handing anything out when it comes back nil, which is how
-    /// an invalid sheet stays open with the rust border on.
+    /// an invalid sheet stays open with the red border on.
     ///
     /// Mutation: have `record` call `confirm` without the guard, or ahead of
     /// it → red.
     @Test func confirmingHandsThePurchaseOutPastTheViewModelsGuard() throws {
         let code = try SourceScan.production(Self.sheet)
 
-        let confirmButtons = SourceScan.argumentLists(of: "Button", in: code)
-            .filter { $0.contains("viewModel.confirmLabel") }
+        let confirmButtons = SourceScan.closureBodies(after: "Button(action: record)", in: code)
         try #require(
             confirmButtons.count == 1,
             "the sheet builds \(confirmButtons.count) confirm buttons, expected exactly 1"
         )
         let confirmButton = try #require(confirmButtons.first)
         #expect(
-            confirmButton.contains("action: record"),
-            "the confirm button doesn't run `record`:\n\(confirmButton)"
+            confirmButton.contains("viewModel.confirmLabel"),
+            "the button that runs `record` doesn't say so:\n\(confirmButton)"
         )
 
         let bodies = SourceScan.closureBodies(after: "private func record()", in: code)
@@ -159,29 +154,23 @@ struct WishlistPurchaseWiringTests {
     }
 
     /// T012a, the person's decision at the device pass: the sheet carries
-    /// **no navigation title**. It read "Mark as bought", the confirm button
-    /// reads "Mark as bought", and in one inline bar the title truncated to
-    /// "Mark as bo…" on all three hosts; the person's call was that the title
-    /// is the redundant one. The absence is the rule now, so it needs a guard
-    /// — this is a fact about the view body that no view-model test can
-    /// observe, and `PurchaseFormViewModel.title` no longer exists for one to
-    /// look at. The display mode is required alongside it, because dropping
-    /// *that* too would give the bar a large-title layout with empty space
-    /// where a title isn't, which is a different screen from the one the
-    /// person approved.
+    /// **no title**. It read "Mark as bought", and so does the confirm button;
+    /// the person's call was that the title is the redundant one. Since `025`
+    /// T014 that is a header of the form's own, with Cancel alone, and no bar
+    /// of the system's.
     ///
-    /// Mutation: put any `.navigationTitle(…)` back → red; drop
-    /// `.navigationBarTitleDisplayMode(.inline)` → red.
-    @Test func theSheetCarriesNoNavigationTitle() throws {
+    /// Mutation: the header given a title → red; a `.navigationTitle(…)` put
+    /// back → red.
+    @Test func theSheetCarriesNoTitle() throws {
         let code = try SourceScan.production(Self.sheet)
 
+        let headers = SourceScan.argumentLists(of: "ItemFormHeader", in: code)
+        try #require(headers.count == 1, "the sheet builds \(headers.count) headers, expected exactly 1")
+        #expect(headers[0].contains("title: nil"), "the purchase sheet has a title again — T012a removed it: \(headers[0])")
+        #expect(headers[0].contains("cancel: cancel"), "the header's Cancel doesn't cancel: \(headers[0])")
         #expect(
-            !code.contains("navigationTitle"),
-            "the purchase sheet names a navigation title again — T012a removed it as redundant with the confirm button, which says the same words and truncated it to \"Mark as bo\u{2026}\""
-        )
-        #expect(
-            code.contains(".navigationBarTitleDisplayMode(.inline)"),
-            "the purchase sheet's bar isn't inline — without a title, a large-title bar holds empty space where the title isn't"
+            !code.contains("navigationTitle") && !code.contains("ToolbarItem") && !code.contains("NavigationStack"),
+            "the sheet has a bar of the system's as well"
         )
     }
 
@@ -220,20 +209,20 @@ struct WishlistPurchaseWiringTests {
     /// colour-coded as gain or loss", since an observation that turns red or
     /// green is a verdict, and the Design requirement that it stay **quiet**,
     /// "supporting text, not a figure competing with the price field". The
-    /// swipe's `!contains("accentRust")` leg, three tests down, is the same
+    /// swipe's `!contains("colors.red")` leg, three tests down, is the same
     /// shape for the same reason.
     ///
     /// The quiet leg is T011b's, the person's decision at the Phase 2 pause
-    /// overturning plan §7's `.monoLabel(color:)`: that modifier uppercases
+    /// overturning plan §7's small caps: `eyebrow(color:)` uppercases
     /// and letterspaces, which drew the line in the identical treatment as the
     /// PURCHASE PRICE label above it. Sentence case is the rule now, and
-    /// `monoLabel` is the one way to lose it — so the leg names it, alongside
+    /// `eyebrow` is the one way to lose it — so the leg names it, alongside
     /// the house pairing for quiet supporting prose that replaced it. Case is
     /// applied by a modifier, not by the string, so `PurchaseCopy`'s own tests
     /// cannot see this; only the body can.
     ///
     /// Mutations: rewrite as `Text(viewModel.comparisonLine ?? "")` → red;
-    /// colour it with any accent → red; put `.monoLabel(color:)` back → red.
+    /// colour it with any accent → red; put `.eyebrow()` on it → red.
     @Test func theComparisonLineIsConditionalOnTheOptionalAndCarriesNoAccent() throws {
         let code = try SourceScan.production(Self.sheet)
 
@@ -246,17 +235,17 @@ struct WishlistPurchaseWiringTests {
             "the comparison line isn't conditional on the optional, so equal figures would still place a line (criterion 6):\n\(comparison)"
         )
         #expect(
-            !comparison.contains("accent"),
+            !["green", "red", "brass"].contains { comparison.contains("colors.\($0)") },
             "the comparison line wears an accent colour — it is an observation, not a verdict on gain or loss (plan \u{00A7}7):\n\(comparison)"
         )
         #expect(
-            !comparison.contains("monoLabel"),
+            !comparison.contains(".eyebrow("),
             "the comparison line wears the all-caps letterspaced label treatment, so it reads as a second PURCHASE PRICE label rather than an observation (T011b):\n\(comparison)"
         )
         #expect(
-            comparison.contains(".font(theme.typography.secondary)")
-                && comparison.contains(".foregroundStyle(theme.colors.textQuiet)"),
-            "the comparison line isn't the house pairing for quiet supporting prose \u{2014} secondary on textQuiet (T011b):\n\(comparison)"
+            comparison.contains(".font(theme.typography.note)")
+                && comparison.contains(".foregroundStyle(theme.colors.label)"),
+            "the comparison line isn't the house pairing for quiet supporting prose \u{2014} `note` in `label` (T011b):\n\(comparison)"
         )
     }
 
@@ -267,7 +256,7 @@ struct WishlistPurchaseWiringTests {
     /// edge, so a full swipe still edits — the middle button stages the row
     /// for the purchase sheet rather than the form sheet, says `markAsBought`
     /// to VoiceOver while reading "Buy" on screen (plan Q14), and wears the
-    /// brass mid-tone and the bag glyph; the trailing swipe is still the
+    /// brass swipe fill and the bag glyph; the trailing swipe is still the
     /// delete alone, naming nothing about buying.
     ///
     /// The three buttons are cut apart at their own `Button` keywords rather
@@ -277,9 +266,13 @@ struct WishlistPurchaseWiringTests {
     /// twin, since `014` settled this shape on the Items list.
     ///
     /// Mutations: swap the Buy and Copy buttons → red; the middle button
-    /// writing `itemBeingEdited` → red.
+    /// calling `edit` → red; `buy` writing `itemBeingEdited` → red.
     @Test func theWishlistRowsLeadingSwipeOffersEditThenBuyThenCopy() throws {
-        let code = try SourceScan.production(Self.list)
+        let given = try #require(SourceScan.closureBodies(after: "private var rows: some View", in: SourceScan.production(Self.list)).first)
+        #expect(given.contains("edit: { itemBeingEdited = $0 }"), "Edit doesn't open the form sheet: \(given)")
+        #expect(given.contains("buy: { itemBeingBought = $0 }"), "Buy doesn't stage the row for the purchase sheet: \(given)")
+        #expect(given.contains("copy: { viewModel.duplicate(id: $0.id) }"), "Copy doesn't duplicate: \(given)")
+        let code = try SourceScan.production(Self.rows)
 
         let trailing = SourceScan.closureBodies(after: ".swipeActions(edge: .trailing)", in: code)
         try #require(trailing.count == 1, "the wishlist rows carry \(trailing.count) trailing swipe blocks, expected exactly 1")
@@ -306,14 +299,14 @@ struct WishlistPurchaseWiringTests {
             buttons[0].contains("Text(\"Edit\")"),
             "the button nearest the edge isn't Edit — a full swipe would stop editing (criterion 1): \(buttons[0])"
         )
-        #expect(buttons[0].contains("itemBeingEdited = item"), "the first button doesn't open the form sheet: \(buttons[0])")
+        #expect(buttons[0].contains("edit(item)"), "the first button doesn't open the form sheet: \(buttons[0])")
 
         #expect(
             buttons[1].contains("Text(PurchaseCopy.swipeBuy)"),
             "the middle button doesn't read the swipe's own word: \(buttons[1])"
         )
         #expect(
-            buttons[1].contains("itemBeingBought = item"),
+            buttons[1].contains("buy(item)"),
             "the middle button doesn't stage the row for the purchase sheet: \(buttons[1])"
         )
         #expect(
@@ -322,16 +315,16 @@ struct WishlistPurchaseWiringTests {
         )
         #expect(buttons[1].contains("Image(\"ActionBuy\")"), "the Buy button wears no bag glyph: \(buttons[1])")
         #expect(
-            buttons[1].contains(".tint(theme.colors.accentBrassMid)"),
-            "the Buy button isn't the brass mid-tone — the one brass that reads mid in both appearances (plan Q14): \(buttons[1])"
+            buttons[1].contains(".tint(theme.colors.brassFill)"),
+            "the Buy button isn't the brass swipe fill, the one brass its white label reads on in both appearances (plan Q14): \(buttons[1])"
         )
         #expect(
-            !buttons[1].contains("accentRust"),
-            "the Buy button is rust, which stays the one consequential colour on a swiped-open row: \(buttons[1])"
+            !buttons[1].contains("colors.red"),
+            "the Buy button is red, which stays the one consequential colour on a swiped-open row: \(buttons[1])"
         )
 
         #expect(buttons[2].contains("Text(\"Copy\")"), "the last button isn't Copy: \(buttons[2])")
-        #expect(buttons[2].contains("viewModel.duplicate"), "the last button doesn't duplicate: \(buttons[2])")
+        #expect(buttons[2].contains("copy(item)"), "the last button doesn't duplicate: \(buttons[2])")
     }
 
     /// G15's other half: the purchase sheet is hosted here, once, over the
@@ -608,10 +601,8 @@ struct WishlistPurchaseWiringTests {
     /// fails here too: a refused save rolls back, leaving the entry and its
     /// plan exactly as they were, and the person should stay on a screen that
     /// is still correct rather than be popped off it. Staying put is half of
-    /// what the person is told; since T012b the other half is the refusal
-    /// alert `everyPurchaseHostShowsTheRefusalAlert` pins, reading
-    /// `purchaseFailureMessage` — before it, the reason was recorded in a
-    /// property no view read and a refusal was silent.
+    /// what the person is told; the other half is the sheet, which stays and
+    /// says why (`everyPurchaseHostHandsTheRefusalToTheSheet`).
     ///
     /// Cancelling lowers the binding (criterion 4: cancelling changes nothing
     /// at all). Without it the sheet does not close at all, since
@@ -665,71 +656,37 @@ struct WishlistPurchaseWiringTests {
         )
     }
 
-    // MARK: - The refusal alert (T012b)
+    // MARK: - A refused purchase (T012b)
 
     /// Every host that can mark an entry bought can say that it didn't
-    /// (T012b). A view-body fact and nothing else: what the message *says*,
-    /// and which property it comes from, is behaviour that
-    /// `WishlistDetailViewModelTests.everyHostRefusesToBuyAnEntryTwice`
-    /// asserts by refusing a purchase for real. What no view-model test can
-    /// see is whether any view ever renders it — which is exactly the state
-    /// all three screens were in before this task: the reason was recorded
-    /// and nothing read it, so a refused purchase closed the sheet in
-    /// silence.
+    /// (T012b). Since `025` T014 the sheet says it, over what was typed, where
+    /// an alert used to after the sheet had closed: so each host hands the
+    /// sheet its own message, closes it only once the purchase took, and has no
+    /// alert of its own, which couldn't come up over the sheet. What the message
+    /// *says* is `WishlistDetailViewModelTests.everyHostRefusesToBuyAnEntryTwice`',
+    /// and that the sheet draws it `SaleAndPurchaseScreenTests`'.
     ///
-    /// Mutations: delete the alert from any one host → that host's case goes
-    /// red; present it off `exportFailureMessage` or the Sell Plan's
-    /// `saveFailureMessage` → red; drop the `set:` half so OK cannot lower
-    /// it → red.
-    @Test(arguments: purchaseHosts)
-    func everyPurchaseHostShowsTheRefusalAlert(path: String) throws {
+    /// Mutations: any one host's confirm answering nil → red, that one; any one
+    /// closing the sheet whatever `markBought` answered → red, that one.
+    @Test(arguments: [
+        (list, "itemBeingBought = nil"), (detail, "isMarkingBought = false"),
+        (plan, "isMarkingBought = false"), (plans, "planBeingBought = nil"),
+    ])
+    func everyPurchaseHostHandsTheRefusalToTheSheet(path: String, closes: String) throws {
         let code = try SourceScan.production(path)
-
-        let alerts = SourceScan.argumentLists(of: ".alert", in: code)
-            .filter { $0.contains("PurchaseCopy.failureTitle") }
-        try #require(
-            alerts.count == 1,
-            "\(path) presents \(alerts.count) refusal alerts, expected exactly 1 — a refused purchase must not be silent"
-        )
-        let alert = alerts[0]
+        let forms = SourceScan.argumentLists(of: "PurchaseFormView", in: code)
+        try #require(forms.count == 1, "\(path) hosts \(forms.count) purchase sheets, expected exactly 1")
+        let confirm = try #require(SourceScan.closureBodies(after: "confirm:", in: forms[0]).first, "\(path): no confirm closure")
 
         #expect(
-            alert.contains("viewModel.purchaseFailureMessage != nil"),
-            "\(path)'s refusal alert is presented off something other than the host's own purchase failure:\n\(alert)"
+            confirm.contains("return viewModel.purchaseFailureMessage"),
+            "\(path) doesn't hand the sheet its own message — a refused purchase must not be silent:\n\(confirm)"
         )
-        #expect(
-            alert.contains("viewModel.purchaseFailureMessage = nil"),
-            "\(path)'s refusal alert never clears the message, so OK would leave it pending and it would show again:\n\(alert)"
-        )
-        // The message closure sits *outside* the argument list's parentheses,
-        // so `alert` above cannot hold it — and a whole-file scan for it is
-        // no scan at all here, since `WishlistView` carries four alerts and
-        // `WishlistDetailView` two: a neighbouring alert's message would
-        // satisfy it while this one said nothing (T012e). Scoped instead to
-        // the first `message:` closure after this alert's arguments, which
-        // is this alert's own — a trailing closure follows its call
-        // immediately — and required to arrive before any later `.alert(`,
-        // so a refusal alert with no message of its own cannot borrow the
-        // next one's.
-        let tail = String(code[try #require(code.range(of: alert), "\(path)").upperBound...])
-        let messageLabel = try #require(
-            tail.range(of: "message:"),
-            "\(path)'s refusal alert has no message at all — a refusal the person cannot read"
-        )
-        if let nextAlert = tail.range(of: ".alert(") {
-            try #require(
-                messageLabel.lowerBound < nextAlert.lowerBound,
-                "\(path)'s refusal alert carries no message closure — the next one found belongs to the alert after it"
-            )
-        }
-        let message = try #require(
-            SourceScan.closureBodies(after: "message:", in: tail).first,
-            "\(path)'s refusal alert has an unterminated message closure"
-        )
-        #expect(
-            message.contains("Text(viewModel.purchaseFailureMessage ?? PurchaseCopy.failureMessage)"),
-            "\(path) doesn't show the host's own message, only the generic one — the already-bought sentence is the refusal a person actually meets:\n\(message)"
-        )
+        let branch = try #require(confirm.range(of: "if viewModel.markBought("), "\(path) doesn't ask whether it took:\n\(confirm)")
+        let took = try #require(SourceScan.closureBodies(after: "purchase: purchase)", in: String(confirm[branch.lowerBound...])).first)
+        #expect(took.contains(closes), "\(path) doesn't close the sheet over a purchase that took:\n\(confirm)")
+        #expect(confirm.ranges(of: closes).count == 1, "\(path) closes the sheet over a refusal too:\n\(confirm)")
+        #expect(!code.contains("viewModel.purchaseFailureMessage != nil"), "\(path) says it in an alert as well")
     }
 
     // MARK: - Private

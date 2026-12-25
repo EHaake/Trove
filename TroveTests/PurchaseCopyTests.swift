@@ -51,7 +51,6 @@ struct PurchaseCopyTests {
     /// Mutation: swap the two messages → the behavioural tests on the three
     /// hosts go red as well as this one.
     @Test func theRefusalAlertsWords() {
-        #expect(PurchaseCopy.failureTitle == "Couldn't mark it bought")
         #expect(PurchaseCopy.alreadyBought
             == "This one is already marked bought — it may have been bought on another device. Nothing was changed.")
         #expect(PurchaseCopy.failureMessage

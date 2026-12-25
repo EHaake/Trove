@@ -114,6 +114,13 @@ struct PDFComposerTests {
         #expect(!text.contains("not yet valued"))
     }
 
+    /// `025` G48's other half. A page's own text can't show it: PDFKit leaves the
+    /// character out of what it reads back. Its mutation: the replacing dropped
+    /// → red.
+    @Test func aRealisedLossHasNoHiddenCharacter() {
+        #expect(PDFComposer.realisedText(deltaCents: -35_000) == "\u{2212}$350 vs paid")
+    }
+
     /// The count line reads for one sale as the items cover's does for one
     /// item — "1 sold", not "1 solds" or a bare figure.
     @Test func soldCoverCountLineIsSingularForOneSale() throws {
@@ -432,4 +439,302 @@ struct PDFComposerTests {
         #expect(text.contains("Ghost camera"))
         #expect(text.contains("PAID"))
     }
+
+    // MARK: - The recorded example (025 G17)
+
+    /// Noon in UTC on a day of 2026, counted from January 1.
+    private func noon(_ daysIntoTheYear: Int) -> Date {
+        Date(timeIntervalSince1970: 1_767_268_800 + Double(daysIntoTheYear) * 86_400)
+    }
+
+    private static let sentences = [
+        "Bought from the first owner, who kept it in its case and played it on Sundays.",
+        "The case is original and one of its latches is stiff.",
+        "Fret wear is light up to the fifth, and there is none above it.",
+        "It was set up in the spring with a new nut, and the action has stayed low since.",
+        "There is a small finish chip behind the headstock, about the size of a grain of rice.",
+        "The receipt, the hang tag and the spare tuner button are in the case pocket.",
+        "Humidity has been held between 45 and 50 percent, with a pack in the case all winter.",
+    ]
+
+    private static func note(sentences count: Int) -> String {
+        (0..<count).map { sentences[$0 % sentences.count] }.joined(separator: " ")
+    }
+
+    private func owned(
+        _ name: String,
+        category: String,
+        paid: Int,
+        worth: Int?,
+        condition: String,
+        conditionNotes: String? = nil,
+        serial: String? = nil,
+        notes: String? = nil,
+        from: String? = nil,
+        sale: (date: Date, cents: Int, place: String, note: String)? = nil,
+        photo: PersistentIdentifier? = nil,
+        credit: StockPhotoAttribution? = nil
+    ) -> PDFEntry {
+        PDFEntry(record: ItemExportRecord(
+            name: name, categoryPath: category, purchasePriceCents: paid, currencyCode: "USD",
+            purchaseDate: noon(40), purchaseLocation: from, currentValueCents: worth,
+            desireToKeep: 4, conditionRawValue: condition, conditionNotes: conditionNotes,
+            serialNumber: serial, notes: notes, reverbProductID: nil, year: nil,
+            soldDate: sale?.date, salePriceCents: sale?.cents, saleLocation: sale?.place, saleNote: sale?.note,
+            bought: .used, firstPhotoID: photo, firstPhotoAttribution: credit
+        ))
+    }
+
+    private func wanted(_ name: String, category: String, cost: Int, notes: String?) -> PDFEntry {
+        PDFEntry(record: WishlistExportRecord(
+            name: name, categoryPath: category, estimatedCostCents: cost, currencyCode: "USD",
+            desireToOwn: 2, createdAt: noon(122), notes: notes, reverbProductID: nil, year: nil,
+            lookingFor: .used, firstPhotoID: nil, firstPhotoAttribution: nil
+        ))
+    }
+
+    /// Short notes and long ones, a photo with its credit, sales, an item
+    /// without a value, and wanted items.
+    private func exampleEntries() throws -> [PDFEntry] {
+        let context = try makeInMemoryContext()
+        let photo = Photo(imageData: Data([0x01]))
+        context.insert(photo)
+        try context.save()
+        let credit = StockPhotoAttribution(
+            author: "A. Sample", licenseName: "CC BY-SA 4.0", sourceURL: URL(string: "https://example.com")!
+        )
+        return [
+            owned("Harbor 000-18 Acoustic", category: "Music/Guitars/Acoustic", paid: 229_900, worth: 260_000,
+                  condition: "very good", serial: "HB-2214782", notes: Self.note(sentences: 3), from: "Local shop",
+                  photo: photo.persistentModelID, credit: credit),
+            owned("Kestrel 35 Rangefinder", category: "Photography/Cameras", paid: 84_500, worth: nil, condition: "good"),
+            owned("Northfield Twelve-String Dreadnought with the Rosewood Back and the Factory Pickup",
+                  category: "Music/Guitars/Acoustic", paid: 1_249_900, worth: 1_410_000, condition: "excellent",
+                  conditionNotes: Self.note(sentences: 4), serial: "NF-12-00418", notes: Self.note(sentences: 45),
+                  from: "An estate sale in the next town"),
+            owned("Lark 50 mm Lens", category: "Photography/Lenses", paid: 42_000, worth: 39_500, condition: "good",
+                  notes: Self.note(sentences: 1)),
+            owned("Meridian Tube Amplifier", category: "Audio/Amplifiers", paid: 290_000, worth: 345_000,
+                  condition: "good", notes: Self.note(sentences: 6),
+                  sale: (noon(183), 320_000, "A listing online", "Shipped in the original carton")),
+            owned("Sparrow Headphones", category: "Audio/Headphones", paid: 38_000, worth: 30_000, condition: "fair",
+                  sale: (noon(228), 26_500, "A friend", "Picked up")),
+            wanted("Alder 88 Stage Piano", category: "Music/Keyboards", cost: 124_999, notes: Self.note(sentences: 2)),
+            wanted("Tern Medium Format Back", category: "Photography/Cameras", cost: 310_000, notes: nil),
+            wanted("Quarry Turntable", category: "Audio/Turntables", cost: 91_000, notes: Self.note(sentences: 9)),
+        ]
+    }
+
+    private func exampleData(cover: CoverSummary, entries: [PDFEntry]) throws -> Data {
+        let jpeg = try noiseJPEG(side: 40)
+        return try PDFComposer.render(PDFDocumentModel(cover: cover, entries: entries)) { _ in jpeg }
+    }
+
+    private struct DrawnLine {
+        let size: CGFloat
+        let x: CGFloat
+        let baseline: CGFloat
+        /// Every typeface with a letter in it. None in a recorded line.
+        var faces: Set<String> = []
+
+        init(size: CGFloat, x: CGFloat, baseline: CGFloat) {
+            self.size = size
+            self.x = x
+            self.baseline = baseline
+        }
+
+        /// As `recordedLines` writes it.
+        init(_ recorded: Substring) throws {
+            let numbers = recorded.split { "@,".contains($0) }.compactMap { Double($0) }
+            try #require(numbers.count == 3)
+            self.init(size: numbers[0], x: numbers[1], baseline: numbers[2])
+        }
+    }
+
+    /// Every line of text on every page, in the order it was drawn. Read from
+    /// the drawing commands, because PDFKit's own positions drift down a page.
+    private func drawnLines(in data: Data) throws -> [[DrawnLine]] {
+        final class Found {
+            var lines: [DrawnLine] = []
+            var face = ""
+        }
+        let provider = try #require(CGDataProvider(data: data as CFData))
+        let pdf = try #require(CGPDFDocument(provider))
+        let table = try #require(CGPDFOperatorTableCreate())
+        // `Tm` places each line: size 0 0 size x y.
+        CGPDFOperatorTableSetCallback(table, "Tm") { scanner, info in
+            var values = [CGPDFReal](repeating: 0, count: 6)
+            guard values.indices.allSatisfy({ CGPDFScannerPopNumber(scanner, &values[$0]) }), let info else { return }
+            let found = Unmanaged<Found>.fromOpaque(info).takeUnretainedValue()
+            let line = DrawnLine(size: values[5], x: values[1], baseline: values[0])
+            // A ligature is placed by itself, further along the same line.
+            if let last = found.lines.last, last.size == line.size, last.baseline == line.baseline { return }
+            found.lines.append(line)
+        }
+        // `Tf` picks a typeface by the page's own name for it, "/F1 1 Tf".
+        CGPDFOperatorTableSetCallback(table, "Tf") { scanner, info in
+            var size: CGPDFReal = 0, name: UnsafePointer<CChar>?
+            guard CGPDFScannerPopNumber(scanner, &size), CGPDFScannerPopName(scanner, &name), let name, let info else { return }
+            var font: CGPDFDictionaryRef?, face: UnsafePointer<CChar>?
+            guard let resource = CGPDFContentStreamGetResource(CGPDFScannerGetContentStream(scanner), "Font", name),
+                  CGPDFObjectGetValue(resource, .dictionary, &font), let font,
+                  CGPDFDictionaryGetName(font, "BaseFont", &face), let face
+            else { return }
+            // "ABCDEF+" stands before the name of a face only partly in the file.
+            Unmanaged<Found>.fromOpaque(info).takeUnretainedValue().face = String(String(cString: face).split(separator: "+").last ?? "")
+        }
+        for show in ["Tj", "TJ"] {
+            CGPDFOperatorTableSetCallback(table, show) { _, info in
+                guard let info else { return }
+                let found = Unmanaged<Found>.fromOpaque(info).takeUnretainedValue()
+                guard !found.lines.isEmpty else { return }
+                found.lines[found.lines.count - 1].faces.insert(found.face)
+            }
+        }
+        return try (1...pdf.numberOfPages).map { number in
+            let page = try #require(pdf.page(at: number))
+            let found = Found()
+            let content = CGPDFContentStreamCreateWithPage(page)
+            let scanner = CGPDFScannerCreate(content, table, Unmanaged.passUnretained(found).toOpaque())
+            #expect(CGPDFScannerScan(scanner))
+            return found.lines
+        }
+    }
+
+    /// PDFKit breaks lines where the page does, and spaces tracked letters.
+    private func withoutSpaces(_ text: String) -> String {
+        text.filter { !$0.isWhitespace }
+    }
+
+    /// G17, criterion 13: this document reads and is laid out as it was with the
+    /// typefaces before `025`. Every number was recorded with those, and none is
+    /// to be recorded again from the new ones.
+    ///
+    /// Its mutations, each red: `PrintType.tracking` 0; the paragraph style
+    /// removed from `styled`; 10.5 → 11 in `PrintType.text`.
+    @Test func theExampleIsLaidOutAsItWasRecorded() throws {
+        let entries = try exampleEntries()
+        let data = try exampleData(cover: itemsCover(), entries: entries)
+        let pdf = try #require(PDFDocument(data: data))
+        let texts = (0..<pdf.pageCount).map { pdf.page(at: $0)?.string ?? "" }
+        let pages = texts.map(withoutSpaces)
+
+        try #require(pages.count == 6)
+        #expect(entries.map { entry in pages.firstIndex { $0.contains(withoutSpaces(entry.name)) } } == [1, 1, 1, 2, 3, 3, 4, 4, 4])
+
+        let everything = pages.joined()
+        for entry in entries {
+            let texts = [entry.eyebrow.uppercased(), entry.name, entry.photoCredit, entry.notes].compactMap(\.self)
+                + entry.fields.flatMap { [$0.label.uppercased(), $0.value] }
+            for text in texts {
+                #expect(everything.contains(withoutSpaces(text)), "\(entry.name) lost \"\(text)\"")
+            }
+        }
+
+        let labels = Set(entries.flatMap(\.fields).map { $0.label.uppercased() })
+        let labelsByPage = texts.map { text in
+            text.split(separator: "\n").compactMap { line in
+                labels.filter { line.hasPrefix($0) }.max { $0.count < $1.count }
+            }
+        }
+        #expect(labelsByPage.map(\.first) == [nil, "PAID", "DESIRE TO KEEP", "BOUGHT USED", "CURRENCY", nil])
+        #expect(labelsByPage.map(\.last) == [nil, "BOUGHT FROM", "CURRENCY", "WORTH NOW", "ADDED", nil])
+
+        let recorded = try Self.recordedLines.map { try $0.split(whereSeparator: \.isWhitespace).map(DrawnLine.init) }
+        for (index, (now, before)) in zip(try drawnLines(in: data), recorded).enumerated() {
+            #expect(now.count == before.count, "page \(index + 1) has \(now.count) lines, recorded with \(before.count)")
+            for (line, was) in zip(now, before) {
+                #expect(
+                    // The new faces stand up to a point higher in the same line.
+                    line.size == was.size && line.x == was.x && abs(line.baseline - was.baseline) <= 1,
+                    "page \(index + 1): \(line), recorded as \(was)"
+                )
+            }
+        }
+    }
+
+    /// The rest of G17, "in the new typefaces" (criterion 13): amounts are in
+    /// the serif and what surrounds them in the sans, which no position shows,
+    /// since both take the same room.
+    ///
+    /// Its mutations, each red: `.money` and `.text` the other way round in
+    /// `fieldTexts`; the name, the notes or the labels in another face.
+    @Test func theExampleIsInTheNewTypefaces() throws {
+        let entries = try exampleEntries()
+        let lines = try drawnLines(in: exampleData(cover: itemsCover(), entries: entries)).flatMap(\.self)
+        let faces: [CGFloat: FontFace] = [
+            26: .serifDisplay, 20: .serifSubhead, 15: .serifSubhead, 14: .serifSubhead,
+            10: .sansRegular, 9.5: .sansRegular, 7.5: .sansMedium, 6.5: .sansRegular,
+        ]
+        for line in lines where line.size != 10.5 {
+            #expect(try line.faces == [#require(faces[line.size]).rawValue], "\(line)")
+        }
+
+        // A field's name, then the lines its value takes beside it.
+        var values: [Set<String>] = [], isNamed = false
+        for line in lines {
+            if line.size == 10.5, line.x > PDFComposer.margin {
+                if isNamed { values.append([]) }
+                values[values.count - 1].formUnion(line.faces)
+            } else if line.size == 10.5 {
+                #expect(line.faces == [FontFace.sansRegular.rawValue], "on the cover, \(line)")
+            }
+            isNamed = line.size == 7.5
+        }
+        let fields = entries.flatMap(\.fields)
+        try #require(values.count == fields.count)
+        #expect(fields.contains(where: \.isMoney) && !fields.allSatisfy(\.isMoney))
+        for (field, drawn) in zip(fields, values) {
+            #expect(drawn == [(field.isMoney ? FontFace.serifRegular : .sansRegular).rawValue], "\(field.label) is in \(drawn)")
+        }
+    }
+
+    /// Every line of the example, a page to a string, in drawing order:
+    /// size@column,baseline.
+    private static let recordedLines = [
+        """
+        26@54,716 20@54,647.25 10.5@54,617.25 10.5@54,596.25 10.5@54,575.25 7.5@54,537.25 15@54,515.25
+        7.5@54,486.25 15@54,464.25 9.5@54,433.25
+        """,
+        """
+        6.5@426,596.25 6.5@426,587.25 7.5@54,698.25 14@54,678.25 7.5@54,655.25 10.5@160,654.25 7.5@54,634.25
+        10.5@160,633.25 7.5@54,613.25 10.5@160,612.25 7.5@54,592.25 10.5@160,591.25 7.5@54,571.25
+        10.5@160,570.25 7.5@54,550.25 10.5@160,549.25 7.5@54,529.25 10.5@160,528.25 7.5@54,508.25
+        10.5@160,507.25 10@54,476.25 10@54,463.25 7.5@54,416.5 14@54,396.5 7.5@54,373.5 10.5@160,372.5
+        7.5@54,352.5 10.5@160,351.5 7.5@54,331.5 10.5@160,330.5 7.5@54,310.5 10.5@160,309.5 7.5@54,289.5
+        10.5@160,288.5 7.5@54,268.5 10.5@160,267.5 7.5@54,212.75 14@54,192.75 14@54,177.75 7.5@54,154.75
+        10.5@160,153.75 7.5@54,133.75 10.5@160,132.75 7.5@54,112.75 10.5@160,111.75 7.5@54,91.75
+        10.5@160,90.75 7.5@54,70.75 10.5@160,69.75
+        """,
+        """
+        7.5@54,729 10.5@160,728 7.5@54,708 10.5@160,707 7.5@54,687 10.5@160,686 10.5@160,672 10.5@160,658
+        10.5@160,644 7.5@54,624 10.5@160,623 10@54,592 10@54,579 10@54,566 10@54,553 10@54,540 10@54,527
+        10@54,514 10@54,501 10@54,488 10@54,475 10@54,462 10@54,449 10@54,436 10@54,423 10@54,410 10@54,397
+        10@54,384 10@54,371 10@54,358 10@54,345 10@54,332 10@54,319 10@54,306 10@54,293 10@54,280 10@54,267
+        10@54,254 10@54,241 10@54,228 10@54,215 7.5@54,168.25 14@54,148.25 7.5@54,125.25 10.5@160,124.25
+        7.5@54,104.25 10.5@160,103.25 7.5@54,83.25 10.5@160,82.25
+        """,
+        """
+        7.5@54,729 10.5@160,728 7.5@54,708 10.5@160,707 7.5@54,687 10.5@160,686 10@54,655 7.5@54,608.25
+        14@54,588.25 7.5@54,565.25 10.5@160,564.25 7.5@54,544.25 10.5@160,543.25 7.5@54,523.25
+        10.5@160,522.25 7.5@54,502.25 10.5@160,501.25 7.5@54,481.25 10.5@160,480.25 7.5@54,460.25
+        10.5@160,459.25 7.5@54,439.25 10.5@160,438.25 7.5@54,418.25 10.5@160,417.25 7.5@54,397.25
+        10.5@160,396.25 7.5@54,376.25 10.5@160,375.25 7.5@54,355.25 10.5@160,354.25 10@54,323.25
+        10@54,310.25 10@54,297.25 10@54,284.25 7.5@54,237.5 14@54,217.5 7.5@54,194.5 10.5@160,193.5
+        7.5@54,173.5 10.5@160,172.5 7.5@54,152.5 10.5@160,151.5 7.5@54,131.5 10.5@160,130.5 7.5@54,110.5
+        10.5@160,109.5 7.5@54,89.5 10.5@160,88.5 7.5@54,68.5 10.5@160,67.5
+        """,
+        """
+        7.5@54,729 10.5@160,728 7.5@54,708 10.5@160,707 7.5@54,687 10.5@160,686 7.5@54,666 10.5@160,665
+        7.5@54,610.25 14@54,590.25 7.5@54,567.25 10.5@160,566.25 7.5@54,546.25 10.5@160,545.25 7.5@54,525.25
+        10.5@160,524.25 7.5@54,504.25 10.5@160,503.25 7.5@54,483.25 10.5@160,482.25 10@54,451.25
+        10@54,438.25 7.5@54,391.5 14@54,371.5 7.5@54,348.5 10.5@160,347.5 7.5@54,327.5 10.5@160,326.5
+        7.5@54,306.5 10.5@160,305.5 7.5@54,285.5 10.5@160,284.5 7.5@54,264.5 10.5@160,263.5 7.5@54,208.75
+        14@54,188.75 7.5@54,165.75 10.5@160,164.75 7.5@54,144.75 10.5@160,143.75 7.5@54,123.75
+        10.5@160,122.75 7.5@54,102.75 10.5@160,101.75 7.5@54,81.75 10.5@160,80.75
+        """,
+        """
+        10@54,728 10@54,715 10@54,702 10@54,689 10@54,676 10@54,663
+        """,
+    ]
 }

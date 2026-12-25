@@ -1,173 +1,183 @@
 import SwiftUI
 
-/// The three type roles from `design/tokens.md`.
+/// The seven faces the app ships, by PostScript name (`design/tokens.md`,
+/// "Typography"). Source Serif's optical size follows the role: Display from
+/// 36 pt, Subhead from 19 to 27, Regular and It below.
 ///
-/// `nonisolated` explicitly (011/T005): `PDFComposer` resolves these same
-/// PostScript names off the main actor — one source of face names keeps
-/// `FontRegistrationTests`' guarantee covering the PDF — and the project's
-/// MainActor default would otherwise make that call site a compile error.
-/// Pure data; nothing here needs an actor.
-nonisolated enum FontFamily: Sendable {
-    /// Archivo 600 — screen titles, hero figures, dial numerals.
-    case display
-    /// IBM Plex Sans — list text, labels, form fields.
-    case body
-    /// IBM Plex Mono — money, serial numbers, dates, all-caps labels.
-    case mono
-
-    /// The actual face for a weight, rather than one face with `.weight()`
-    /// applied on top — that synthesizes an approximation instead of using the
-    /// drawn one, which is the whole reason for shipping separate files.
-    func postScriptName(for weight: Font.Weight) -> String {
-        switch self {
-        case .display:
-            // tokens.md specifies Archivo 600 only.
-            "Archivo-SemiBold"
-        case .body:
-            switch weight {
-            case .semibold: "IBMPlexSans-SemiBold"
-            case .medium: "IBMPlexSans-Medium"
-            default: "IBMPlexSans-Regular"
-            }
-        case .mono:
-            switch weight {
-            case .medium: "IBMPlexMono-Medium"
-            default: "IBMPlexMono-Regular"
-            }
-        }
-    }
-
-    /// What the system substitutes while the real faces are missing. Mono has
-    /// to stay monospaced: the design leans on tabular figures to keep price
-    /// columns aligned, and a proportional fallback would quietly break that.
-    var systemFallbackDesign: Font.Design {
-        switch self {
-        case .display, .body: .default
-        case .mono: .monospaced
-        }
-    }
+/// `Font.custom` falls back to the system font without a word when a name is
+/// wrong or its file isn't in `UIAppFonts` (`Config/Info.plist`), so
+/// `FontRegistrationTests` checks every case.
+///
+/// `nonisolated` because the PDF is composed off the main actor.
+nonisolated enum FontFace: String, CaseIterable, Sendable {
+    case sansRegular = "Inter-Regular"
+    case sansMedium = "Inter-Medium"
+    case sansSemiBold = "Inter-SemiBold"
+    /// `barTitle` on screen, and the PDF's text.
+    case serifRegular = "SourceSerif4-Regular"
+    case serifItalic = "SourceSerif4-It"
+    case serifSubhead = "SourceSerif4Subhead-Regular"
+    case serifDisplay = "SourceSerif4Display-Regular"
 }
 
-/// Named type roles. Views ask for `theme.typography.rowTitle`, never for a
-/// point size.
+/// Named type roles, from the "Typography" table in `design/tokens.md`. Views
+/// ask for `theme.typography.rowTitle`, never for a point size. Every role
+/// follows the iPhone's text-size setting (`TypeGrowthTests`).
 struct ThemeTypography: Sendable, Equatable {
-    /// The faces in `Trove/Fonts/` are registered through `UIAppFonts` in
-    /// `Config/Info.plist`. `FontRegistrationTests` asserts every name this
-    /// type asks for is actually registered, because `Font.custom` falls back
-    /// to the system font silently when it isn't — a typo'd PostScript name
-    /// looks like nothing happened.
-    ///
-    /// Set to `false` to render the whole app on system faces.
-    static let customFontsInstalled = true
+    /// A page's one large figure. Drawn through `PageFigure`.
+    let total: Font
+    /// A page's title, on up to two lines. Drawn through `PageTitle`.
+    let title: Font
+    /// A name too long for `title`.
+    let titleLong: Font
+    /// The small title of a scrolled header.
+    let barTitle: Font
+    /// Either of a page's two figures.
+    let figure: Font
+    /// A heading.
+    let heading: Font
+    /// The rating numerals.
+    let numeral: Font
+    /// A figure in a pair.
+    let stat: Font
+    /// A row's money.
+    let rowFigure: Font
+    /// A money field.
+    let moneyInput: Font
 
-    /// The Dashboard's title — its drill-down path — at 30 pt. The list
-    /// screens' titles grew past it (`listTitle`); this one stayed, since the
-    /// deeper category paths overflow the header at 34 (`018` spec Decision
-    /// 23, settled by measurement).
-    let screenTitle: Font
-    /// The list screens' page title — Items, Plans, the Wishlist — at 34 pt,
-    /// about the system's large-title size, in `screenTitle`'s family and
-    /// weight (`018` spec Decision 23). Grown so it no longer reads small
-    /// beside the header's glass controls, and centred on them
-    /// (`TitleRowLayout`); where a narrower phone leaves it too little room
-    /// it shrinks to fit rather than ending in "…" (`ListTitle`).
-    let listTitle: Font
-    /// The dashboard's total, and only that. tokens.md caps hero figures at 34
-    /// but calls out "larger for the dashboard's primary total"; measured off
-    /// Design's mock it's about double the secondary figures beside it.
-    let heroFigureDashboard: Font
-    /// The `$` on that total, drawn smaller and raised rather than scaled with
-    /// the digits — at 68pt a full-size currency symbol swamps the number.
-    let heroFigureSymbol: Font
-    /// The app's name in the dashboard header, letterspaced.
-    let wordmark: Font
-    let heroFigure: Font
-    let heroFigureSecondary: Font
-    let formInput: Font
-    /// The headline on an empty state.
-    ///
-    /// No new size: it reuses tokens.md's 19pt step (the form-input row) on the
-    /// display face at semibold, which is the difference between a heading and
-    /// a field. `screenTitle` would be wrong on the list screens, where the
-    /// fixed header above is already carrying a 34pt title and a second one
-    /// under it reads as two screens stacked.
-    let emptyStateTitle: Font
+    /// Supporting lines.
+    let italic: Font
+    /// A row's supporting line.
+    let rowItalic: Font
+    /// The number beside a row.
+    let marginNumber: Font
+
+    /// Names in rows.
     let rowTitle: Font
-    /// The three button registers `tokens.md` gives the Market section
-    /// (`002`), and the first named button roles in the theme: every button
-    /// before them reused `body` or `rowTitle`, which have no weight to
-    /// carry the filled/outlined/text hierarchy the section's button rule
-    /// depends on. Added here rather than inlined as point sizes so the
-    /// rule stays readable at the call site.
-    /// Filled — the action that writes the person's own number.
-    let buttonProminent: Font
-    /// Outlined — the action that only fetches.
     let button: Font
-    /// Text buttons and the outward link.
-    let buttonCompact: Font
+    let buttonSmall: Font
+    /// Text buttons and links.
+    let textButton: Font
     let body: Font
-    let secondary: Font
-    /// Money.
-    let monoValue: Font
-    /// Serial numbers, dates.
-    let monoMeta: Font
-    /// All-caps section and field labels. Pair with `ThemeMetrics.monoLabelTracking`.
-    let monoLabel: Font
+    let chip: Font
+    let chipChosen: Font
+    let note: Font
+    /// The label over one of two or three figures side by side.
+    let statLabel: Font
+    /// Text fields.
+    let input: Font
+    /// Small caps. Drawn through `eyebrow(color:)`, which adds the capitals
+    /// and the tracking.
+    let eyebrow: Font
 
-    /// The dial's numeral, sized from the dial itself.
-    ///
-    /// One fixed size can't serve a 40pt dial in a list row and a 130pt one on
-    /// the detail screen — at 26pt the numeral all but fills the small one.
-    func dialNumeral(diameter: CGFloat) -> Font {
-        Self.font(.display, size: max(diameter * 0.30, 11), weight: .semibold)
+    /// The one way a role is made. The size is the one at the default text
+    /// size, and the font grows from there at `style`'s own rate. SwiftUI
+    /// reads the setting itself, so an open screen updates.
+    static func font(_ face: FontFace, size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
+        .custom(face.rawValue, size: size, relativeTo: style)
     }
 
-    /// Every PostScript name the app can ask for. `UIAppFonts` has to list a
-    /// file for each of these, and `FontRegistrationTests` checks that it does.
-    static let requiredPostScriptNames: [String] = [
-        FontFamily.display.postScriptName(for: .semibold),
-        FontFamily.body.postScriptName(for: .regular),
-        FontFamily.body.postScriptName(for: .medium),
-        FontFamily.body.postScriptName(for: .semibold),
-        FontFamily.mono.postScriptName(for: .regular),
-        FontFamily.mono.postScriptName(for: .medium),
-    ]
-
-    static func font(
-        _ family: FontFamily,
-        size: CGFloat,
-        weight: Font.Weight = .regular
-    ) -> Font {
-        guard customFontsInstalled else {
-            return .system(size: size, weight: weight, design: family.systemFallbackDesign)
-        }
-        return .custom(family.postScriptName(for: weight), fixedSize: size)
+    private static func font(_ face: FontFace, _ role: SerifRole) -> Font {
+        font(face, size: role.size, relativeTo: role.growsLike)
     }
 }
 
 extension ThemeTypography {
-    /// Sizes are fixed rather than Dynamic Type-relative, matching the exact
-    /// point values in `design/tokens.md`. Where tokens.md gives a range, the
-    /// value here is the one that matches Design's own build; ranges resolve
-    /// per-screen as those screens get built.
+    /// Each style is chosen for how fast it grows, not for its own size: the
+    /// largest figures take `largeTitle`, which grows least, so money still
+    /// fits a phone at the largest text size. `eyebrow` takes `title2` because
+    /// tracked capitals are wide.
+    ///
+    /// Source Serif's digits are one width already. Inter's are only when
+    /// asked, and two Inter roles ask: `eyebrow` for the dates and totals down
+    /// a list, and `button` for the amount that changes under the market
+    /// slider. The others don't, because the same switch widens Inter's
+    /// hyphen, which shows in prose and in a name like "NT1-A".
     static let standard = ThemeTypography(
-        screenTitle: font(.display, size: 30, weight: .semibold),
-        listTitle: font(.display, size: 34, weight: .semibold),
-        heroFigureDashboard: font(.display, size: 68, weight: .semibold),
-        heroFigureSymbol: font(.display, size: 28, weight: .semibold),
-        wordmark: font(.display, size: 20, weight: .semibold),
-        heroFigure: font(.display, size: 34, weight: .semibold),
-        heroFigureSecondary: font(.display, size: 26, weight: .semibold),
-        formInput: font(.body, size: 19),
-        emptyStateTitle: font(.display, size: 19, weight: .semibold),
-        rowTitle: font(.body, size: 15, weight: .medium),
-        buttonProminent: font(.body, size: 13.5, weight: .semibold),
-        button: font(.body, size: 13.5, weight: .medium),
-        buttonCompact: font(.body, size: 13, weight: .medium),
-        body: font(.body, size: 13.5),
-        secondary: font(.body, size: 12.5),
-        monoValue: font(.mono, size: 15, weight: .medium),
-        monoMeta: font(.mono, size: 11.5),
-        monoLabel: font(.mono, size: 10.5, weight: .medium)
+        total: font(.serifDisplay, .total),
+        title: font(.serifDisplay, .title),
+        titleLong: font(.serifDisplay, .titleLong),
+        barTitle: font(.serifRegular, size: 18, relativeTo: .subheadline),
+        figure: font(.serifDisplay, .figure),
+        heading: font(.serifSubhead, .heading),
+        numeral: font(.serifSubhead, size: 27, relativeTo: .title),
+        stat: font(.serifSubhead, .stat),
+        rowFigure: font(.serifSubhead, .rowFigure),
+        moneyInput: font(.serifSubhead, size: 19, relativeTo: .title3),
+        italic: font(.serifItalic, size: 14.5, relativeTo: .subheadline),
+        rowItalic: font(.serifItalic, size: 13, relativeTo: .footnote),
+        marginNumber: font(.serifItalic, size: 11, relativeTo: .caption2),
+        rowTitle: font(.sansMedium, size: 15, relativeTo: .subheadline),
+        button: font(.sansMedium, size: 15, relativeTo: .subheadline).monospacedDigit(),
+        buttonSmall: font(.sansMedium, size: 13.5, relativeTo: .footnote),
+        textButton: font(.sansMedium, size: 14.5, relativeTo: .subheadline),
+        body: font(.sansRegular, size: 15, relativeTo: .subheadline),
+        chip: font(.sansRegular, size: 14, relativeTo: .subheadline),
+        chipChosen: font(.sansMedium, size: 14, relativeTo: .subheadline),
+        note: font(.sansRegular, size: 14.5, relativeTo: .subheadline),
+        statLabel: font(.sansRegular, size: 13, relativeTo: .footnote),
+        input: font(.sansRegular, size: 17, relativeTo: .body),
+        eyebrow: font(.sansSemiBold, size: EyebrowStyle.size, relativeTo: EyebrowStyle.growsLike).monospacedDigit()
     )
+}
+
+// MARK: - Serif roles
+
+/// A serif role with what comes with its font: the tracking and the line
+/// height, both shares of the type (`design/tokens.md`, "Typography").
+struct SerifRole {
+    let font: KeyPath<ThemeTypography, Font>
+    let size: CGFloat
+    let growsLike: Font.TextStyle
+    let tracking: CGFloat
+    let lineHeight: CGFloat
+    /// How far the text starts left of its place. A large letter has room of
+    /// its own at the left, and would stand inside the gutter.
+    var hang: CGFloat = 0
+
+    /// How far the letters move up in their line. SwiftUI sets a tight line's
+    /// letters too low. The prototype centers them: half the line and half of
+    /// Source Serif's ascent less its descent, 1.036 and 0.335.
+    var rise: CGFloat { 1 - (lineHeight / 2 + (1.036 - 0.335) / 2) }
+
+    static let total = SerifRole(font: \.total, size: 58, growsLike: .largeTitle, tracking: -0.03, lineHeight: 1, hang: 2)
+    static let title = SerifRole(font: \.title, size: 47, growsLike: .largeTitle, tracking: -0.022, lineHeight: 1.02, hang: 2)
+    static let titleLong = SerifRole(font: \.titleLong, size: 36, growsLike: .largeTitle, tracking: -0.022, lineHeight: 1.02, hang: 2)
+    static let figure = SerifRole(font: \.figure, size: 36, growsLike: .largeTitle, tracking: -0.012, lineHeight: 1.15)
+    static let heading = SerifRole(font: \.heading, size: 25, growsLike: .title, tracking: -0.012, lineHeight: 1.15)
+    static let stat = SerifRole(font: \.stat, size: 23, growsLike: .title2, tracking: -0.012, lineHeight: 1.15)
+    static let rowFigure = SerifRole(font: \.rowFigure, size: 19, growsLike: .title3, tracking: -0.012, lineHeight: 1.2)
+}
+
+private struct SerifStyle: ViewModifier {
+    let role: SerifRole
+
+    @Environment(\.theme) private var theme
+    /// Tracking is a length, so it grows here by hand. The type is what is
+    /// scaled, since a metric is rounded and the tracking is under a point.
+    @ScaledMetric private var size: CGFloat
+
+    init(role: SerifRole) {
+        self.role = role
+        _size = ScaledMetric(wrappedValue: role.size, relativeTo: role.growsLike)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .font(theme.typography[keyPath: role.font])
+            .tracking(size * role.tracking)
+            .lineHeight(.multiple(factor: role.lineHeight))
+            // Padding, so that a row lined up on its baselines follows.
+            .padding(.top, -size * role.rise)
+            .padding(.bottom, size * role.rise)
+            .padding(.leading, -role.hang)
+    }
+}
+
+extension View {
+    /// A serif title, heading or figure: the font, its tracking and its line
+    /// height, as `eyebrow(color:)` is for small caps.
+    func serif(_ role: SerifRole) -> some View {
+        modifier(SerifStyle(role: role))
+    }
 }

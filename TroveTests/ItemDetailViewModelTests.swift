@@ -1632,56 +1632,123 @@ struct ItemDetailSoldTests {
 
     // MARK: - A refused save
 
-    /// The three intents' failure path, structurally — the shape
-    /// `aRefusedAdoptSaveReportsAndCloses` uses, and for the same reason: an
-    /// in-memory `save()` can't be made to throw on demand, and no
-    /// `SaveFailingContext` exists in this tree.
-    ///
-    /// What it guards is that a refused save leaves the item exactly as it is
-    /// stored — still owned after a refused mark, still sold after a refused
-    /// return: one save per intent, the rollback that discards the
-    /// half-written change, the `load()` that re-reads what is actually
-    /// there, and `false` as the answer, all of them inside the catch and the
-    /// rollback nowhere else.
-    ///
-    /// The Sell Plan's own `markSold(_:sale:)` is the fourth intent on the
-    /// same path and is scanned here beside the three, so one host can't drift
-    /// from the other. It carries one extra anchor: 006 plan §3 has it report
-    /// the refusal in `saveFailureMessage`, which the detail screen surfaces
-    /// its own way. The Items list's swipe (014 §5) is the fifth, reporting in
-    /// the message *it* has, `loadFailureMessage`.
-    @Test func aRefusedSaveRollsBackAndReReadsWhatIsStored() throws {
-        // (file, signature, the failure message the host must also set)
-        let intents: [(String, String, String?)] = [
-            ("Trove/ViewModels/ItemDetailViewModel.swift", "func markSold(_ sale: Sale) -> Bool", nil),
-            ("Trove/ViewModels/ItemDetailViewModel.swift", "func editSale(_ sale: Sale) -> Bool", nil),
-            ("Trove/ViewModels/ItemDetailViewModel.swift", "func returnToCollection() -> Bool", nil),
-            ("Trove/ViewModels/SellPlanViewModel.swift", "func markSold(_ item: Item, sale: Sale) -> Bool", "saveFailureMessage ="),
-            ("Trove/ViewModels/ItemListViewModel.swift", "func markSold(_ item: Item, sale: Sale) -> Bool", "loadFailureMessage ="),
-        ]
-        var sources: [String: String] = [:]
-        for path in Set(intents.map(\.0)) {
-            sources[path] = try SourceScan.production(path)
-        }
-        for (path, signature, failureMessage) in intents {
-            let code = try #require(sources[path])
-            let bodies = SourceScan.closureBodies(after: signature, in: code)
-            try #require(bodies.count == 1, "expected exactly one \(signature) in \(path)")
-            let body = bodies[0]
-            #expect(body.ranges(of: "modelContext.save()").count == 1, "\(signature) must save exactly once")
+    enum SaleIntent: CaseIterable { case page, correction, returned, sellPlan, list }
 
-            let catches = SourceScan.closureBodies(after: "} catch", in: body)
-            try #require(catches.count == 1, "expected exactly one catch block in \(signature)")
-            #expect(catches[0].contains("modelContext.rollback()"), "\(signature): the refused save must roll the context back")
-            #expect(catches[0].contains("load()"), "\(signature): the refused save must re-read what is stored")
-            #expect(catches[0].contains("return false"), "\(signature): the refused save must answer false")
-            if let failureMessage {
-                #expect(catches[0].contains(failureMessage), "\(signature): the refused save must report itself (plan §3)")
-            }
-
-            let outsideCatch = body.replacingOccurrences(of: catches[0], with: "")
-            #expect(!outsideCatch.contains("rollback()"), "\(signature): rollback belongs to the failure path only")
+    /// The five intents that write a sale, when the store refuses: each asks
+    /// for one save, answers false, leaves the item as it was stored with
+    /// nothing pending, reads again what is stored, and says why. Returning an
+    /// item is the one with no message, having no sheet to show it.
+    ///
+    /// Its mutations, each red for the intent it was made in: the message not
+    /// set; `true` answered; no `rollback()`; no `load()` after it; the save
+    /// past `saveContext`.
+    @Test(arguments: SaleIntent.allCases)
+    func aRefusedSaveRollsBackAndReReadsWhatIsStored(intent: SaleIntent) throws {
+        struct Refused: LocalizedError { var errorDescription: String? { "The store refused" } }
+        let container = try makeInMemoryContainer(), context = ModelContext(container)
+        let item = Item(name: "Telecaster", purchasePriceCents: 100_000, currentValueCents: 130_000, desireToKeep: 1)
+        let plan = WishlistItem(name: "Rickenbacker 330", estimatedCostCents: 240_000)
+        context.insert(item)
+        context.insert(plan)
+        let isSold = intent == .correction || intent == .returned
+        if isSold {
+            try ItemSaleStore.markSold(item, sale: sale(90_000), toward: plan, at: now, in: context)
+        } else {
+            plan.plannedSaleItems = [item]
         }
+        try context.save()
+
+        var saves = 0
+        let refuse: (ModelContext) throws -> Void = { _ in
+            saves += 1
+            throw Refused()
+        }
+        let page = ItemDetailViewModel(modelContext: context, itemID: item.id, now: { self.now }, saveContext: refuse)
+        let sellPlan = SellPlanViewModel(modelContext: context, wishlistItemID: plan.id, now: { self.now }, saveContext: refuse)
+        let list = ItemListViewModel(modelContext: context, now: { self.now }, saveContext: refuse)
+        page.load()
+        sellPlan.load()
+        list.load()
+
+        let answer = switch intent {
+        case .page: page.markSold(sale())
+        case .correction: page.editSale(sale())
+        case .returned: page.returnToCollection()
+        case .sellPlan: sellPlan.markSold(item, sale: sale())
+        case .list: list.markSold(item, sale: sale())
+        }
+        #expect(!answer && saves == 1, "answered \(answer) after \(saves) saves")
+        let message = switch intent {
+        case .page, .correction: page.saleFailureMessage
+        case .returned: "The store refused"
+        case .sellPlan: sellPlan.saveFailureMessage
+        case .list: list.loadFailureMessage
+        }
+        #expect(message == "The store refused")
+
+        #expect(!context.hasChanges, "the refused sale is still pending")
+        let stored = try #require(try ModelContext(container).fetch(FetchDescriptor<Item>()).first)
+        for item in [item, stored] {
+            #expect(item.sale == (isSold ? sale(90_000) : nil))
+            #expect(item.soldTowardWishlistItem?.name == (isSold ? "Rickenbacker 330" : nil))
+            #expect(item.plannedForWishlistItems?.map(\.name) == (isSold ? [] : ["Rickenbacker 330"]))
+        }
+
+        // Changed on another device since, which only a new read can show.
+        let elsewhere = ModelContext(container)
+        if intent == .sellPlan || intent == .list {
+            elsewhere.insert(Item(name: "Blues Junior", currentValueCents: 50_000, desireToKeep: 1))
+        } else {
+            elsewhere.delete(try #require(try elsewhere.fetch(FetchDescriptor<Item>()).first))
+        }
+        try elsewhere.save()
+        switch intent {
+        case .page:
+            page.markSold(sale())
+            #expect(page.item == nil)
+        case .correction:
+            page.editSale(sale())
+            #expect(page.item == nil)
+        case .returned:
+            page.returnToCollection()
+            #expect(page.item == nil)
+        case .sellPlan:
+            sellPlan.markSold(item, sale: sale())
+            #expect(sellPlan.candidates.count == 2)
+        case .list:
+            list.markSold(item, sale: sale())
+            #expect(list.items.count == 2)
+        }
+    }
+
+    /// The page found its item deleted elsewhere, and a sale is still tried: the
+    /// sheet has to be told, or it would close as if it had saved. A page that
+    /// hasn't re-read the store yet isn't covered here. The message
+    /// doesn't outlive the refusal.
+    ///
+    /// Its mutations: either intent's message for a missing item not set → red,
+    /// that one.
+    @Test func aSaleOfAnItemThatIsGoneSaysSo() throws {
+        let context = try makeInMemoryContext()
+        let id = UUID()
+        let page = ItemDetailViewModel(modelContext: context, itemID: id, now: { self.now })
+        page.load()
+        try #require(page.item == nil)
+        #expect(!page.markSold(sale()))
+        #expect(page.saleFailureMessage == SaleCopy.itemGone)
+
+        let item = Item(name: "Telecaster")
+        item.id = id
+        context.insert(item)
+        try context.save()
+        page.load()
+        #expect(page.markSold(sale()) && page.saleFailureMessage == nil)
+
+        context.delete(item)
+        try context.save()
+        page.load()
+        #expect(!page.editSale(sale()))
+        #expect(page.saleFailureMessage == SaleCopy.itemGone)
     }
 
     // MARK: - Seeding the sheet (P1, G19)

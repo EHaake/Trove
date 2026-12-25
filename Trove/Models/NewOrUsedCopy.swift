@@ -15,12 +15,12 @@ nonisolated enum NewOrUsedCopy {
     // MARK: - Field labels
 
     /// The form's and the purchase sheet's field label. Form labels go
-    /// through `.monoLabel()`, which uppercases, so the spec's **BOUGHT** is
+    /// through `.eyebrow()`, which uppercases, so the spec's **BOUGHT** is
     /// this string rendered.
     static let boughtLabel = "Bought"
 
     /// The wishlist form's field label and the wanted item's details row.
-    /// The spec's **LOOKING FOR** is this string through `.monoLabel()`.
+    /// The spec's **LOOKING FOR** is this string through `.eyebrow()`.
     static let lookingForLabel = "Looking for"
 
     // MARK: - Chips
