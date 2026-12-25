@@ -1244,6 +1244,13 @@ once, and the screens not converted only have to work and pass.
   Reverb" line can end in a dot when it wraps.
 
 - [ ] **T019 — The PDF, and everything old leaves.**
+  **Run as two halves (2026-12-24)**: T019a, the PDF alone, beside T016, since it shares no
+  file with a screen; T019, everything else below, after T017.
+  **T019a done (2026-12-24)**: G17 holds all 211 recorded lines of the invented example. Inter is
+  6.2% wider than the old face and moved rows across pages, so a decision review tracked it by
+  −2.5% in the PDF alone (plan §9). 2,258 tests pass, 28 known issues; 3 mutations red. A
+  category path that wraps is 1 pt taller than before. Left for T019: the six font files and
+  their plist lines, `FontFamily`, and two comments in `ThemeTypography.swift`.
   Per plan §7, §9; criteria 1, 13. **First**, before any change, record the PDF with the
   shipped typefaces: page count, each entry's page, each text run's size, and each old
   face's line height at each size. Then the faces, the line heights and `isMoney`. Then
@@ -1479,3 +1486,5 @@ here too.
 | T018a (`sdd-implementer`) | implementation | 410,829 (70 tool uses, 51 min) | Green; no fix needed |
 | T014a (`sdd-implementer`) | implementation | 300,978 (68 tool uses, 155 min) | Green; merged by the orchestrator with T015 |
 | T018b (`sdd-implementer`) | implementation | 417,911 (91 tool uses, 63 min) | Green; no fix needed. Found and fixed a scroll that moved the slider |
+| T019a (`sdd-implementer`, two rounds) | implementation | see run log (first round 196,848, 33 tool uses, 16 min) | Stopped on a judgment call: page breaks moved; built after the review |
+| T019a decision (`skeptical-reviewer`) | top | 62,847 (4 tool uses, 1 min) | Track Inter by −2.5% in the PDF alone |

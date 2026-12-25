@@ -135,14 +135,13 @@ nonisolated struct CSVTable: Sendable {
 nonisolated struct PDFField: Sendable {
     let label: String
     let value: String
-    /// Money, dates, and serials draw in the mono face — the same per-row
-    /// distinction the detail screens make.
-    let isMono: Bool
+    /// Money draws in the serif, everything else in the sans.
+    let isMoney: Bool
 
-    init(label: String, value: String, isMono: Bool = false) {
+    init(label: String, value: String, isMoney: Bool = false) {
         self.label = label
         self.value = value
-        self.isMono = isMono
+        self.isMoney = isMoney
     }
 }
 
@@ -258,13 +257,12 @@ extension PDFEntry {
         if let soldDate = record.soldDate, let salePriceCents = record.salePriceCents {
             fields.append(PDFField(
                 label: "Sold",
-                value: ExportSchema.day(from: soldDate, timeZone: timeZone),
-                isMono: true
+                value: ExportSchema.day(from: soldDate, timeZone: timeZone)
             ))
             fields.append(PDFField(
                 label: "Sold for",
                 value: salePriceCents.formattedAsWholeCurrency(currencyCode: record.currencyCode),
-                isMono: true
+                isMoney: true
             ))
             if let saleLocation = record.saleLocation, !saleLocation.isEmpty {
                 fields.append(PDFField(label: "Sold at", value: saleLocation))
@@ -287,35 +285,34 @@ extension PDFEntry {
             PDFField(
                 label: "Paid",
                 value: record.purchasePriceCents.formattedAsWholeCurrency(currencyCode: record.currencyCode),
-                isMono: true
+                isMoney: true
             ),
             PDFField(
                 label: "Worth now",
                 value: record.currentValueCents
                     .map { $0.formattedAsWholeCurrency(currencyCode: record.currencyCode) }
                     ?? "Not yet valued",
-                isMono: record.currentValueCents != nil
+                isMoney: record.currentValueCents != nil
             ),
-            PDFField(label: "Currency", value: record.currencyCode, isMono: true),
+            PDFField(label: "Currency", value: record.currencyCode),
             // 020 R6: the one date field's label carries new/used — the same
             // function the item page's date row uses, so page and PDF cannot
             // drift; no second "Bought" field.
             PDFField(
                 label: NewOrUsedCopy.detailDateRowLabel(bought: record.bought),
-                value: ExportSchema.day(from: record.purchaseDate, timeZone: timeZone),
-                isMono: true
+                value: ExportSchema.day(from: record.purchaseDate, timeZone: timeZone)
             ),
         ]
         if let location = record.purchaseLocation, !location.isEmpty {
             fields.append(PDFField(label: "Bought from", value: location))
         }
-        fields.append(PDFField(label: "Desire to keep", value: "\(record.desireToKeep) / 5", isMono: true))
+        fields.append(PDFField(label: "Desire to keep", value: "\(record.desireToKeep) / 5"))
         fields.append(PDFField(label: "Condition", value: record.conditionRawValue.capitalized))
         if let conditionNotes = record.conditionNotes, !conditionNotes.isEmpty {
             fields.append(PDFField(label: "Condition notes", value: conditionNotes))
         }
         if let serial = record.serialNumber, !serial.isEmpty {
-            fields.append(PDFField(label: "Serial number", value: serial, isMono: true))
+            fields.append(PDFField(label: "Serial number", value: serial))
         }
 
         self.init(
@@ -336,10 +333,10 @@ extension PDFEntry {
             PDFField(
                 label: "Estimated cost",
                 value: record.estimatedCostCents.formattedAsWholeCurrency(currencyCode: record.currencyCode),
-                isMono: true
+                isMoney: true
             ),
-            PDFField(label: "Currency", value: record.currencyCode, isMono: true),
-            PDFField(label: "Desire to own", value: "\(record.desireToOwn) / 3", isMono: true),
+            PDFField(label: "Currency", value: record.currencyCode),
+            PDFField(label: "Desire to own", value: "\(record.desireToOwn) / 3"),
         ]
         // 020: omitted when not recorded, as empty condition notes are.
         if let lookingFor = record.lookingFor {
@@ -347,8 +344,7 @@ extension PDFEntry {
         }
         fields.append(PDFField(
             label: "Added",
-            value: ExportSchema.day(from: record.createdAt, timeZone: timeZone),
-            isMono: true
+            value: ExportSchema.day(from: record.createdAt, timeZone: timeZone)
         ))
 
         self.init(

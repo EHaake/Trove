@@ -3,11 +3,6 @@ import CoreText
 import Foundation
 import ImageIO
 import SwiftData
-// SwiftUI here is for `Font.Weight` alone — `FontFamily.postScriptName(for:)`
-// takes it, and reusing that one source of face names is what keeps
-// `FontRegistrationTests` covering the PDF (plan.md's typography decision).
-// Nothing else from SwiftUI belongs in this module.
-import SwiftUI
 
 nonisolated enum PDFComposerError: Error {
     case contextUnavailable
@@ -34,22 +29,43 @@ nonisolated enum PrintPalette {
     }
 }
 
-/// The print type scale — the same three faces as the app via
-/// `FontFamily.postScriptName(for:)`, at a deliberately separate,
-/// print-specific set of sizes (plan.md: `ThemeTypography` holds opaque
-/// screen-sized `Font` values, so sizes can't be shared; nobody should later
-/// "unify" them).
-nonisolated enum PrintType {
-    static func display(_ size: CGFloat) -> CTFont {
-        CTFontCreateWithName(FontFamily.display.postScriptName(for: .semibold) as CFString, size, nil)
-    }
+/// The print type scale: the app's faces, from `FontFace` so that
+/// `FontRegistrationTests` covers the PDF, at sizes of its own (plan.md:
+/// `ThemeTypography` holds opaque screen-sized `Font` values, so sizes can't
+/// be shared; nobody should later "unify" them).
+///
+/// `lineHeight` is what one line of the face used before `025` took, measured.
+/// Holding it keeps every page laid out as it was.
+nonisolated struct PrintType {
+    let face: FontFace
+    let size: CGFloat
+    let lineHeight: CGFloat
 
-    static func sans(_ size: CGFloat) -> CTFont {
-        CTFontCreateWithName(FontFamily.body.postScriptName(for: .regular) as CFString, size, nil)
-    }
+    static let wordmark = PrintType(face: .serifDisplay, size: 26, lineHeight: 29)
+    static let title = PrintType(face: .serifSubhead, size: 20, lineHeight: 23)
+    static let name = PrintType(face: .serifSubhead, size: 14, lineHeight: 15)
+    static let total = PrintType(face: .serifSubhead, size: 15, lineHeight: 20)
+    static let money = PrintType(face: .serifRegular, size: 10.5, lineHeight: 14)
+    static let text = PrintType(face: .sansRegular, size: 10.5, lineHeight: 14)
+    static let notes = PrintType(face: .sansRegular, size: 10, lineHeight: 13)
+    static let floorNote = PrintType(face: .sansRegular, size: 9.5, lineHeight: 13)
+    static let credit = PrintType(face: .sansRegular, size: 6.5, lineHeight: 9)
+    static let label = PrintType(face: .sansMedium, size: 7.5, lineHeight: 11)
 
-    static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> CTFont {
-        CTFontCreateWithName(FontFamily.mono.postScriptName(for: weight) as CFString, size, nil)
+    /// Inter is wider than the face it replaced. Set this much closer, the
+    /// notes of the example in `PDFComposerTests` take the lines they took.
+    /// Another document can still differ by a line.
+    var tracking: CGFloat { face == .sansRegular ? -0.025 * size : 0 }
+
+    var font: CTFont { CTFontCreateWithName(face.rawValue as CFString, size, nil) }
+
+    var paragraphStyle: CTParagraphStyle {
+        withUnsafePointer(to: lineHeight) { height in
+            let settings = [CTParagraphStyleSpecifier.minimumLineHeight, .maximumLineHeight].map {
+                CTParagraphStyleSetting(spec: $0, valueSize: MemoryLayout<CGFloat>.size, value: height)
+            }
+            return CTParagraphStyleCreate(settings, settings.count)
+        }
     }
 }
 
@@ -131,18 +147,18 @@ nonisolated enum PDFComposer {
         // nothing (spec P4) — and only for a `.fetched` leading photo, which
         // is what `photoCredit` already means (guard G11).
         let creditText = (hasPhoto ? entry.photoCredit : nil).map {
-            styled($0, font: PrintType.sans(6.5), color: PrintPalette.secondary)
+            styled($0, .credit, color: PrintPalette.secondary)
         }
         let creditHeight = creditText.map { creditGap + measuredHeight($0, width: photoBox.width) } ?? 0
         let photoColumnHeight = hasPhoto ? photoBox.height + creditHeight : 0
 
         let eyebrowText = styled(
             entry.eyebrow.uppercased(),
-            font: PrintType.mono(7.5, weight: .medium),
+            .label,
             color: PrintPalette.secondary,
             kern: 1.2
         )
-        let nameText = styled(entry.name, font: PrintType.display(14), color: PrintPalette.ink)
+        let nameText = styled(entry.name, .name, color: PrintPalette.ink)
 
         // Keep-together floor: rule, head, and the first field row (or the
         // photo box if taller) must fit, else the entry starts a new page.
@@ -203,7 +219,7 @@ nonisolated enum PDFComposer {
         if let notes = entry.notes {
             writer.advance(10)
             drawFlowed(
-                styled(notes, font: PrintType.sans(10), color: PrintPalette.ink),
+                styled(notes, .notes, color: PrintPalette.ink),
                 on: writer
             )
         }
@@ -247,13 +263,13 @@ nonisolated enum PDFComposer {
         (
             styled(
                 field.label.uppercased(),
-                font: PrintType.mono(7.5, weight: .medium),
+                .label,
                 color: PrintPalette.secondary,
                 kern: 1.0
             ),
             styled(
                 field.value,
-                font: field.isMono ? PrintType.mono(10.5) : PrintType.sans(10.5),
+                field.isMoney ? .money : .text,
                 color: PrintPalette.ink
             )
         )
@@ -338,11 +354,11 @@ nonisolated enum PDFComposer {
     /// formatters.
     private static func drawCover(_ cover: CoverSummary, on writer: PageWriter) {
         writer.beginPage()
-        writer.draw(styled("TROVE", font: PrintType.display(26), color: PrintPalette.ink, kern: 4))
+        writer.draw(styled("TROVE", .wordmark, color: PrintPalette.ink, kern: 4))
         writer.advance(14)
         writer.drawRule()
         writer.advance(30)
-        writer.draw(styled(cover.title, font: PrintType.display(20), color: PrintPalette.ink))
+        writer.draw(styled(cover.title, .title, color: PrintPalette.ink))
         writer.advance(14)
 
         let meta = [
@@ -351,7 +367,7 @@ nonisolated enum PDFComposer {
             countLine(for: cover),
         ]
         for line in meta {
-            writer.draw(styled(line, font: PrintType.mono(10.5), color: PrintPalette.secondary))
+            writer.draw(styled(line, .text, color: PrintPalette.secondary))
             writer.advance(7)
         }
         writer.advance(20)
@@ -366,7 +382,7 @@ nonisolated enum PDFComposer {
                 // a floor and the document says so.
                 writer.draw(styled(
                     "\(unvaluedCount) not yet valued — the value total is a floor",
-                    font: PrintType.sans(9.5),
+                    .floorNote,
                     color: PrintPalette.secondary
                 ))
                 writer.advance(6)
@@ -410,9 +426,9 @@ nonisolated enum PDFComposer {
     /// card can't spell it differently. The money sibling above forwards
     /// here, so there is one set of type sizes and advances, not two.
     private static func drawTotal(label: String, text: String, color: CGColor, on writer: PageWriter) {
-        writer.draw(styled(label, font: PrintType.mono(7.5, weight: .medium), color: PrintPalette.secondary, kern: 1.2))
+        writer.draw(styled(label, .label, color: PrintPalette.secondary, kern: 1.2))
         writer.advance(4)
-        writer.draw(styled(text, font: PrintType.mono(15, weight: .medium), color: color))
+        writer.draw(styled(text, .total, color: color))
         writer.advance(16)
     }
 
@@ -428,12 +444,14 @@ nonisolated enum PDFComposer {
 
     static func styled(
         _ string: String,
-        font: CTFont,
+        _ type: PrintType,
         color: CGColor,
-        kern: CGFloat = 0
+        kern: CGFloat? = nil
     ) -> NSAttributedString {
+        let kern = kern ?? type.tracking
         var attributes: [NSAttributedString.Key: Any] = [
-            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTFontAttributeName as String): type.font,
+            NSAttributedString.Key(kCTParagraphStyleAttributeName as String): type.paragraphStyle,
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): color,
         ]
         if kern != 0 {

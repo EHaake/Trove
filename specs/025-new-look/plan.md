@@ -501,6 +501,13 @@ swaps the faces and compares. The PDF asks for exact sizes and reads no text-siz
 T021 exports at the default and the largest size and compares them. Two files can differ in
 their date and document ID alone, so if the bytes differ the drawn pages are compared.
 
+**Width (decision review, 2026-12-24)**: Inter Regular sets wider than the old text face (6.2%
+in 10 pt notes), so in the PDF alone it is tracked by −2.5% of its size. The value lives once,
+on `PrintType`, and `styled` applies it for measuring and drawing alike. Inter Medium labels
+keep their own tracking; the serif has none. This is fitted to one example: another document's
+note can still take a line more or less. G17 holds the example's every line on every page
+against numbers recorded with the old faces, never re-recorded from the new.
+
 ## 10. Example data, screenshots, and the test command
 
 `-seedLook` fills the temporary store with invented things: eight owned items (one with a
@@ -589,7 +596,7 @@ from the screen and scrolls until the bar covers nothing of the row. No order it
 | G14 | None saved → Automatic; saved wins | `AppearanceStoreTests`, with the key and saved words typed as literals | fallback `.dark`; key renamed |
 | G15 | At the largest size every screen and empty state is reachable and passes Xcode's audit; search keeps its focus | new `TextSizeUITests` | the whole header pinned with the bar at the accessibility sizes, run on "Trove SE"; a 30 pt chip; the header outside the shared container |
 | G16 | Hit areas are at least 44 and cover the shape | `ControlSizeTests`; UI tap at a chip's and an outline button's edge | `contentShape` removed |
-| G17 | The PDF keeps text, sizes, pages and columns | `PDFComposerTests` against the recording | line-height style removed; 10.5 → 11 |
+| G17 | The PDF keeps text, sizes, pages and columns | `PDFComposerTests` against the recording | tracking 0; line-height style removed; 10.5 → 11 |
 | G18 | `-seedLook` refuses a stored collection | `UITestSeedTests` | gate removed |
 | G19 | Scrolled to the end, the last row is wholly above the + button, default and largest size | UI tests on Items and the Wishlist | the content margin removed |
 | G20 | A resting field shows its whole value or hint, at three sizes; Return ends typing and adds nothing to the name | `ScreenFitTests` with the 52-letter name; a UI test typing a return | `lineLimit(1)` on the resting text; the field given `axis: .vertical` |
