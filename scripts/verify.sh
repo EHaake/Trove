@@ -50,7 +50,7 @@ case "${1:-unit}" in
               /^(@[A-Za-z]+(\([^)]*\))? )*(final )?(struct|class|enum|actor) [A-Za-z0-9_]+/ {
                 match($0, /(struct|class|enum|actor) [A-Za-z0-9_]+/); split(substr($0, RSTART, RLENGTH), w, " "); type = w[2] }
               /^extension / { type = $2 }
-              type && /@Test/ && !seen[type]++ { print type }' "TroveTests/$name.swift"))
+              type && /^ *@Test/ && !seen[type]++ { print type }' "TroveTests/$name.swift"))
           else
             suites=($(grep -rhoE "^(final )?(struct|class|enum|actor) $name\\b" TroveTests | awk '{print $NF}'))
           fi
