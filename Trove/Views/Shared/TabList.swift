@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The list of a tab, Items' or the Wishlist's (`025` plan §14 D5): a line of
+/// The list of a tab: Items, the Wishlist or Plans (`025` plan §14 D5). A line of
 /// small caps, the title and the controls, then the rows, or what stands there
 /// when there are none. A `List` for its swipe actions and its drag reordering,
 /// with everything it draws itself switched off.
@@ -12,6 +12,7 @@ struct TabList<Meta: View, Controls: View, Empty: View, Rows: View>: View {
     private let tab: AppRouter.Tab
     private let title: String
     private let scroll: HeaderScroll
+    private let hasAddButton: Bool
     private let meta: Meta
     private let controls: Controls
     private let empty: Empty?
@@ -27,7 +28,7 @@ struct TabList<Meta: View, Controls: View, Empty: View, Rows: View>: View {
     /// All of it is built here, in the screen's own body. A closure kept for
     /// later would read the view model from inside the list (`OwnedRows`).
     init(
-        _ title: String, tab: AppRouter.Tab, scroll: HeaderScroll,
+        _ title: String, tab: AppRouter.Tab, scroll: HeaderScroll, hasAddButton: Bool = true,
         @ViewBuilder meta: () -> Meta,
         @ViewBuilder controls: () -> Controls,
         @ViewBuilder empty: () -> Empty?,
@@ -36,6 +37,7 @@ struct TabList<Meta: View, Controls: View, Empty: View, Rows: View>: View {
         self.title = title
         self.tab = tab
         self.scroll = scroll
+        self.hasAddButton = hasAddButton
         self.meta = meta()
         self.controls = controls()
         self.empty = empty()
@@ -55,7 +57,7 @@ struct TabList<Meta: View, Controls: View, Empty: View, Rows: View>: View {
         .scrollContentBackground(.hidden)
         // An empty state brings a part of it as its own foot.
         .contentMargins(
-            .bottom, empty == nil ? roomForAddButton : roomForAddButton - theme.metrics.emptyStateFoot,
+            .bottom, empty == nil ? foot : foot - theme.metrics.emptyStateFoot,
             for: .scrollContent
         )
         // The bar is solid, and has its own hairline.
@@ -75,8 +77,11 @@ struct TabList<Meta: View, Controls: View, Empty: View, Rows: View>: View {
     /// What the list ends with, so the last row can scroll clear of the +
     /// button. `001` had no margin here, on purpose, when the button hid the
     /// keep dial. Now a row's money sits there (025 Q11). It is the button, its
-    /// distance from the tab bar, and a little air.
-    private var roomForAddButton: CGFloat { AddButton.size + theme.metrics.addButtonBottom + 12 }
+    /// distance from the tab bar, and a little air. On a tab without the button
+    /// it is what clears the fade.
+    private var foot: CGFloat {
+        hasAddButton ? AddButton.size + theme.metrics.addButtonBottom + 12 : TabBarFade.contentEnd
+    }
 
     /// Scrolls with the rows. The controls bring their own margins, since the
     /// chips reach the screen's edges.
@@ -113,7 +118,7 @@ struct TabList<Meta: View, Controls: View, Empty: View, Rows: View>: View {
     /// keyboard, and as tall as it is where that is too little. The space above
     /// matches the list's own under it.
     private func centered(_ emptyState: some View) -> some View {
-        let margin = roomForAddButton - theme.metrics.emptyStateFoot
+        let margin = foot - theme.metrics.emptyStateFoot
         return emptyState
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, margin)

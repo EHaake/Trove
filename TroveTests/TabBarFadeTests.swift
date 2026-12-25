@@ -5,7 +5,7 @@ import UIKit
 @testable import Trove
 
 /// G38 (`025` plan §14 D10): what scrolls fades to the page before it reaches
-/// the tab bar, on the Items list and an item's page. Each is given the bar's
+/// the tab bar, on the Items list, an item's page, Plans and a plan. Each is given the bar's
 /// room and no bar, so nothing hides what it draws there. That the fade catches
 /// no tap is the UI suite's.
 @Suite("Tab bar fade", .serialized)
@@ -48,33 +48,54 @@ struct TabBarFadeTests {
     /// thing is at least 45 above it, where the fade hasn't begun. The + button
     /// lies over the fade.
     ///
-    /// Its mutations, each red: either screen without the fade; the page ending
-    /// at 0 over the bar; the fade over the + button.
-    @Test(arguments: [false, true], [UIUserInterfaceStyle.light, .dark])
-    func nothingShowsUnderTheBar(isPage: Bool, mode: UIUserInterfaceStyle) async throws {
+    /// Its mutations, each red: a screen without the fade; a page, or Plans,
+    /// ending at 0 over the bar; the fade over the + button.
+    @Test(arguments: Screen.allCases, [UIUserInterfaceStyle.light, .dark])
+    func nothingShowsUnderTheBar(screen: Screen, mode: UIUserInterfaceStyle) async throws {
         let colors = mode == .light ? ThemeColors.light : .dark
         let container = try makeInMemoryContainer()
         try UITestSeed.look(into: container.mainContext, now: .now)
         let item = try #require(try container.mainContext.fetch(FetchDescriptor<Item>()).first { $0.name == "Hasselblad 500C/M" })
+        let wanted = try #require(try container.mainContext.fetch(FetchDescriptor<WishlistItem>()).first { $0.name == "Leica M6" })
+        if screen == .plans {
+            for number in 1...12 {
+                let another = WishlistItem(name: "Mamiya \(number)")
+                container.mainContext.insert(another)
+                SellPlanStore.create(for: another, at: .now)
+            }
+        }
         let edge = Self.edge
         let host = try await Self.screen(mode, container: container) {
             NavigationStack {
                 Group {
-                    if isPage {
-                        ItemDetailView(modelContext: container.mainContext, itemID: item.id)
-                    } else {
-                        ItemListView(modelContext: container.mainContext)
+                    switch screen {
+                    case .items: ItemListView(modelContext: container.mainContext)
+                    case .itemPage: ItemDetailView(modelContext: container.mainContext, itemID: item.id)
+                    case .plans: PlansView(modelContext: container.mainContext)
+                    case .sellPlan: SellPlanView(modelContext: container.mainContext, wishlistItemID: wanted.id)
                     }
                 }
                 .roomForTabBar()
             }
-        } awaiting: { isPage ? ["YOUR VALUE", "$3,850"] : ["Items", "Contax T2"] }
+        } awaiting: {
+            switch screen {
+            case .items: ["Items", "Contax T2"]
+            case .itemPage: ["YOUR VALUE", "$3,850"]
+            case .plans: ["Plans", "Mamiya 1"]
+            case .sellPlan: ["Leica M6", "$3,330"]
+            }
+        }
         defer { host.close() }
 
         let room = try host.scrollRoom()
         for distance in [room / 2, room / 2 + 30, room] {
             try host.scroll(to: distance)
             _ = try await host.texts()
+            // A list knows its whole height only once every row has been drawn.
+            if distance == room {
+                try host.scroll(to: host.scrollRoom())
+                _ = try await host.texts()
+            }
             let picture = try Drawing(host.picture())
             let columns = Array(stride(from: 0.5, to: ScreenHost.width, by: 1))
             let shown = stride(from: edge + 23.5, to: Self.height, by: 1).flatMap { y in columns.map { picture.pixel(atX: $0, y: y) } }
@@ -84,15 +105,17 @@ struct TabBarFadeTests {
             if distance == room {
                 let left = picture.ink(on: colors.page, from: 0, to: 250, above: edge)
                 let last = try #require(left).maxY
-                print("Fade, \(isPage ? "page" : "list"): the bar's top is at \(edge), the last content ends at \(last)")
+                print("Fade, \(screen): the bar's top is at \(edge), the last content ends at \(last)")
                 #expect(edge - last >= 45, "the last content ends \(edge - last) above the bar")
             }
-            if !isPage {
+            if screen == .items {
                 let button = picture.pixel(atX: ScreenHost.width - 26 - 28, y: edge - 28)
                 #expect(Perceptual.distance(button, colors.brass) < 0.05, "the + button is \(button) low down")
             }
         }
     }
+
+    enum Screen: CaseIterable { case items, itemPage, plans, sellPlan }
 
     private static func screen(
         _ mode: UIUserInterfaceStyle, container: ModelContainer? = nil,

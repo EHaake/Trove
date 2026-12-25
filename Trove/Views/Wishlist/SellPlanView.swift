@@ -1,8 +1,9 @@
 import SwiftData
 import SwiftUI
 
-/// The Sell Plan for one wishlist item, per `design/screens/Trove Sell Plan.png`
-/// — with the mock's two closing elements deliberately not built.
+/// The Sell Plan for one wishlist item, in the item page's arrangement (`025`
+/// plan §14 D7) — with two elements of the first mock
+/// (`design/screens/Trove Sell Plan.png`) deliberately not built.
 ///
 /// **"Mark 3 for sale" is out.** spec.md and plan.md both rule out sale
 /// tracking in v1 in as many words: no marking as sold, no removal from
@@ -43,8 +44,12 @@ struct SellPlanView: View {
     /// Whether the delete confirmation is up — `WishlistDetailView`'s flag,
     /// for the same one-subject reason.
     @State private var isConfirmingDelete = false
+    @State private var scroll = HeaderScroll()
+    /// What an empty plan needs to stand in the middle of the room under it.
+    @State private var scrollHeight: CGFloat = 0
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
 
     init(modelContext: ModelContext, wishlistItemID: UUID, syncMonitor: SyncMonitor = .notSyncing) {
@@ -59,18 +64,27 @@ struct SellPlanView: View {
 
     var body: some View {
         ZStack {
-            theme.colors.background.ignoresSafeArea()
+            theme.colors.page.ignoresSafeArea()
 
             if let wanted = viewModel.wishlistItem {
-                if viewModel.isCompleted {
-                    record(for: wanted)
-                } else {
-                    content(for: wanted)
+                page {
+                    if viewModel.isCompleted {
+                        record(for: wanted)
+                    } else {
+                        content(for: wanted)
+                    }
                 }
             } else if viewModel.hasLoaded {
                 missingItem
             }
         }
+        .tabBarFade()
+        // As the item page's, bar and all.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).barGround(scroll)
+        }
+        // Not drawn while there is a plan, whose own small title takes its
+        // place. The UI tests find the screen by it.
         .navigationTitle("Sell plan")
         .navigationBarTitleDisplayMode(.inline)
         // 015 (plan §8, criterion 3): Mark as bought… for the wanted item this
@@ -96,16 +110,23 @@ struct SellPlanView: View {
         // would be a second short form for the same thing. The spoken name
         // stays the full `markAsBought`, as it does on the swipe.
         .toolbar {
+            if let name = viewModel.wishlistItem?.name {
+                ToolbarItem(placement: .principal) {
+                    BarTitle(text: name, scroll: scroll)
+                }
+            }
             if viewModel.offersPurchase {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         isMarkingBought = true
                     } label: {
-                        Text(PurchaseCopy.swipeBuy)
+                        barWord(Text(PurchaseCopy.swipeBuy), in: theme.colors.brass)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel(PurchaseCopy.markAsBought)
                     .accessibilityIdentifier("purchase.sellPlan")
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
             // 009 (plan Q12, as amended at the Phase 3 walkthrough): deleting
             // the plan is a bar button of its own, the word Delete in `red`
@@ -116,21 +137,22 @@ struct SellPlanView: View {
             // record, where it is the only thing left to do.
             //
             // The fixed spacer ahead of it is what keeps it physically apart
-            // from Buy: iOS 26 draws adjacent bar items in one shared glass
-            // capsule, and a spacer between them splits it in two.
+            // from Buy.
             if viewModel.offersDelete {
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .destructive) {
                         isConfirmingDelete = true
                     } label: {
-                        Text(SellPlanCopy.deleteConfirm)
+                        // Colored here: the role alone draws brass on a control
+                        // the app draws — tokens.md, "Destructive actions".
+                        barWord(Text(SellPlanCopy.deleteConfirm), in: theme.colors.red)
                     }
-                    // Explicit, not redundant: ContentView's brass .tint
-                    // cascades over the destructive role's red on a control
-                    // the app draws — tokens.md, "Destructive actions".
-                    .tint(theme.colors.red)
+                    .buttonStyle(.plain)
+                    // The bar keeps its items nearer the edge than the gutter.
+                    .padding(.trailing, 9)
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
         }
         .onAppear(perform: viewModel.load)
@@ -200,39 +222,69 @@ struct SellPlanView: View {
         }
     }
 
-    private func content(for wanted: WishlistItem) -> some View {
-        VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
-                heading("Wanted", for: wanted)
-                figures(for: wanted)
-                sectionHeader
-            }
-            .padding(.horizontal, theme.metrics.screenGutter)
-            .padding(.top, theme.metrics.sectionGap)
-            .padding(.bottom, theme.metrics.listRowGap)
-            .background(theme.colors.background)
+    /// A word in the bar, plain as every control in a header is.
+    private func barWord(_ word: Text, in color: Color) -> some View {
+        word
+            .font(theme.typography.button)
+            .foregroundStyle(color)
+            .fixedSize()
+            .frame(minWidth: TroveButtonStyle.tapHeight, minHeight: TroveButtonStyle.tapHeight)
+            .contentShape(Rectangle())
+    }
 
+    /// Everything under the bar, which all scrolls, at every text size.
+    private func page(@ViewBuilder _ content: () -> some View) -> some View {
+        // With nothing under an empty state it takes the room there is.
+        let isBare = viewModel.emptyReason != nil && !viewModel.hasSales && !viewModel.isCompleted
+
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0, content: content)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, theme.metrics.gutter)
+                .padding(.bottom, isBare ? 0 : TabBarFade.contentEnd)
+                .frame(minHeight: isBare ? scrollHeight : nil, alignment: .top)
+                .coordinateSpace(.named(DetailTitle.page))
+        }
+        .scrollEdgeEffectHidden(true, for: .top)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
+            scroll.distance = distance
+        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { scrollHeight = $0 }
+    }
+
+    @ViewBuilder
+    private func content(for wanted: WishlistItem) -> some View {
+        heading("Wanted", for: wanted)
+
+        figures(for: wanted)
+            .padding(.top, 30)
+
+        DetailSection(title: "Sell candidates", aside: "Lowest Keep first") {
             if let reason = viewModel.emptyReason {
-                emptyPlan(reason)
+                emptyState(reason)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxHeight: .infinity)
             } else {
                 candidateList
             }
         }
+        .padding(.top, theme.metrics.sectionGap)
+
+        // Under the empty state too: selling the last candidate must not take
+        // the record with it (`006` spec Decision 14).
+        if viewModel.hasSales {
+            soldSection
+        }
     }
 
-    /// The mono line over the name: the plan's state, then the wanted item's
-    /// category. One shape for both faces — "Wanted" on an active plan,
-    /// `SellPlanCopy.completed` on the record.
+    /// The title block: the plan's state and the wanted item's category in small
+    /// caps, over its name. One shape for both faces — "Wanted" on an active
+    /// plan, `SellPlanCopy.completed` on the record.
     private func heading(_ state: String, for wanted: WishlistItem) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(([state] + CategoryPathHelper.trailingSegments(of: wanted.categoryPath, limit: 1))
-                .joined(separator: " · "))
-                .monoLabel()
-            Text(wanted.name)
-                .font(theme.typography.heroFigureSecondary)
-                .foregroundStyle(theme.colors.textPrimary)
-                .lineLimit(2)
-        }
+        DetailTitle(
+            category: [state] + CategoryPathHelper.trailingSegments(of: wanted.categoryPath, limit: 1),
+            name: wanted.name, scroll: scroll
+        )
     }
 
     // MARK: - The record (009)
@@ -240,37 +292,29 @@ struct SellPlanView: View {
     /// A bought plan, read as a record (plan §9, R1): the heading, the day it
     /// was bought, and what sold toward it — each sale with its date and
     /// price, from the same `soldSection` the active face lists — or one quiet
-    /// line when nothing did. No figures card: its first cell is Selected,
-    /// which reads "$0 · 0 of 0 items" once the purchase has released the
-    /// selection. No candidates and no rows, so nothing here can act; the
-    /// view model refuses the writes as well (plan Q11), and the bar's Delete
-    /// is the only thing left to do.
+    /// line when nothing did. No figures: the first is Selected, which reads
+    /// "$0 · 0 of 0 items" once the purchase has released the selection. No
+    /// candidates and no rows, so nothing here can act; the view model refuses
+    /// the writes as well (plan Q11), and the bar's Delete is the only thing
+    /// left to do.
+    @ViewBuilder
     private func record(for wanted: WishlistItem) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 10) {
-                    heading(SellPlanCopy.completed, for: wanted)
+        heading(SellPlanCopy.completed, for: wanted)
 
-                    if let boughtOn = viewModel.boughtDate {
-                        Text(SellPlanCopy.bought(on: boughtOn))
-                            .monoLabel(color: theme.colors.textQuiet)
-                    }
-                }
-                .padding(.horizontal, theme.metrics.screenGutter)
-                .padding(.top, theme.metrics.sectionGap)
-
-                if viewModel.hasSales {
-                    soldSection
-                } else {
-                    Text(SellPlanCopy.nothingSoldToward)
-                        .font(theme.typography.body)
-                        .foregroundStyle(theme.colors.textQuiet)
-                        .padding(.top, theme.metrics.sectionGap)
-                        .padding(.horizontal, theme.metrics.screenGutter)
-                }
+        VStack(alignment: .leading, spacing: 2) {
+            if let boughtOn = viewModel.boughtDate {
+                Text(SellPlanCopy.bought(on: boughtOn))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, theme.metrics.sectionGap)
+            if !viewModel.hasSales {
+                Text(SellPlanCopy.nothingSoldToward)
+            }
+        }
+        .font(theme.typography.italic)
+        .foregroundStyle(theme.colors.muted)
+        .padding(.top, 12)
+
+        if viewModel.hasSales {
+            soldSection
         }
     }
 
@@ -278,287 +322,172 @@ struct SellPlanView: View {
 
     /// Two figures until something has been sold toward this plan, three after
     /// — side by side either way, and nothing subtracted from the cost by
-    /// either layout. See `SellPlanViewModel` for why no figure here is derived
-    /// from the others: the comparison is the user's to make.
-    ///
-    /// The two-figure card is 001's, untouched. The three-figure one is the
-    /// Design pass's: the cells hug their content with the dividers between
-    /// them, every figure drops to `heroFigureSecondary` (Selected from 34, the
-    /// one size at which three cells fit a phone), and the plate's side padding
-    /// comes in to 12.
-    @ViewBuilder
+    /// either. See `SellPlanViewModel` for why no figure here is derived from
+    /// the others: the comparison is the user's to make.
     private func figures(for wanted: WishlistItem) -> some View {
-        if viewModel.hasSales {
-            HStack(alignment: .top, spacing: 0) {
-                figureCell(
-                    header: "Selected",
-                    figure: viewModel.selectedValueCents.formattedAsWholeCurrency(currencyCode: wanted.currencyCode),
-                    color: selectedFigureColor,
-                    caption: viewModel.selectedCaption
-                )
+        StackingRow(alignment: .statRule, spacing: 18) {
+            figureCell(
+                "Selected", cents: viewModel.selectedValueCents, of: wanted,
+                // The quiet color cue for a covered plan. It is never the only
+                // sign: the caption turns over with it and says "Covered"
+                // (`025` Q7).
+                color: viewModel.selectedValueMeetsCost ? theme.colors.green : theme.colors.ink,
+                caption: viewModel.selectedCaption,
+                // Room for the word before it is there, so that nothing under
+                // the figures moves when the plan becomes covered.
+                tallest: viewModel.selectedValueMeetsCost
+                    ? viewModel.selectedCaption : "\(SellPlanCopy.covered) · \(viewModel.selectedCaption)"
+            )
 
-                figureDivider
-
-                // One stop for VoiceOver rather than three (criterion 16),
-                // and the identifier plan §3 and §8 name — the header, the
-                // figure and the count are one announcement, and T018's UI
-                // test reads this one label instead of hunting three loose
-                // texts above the candidates header.
+            if viewModel.hasSales {
                 figureCell(
-                    header: SaleCopy.sellPlanFigureHeader,
-                    figure: viewModel.soldValueCents.formattedAsWholeCurrency(currencyCode: wanted.currencyCode),
-                    color: theme.colors.textPrimary,
+                    SaleCopy.sellPlanFigureHeader, cents: viewModel.soldValueCents, of: wanted,
                     caption: SaleCopy.sellPlanSoldCaption(count: viewModel.soldCount)
                 )
-                .accessibilityElement(children: .combine)
+                .padding(.top, stackedGap)
                 .accessibilityIdentifier("sellPlan.soldFigure")
-
-                figureDivider
-
-                figureCell(
-                    header: "Estimated cost",
-                    figure: viewModel.estimatedCostCents.formattedAsWholeCurrency(currencyCode: wanted.currencyCode),
-                    color: theme.colors.textPrimary,
-                    caption: "Your estimate"
-                )
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(12)
-            .background(
-                PlateSurface()
-            )
-        } else {
-            twoFigures(for: wanted)
+
+            figureCell("Estimated cost", cents: viewModel.estimatedCostCents, of: wanted, caption: "Your estimate")
+                .padding(.top, stackedGap)
         }
     }
 
-    /// 001's card, unchanged: each figure centred in its own half of the plate.
-    private func twoFigures(for wanted: WishlistItem) -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            VStack(spacing: 6) {
-                Text("Selected").monoLabel()
-                Text(viewModel.selectedValueCents.formattedAsWholeCurrency(currencyCode: wanted.currencyCode))
-                    .font(theme.typography.heroFigure)
-                    .foregroundStyle(selectedFigureColor)
-                Text(viewModel.selectedCaption)
-                    .monoLabel(color: theme.colors.textQuiet)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
+    /// Under another figure one needs more room than a stacked row gives.
+    private var stackedGap: CGFloat { typeSize.isAccessibilitySize ? 16 : 0 }
 
-            Rectangle()
-                .fill(theme.colors.divider)
-                .frame(width: theme.metrics.hairline)
-                .padding(.vertical, 4)
-
-            VStack(spacing: 6) {
-                Text("Estimated cost").monoLabel()
-                Text(viewModel.estimatedCostCents.formattedAsWholeCurrency(currencyCode: wanted.currencyCode))
-                    .font(theme.typography.heroFigureSecondary)
-                    .foregroundStyle(theme.colors.textPrimary)
-                Text("Your estimate").monoLabel(color: theme.colors.textQuiet)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        // The divider is a `Rectangle` with only its width fixed, so it grows
-        // to whatever height it's offered — and this header isn't inside a
-        // scroll view, so it was offered plenty and stretched the card with it.
-        // Sizing the row to its content puts the divider back to spanning the
-        // text rather than setting the card's height.
-        .fixedSize(horizontal: false, vertical: true)
-        // Tighter above and below than the card's own padding: the two figures
-        // are one comparison read across the divider, and the extra height was
-        // pushing the candidate list further down than it earned.
-        .padding(.vertical, 12)
-        .padding(.horizontal, theme.metrics.cardPadding)
-        .background(
-            PlateSurface()
-        )
-    }
-
-    /// The quiet colour cue for a covered plan. Colour is never the only sign:
-    /// `viewModel.selectedCaption` turns over with it and says "Covered"
-    /// (`025` Q7).
-    private var selectedFigureColor: Color {
-        viewModel.selectedValueMeetsCost ? theme.colors.green : theme.colors.brass
-    }
-
-    /// One cell of the three-figure card: a header, the figure, the caption
-    /// under it. The figure is allowed to shrink rather than wrap or truncate —
-    /// three whole figures on a phone is what this layout is for.
+    /// One figure under its label, with a caption: one stop for VoiceOver.
+    /// Three share a phone's width at a smaller size than two do.
     private func figureCell(
-        header: String,
-        figure: String,
-        color: Color,
-        caption: String
+        _ label: String, cents: Int, of wanted: WishlistItem,
+        color: Color? = nil, caption: String, tallest: String? = nil
     ) -> some View {
-        VStack(spacing: 6) {
-            Text(header)
-                .monoLabel()
-                .multilineTextAlignment(.center)
-            Text(figure)
-                .font(theme.typography.heroFigureSecondary)
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            // Wraps: "Covered · 3 of 5 items" is wider than a third of a phone.
-            Text(caption)
-                .monoLabel(color: theme.colors.textQuiet)
-                .multilineTextAlignment(.center)
+        StatColumn(label: label) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(cents.formattedAsWholeCurrency(currencyCode: wanted.currencyCode))
+                    .serif(viewModel.hasSales ? .stat : .figure)
+                    .foregroundStyle(color ?? theme.colors.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+
+                ZStack(alignment: .topLeading) {
+                    if let tallest {
+                        Text(inLines(tallest)).hidden().accessibilityHidden(true)
+                    }
+                    Text(inLines(caption))
+                }
+                .font(viewModel.hasSales ? theme.typography.rowItalic : theme.typography.italic)
+                .foregroundStyle(theme.colors.muted)
+            }
         }
+        .accessibilityElement(children: .combine)
     }
 
-    /// The divider between two cells, with the Design pass's 6 pt minimum
-    /// either side — the cells hug their content and the space left over is
-    /// spread between them, so three cells read as three rather than as a
-    /// crowd.
-    @ViewBuilder
-    private var figureDivider: some View {
-        Spacer(minLength: 6)
-
-        Rectangle()
-            .fill(theme.colors.divider)
-            .frame(width: theme.metrics.hairline)
-            .padding(.vertical, 4)
-
-        Spacer(minLength: 6)
+    /// "Covered · 3 of 5 items" is wider than a third of a phone, where the
+    /// count takes a line of its own and needs no dot. No line starts with one.
+    private func inLines(_ caption: String) -> String {
+        caption.replacingOccurrences(
+            of: " · ", with: viewModel.hasSales && !typeSize.isAccessibilitySize ? "\n" : "\u{00A0}· "
+        )
     }
 
     // MARK: - Candidates
 
-    private var sectionHeader: some View {
-        HStack {
-            Text("Sell candidates").monoLabel()
-            Spacer()
-            Text("Lowest Keep first").monoLabel(color: theme.colors.textQuiet)
-        }
-    }
-
+    /// The rows are read once, here, and never from inside one (`OwnedRows`).
     private var candidateList: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                LazyVStack(spacing: theme.metrics.listRowGap) {
-                    ForEach(viewModel.candidates, id: \.persistentModelID) { item in
-                        SellPlanRow(
-                            item: item,
-                            isSelected: viewModel.isSelected(item),
-                            toggle: { viewModel.toggle(item) },
-                            markAsSold: { viewModel.saleCandidate = item },
-                            summary: viewModel.summary(for: item.id),
-                            rise: viewModel.rise(for: item.id),
-                            now: viewModel.loadedAt
-                        )
-                    }
-                }
-                .padding(.horizontal, theme.metrics.listRowInset)
-
-                if viewModel.hasSales {
-                    soldSection
-                }
-            }
-            .padding(.bottom, theme.metrics.sectionGap)
+        let candidates = viewModel.candidates.map {
+            (item: $0, isSelected: viewModel.isSelected($0),
+             summary: viewModel.summary(for: $0.id), rise: viewModel.rise(for: $0.id), now: viewModel.loadedAt)
         }
-    }
 
-    /// The other host for the Sold section. Selling the last candidate empties
-    /// the pool, and a plan whose pool has run dry still lists what was sold
-    /// toward it (spec Decision 14) — the empty state says why there is
-    /// nothing left to pick, the section under it says what was already done.
-    ///
-    /// One `soldSection`, composed here as well as under the candidates and
-    /// gated the same way: a plan that has sold nothing is the bare empty
-    /// state it has always been, unscrolled and centred.
-    ///
-    /// In a `ScrollView` for the same reason the candidates are — the sales
-    /// outlive the pool, so there can be more of them than a screen holds.
-    /// Inside one, `EmptyStateView`'s `maxHeight: .infinity` resolves to its
-    /// own height rather than the screen's, so the state sits above the
-    /// section instead of centring over it, which is what puts the record in
-    /// view without a scroll.
-    @ViewBuilder
-    private func emptyPlan(_ reason: SellPlanViewModel.EmptyReason) -> some View {
-        if viewModel.hasSales {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    emptyState(reason)
-
-                    soldSection
-                }
-                .padding(.bottom, theme.metrics.sectionGap)
+        return LazyVStack(spacing: 0) {
+            ForEach(Array(candidates.enumerated()), id: \.element.item.persistentModelID) { index, candidate in
+                let item = candidate.item
+                SellPlanRow(
+                    item: item,
+                    number: index + 1,
+                    isLast: index == candidates.count - 1,
+                    isSelected: candidate.isSelected,
+                    toggle: { viewModel.toggle(item) },
+                    markAsSold: { viewModel.saleCandidate = item },
+                    summary: candidate.summary,
+                    rise: candidate.rise,
+                    now: candidate.now
+                )
             }
-        } else {
-            emptyState(reason)
         }
     }
 
     // MARK: - What was actually sold toward this plan
 
-    /// Under the candidates, and quieter than them: unplated rows of a mark, a
-    /// name, a date and a price, so the plan reads as a record of what was
-    /// done as well as a list of what might be (spec P15). Nothing here is
-    /// added up on screen — the total is the header's Sold figure, and it is
-    /// still beside the cost rather than against it.
+    /// Under the candidates, and with nothing to act on: what each was, when it
+    /// went and what it brought in, so the plan reads as a record of what was
+    /// done as well as a list of what might be (`006` spec P15). Nothing here is
+    /// added up — the total is the Sold figure at the top, and it is still
+    /// beside the cost rather than against it.
     ///
-    /// Composed by both halves of `content(for:)` — the candidate list and
-    /// `emptyPlan(_:)` — because selling the last candidate must not take the
-    /// record with it (spec Decision 14), and since 009 by `record(for:)`,
-    /// where it is most of what a bought plan shows.
+    /// Drawn on both faces: since 009 it is most of what a bought plan shows.
     private var soldSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(SaleCopy.sellPlanSectionTitle).monoLabel()
+        let items = viewModel.soldItems
 
+        return DetailSection(title: SaleCopy.sellPlanSectionTitle) {
             VStack(spacing: 0) {
                 // Keyed on the store row, not the Trove ID — the Items Sold
                 // list's reason (`021` plan §1).
-                ForEach(viewModel.soldItems, id: \.persistentModelID) { item in
-                    soldRow(item)
+                ForEach(Array(items.enumerated()), id: \.element.persistentModelID) { index, item in
+                    soldRow(item, number: index + 1, isLast: index == items.count - 1)
                 }
             }
         }
         .padding(.top, theme.metrics.sectionGap)
-        .padding(.horizontal, theme.metrics.screenGutter)
     }
 
-    /// One sale: what it was, when it went, what it brought in. The date and
-    /// the price are the sale's own — never a current value, which a sold item
-    /// no longer has an opinion about — and the row is one VoiceOver stop
-    /// (criterion 16).
-    private func soldRow(_ item: Item) -> some View {
-        HStack(spacing: 10) {
-            // First in the row, so the combined announcement opens with the
-            // word and the marks line up down the section's left edge. The
-            // section header says SOLD once; a plan whose candidates have all
-            // been sold is nothing *but* this section, and each row has to
-            // carry it on its own (spec Decision 14).
-            Text(SaleCopy.soldMark).soldTag()
+    /// One sale. The date and the price are the sale's own — never a current
+    /// value, which a sold item no longer has an opinion about — and the row is
+    /// one VoiceOver stop (`006` criterion 16).
+    private func soldRow(_ item: Item, number: Int, isLast: Bool) -> some View {
+        RuledRow(number: number, isLast: isLast) {
+            StackingRow(spacing: theme.metrics.rowGap) {
+                RowThumbnail(
+                    photos: item.photos ?? [],
+                    drawing: .matching(categoryPath: item.categoryPath, name: item.name),
+                    isSold: true
+                )
 
-            Text(item.name)
-                .font(theme.typography.body)
-                .foregroundStyle(theme.colors.textPrimary)
-                .lineLimit(1)
+                VStack(alignment: .leading, spacing: 4) {
+                    RowName(item.name)
 
-            Spacer(minLength: 12)
+                    WrapLayout {
+                        // Heard first, before the name: each row says it is
+                        // sold on its own (`006` spec Decision 14).
+                        Text(SaleCopy.soldMark).soldTag()
+                            .accessibilitySortPriority(1)
 
-            if let sale = item.sale {
-                Text(sale.date.formatted(date: .abbreviated, time: .omitted))
-                    .font(theme.typography.monoMeta)
-                    .foregroundStyle(theme.colors.textMonoMeta)
-                    .lineLimit(1)
+                        if let sale = item.sale {
+                            Text(sale.date.formatted(date: .abbreviated, time: .omitted))
+                                .font(theme.typography.italic)
+                                .foregroundStyle(theme.colors.muted)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-                Text(sale.priceCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))
-                    .font(theme.typography.rowItalic)
-                    .foregroundStyle(theme.colors.textPrimary)
-                    .lineLimit(1)
+                if let sale = item.sale {
+                    Text(sale.priceCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))
+                        .serif(.rowFigure)
+                        .foregroundStyle(theme.colors.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .layoutPriority(1)
+                }
             }
         }
-        .padding(.vertical, 12)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(theme.colors.surfaceInset)
-                .frame(height: theme.metrics.hairline)
-        }
         .accessibilityElement(children: .combine)
+        .accessibilityValue(PhotoSelection.leadsWithStock(item.photos ?? [])
+            ? StockPhotoCopy.badgeAccessibilityLabel : "")
     }
+
+    // MARK: - Nothing to pick from
 
     /// Reachable with a real collection, and which way decides what to say —
     /// qualifying takes a desire-to-keep of 3 or lower *and* a current value,
@@ -622,31 +551,25 @@ struct SellPlanView: View {
     }
 }
 
-/// One candidate: a checkbox, what it is, what it's worth, and how much the
-/// user wants to keep it.
+/// One candidate: a checkbox, its picture, its name over its category and keep
+/// rating, and what it's worth. Under the rating, the market line when there is
+/// a current median, and why it is rising when it is (`003`).
 ///
-/// 003 adds two quiet lines, and both stack in the left column under the
-/// category: the market line when there is a current median, then the
-/// reason line beneath it when the item is rising. The person's value sits
-/// alone on the right. The market line lived under that value until the
-/// Phase 2 pause, where at phone width the two columns split the row so
-/// the category truncated to "MUSIC · GUI…" and the sentence stacked four
-/// lines deep beside a whole figure (003 spec Decision 14). The stack is
-/// top-aligned so the checkbox, name and value sit on the same edge
-/// whether a row carries zero, one or two of them (criterion 11) — which
-/// does move the marks on a plain two-line row from centred to top-hung, a
-/// small geometry shift to an approved row recorded for the device pass
-/// (003 plan Q6).
+/// **The checkbox, the picture and the value stay level** whether a row carries
+/// those two lines or neither (`003` criterion 11), so they are centered on the
+/// picture's height at the top of the row and not on the row.
 ///
-/// 006 splits the card in two tap targets (spec Decision 4, the Design pass's
-/// footer strip): the body above is still the toggle, and Mark as sold… sits
-/// under a hairline at the foot of the same card. Two targets rather than one
-/// — a single `Button` wrapping both would have to guess which of a selection
-/// and a sale the tap meant.
+/// 006 splits the row in two tap targets (spec Decision 4): the body is the
+/// toggle, and Mark as sold… sits under it. Two targets rather than one — a
+/// single `Button` wrapping both would have to guess which of a selection and
+/// a sale the tap meant.
 ///
 /// Internal rather than private so the render tests can build one.
 struct SellPlanRow: View {
     let item: Item
+    /// Its place in the list as shown.
+    var number: Int?
+    var isLast = false
     let isSelected: Bool
     let toggle: () -> Void
     /// Opens the sale sheet for this row. The row records nothing itself: the
@@ -662,6 +585,7 @@ struct SellPlanRow: View {
     let now: Date
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 0) {
@@ -671,137 +595,103 @@ struct SellPlanRow: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityValue(PhotoSelection.leadsWithStock(item.photos ?? [])
+                ? StockPhotoCopy.badgeAccessibilityLabel : "")
 
             markAsSoldStrip
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // The card's fill and border move out here, around both halves, so the
-        // strip sits *inside* the same card rather than under it.
-        .background(
-            RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                .fill(theme.colors.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                .strokeBorder(
-                    isSelected ? theme.colors.accentBrass : theme.colors.divider,
-                    lineWidth: theme.metrics.hairline
-                )
-        )
+        // Under both halves, so not `RuledRow`'s own.
+        .rowRule(isLast: isLast)
     }
 
-    /// The half that toggles: everything the row said before 006, and the only
-    /// thing the checkbox's tap target covers.
+    /// The half that toggles, out to the row's edges: `RuledRow` answers a tap
+    /// on its padding too (009 T009c), and ends where the strip begins.
     private var card: some View {
-        HStack(alignment: .top, spacing: theme.metrics.cardPadding) {
-            checkbox
+        let level = theme.metrics.thumbnailSize.height
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text(item.name)
-                    .font(theme.typography.rowTitle)
-                    .foregroundStyle(theme.colors.textPrimary)
-                    .lineLimit(1)
-                KeepLine(item: item)
-                // Under the category, never instead of the person's own
-                // figure, which keeps its place on the right. The
-                // non-optional median is what keeps criterion 6 true by
-                // construction: withheld and stale both read nil here.
-                if let median = summary?.medianCents {
-                    SellPlanMarketLine(medianCents: median, trend: summary?.currentTrend)
-                }
-                if let rise {
-                    SellPlanReasonLine(rise: rise, now: now)
-                }
-            }
-            // Sized before the spacer, so the name and category take
-            // the row's spare width rather than being cut to the market
-            // line beside them (spec Decision 14: on the simulator
-            // "Blues Junior" read "Blues Juni…" over "$600 on Reverb").
-            // The value below is fixed-size, so the column can never
-            // squeeze the figure the checkbox adds up.
-            //
-            // Measured while fixing S1, and it states an intent rather
-            // than a mechanism: removing this line changes nothing.
-            // The name's ink ends on the same pixel with it and without
-            // it, at 327/345/382/402 pt, on long and short names, with
-            // the figure rigid and with it limited — `Spacer` yields to
-            // the column either way. Kept because it says which column
-            // is meant to win if that ever stops being true, and there
-            // is no test under it for the reason `CLAUDE.md` gives:
-            // nothing can make one fail.
-            .layoutPriority(1)
+        return RuledRow(number: number, isLast: true) {
+            StackingRow(alignment: .top, spacing: theme.metrics.rowGap) {
+                HStack(spacing: theme.metrics.rowGap) {
+                    checkbox
 
-            Spacer(minLength: 0)
-
-            if let value = item.currentValueCents {
-                Text(value.formattedAsWholeCurrency(currencyCode: item.currencyCode))
-                    .font(theme.typography.monoValue)
-                    .foregroundStyle(theme.colors.textPrimary)
-                    .lineLimit(1)
-                    .fixedSize()
-            } else {
-                // Only reachable for something already on the plan whose
-                // value was cleared afterwards — it stays switchable off.
-                Text("No value")
-                    .font(theme.typography.monoMeta)
-                    .foregroundStyle(theme.colors.textQuiet)
-            }
-        }
-        .padding(theme.metrics.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // After the padding and the full-width frame, so the whole upper half
-        // toggles: a `.plain` button hit-tests only what it draws, and without
-        // this the padding, the spacer's gap and the space under short text
-        // took no tap (009 T009c). It ends where the card's frame ends, at the
-        // strip's hairline, so it never reaches into Mark as sold… below.
-        .contentShape(Rectangle())
-    }
-
-    /// The Design pass's footer strip: a hairline across the card, 40 pt of
-    /// quiet space, and the action right-aligned in the row's own style — one
-    /// plain button, which opens no menu.
-    private var markAsSoldStrip: some View {
-        Button(action: markAsSold) {
-            Text(SaleCopy.markAsSold)
-                .font(theme.typography.buttonCompact)
-                .foregroundStyle(theme.colors.accentBrass)
-                .frame(maxWidth: .infinity, minHeight: 40, alignment: .trailing)
-                .padding(.horizontal, theme.metrics.cardPadding)
-                // 40 pt of strip, 44 pt of hit, and the four extra points go
-                // downward only — below the strip, into the gap under the
-                // card. An inset on every side reached two points back over
-                // the toggle above, and the strip is the later sibling, so it
-                // won those taps from the half they belonged to.
-                .padding(.bottom, 4)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("sellPlan.row.markAsSold")
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(theme.colors.surfaceInset)
-                .frame(height: theme.metrics.hairline)
-        }
-    }
-
-    private var checkbox: some View {
-        RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-            .fill(isSelected ? theme.colors.accentBrass : Color.clear)
-            .frame(width: 28, height: 28)
-            .overlay(
-                RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                    .strokeBorder(
-                        isSelected ? theme.colors.accentBrass : theme.colors.divider,
-                        lineWidth: theme.metrics.hairline
+                    RowThumbnail(
+                        photos: item.photos ?? [], drawing: .matching(categoryPath: item.categoryPath, name: item.name)
                     )
-            )
+                }
+                .alignmentGuide(.rowNumber) { $0[VerticalAlignment.center] }
+
+                VStack(alignment: .leading, spacing: 1) {
+                    RowName(item.name)
+
+                    KeepLine(item: item)
+                    // Never instead of the person's own figure, which keeps its
+                    // place on the right. The non-optional median is what keeps
+                    // `003` criterion 6 true by construction: withheld and
+                    // stale both read nil here.
+                    if let median = summary?.medianCents {
+                        SellPlanMarketLine(medianCents: median, trend: summary?.currentTrend)
+                    }
+                    if let rise {
+                        SellPlanReasonLine(rise: rise, now: now)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: level, alignment: .leading)
+
+                value
+                    .frame(minHeight: level)
+                    .layoutPriority(1)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var value: some View {
+        if let value = item.currentValueCents {
+            Text(value.formattedAsWholeCurrency(currencyCode: item.currencyCode))
+                .serif(.rowFigure)
+                .foregroundStyle(theme.colors.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        } else {
+            // Only reachable for something already on the plan whose
+            // value was cleared afterwards — it stays switchable off.
+            Text("No value")
+                .font(theme.typography.rowItalic)
+                .foregroundStyle(theme.colors.muted)
+        }
+    }
+
+    /// The row's other half, as wide as the row. Its words start where the name
+    /// does, and stand nearer to it than to the rule.
+    private var markAsSoldStrip: some View {
+        let picture = theme.metrics.checkboxSize + theme.metrics.thumbnailSize.width + 2 * theme.metrics.rowGap
+
+        return Button(action: markAsSold) {
+            Text(SaleCopy.markAsSold)
+                .padding(.leading, typeSize.isAccessibilitySize ? 0 : picture)
+                .padding(.bottom, 26)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(TroveButtonStyle(.text))
+        .accessibilityIdentifier("sellPlan.row.markAsSold")
+    }
+
+    /// The check, and not the color alone, says it is chosen.
+    private var checkbox: some View {
+        Circle()
+            .strokeBorder(theme.colors.label, lineWidth: 1.5)
+            .opacity(isSelected ? 0 : 1)
             .overlay {
                 if isSelected {
+                    Circle().fill(theme.colors.brass)
                     Image(systemName: "checkmark")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(theme.colors.background)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(theme.colors.onBrass)
                 }
             }
+            .frame(width: theme.metrics.checkboxSize, height: theme.metrics.checkboxSize)
+            // The row's selected trait says it.
+            .accessibilityHidden(true)
     }
 }
 

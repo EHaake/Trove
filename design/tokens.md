@@ -108,9 +108,9 @@ never subset or renamed inside.
 |---|---|---|---|---|
 | `total` | Display | 58 | largeTitle | the main figure of the Overview and of an item's page |
 | `title` | Display | 47 | largeTitle | page titles, on a line of their own: lists, an item, the Overview |
-| `titleLong` | Display | 36 | largeTitle | a title that would take more than two lines at 47, or has a word wider than the page; and, until they convert, every title beside its controls |
+| `titleLong` | Display | 36 | largeTitle | a title that would take more than two lines at 47, or has a word wider than the page |
 | `barTitle` | Regular | 18 | subheadline | the small title of a scrolled header |
-| `figure` | Subhead | 26 | title | a large figure |
+| `figure` | Display | 36 | largeTitle | a figure in a pair, on a Sell Plan |
 | `heading` | Subhead | 25 | title | a heading, and a category's name on the Overview |
 | `numeral` | Subhead | 27 | title | the rating numerals |
 | `stat` | Subhead | 23 | title2 | a figure in a pair |
@@ -138,7 +138,7 @@ never subset or renamed inside.
   its tracking scales with it.
 - **Serif titles and figures carry their own tracking and line height**,
   through `.serif(_:)`, as shares of the type: `total` −0.03 em and 1;
-  `title` and `titleLong` −0.022 em and 1.02; `figure` −0.012 em and 1.1;
+  `title` and `titleLong` −0.022 em and 1.02; `figure`,
   `heading` and `stat` −0.012 em and 1.15; `rowFigure` −0.012 em and 1.2.
   The letters stand in the middle of the line, as a browser sets them.
   `total` and the titles start 2 left of the gutter, so the letters line up
@@ -151,7 +151,8 @@ never subset or renamed inside.
   have `minimumScaleFactor(0.5)`, so a figure shrinks before it could be
   shortened.
 - **Names wrap without a limit**, at every size. In a row their lines stand 19
-  apart, with a line spacing of 0.9 (`RowName`).
+  apart, with a line spacing of 0.9 (`RowName`), and a short part with a slash
+  stays together: "f/2.8", "500C/M".
 - **The system's own text keeps the system's font**: menus, alerts,
   navigation titles. Trove's fonts are for what Trove draws, the header
   controls' labels and the tab bar's words included.
@@ -197,6 +198,7 @@ There are no cards. `RuledRow` draws every list row.
 | Last row | its rule has opacity 0. It is never removed: a row whose structure changes while a drag settles redraws in the old order (`001` T029b) |
 | Number | `marginNumber` in `brass`, two digits at least (01, 12, 1284), right-aligned in 15 pt, 21 to the left of the content. An overlay, so it never pushes the content; it shrinks to fit, four digits included |
 | What it counts | the whole list as shown, after the sort, the search and the category chip |
+| Middle | the number stands on the row's middle, or, where a row may grow under its picture, on the picture's (`.rowNumber`) |
 | At the accessibility sizes | the number takes its own line above the name, and the thumbnail sits above the name too |
 | VoiceOver | the number is hidden, because it says nothing about the item |
 | Text | the name (`rowTitle`); 1 under it one line in `italic`, "Cameras, Keep 4": the last part of the category and the rating; the figure (`rowFigure`); under it, in `rowItalic`, the signed difference in the item's currency, "+$900 vs paid", or "No change" when it rounds to nothing (`ValueCopy`), and the trend arrow |
@@ -206,14 +208,14 @@ There are no cards. `RuledRow` draws every list row.
 **Room under the last row.** On Items and the Wishlist the scroll content
 ends with 56 + `addButtonBottom` + 12 under it, so the + button never
 covers the last row's money. The 12 is a starting value that a UI test
-settles.
+settles. Plans has no + button, so it ends with the 48 below.
 
 **The fade above the tab bar** (`tabBarFade()`, `025`). What scrolls fades to
 `page` before it reaches the bar: nothing 45 above the bar's top, evenly more to
 solid 23 below it, and solid to the screen's bottom. It goes on every scrolling
 screen above the tab bar and on no sheet, under the + button. It catches no tap,
 VoiceOver doesn't find it, and the keyboard doesn't lift it. What scrolls ends
-at least 48 above the bar. Plans and the Sell Plan take it in `025` T017.
+at least 48 above the bar.
 
 **When text no longer fits.** `StackingRow` turns a side-by-side pair into
 a stack at the accessibility sizes: list rows, the figure pair, detail
@@ -237,7 +239,8 @@ beneath; a section's last row has none.
 Both are Inter; no money is shown there.
 
 `StatColumn` is one of two or three figures side by side, `18` apart: a
-`statLabel` in `muted`, 8 over a rule, then 8 and the figure.
+`statLabel` in `muted`, 8 over a rule, then 8 and the figure. Where a label may
+wrap, the row lines them up on their rules (`.statRule`).
 
 ### Buttons
 
@@ -327,7 +330,7 @@ height, so that the condition shows.
 | No photo | the gear drawing, in `drawing` on `tile`; a wanted item's on the page itself, in a `rule` outline. A photo that won't decode shows it too |
 | Bar | 5 tall, radius 3; `soft` track, `brass` fill |
 | `SOLD` tag | `tint` with `onTint`, in both places it is drawn |
-| Checkbox | 24, `brass` with a check when chosen, so it doesn't rest on color |
+| Checkbox | a 24 pt circle: `brass` with a check in `onBrass` when chosen, so it doesn't rest on color; else a 1.5 outline in `label` |
 | Empty state | its mark, headline, sentence and button as before, in the new type. It scrolls when it doesn't fit |
 
 **The gear drawings.** `GearDrawingView` draws one of 21 (`GearDrawing`),
@@ -468,7 +471,7 @@ draws the menu, its group breaks, its disabled rows and its submenus.
 
 ### List header (`018`, `025`)
 
-On the Items list and the Wishlist, from the top (`HeaderBar`, then `TabList`,
+On the Items list, the Wishlist and Plans, from the top (`HeaderBar`, then `TabList`,
 whose first row is the header):
 
 | Property | Value |
@@ -477,18 +480,8 @@ whose first row is the header):
 | Bar edges | what is drawn lines up with the gutter: the sort word starts at `26`, and the last dot of the "…" ends within 3 of the other gutter. Both touch areas start `14` from the edges |
 | Once scrolled | a 1 pt `rule` across the whole width under the bar, and, once the page's title is wholly under it, that title in `barTitle`, centered on the bar. Both fade over the app's one motion |
 | Small title | on one line, down to `0.8` of its size; left out where even that has no room between the controls. Hidden from VoiceOver |
-| Under the bar | `4`, the meta line in `eyebrow`, `8`, `PageTitle`, `18`, the *Side tabs*, `14`, search, `14`, the category chips, `10`, the rows. All of it scrolls with them. The Wishlist has no tabs: `14`, then search |
+| Under the bar | `4`, the meta line in `eyebrow`, `8`, `PageTitle`, `18`, the *Side tabs*, `14`, search, `14`, the category chips, `10`, the rows. All of it scrolls with them. The Wishlist has no tabs: `14`, then search. Plans has no search and no chips: the tabs, `10`, the rows |
 | Empty state | a row of the same list, centered in what the header leaves; never less tall than its content |
-
-Plans keeps `018`'s header until `025` T017:
-
-| Property | Value |
-|---|---|
-| Title | `titleLong` on one line, shrinking to fit the width the controls leave (`minimumScaleFactor` `0.7`) rather than ending in "…". |
-| Title row | `TitleRowLayout`: the title at the leading edge, the controls at their ideal width, the title's line box centered on the controls' middle. The row is the controls' height, the title overhanging it equally, so a bigger title moves nothing under it; with no controls, the row is the title's own line box (Decision 23) |
-| When it doesn't fit | if the controls plus the title at its smallest scale are too wide, the title goes above and the controls below, wrapped |
-| Control row | **Sort By · "…"**: Sort By only while there are rows, the "…" always. The *Side tabs* stand `16` under the title row |
-| At the accessibility sizes | the header scrolls with what is under it, on Plans and the Sell Plan. At every other size it stays pinned |
 
 ### Add button (`018`)
 
@@ -771,10 +764,13 @@ section, the Sold side's summary) keep the signed `+$200 vs paid` form.
 | Worth now and Paid | `26` under the sale: two `StatColumn`s with `stat` figures in `ink`, stacked at the accessibility sizes. With no value, "Not yet valued" in `italic` on the other figure's baseline |
 | Read-only page | the keep numerals fixed, with no hint; no Market section; no Find a photo… |
 | **Sell Plan** | |
-| Figures | Selected and Estimated cost, with Sold between them once there are sales. All `figure`, one line each, shrinking to fit |
-| Covered | when the selection and what has already sold cover the cost, the selected total turns `green` and its caption starts with the word: "Covered · 3 of 5 items" |
-| Candidate row | a ruled row with a 24 pt checkbox, the name, "Keep 2" and the price. A strip under it carries "Mark as sold…", a text button at the right, `44` tall to a tap; the body above stays the toggle |
-| Sold section | after the candidates: name, date and price per row, ruled |
+| Order | the owned page's title block, "Wanted" and the category in small caps, `30`, the figures, then Sell candidates with "Lowest Keep first" at its right, then Sold. Only the bar is pinned, at every text size |
+| Figures | Selected and Estimated cost, `StatColumn`s with `figure` amounts; with Sold between them once there are sales, all three `stat`. One line each, shrinking to fit, stacked `16` apart at the accessibility sizes. A caption under each in `italic`, or `rowItalic` under three |
+| Covered | when the selection and what has already sold cover the cost, the selected total turns `green` and its caption starts with the word: "Covered · 3 of 5 items", on two lines under three figures. Its room is kept, so nothing moves |
+| Candidate row | numbered: the checkbox, the thumbnail, the name, "Amps, Keep 2", and the price. The first two and the price are level with the thumbnail whatever is under the name. A strip under it, `44` tall and as wide as the row, carries "Mark as sold…" as a text button, starting under the name; the body above stays the toggle |
+| Market lines | under the keep line, in `italic` and `muted`: the asking price with its trend arrow, then why it is rising. Both wrap |
+| Sold section | numbered ruled rows: a sold item's thumbnail, the name, the `SOLD` tag beside the date in `italic`, the price in `rowFigure` |
+| Empty | under the section's title, centered in the room left |
 | **Sale sheet** | |
 | Size | a medium height; large when the keyboard rises |
 | Bar | the system's: Cancel, title, confirm; no bottom save bar |
@@ -804,20 +800,20 @@ The purchase sheet is the sale sheet's twin.
 |---|---|
 | **Mark** (the tab's icon until `025`) | `TabPlans` — `design/icons/tab-plans.svg`, in the tab set's language (24 viewBox, flat `#000` fills, the `scale(1.2)` group, round-capped `1.5` strokes): a tipped scale — a post on a base carrying a beam that rises to the right, a block at 0.45 opacity on the low end and a solid block on the high end. The faint block is what's set aside, the solid one what's wanted. Template, vector preserved |
 | **Plans screen header** | |
-| Title | "Plans" in `titleLong` |
-| Trailing | the *List header* control row: **Sort By** while the side has rows, then the **"…"** (`moreActions.plans`) **always**, over an empty side too, since Settings is never gated (spec Decision 17). Its system menu holds one row, **Settings** |
+| Header | the *List header*, with "3 Active" or "1 Completed" for its small caps |
+| Controls | **Sort By** at the left while the side has rows, the **"…"** (`moreActions.plans`) at the right **always**, over an empty side too, since Settings is never gated (spec Decision 17). Its system menu holds one row, **Settings** |
 | **Row** | |
-| Head | a ruled row: the thumbnail, then the name and the category |
-| Picture | **a slot on every row, on both sides** (spec Decision 16). An Active row draws the wanted item's photos. A Completed row draws the photos of the item the purchase created, and the gear drawing when the purchase recorded none or that item has since been deleted. It never falls back to the wanted entry's own photos |
-| Lines | `SellPlanSummary.rowLines`, supporting lines under the category: on Active, set-aside count, then sold count, then **Covered**; on Completed, the bought date, the past-tense sold count, then **Covered**. A zero count gets no line. **No money figure, no rating, no trailing column** (spec Decision 5) |
+| Head | a numbered ruled row: the thumbnail, then the name, and the last part of the category in `italic` and `muted` |
+| Picture | **a slot on every row, on both sides** (spec Decision 16). An Active row draws the wanted item's photos, or its drawing in a wish's outline. A Completed row draws the photos of the item the purchase created, and the gear drawing when the purchase recorded none or that item has since been deleted. It never falls back to the wanted entry's own photos |
+| Lines | `SellPlanSummary.rowLines`, a line each under the category, in the same `italic`: on Active, set-aside count, then sold count, then **Covered**; on Completed, the bought date, the past-tense sold count, then **Covered**. A zero count gets no line. **No money figure, no rating, no trailing column** (spec Decision 5) |
 | Covered | a word like the other lines, never a badge and never `green`. It is an observation, not a gain |
 | Tap | the whole row (`.contentShape`), per *Tap targets* above |
 | Swipes | leading, **Active rows only**: **Buy** on `brassFill`, `ActionBuy`, spoken "Mark as bought…", the Wishlist's middle action exactly. Trailing, both sides: **Delete** on `redFill` |
 | **Empty states** | `EmptyStateView`, no action. Marks: `TabPlans` for no plans and for nothing completed, `TabWishlist` for nothing wanted, and the app's iCloud mark for still syncing |
 | **Sell Plan bar** | |
-| Active plan | **Buy** (`brass`, the word) and **Delete** (`red`, the word) as **two separate buttons**, with a `ToolbarSpacer(.fixed)` between them (spec Decisions 13, 14) |
+| Active plan | **Buy** (`brass`, the word) and **Delete** (`red`, the word) as **two separate buttons**, with a `ToolbarSpacer(.fixed)` between them (spec Decisions 13, 14). Plain words in `button` with no glass, ending at the gutter |
 | Completed plan | **Delete alone**, with no stray gap before it |
-| **Completed plan's record** | the active heading's shape with **Completed** as its state word, then "Bought <date>" quietly beneath, then `006`'s Sold section or "Nothing was sold toward it.", in a `ScrollView`. No figures (R1), no candidates |
+| **Completed plan's record** | the active heading's shape with **Completed** as its state word, then "Bought <date>" in `italic` and `muted`, then the Sold section or "Nothing was sold toward it.". No figures (R1), no candidates |
 | **Settings** | |
 | Delete All Sell Plans… | the third row under Delete, above the unchanged footer |
 

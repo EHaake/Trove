@@ -4,37 +4,22 @@ import SwiftUI
 import Testing
 @testable import Trove
 
-/// The Sell Plan's two new lines in pixels (003 plan §5), on the
-/// `TrendArrowRenderTests` instrument: render, sample, measure.
-///
-/// Three claims a source scan cannot reach. The market line draws its arrow
-/// and draws *nothing* without a trend. The reason line
-/// **wraps rather than truncates** — criterion 11's testable substance, since
-/// this app's type doesn't scale with the system size setting and a
-/// `.accessibility5` override would measure nothing (plan Q10). And the row's
-/// marks — checkbox and figure — stay on the same edge whether the row carries
-/// the two lines or neither, which is the alignment half of the same
-/// criterion.
+/// A Sell Plan row in pixels (`003` plan §5, `025` T017): its two market lines,
+/// and its marks, which stay where they are whether it carries them or not
+/// (`003` criterion 11).
 @Suite("SellPlanMarketLines render")
 @MainActor
 struct SellPlanMarketLinesRenderTests {
     private let colors = ThemeColors.dark
 
-    /// Full-strength token ink against 8-bit rounding, as the arrow's own
-    /// render tests use — not the 0.06 perceptual floor, which asks a
-    /// different question.
+    /// Full-strength token ink against 8-bit rounding.
     private let tolerance = 0.02
 
     /// Fixed so the reason line's date, and so its width, never moves.
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    /// The row's width in the proposal: enough that the left column is narrow
-    /// enough for the sentence to need more than one line.
-    private let rowWidth: CGFloat = 360
-
-    /// The left column's own `VStack` spacing, which arrives with each line
-    /// the column gains.
-    private let columnSpacing = 5
+    /// What a row has between the gutters of each iPhone.
+    private nonisolated static let rowWidths = [323, 341, 378]
 
     // MARK: - The market line's ink
 
@@ -50,162 +35,114 @@ struct SellPlanMarketLinesRenderTests {
         #expect(!contains(rising, colors.green) && !contains(rising, colors.red), "the rising arrow has a color")
     }
 
-    // MARK: - The reason line wraps rather than truncating
+    // MARK: - The two lines
 
-    /// Three renders, two thresholds (plan §5, amended 2026-09-07 for
-    /// T004a). Both lines now stack in the same column, so the old
-    /// `withLines − plain` difference carried the market line's height too
-    /// and `lineLimit(1)` on the sentence would have cleared a two-line
-    /// floor. Isolating the sentence takes a third render: the row with the
-    /// market line and no rise. Then `both − marketOnly` is the reason
-    /// line's contribution alone — drop it and the difference is 0, cap it
-    /// at `lineLimit(1)` and it is one line plus the column's 5 pt spacing,
-    /// under two.
+    /// The reason wraps under the asking price, which takes one line, five
+    /// figures or not. `ScreenFitTests` has the same rows at every text size.
     ///
-    /// The market line gets its own pin rather than a floor, so that it is
-    /// proven present *and* single: `marketOnly − plain` is exactly one
-    /// rendered `SellPlanMarketLine` plus that same 5 pt spacing. Drop the
-    /// market line from the row and the difference is 0.
-    @Test func theRowGrowsByAtLeastTwoLinesWhenTheReasonSentenceWraps() throws {
-        let plain = try rowHeight(summary: nil, rise: nil)
-        let marketOnly = try rowHeight(summary: risingSummary, rise: nil)
-        let both = try rowHeight(summary: risingSummary, rise: try rise())
-        let oneLine = try #require(
-            renderBitmap(SellPlanReasonLine(rise: try rise(), now: now)),
-            "ImageRenderer produced nothing to measure."
-        ).height
-        let oneMetaLine = try #require(
-            renderBitmap(SellPlanMarketLine(medianCents: 140_000, trend: .up)),
-            "ImageRenderer produced nothing to measure."
-        ).height
-
-        print("SellPlanRow heights — plain: \(plain), market line only: \(marketOnly), both lines: \(both), one secondary line: \(oneLine), one meta line: \(oneMetaLine)")
-
-        #expect(
-            both - marketOnly >= 2 * oneLine,
-            "the row grew by \(both - marketOnly) pt for a sentence that needs two lines of \(oneLine) pt — it was dropped, or truncated"
-        )
-        #expect(
-            marketOnly - plain == oneMetaLine + columnSpacing,
-            "the row grew by \(marketOnly - plain) pt for a market line of \(oneMetaLine) pt plus the column's \(columnSpacing) pt spacing — it was dropped, or it is drawing more than one line"
-        )
+    /// Its mutations: either line gone from the row → red; `lineLimit(1)` on the
+    /// reason → red.
+    @Test(arguments: rowWidths)
+    func theReasonWrapsUnderAnAskingPriceOnOneLine(width: Int) async throws {
+        let rise = try rise(), now = now
+        let host = try ScreenHost(over: makeInMemoryContainer()) {
+            dearRow(rise: rise).frame(width: CGFloat(width))
+        }
+        defer { host.close() }
+        let price = MarketCopy.sellPlanMarketLine(medianCents: 1_298_700)
+        let reason = MarketCopy.sellPlanReason(percent: rise.percent, since: rise.since, now: now)
+        let texts = try await host.texts(awaiting: [price, reason])
+        let priced = try #require(texts.first { $0.string == price }, "no asking price")
+        let reasoned = try #require(texts.first { $0.string == reason }, "no reason")
+        #expect(priced.lineCount == 1 && !priced.isShortened, "\(priced)")
+        #expect(reasoned.lineCount > 1 && !reasoned.isShortened, "\(reasoned)")
     }
 
-    // MARK: - The marks stay on the same edge
+    // MARK: - The marks
 
-    /// Criterion 11's alignment half. The checkbox is found as a brass block
-    /// **bounded in both axes**: the selected card's own 1 pt border is one
-    /// pixel deep along its top edge and one pixel wide along its left edge,
-    /// so a locator bounded in one axis only finds the border instead — which
-    /// it did, twice, at sign-off. A 1 pt stroke can never be 10 px in both.
+    /// The margin number, the check and the figure stand level with the tile,
+    /// and don't move when the row gains its lines. None leaves the row at any
+    /// iPhone's width (`003` sweep S1).
     ///
-    /// The instrument is checked before the mutation is believed (the T056
-    /// rule): the located y on the healthy render is printed and pinned to
-    /// `cardPadding`, because a locator that never found the checkbox at all
-    /// would also "go red" under `.center`.
-    @Test func theMarksStayWhereTheyWereWhenTheRowGainsItsLines() throws {
-        let plain = try pixels(of: row(summary: nil, rise: nil).frame(width: rowWidth))
-        let withLines = try pixels(of: row(summary: risingSummary, rise: try rise()).frame(width: rowWidth))
+    /// Its mutations: the row's stack centered → red; the figure without its
+    /// height → red; a least width of 200 on the names' column → red; the number
+    /// on the row's middle → red.
+    @Test(arguments: rowWidths)
+    func theMarksStandLevelWithTheTile(width: Int) throws {
+        let gutter = ThemeMetrics.standard.gutter, end = gutter + CGFloat(width)
+        let middle = ThemeMetrics.standard.rowPadding + ThemeMetrics.standard.thumbnailSize.height / 2
+        for hasLines in [false, true] {
+            let row = dearRow(number: 23, hasMarket: hasLines, rise: hasLines ? try rise() : nil)
+            let picture = try Drawing(row.frame(width: CGFloat(width)).padding(.horizontal, gutter), .dark, .large)
 
-        let plainCheckbox = try #require(checkboxTop(in: plain), "no brass block in the left 40 pt of the plain row")
-        let linedCheckbox = try #require(checkboxTop(in: withLines), "no brass block in the left 40 pt of the row with the lines")
-        let plainFigure = try #require(figureTop(in: plain), "no figure in the rightmost 50 pt of the plain row")
-        let linedFigure = try #require(figureTop(in: withLines), "no figure in the rightmost 50 pt of the row with the lines")
-
-        print("SellPlanRow marks — checkbox top y: plain \(plainCheckbox), with lines \(linedCheckbox); figure top y: plain \(plainFigure), with lines \(linedFigure)")
-
-        #expect(
-            plainCheckbox == Int(ThemeMetrics.standard.cardPadding),
-            "the locator found y \(plainCheckbox) on a top-aligned plain row, not the card's own \(ThemeMetrics.standard.cardPadding) pt padding — it is measuring something other than the checkbox"
-        )
-        // The figure's own instrument: "$640" is one line of 19 pt type hung
-        // from the padding, so its ink starts a few points under it. The name
-        // and the lines are too far left to be in the band it looks in.
-        let padding = Int(ThemeMetrics.standard.cardPadding)
-        #expect(
-            (padding..<padding + 10).contains(plainFigure),
-            "the figure locator found y \(plainFigure) on the plain row — it is measuring something other than the figure"
-        )
-        #expect(plainCheckbox == linedCheckbox, "the checkbox moved from y \(plainCheckbox) to y \(linedCheckbox) when the row gained its two lines")
-        #expect(plainFigure == linedFigure, "the figure moved from y \(plainFigure) to y \(linedFigure) when the row gained its two lines")
+            let check = try #require(picture.box(of: colors.brass, in: CGRect(x: gutter - 2, y: 0, width: 28, height: 200)), "no check")
+            #expect(abs(check.midY - middle) < 0.7 && abs(check.minX - gutter) < 0.7, "the check is \(check)")
+            #expect(abs(check.width - 24) < 0.7 && abs(check.height - 24) < 0.7, "the check is \(check)")
+            let number = try #require(picture.ink(on: colors.page, from: 0, to: gutter - 3), "no number")
+            #expect(abs(number.midY - middle) < 2, "the number is \(number)")
+            let figure = try #require(picture.box(of: colors.ink, in: CGRect(x: end - 40, y: 0, width: 40 + gutter, height: 200)), "no figure")
+            #expect(abs(figure.midY - middle) < 2 && figure.height < 20, "the figure is \(figure)")
+            #expect(abs(end - figure.maxX) < 3, "the figure ends at \(figure.maxX), the row at \(end)")
+        }
     }
 
-    // MARK: - The row at a phone's width (003 sweep S1)
-
-    /// The sweep's S1, measured. The checkbox, the market line's figure, the
-    /// person's value and the dial (gone since `025`) were all rigid, so the row
-    /// had a floor: a five-figure median beside a five-figure value needed
-    /// **355 pt**, and a Sell Plan row gets 327 pt on a 375 pt phone and 345 pt on a 393 pt one
-    /// (two 24 pt gutters). Under the floor the `HStack` overflowed the frame
-    /// it was given and centred in it, so the content spilled out of its own
-    /// card — the checkbox landing at x 0, half of it outside the card's
-    /// left edge, and the last thing in the row the same distance past the
-    /// right.
+    /// The rule is under Mark as sold and not over it, and the last row has none.
     ///
-    /// Both edges are asserted, because the overflow is symmetric and one
-    /// edge alone would leave the other free to drift. Each locator is
-    /// pinned to a known geometry rather than to "found something": the
-    /// checkbox is a 6x6 brass block at exactly `cardPadding`, and the
-    /// figure ends at `width - cardPadding`, less the space beside a digit.
-    @Test(arguments: [327, 345, 382])
-    func theRowStaysInsideItsCardAtEveryPhoneRowWidth(width: Int) throws {
-        let bitmap = try pixels(of: dearRow.frame(width: CGFloat(width)))
-        let padding = Int(ThemeMetrics.standard.cardPadding)
-
-        let left = try #require(checkboxLeft(in: bitmap), "no 6x6 brass block anywhere in a \(width) pt row — the checkbox isn't drawn at all")
-        #expect(left == padding, "at \(width) pt the checkbox starts at x \(left), not the card's own \(padding) pt padding — the row's content is overflowing the card it sits in")
-        let right = try #require(figureRight(in: bitmap), "no figure at the right of a \(width) pt row")
-        #expect(
-            (width - padding - 3...width - padding).contains(right),
-            "at \(width) pt the figure ends at x \(right), not \(width - padding) — the other end of the same overflow"
-        )
+    /// Its mutations: the row's rule gone → red; `isLast` not handed on → red.
+    @Test func theRuleIsUnderBothHalvesOfARow() throws {
+        let row = try Drawing(row(isSelected: false).frame(width: 323), .dark, .large)
+        let left = CGRect(x: 0, y: 60, width: 20, height: row.size.height - 60)
+        let rule = try #require(row.box(of: colors.rule, in: left), "no rule")
+        #expect(rule.height <= 1 && abs(rule.maxY - row.size.height) < 0.4, "the rule is \(rule) in \(row.size)")
+        let last = try Drawing(self.row(isSelected: false, isLast: true).frame(width: 323), .dark, .large)
+        #expect(last.box(of: colors.rule, in: left) == nil && last.size == row.size)
     }
 
-    /// There is deliberately no test here for "the figure isn't truncated on
-    /// a row that can hold it". It was written, and then deleted for the
-    /// reason `CLAUDE.md` gives: nothing could make it fail. With both lines
-    /// stacked in the left column since T004a, the figure's width is decided
-    /// by the row's geometry alone — dropping `fixedSize`, dropping the
-    /// column's `layoutPriority(1)`, and rendering Phase 2's own S2 fixture
-    /// (a rising row at 360 pt) each left the arrow on the same pixel, across
-    /// 300-430 pt and four fixtures. A green test there would have been
-    /// asserting the layout can't do something it has no way to do.
+    /// Chosen, a check on brass; not, a ring that shows on the page.
+    ///
+    /// Its mutations: no check → red; the ring in `rule` → red; the ring kept
+    /// under the check → red.
+    @Test func theCheckboxSaysWhetherTheItemIsChosen() throws {
+        let area = CGRect(x: 0, y: 0, width: 30, height: 66)
+        let chosen = try Drawing(row(isSelected: true).frame(width: 323), .dark, .large)
+        // Well inside the circle, which the page's color is close to.
+        let check = CGRect(x: 7, y: 28, width: 10, height: 10)
+        #expect(chosen.box(of: colors.onBrass, in: check) != nil, "no check")
+        #expect(chosen.box(of: colors.label, in: area) == nil, "a ring around the check")
 
-    /// Where the figure *does* shorten, it truncates; it never wraps.
-    /// `lineLimit(1)` is the whole of that — drop it and the five-figure row
-    /// is 106 pt tall at 327 pt against 91 pt at 402, which is Phase 2
-    /// review S2's own finding (the unlimited line wrapped after "on").
-    @Test func theNarrowRowsFigureTakesOneLineLikeTheWideRows() throws {
-        let narrow = try pixels(of: dearRow.frame(width: 327)).height
-        let wide = try pixels(of: dearRow.frame(width: 402)).height
+        let free = try Drawing(row(isSelected: false).frame(width: 323), .dark, .large)
+        let ring = try #require(free.box(of: colors.label, in: area), "no ring")
+        #expect(abs(ring.width - 24) < 1 && abs(ring.height - 24) < 1, "the ring is \(ring)")
+        #expect(free.box(of: colors.brass, in: area) == nil, "it looks chosen")
+        #expect(Perceptual.distance(free.pixel(atX: ring.midX, y: ring.midY), colors.page) < 0.01, "the ring is filled")
+    }
 
-        #expect(narrow == wide, "the five-figure row is \(narrow) pt tall at 327 pt against \(wide) pt at 402 — the truncating figure wrapped instead")
+    /// "Mark as sold…" starts under the name, at the row's edge where the row is
+    /// stacked.
+    ///
+    /// Its mutations: no leading room → red, the default size; the room kept at
+    /// every size → red, the largest.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+    func markAsSoldStartsUnderTheName(size: DynamicTypeSize) throws {
+        let picture = try Drawing(row(isSelected: false).frame(width: 323), .dark, size)
+        let words = try #require(picture.box(of: colors.brass), "no Mark as sold…")
+        #expect(abs(words.minX - (size == .large ? 106 : 0)) < 4, "the words are \(words)")
     }
 
     // MARK: - Fixtures
 
-    /// The row S1 is about: a five-figure median beside a five-figure value,
-    /// the pair that needed 355 pt. Real for the gear this app is for — a
-    /// Leica body, a vintage amp — not a contrived number.
-    private var dearRow: SellPlanRow {
-        row(name: "Fender Blues Junior IV", valueCents: 1_234_500, medianCents: 1_298_700)
+    /// A five-figure median beside a five-figure value: real for the gear this
+    /// app is for, and the widest pair a row has had to hold.
+    private func dearRow(number: Int? = nil, hasMarket: Bool = true, rise: MarketRise?) -> SellPlanRow {
+        SellPlanRow(
+            item: Item(name: "Fender Blues Junior IV", categoryPath: "Music/Amps", currentValueCents: 1_234_500, desireToKeep: 2),
+            number: number, isSelected: true, toggle: {}, markAsSold: {},
+            summary: hasMarket ? summary(medianCents: 1_298_700) : nil, rise: rise, now: now
+        )
     }
 
-    private func row(name: String, valueCents: Int, medianCents: Int) -> SellPlanRow {
-        let item = Item(name: name, categoryPath: "Music/Amps", currentValueCents: valueCents, desireToKeep: 2)
-        let record = MarketFigureRecord(subjectID: UUID(), subjectKind: .owned, productID: 126_161, fetchedAt: now)
-        record.medianCents = medianCents
-        record.count = 5
-        record.trendRawValue = MarketTrend.up.rawValue
-        return SellPlanRow(
-            item: item,
-            isSelected: true,
-            toggle: {},
-            markAsSold: {},
-            summary: MarketSummary(snapshot: MarketSnapshotValue(record: record), now: now),
-            rise: nil,
-            now: now
-        )
+    private func row(isSelected: Bool, isLast: Bool = false) -> SellPlanRow {
+        SellPlanRow(item: item, isLast: isLast, isSelected: isSelected, toggle: {}, markAsSold: {}, summary: nil, rise: nil, now: now)
     }
 
     private var item: Item {
@@ -220,9 +157,9 @@ struct SellPlanMarketLinesRenderTests {
     /// `MarketSummary` has one initialiser and `MarketSnapshotValue` one
     /// under it, so the fixture is built the way `MarketIndexTests` builds
     /// one: a record in memory, no context.
-    private var risingSummary: MarketSummary {
+    private func summary(medianCents: Int) -> MarketSummary {
         let record = MarketFigureRecord(subjectID: UUID(), subjectKind: .owned, productID: 126_161, fetchedAt: now)
-        record.medianCents = 140_000
+        record.medianCents = medianCents
         record.count = 5
         record.trendRawValue = MarketTrend.up.rawValue
         return MarketSummary(snapshot: MarketSnapshotValue(record: record), now: now)
@@ -239,66 +176,11 @@ struct SellPlanMarketLinesRenderTests {
         )))
     }
 
-    private func row(summary: MarketSummary?, rise: MarketRise?) -> some View {
-        SellPlanRow(item: item, isSelected: true, toggle: {}, markAsSold: {}, summary: summary, rise: rise, now: now)
-    }
-
     // MARK: - Instruments
 
     private func pixels(of view: some View) throws -> Bitmap {
         let image = try #require(renderBitmap(view.background(colors.surface)), "ImageRenderer produced nothing to sample.")
         return try #require(Bitmap(image), "Couldn't read the rendered pixels.")
-    }
-
-    private func rowHeight(summary: MarketSummary?, rise: MarketRise?) throws -> Int {
-        try #require(
-            renderBitmap(row(summary: summary, rise: rise).frame(width: rowWidth)),
-            "ImageRenderer produced nothing to measure."
-        ).height
-    }
-
-    /// The leftmost x carrying a 6x6 block of brass — the selected checkbox,
-    /// which neither the card's 1 pt border nor any glyph can be (the same
-    /// both-axes bound `checkboxTop` needed). Six is what fits at the box's
-    /// left edge between its rounded corners and its check.
-    private func checkboxLeft(in bitmap: Bitmap, block: Int = 6) -> Int? {
-        for x in 0..<max(0, bitmap.width - block) {
-            for y in 0..<max(0, bitmap.height - block) {
-                var solid = true
-                rows: for dy in 0..<block {
-                    for dx in 0..<block {
-                        guard let pixel = bitmap.pixel(at: CGPoint(x: x + dx, y: y + dy)),
-                              Perceptual.distance(pixel, colors.accentBrass) < tolerance
-                        else { solid = false; break rows }
-                    }
-                }
-                if solid { return x }
-            }
-        }
-        return nil
-    }
-
-    /// The rightmost x of the figure, in the rightmost 50 pt, where nothing
-    /// else is drawn in `ink`.
-    private func figureRight(in bitmap: Bitmap) -> Int? {
-        figurePixels(in: bitmap).map(\.x).max()
-    }
-
-    private func figureTop(in bitmap: Bitmap) -> Int? {
-        figurePixels(in: bitmap).map(\.y).min()
-    }
-
-    /// Wider than `tolerance`, because a digit's thin strokes never reach their
-    /// full color at 1×. The card's brass border is still outside it.
-    private func figurePixels(in bitmap: Bitmap) -> [(x: Int, y: Int)] {
-        var found: [(x: Int, y: Int)] = []
-        for y in 0..<bitmap.height {
-            for x in max(0, bitmap.width - 50)..<bitmap.width {
-                guard let pixel = bitmap.pixel(at: CGPoint(x: x, y: y)) else { continue }
-                if Perceptual.distance(pixel, colors.ink) < 0.1 { found.append((x, y)) }
-            }
-        }
-        return found
     }
 
     private func contains(_ bitmap: Bitmap, _ color: Color) -> Bool {
@@ -311,34 +193,6 @@ struct SellPlanMarketLinesRenderTests {
         return false
     }
 
-    /// The topmost y at which at least `minimumColumns` adjacent columns of
-    /// the left 40 pt each carry a run of at least `minimumRun` brass pixels
-    /// starting there — a block bounded in both axes, which neither edge of a
-    /// 1 pt border can satisfy.
-    private func checkboxTop(in bitmap: Bitmap, minimumRun: Int = 10, minimumColumns: Int = 10) -> Int? {
-        let searchWidth = min(40, bitmap.width)
-        for y in 0..<max(0, bitmap.height - minimumRun) {
-            var adjacent = 0
-            for x in 0..<searchWidth {
-                if isBrassRun(in: bitmap, x: x, from: y, length: minimumRun) {
-                    adjacent += 1
-                    if adjacent >= minimumColumns { return y }
-                } else {
-                    adjacent = 0
-                }
-            }
-        }
-        return nil
-    }
-
-    private func isBrassRun(in bitmap: Bitmap, x: Int, from y: Int, length: Int) -> Bool {
-        for offset in 0..<length {
-            guard let pixel = bitmap.pixel(at: CGPoint(x: x, y: y + offset)),
-                  Perceptual.distance(pixel, colors.accentBrass) < tolerance
-            else { return false }
-        }
-        return true
-    }
 }
 
 /// Where the two lines are drawn, and what they are allowed to be — the half
@@ -352,7 +206,7 @@ struct SellPlanMarketLinesWiringTests {
 
     /// Inside `SellPlanRow`'s own brace-matched body, so a preview or a
     /// helper nobody calls can't satisfy it.
-    @Test func theRowComposesBothLinesAndStaysTopAlignedAndCombined() throws {
+    @Test func theRowComposesBothLinesAndIsCombined() throws {
         let code = try SourceScan.production(Self.screen)
         let row = try body(of: "struct SellPlanRow: View {", in: code)
 
@@ -361,10 +215,6 @@ struct SellPlanMarketLinesWiringTests {
         #expect(
             row.contains("trend: summary?.currentTrend"),
             "the row builds the market line without the summary's current trend, so every arrow on the plan would be the parameter's nil"
-        )
-        #expect(
-            row.contains("HStack(alignment: .top"),
-            "the row's stack isn't top-aligned, so its marks drift as the lines arrive (criterion 11)"
         )
         #expect(
             row.contains(".accessibilityElement(children: .combine)"),

@@ -36,7 +36,7 @@ struct RuledRow<Content: View>: View {
         // no tap.
         .contentShape(Rectangle())
         // An overlay takes no room, so no number can push the content.
-        .overlay(alignment: .leading) {
+        .overlay(alignment: Alignment(horizontal: .leading, vertical: .rowNumber)) {
             if !typeSize.isAccessibilitySize, let number {
                 numeral(number)
                     .lineLimit(1)
@@ -45,14 +45,7 @@ struct RuledRow<Content: View>: View {
                     .offset(x: -numberOutset)
             }
         }
-        // Invisible on the last row, never removed: a row whose structure
-        // changes while a drag settles redraws in the old order (`001` T029b).
-        .overlay(alignment: .bottom) {
-            theme.colors.rule
-                .frame(height: theme.metrics.hairline)
-                .padding(.trailing, theme.metrics.rowRuleInset)
-                .opacity(isLast ? 0 : 1)
-        }
+        .rowRule(isLast: isLast)
     }
 
     /// Hidden from VoiceOver, because it says nothing about the item.
@@ -61,6 +54,40 @@ struct RuledRow<Content: View>: View {
             .font(theme.typography.marginNumber)
             .foregroundStyle(theme.colors.brass)
             .accessibilityHidden(true)
+    }
+}
+
+extension VerticalAlignment {
+    private enum RowNumber: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+    }
+
+    /// Where a row's number stands: its middle, unless its content says
+    /// otherwise.
+    static let rowNumber = VerticalAlignment(RowNumber.self)
+}
+
+extension View {
+    /// The rule under a row, which stops short of its right edge.
+    func rowRule(isLast: Bool) -> some View {
+        modifier(RowRule(isLast: isLast))
+    }
+}
+
+private struct RowRule: ViewModifier {
+    let isLast: Bool
+
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        // Invisible on the last row, never removed: a row whose structure
+        // changes while a drag settles redraws in the old order (`001` T029b).
+        content.overlay(alignment: .bottom) {
+            theme.colors.rule
+                .frame(height: theme.metrics.hairline)
+                .padding(.trailing, theme.metrics.rowRuleInset)
+                .opacity(isLast ? 0 : 1)
+        }
     }
 }
 

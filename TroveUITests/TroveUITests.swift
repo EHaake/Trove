@@ -1507,8 +1507,7 @@ final class TroveUITests: XCTestCase {
         // 154.33 — because the Sold summary wrapped in the width the sort
         // badge left it. The wait above is the gate on both readings: the
         // header has to have relaid out under this side's order before its
-        // frame means anything. `ItemListHeaderLayoutTests` measures the
-        // same claim off-device, in points, on the ingredients.
+        // frame means anything.
         let soldSwitchTop = switchControl.frame.minY
         XCTAssertTrue(app.buttons["moreActions.items"].exists, "the overflow badge stays on the Sold side (criterion 7a)")
         XCTAssertTrue(
@@ -3174,10 +3173,11 @@ final class TroveUITests: XCTestCase {
         }
     }
 
-    /// `025` G58: scrolled to its end, no screen ends under the bar, a tab's first
-    /// or one opened on it.
+    /// `025` G58: scrolled to its end, no screen ends under the bar or in the
+    /// fade above it, a tab's first or one opened on it.
     ///
-    /// Its mutations: the room off Plans' first screen → red; off
+    /// Its mutations: the room off Plans' first screen → red; Plans' list, or a
+    /// sell plan, ending at the bar's top → red; off
     /// `tabDestination(for:)` → red; off `tabDestination(item:)` → red.
     @MainActor
     func testEveryScreenEndsAboveTheTabBar() {
@@ -3188,7 +3188,8 @@ final class TroveUITests: XCTestCase {
             for _ in 0..<8 { app.swipeUp(velocity: .fast) }
             let end = scrollingContent(in: app).map(\.frame.maxY).max() ?? .infinity
             print("T014a \(place) ends at \(end), the bar's top is at \(bar.frame.minY)")
-            XCTAssertLessThanOrEqual(end, bar.frame.minY + 0.5, "\(place) ends under the bar")
+            // The fade's 45, less the 4 a small button's tap area runs past it.
+            XCTAssertLessThanOrEqual(end, bar.frame.minY - 41, "\(place) ends in the fade or under the bar")
         }
 
         XCTAssertTrue(app.staticTexts["Trove"].waitForExistence(timeout: 5))
@@ -3197,6 +3198,9 @@ final class TroveUITests: XCTestCase {
         bar.buttons["Plans"].tap()
         XCTAssertTrue(element(in: app, identifiedBy: "plans.sideSwitch").waitForExistence(timeout: 5))
         assertEndsAboveTheBar("Plans")
+        app.collectionViews.firstMatch.cells.allElementsBoundByIndex.last?.tap()
+        XCTAssertTrue(app.navigationBars["Sell plan"].waitForExistence(timeout: 5))
+        assertEndsAboveTheBar("a sell plan")
 
         bar.buttons["Items"].tap()
         XCTAssertTrue(app.buttons["Add item"].waitForExistence(timeout: 5))

@@ -29,12 +29,11 @@ struct ThemeTypography: Sendable, Equatable {
     let total: Font
     /// A page's title, on up to two lines. Drawn through `PageTitle`.
     let title: Font
-    /// A name too long for `title`, and the titles that share a line with
-    /// their controls.
+    /// A name too long for `title`.
     let titleLong: Font
     /// The small title of a scrolled header.
     let barTitle: Font
-    /// A large figure.
+    /// Either of a page's two figures.
     let figure: Font
     /// A heading.
     let heading: Font
@@ -100,7 +99,7 @@ extension ThemeTypography {
         title: font(.serifDisplay, .title),
         titleLong: font(.serifDisplay, .titleLong),
         barTitle: font(.serifRegular, size: 18, relativeTo: .subheadline),
-        figure: font(.serifSubhead, .figure),
+        figure: font(.serifDisplay, .figure),
         heading: font(.serifSubhead, .heading),
         numeral: font(.serifSubhead, size: 27, relativeTo: .title),
         stat: font(.serifSubhead, .stat),
@@ -145,7 +144,7 @@ struct SerifRole {
     static let total = SerifRole(font: \.total, size: 58, growsLike: .largeTitle, tracking: -0.03, lineHeight: 1, hang: 2)
     static let title = SerifRole(font: \.title, size: 47, growsLike: .largeTitle, tracking: -0.022, lineHeight: 1.02, hang: 2)
     static let titleLong = SerifRole(font: \.titleLong, size: 36, growsLike: .largeTitle, tracking: -0.022, lineHeight: 1.02, hang: 2)
-    static let figure = SerifRole(font: \.figure, size: 26, growsLike: .title, tracking: -0.012, lineHeight: 1.1)
+    static let figure = SerifRole(font: \.figure, size: 36, growsLike: .largeTitle, tracking: -0.012, lineHeight: 1.15)
     static let heading = SerifRole(font: \.heading, size: 25, growsLike: .title, tracking: -0.012, lineHeight: 1.15)
     static let stat = SerifRole(font: \.stat, size: 23, growsLike: .title2, tracking: -0.012, lineHeight: 1.15)
     static let rowFigure = SerifRole(font: \.rowFigure, size: 19, growsLike: .title3, tracking: -0.012, lineHeight: 1.2)

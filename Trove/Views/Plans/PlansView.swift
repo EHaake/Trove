@@ -4,12 +4,11 @@ import SwiftUI
 /// The Plans tab (009 plan §11): every sell plan, split into the ones still
 /// waiting on their purchase and the ones whose wanted item has been bought.
 ///
-/// `WishlistView`'s file shape with only what the spec asks for — a fixed
-/// header with the sort, the "…" and the Active / Completed tabs,
-/// then the empty state or the rows. The "…" holds Settings alone (plan
-/// QA3, Amendment A's criterion 21 — every tab reaches Settings). No search,
-/// no category chips, no summary line, and no money anywhere (plan Q8,
-/// criterion 8). The row value alone doesn't guarantee that — a row's
+/// The Items list's arrangement (`TabList`) with only what the spec asks for:
+/// a count, the Active / Completed tabs, then the rows or the empty state. The
+/// "…" holds Settings alone (plan QA3, Amendment A's criterion 21 — every tab
+/// reaches Settings). No search, no category chips, and no money anywhere
+/// (plan Q8, criterion 8). The row value alone doesn't guarantee that — a row's
 /// photos reach their item, and so its prices, through `Photo.item` — so
 /// what keeps money off the screen is `PlansWiringTests`'
 /// `theScreenDrawsNoMoneyAndReachesNoStore`.
@@ -26,6 +25,11 @@ struct PlansView: View {
 
     /// Amendment A (plan QA3): the "…" opens Settings, as on the other tabs.
     @State private var isShowingSettings = false
+
+    /// Whether a request from another tab still has to take the list to its top.
+    @State private var returnsToTop = false
+
+    @State private var scroll = HeaderScroll()
 
     @Environment(\.theme) private var theme
     @Environment(\.modelContext) private var modelContext
@@ -50,29 +54,34 @@ struct PlansView: View {
 
     var body: some View {
         ZStack {
-            theme.colors.background.ignoresSafeArea()
+            theme.colors.page.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: theme.metrics.controlRowGap) {
-                    header
+            ScrollViewReader { proxy in
+                TabList(SellPlanCopy.tab, tab: .plans, scroll: scroll, hasAddButton: false) {
+                    Text(countLine).eyebrow()
+                } controls: {
                     // Outside the sort's gate and the empty state, so a side
                     // with nothing on it keeps the way back. Never bound to
                     // `side`: a tap asks `show(_:)`, which reloads and clears
                     // nothing, so each side keeps its own sort.
                     SideTabs(side: viewModel.side, select: { viewModel.show($0) })
-                }
-                .padding(.horizontal, theme.metrics.screenGutter)
-                .padding(.top, theme.metrics.sectionGap)
-                .padding(.bottom, theme.metrics.listRowGap)
-                .background(theme.colors.background)
-
-                if let reason = viewModel.emptyReason {
-                    emptyState(reason)
-                } else {
+                        .padding(.horizontal, theme.metrics.gutter)
+                        .padding(.top, 18)
+                        .padding(.bottom, 10)
+                } empty: {
+                    if let reason = viewModel.emptyReason {
+                        emptyState(reason)
+                    }
+                } rows: {
                     rows
                 }
+                // Both: a request can land before the list is there.
+                .onAppear { returnToTop(using: proxy) }
+                .onChange(of: returnsToTop) { returnToTop(using: proxy) }
             }
+            .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
+        .tabBarFade()
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
         // The one destination for this stack, and the only push mechanism:
@@ -157,23 +166,21 @@ struct PlansView: View {
 
     // MARK: - Header
 
-    /// The list screens' title row with no meta line under it (018 spec
-    /// Decisions 22 and 23): the title centred on the controls, the row the
-    /// controls' height, so the first row stays where it was.
-    private var header: some View {
-        TitleRowLayout {
-            ListTitle(SellPlanCopy.tab)
-
-            // Sort is hidden over an empty side, as on the list screens; the
-            // "…" always shows, since Settings is never gated (plan QA3).
-            HStack(spacing: 8) {
-                if !viewModel.rows.isEmpty {
-                    sortControl
-                }
-                overflowControl
+    /// Sort hides over an empty side, as on the list screens; the "…" always
+    /// shows, since Settings is never gated (plan QA3).
+    private var bar: some View {
+        HeaderBar(title: SellPlanCopy.tab, scroll: scroll) {
+            if !viewModel.rows.isEmpty {
+                sortControl
             }
-            .fixedSize(horizontal: true, vertical: false)
+        } trailing: {
+            overflowControl
         }
+    }
+
+    /// "3 active", over the title as "3 wanted" is on the Wishlist.
+    private var countLine: String {
+        "\(viewModel.rows.count) \(viewModel.side == .active ? SellPlanCopy.active : SellPlanCopy.completed)"
     }
 
     /// Never busy: nothing runs from this tab. Settings alone (plan QA3):
@@ -192,7 +199,7 @@ struct PlansView: View {
     /// carries the reorder subtitle — a plan list has no manual order to drag
     /// into (009 plan P5). The spoken label and the identifier stay; the
     /// "Opens sort options" hint goes (criterion 11). The Active side's
-    /// capsule reads the order's short `badgeLabel` ("Wishlist" for
+    /// label is the order's short `badgeLabel` ("Wishlist" for
     /// "Wishlist order", Decision 23); the spoken label keeps the full name.
     @ViewBuilder private var sortControl: some View {
         Group {
@@ -211,64 +218,22 @@ struct PlansView: View {
 
     // MARK: - Rows
 
-    /// A `List` for the swipe actions, with everything visible overridden so
-    /// it reads as the list screens' card stack — `WishlistView.rows`' styling
-    /// line for line.
     private var rows: some View {
-        List {
-            // Keyed on the store row, not the Trove ID: two entries can share
-            // an id, and SwiftUI draws the first one's content in every row
-            // that repeats it (`021` plan §1).
-            ForEach(viewModel.rows, id: \.rowID) { row in
-                PlanRowView(row: row)
-                    // The screen's own background, as on the list screens.
-                    .listRowBackground(theme.colors.background)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(
-                        top: theme.metrics.listRowGap / 2,
-                        leading: theme.metrics.listRowInset,
-                        bottom: theme.metrics.listRowGap / 2,
-                        trailing: theme.metrics.listRowInset
-                    ))
-                    // The whole row is the tap target, not only its text.
-                    .contentShape(Rectangle())
-                    // Pushed through the router's bound path, so a cross-tab
-                    // pop can clear it — `ItemListView`'s twin.
-                    .onTapGesture { router.plansPath.append(row.id) }
-                    // Both sides delete the same way (Q12). Stages, never
-                    // deletes; the alert commits through the view model.
-                    .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) {
-                            pendingDeletion = row
-                        } label: {
-                            Label { Text(SellPlanCopy.deleteConfirm) } icon: { Image("ActionDelete") }
-                        }
-                        // Explicit, not redundant: the root brass .tint
-                        // cascades in here and overrides the destructive
-                        // role's red (tokens.md, "Destructive actions").
-                        .tint(theme.colors.redFill)
-                    }
-                    // Buy from a row, Active rows only (Q13) — a completed
-                    // plan's item is already bought, so its row has no
-                    // leading swipe at all. The Wishlist's Buy button exactly:
-                    // "Buy" on screen, `markAsBought` spoken, the brass
-                    // swipe fill.
-                    .swipeActions(edge: .leading) {
-                        if viewModel.side == .active {
-                            Button {
-                                planBeingBought = row
-                            } label: {
-                                Label { Text(PurchaseCopy.swipeBuy) } icon: { Image("ActionBuy") }
-                            }
-                            .tint(theme.colors.brassFill)
-                            .accessibilityLabel(PurchaseCopy.markAsBought)
-                        }
-                    }
-            }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .returnsToTop(on: .plans, to: viewModel.rows.first?.rowID)
+        PlanRows(
+            rows: viewModel.rows,
+            side: viewModel.side,
+            // Pushed through the router's bound path, so a cross-tab pop can
+            // clear it — `ItemListView`'s twin.
+            openPlan: { router.plansPath.append($0.id) },
+            askToDelete: { pendingDeletion = $0 },
+            buy: { planBeingBought = $0 }
+        )
+    }
+
+    private func returnToTop(using proxy: ScrollViewProxy) {
+        guard returnsToTop else { return }
+        proxy.scrollTo(TabListHeader.id, anchor: .top)
+        returnsToTop = false
     }
 
     // MARK: - Empty
@@ -317,58 +282,8 @@ struct PlansView: View {
     private func applyActivePlansRequest() {
         guard router.wantsActivePlans else { return }
         viewModel.show(.active)
+        returnsToTop = true
         router.clearPlansRequest()
-    }
-}
-
-/// One plan row: `WishlistRow`'s head — thumbnail, name, category — with the
-/// row's count lines stacked beneath.
-///
-/// **The view decides nothing about which lines show**: `row.lines` is
-/// `SellPlanSummary.rowLines`, chosen in the view model (plan Q5), so this
-/// draws what it is handed. No trailing column, no gauge, no figure — a plan
-/// row shows counts, never money (criterion 8).
-private struct PlanRowView: View {
-    let row: PlansViewModel.PlanRow
-
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        HStack(alignment: .top, spacing: theme.metrics.rowContentGap) {
-            // Every row, on both sides (Amendment A, criterion 20): the view
-            // model chose whose photos these are, and an empty array draws
-            // the drawing — one shape for every row, as `WishlistRow`.
-            RowThumbnail(photos: row.photos, drawing: .matching(categoryPath: row.categoryPath, name: row.name))
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(row.name)
-                    .font(theme.typography.rowTitle)
-                    .foregroundStyle(theme.colors.textPrimary)
-                    .lineLimit(1)
-
-                Text(CategoryPathHelper.trailingSegments(of: row.categoryPath).joined(separator: " · "))
-                    .monoLabel()
-                    .lineLimit(1)
-
-                // `015` T011b's house pairing for a quiet line under a title.
-                ForEach(row.lines, id: \.self) { line in
-                    Text(line)
-                        .font(theme.typography.secondary)
-                        .foregroundStyle(theme.colors.textQuiet)
-                }
-            }
-
-            Spacer(minLength: 0)
-        }
-        // One element, as the wishlist row is.
-        .accessibilityElement(children: .combine)
-        // A stock-leading thumbnail is announced as representative, as on
-        // the wishlist row. Same predicate as the visible mark.
-        .accessibilityValue(PhotoSelection.leadsWithStock(row.photos)
-            ? StockPhotoCopy.badgeAccessibilityLabel : "")
-        .padding(theme.metrics.rowPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .extrudedPlate()
     }
 }
 

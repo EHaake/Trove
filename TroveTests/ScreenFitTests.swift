@@ -85,11 +85,8 @@ struct ScreenHostTests {
 /// Each screen is opened once and its size and mode are changed while it is
 /// open. What `ScreenHost` can't see applies here too.
 ///
-/// A screen not yet converted lists the texts it shortens as known issues, by
-/// name, so a new one is red, and so is one that has been fixed and not taken
-/// off. Its mutations: `lineLimit(1)` on a name that wraps → red; the Overview's
-/// total without its scale factor → red; a row's `lineLimit(1)`
-/// removed → red, as fixed; a screen drawn over an empty store → red; a sheet's
+/// Its mutations: `lineLimit(1)` on a name that wraps → red; the Overview's
+/// total without its scale factor → red; a screen drawn over an empty store → red; a sheet's
 /// content held at the default size → red, every sheet. G20: `lineLimit(1)` on
 /// `FieldStyle`'s resting text → red, the item form with the long name.
 @Suite("Screen fit", .serialized)
@@ -118,28 +115,15 @@ struct ScreenFitTests {
                     #expect(hasGrown, "\(place): drawn no taller than at the default size")
                 }
 
-                let shortened = Set(texts.filter(\.isShortened).map(\.string))
-                let issues = screen.knownIssues.filter { $0.sizes.contains(size) }
-                let known = Set(issues.flatMap(\.texts))
-                let new = shortened.subtracting(known)
-                let fixed = known.subtracting(shortened)
-                #expect(new.isEmpty, "\(place): shortened")
-                #expect(fixed.isEmpty, "\(place): no longer shortened, so take it off the known issues")
-                if !issues.isEmpty {
-                    withKnownIssue("\(place): \(issues.map(\.description).joined(separator: "; "))") {
-                        #expect(shortened.isEmpty)
-                    }
-                }
+                #expect(texts.filter(\.isShortened).map(\.string) == [], "\(place): shortened")
             }
         }
     }
 }
 
 /// Every screen Trove has, over the example collection (`UITestSeed.look`),
-/// the one with asking prices (`UITestSeed.sellPlan`), or nothing.
-///
-/// The Plans tab's Completed side isn't here: the tab always opens on Active
-/// and only a tap changes it. Its rows are the Active side's.
+/// the ones with asking prices (`UITestSeed.sellPlan`) and with plans
+/// (`UITestSeed.plans`), or nothing.
 enum HostedScreen: CaseIterable {
     case overview, overviewOfACategory, overviewWithAskingPrices, overviewEmpty
     case items, itemsSold, itemsWithAskingPrices, itemsEmpty
@@ -150,7 +134,8 @@ enum HostedScreen: CaseIterable {
     case wishlist, wishlistByHowSoon, wishlistEmpty, wishlistNoMatch, wishlistWithAskingPrice
     case wantedPage, wantedPageWithAskingPrice
     case wantedForm, wantedFormNew, wantedFormRejected
-    case plans, plansEmpty, sellPlan, sellPlanCompleted, sellPlanWithAskingPrices, sellPlanOfKeepers
+    case plans, plansCompleted, plansEmpty, plansNoneCompleted
+    case sellPlan, sellPlanWithSales, sellPlanWithAskingPrices, sellPlanOfKeepers, sellPlanAllSold, sellPlanCompleted, sellPlanNothingSold
     case settings, importReview
     case marketNotice, marketSearch, marketSearchEmpty, marketSearchFailed, marketFetching, marketValue
     case photoNotice, photoSearch, photoSearchEmpty
@@ -166,8 +151,8 @@ enum HostedScreen: CaseIterable {
         case .overviewWithAskingPrices: ["Trove", "Market · $2,170 · 3 of 4 items", "Music"]
         case .overviewEmpty: ["Trove", "Nothing tracked yet", "Add an item"]
         case .items:
-            ["Items", "Search name or serial", longName, "Hasselblad 500C/M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
-             "Rega Planar 3", "Leica Noctilux-M 50mm f/0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued",
+            ["Items", "Search name or serial", longName, "Hasselblad 500C/\u{2060}M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
+             "Rega Planar 3", "Leica Noctilux-M 50mm f/\u{2060}0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued",
              "Medium format, Keep\u{00A0}5", "Headphones, Keep\u{00A0}1", "+$1,500 vs paid", "−\u{2060}$749 vs paid", "01", "07"]
         case .itemsSold: ["Items", "Fender Blues Junior IV", "$600", "Sold Apr 28, 2026", "Gain $150 vs paid", "Canon EOS R6", "$1,450", "01", "02"]
         case .itemsWithAskingPrices: ["Items", "Telecaster", "Blues Junior", "Squier Classic Vibe", "NT1-A"]
@@ -211,12 +196,12 @@ enum HostedScreen: CaseIterable {
         case .purchaseSheetEmpty: ["Purchase price", "0", "Bought from", PurchaseCopy.boughtFromPlaceholder, "CONDITION", "Mark as bought"]
         case .purchaseSheetRejected: ["Purchase price", "€3,100", "NEEDS A PRICE IN NUMBERS ONLY", "CONDITION", "Mark as bought"]
         case .wishlist:
-            ["3 WANTED · $6,159", "Wishlist", "Search wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "$2,299", "Roland JC-120",
+            ["3 WANTED · $6,159", "Wishlist", "Search wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/\u{2060}2.8 VR S", "$2,299", "Roland JC-120",
              "Cameras, Next", "Lenses, Soon", "Amps, Someday", "01", "03"]
-        case .wishlistByHowSoon: ["Wishlist", "How soon", "Leica M6", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120"]
+        case .wishlistByHowSoon: ["Wishlist", "How soon", "Leica M6", "Nikon NIKKOR Z 70-200mm f/\u{2060}2.8 VR S", "Roland JC-120"]
         case .wishlistEmpty: ["Wishlist", "Nothing on the list yet", "Add something you want"]
         case .wishlistNoMatch: ["Wishlist", "All", "No matches for \u{201C}nikon d\u{201D}", "Clear search"]
-        case .wishlistWithAskingPrice: ["1 WANTED · $2,400", "Summicron 35mm f/2", "Lenses, Soon", "$2,400"]
+        case .wishlistWithAskingPrice: ["1 WANTED · $2,400", "Summicron 35mm f/\u{2060}2", "Lenses, Soon", "$2,400"]
         case .wantedPage:
             ["PHOTOGRAPHY\u{00A0}· CAMERAS", "Leica M6", "ESTIMATED COST", "$3,100", "Your estimate · Added Apr 8, 2026", "HOW MUCH YOU WANT IT",
              "Someday", "Soon", "Next", "Looking for", "Used", "Find on Reverb…", "NOTES",
@@ -232,13 +217,21 @@ enum HostedScreen: CaseIterable {
         case .wantedFormRejected:
             ["Summicron 35mm f/2", "Photography/Cameras", "-1", "12",
              "Needs a name, category, and a cost of zero or more \(MarketCopy.yearValidationError(nextYear: Calendar.current.component(.year, from: .now) + 1))".uppercased()]
-        case .plans: ["Plans", "Leica M6", "3 items set aside"]
-        case .plansEmpty: ["Plans", "Nothing on your wishlist"]
+        case .plans: ["1 ACTIVE", "Plans", "Active", "Completed", "01", "Leica M6", "Cameras", "3 items set aside"]
+        case .plansCompleted: ["1 COMPLETED", "Plans", "01", "Contax T2", "Cameras", "1 was sold toward it", "Bought May 8, 2026"]
+        case .plansEmpty: ["0 ACTIVE", "Plans", "Nothing on your wishlist", SellPlanCopy.nothingWantedDetail]
+        case .plansNoneCompleted: ["0 COMPLETED", "Plans", SellPlanCopy.nothingCompletedHeadline, SellPlanCopy.nothingCompletedDetail]
         case .sellPlan:
-            ["Leica M6", "$3,100", "$3,330", "LOWEST KEEP FIRST", longName, "Electric, Keep\u{00A0}2", "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3", "Contax T2"]
-        case .sellPlanCompleted: ["Contax T2", "Fender Blues Junior IV", "$600"]
+            ["WANTED\u{00A0}· CAMERAS", "Leica M6", "Selected", "Estimated cost", "$3,100", "$3,330", "Covered\u{00A0}· 3 of 5 items", "Your estimate",
+             "SELL CANDIDATES", "Lowest Keep first", longName, "Electric, Keep\u{00A0}2", "Sennheiser HD 800 S", "Vox AC15 Custom", "Rega Planar 3", "Contax T2",
+             "05", "Mark as sold…"]
+        case .sellPlanWithSales:
+            ["WANTED\u{00A0}· AMPS", "Vox AC15", "$0", "$1,100", "$1,050", "1 item", "Your estimate", "Telecaster", "SOLD", "Blues Junior"]
         case .sellPlanWithAskingPrices: ["Summicron 35mm f/2", "Telecaster", "$1,400 on Reverb", "NT1-A"]
         case .sellPlanOfKeepers: ["Leica M6", "Everything's a keeper", "Sell plans draw from gear you've rated Keep 3 or lower. Nothing is, right now."]
+        case .sellPlanAllSold: ["Leica M6", "$600", SaleCopy.planEverythingSoldHeadline, SaleCopy.planEverythingSoldDetail, "Fender Blues Junior IV"]
+        case .sellPlanCompleted: ["COMPLETED\u{00A0}· CAMERAS", "Contax T2", "Bought May 8, 2026", "01", "Fender Blues Junior IV", "SOLD", "Apr 28, 2026", "$600"]
+        case .sellPlanNothingSold: ["Leica M6", "Bought May 28, 2026", SellPlanCopy.nothingSoldToward]
         case .settings:
             ["Settings", "APPEARANCE", "Automatic", "Light", "Dark", "Export All as CSV…", "Wishlist Template…", MarketCopy.refreshAll,
              "ICLOUD", "iCloud isn't available", "Delete All Items…", DeleteAllCopy.footer, "Trove", MarketCopy.attribution, "Privacy policy"]
@@ -261,48 +254,6 @@ enum HostedScreen: CaseIterable {
 
     private static let longPlace = "A camera fair in Leipzig, from its second owner"
 
-    /// Texts a screen shortens now, and why. The task that converts the screen
-    /// takes them off; `025` T020 leaves none.
-    struct KnownIssue: CustomStringConvertible {
-        let reason: String
-        let texts: [String]
-        let sizes: [DynamicTypeSize]
-
-        init(_ reason: String, _ texts: [String], at sizes: [DynamicTypeSize]) {
-            self.reason = reason
-            self.texts = texts
-            self.sizes = sizes
-        }
-
-        var description: String { "\(reason) (\(texts.joined(separator: ", ")))" }
-    }
-
-    var knownIssues: [KnownIssue] {
-        let longName = UITestSeed.lookLongName
-        let all = Self.sizes
-        let grown: [DynamicTypeSize] = [.xxxLarge, .accessibility5]
-        let largest: [DynamicTypeSize] = [.accessibility5]
-
-        let name = "a row holds its name to one line"
-        let category = "a row holds its category to one line"
-
-        return switch self {
-        case .plans:
-            [KnownIssue(category, ["PHOTOGRAPHY · CAMERAS"], at: largest)]
-        case .sellPlan:
-            [KnownIssue(name, [longName], at: all),
-             KnownIssue(name, ["Sennheiser HD 800 S"], at: grown),
-             KnownIssue(name, ["Vox AC15 Custom", "Contax T2", "Rega Planar 3"], at: largest)]
-        case .sellPlanCompleted:
-            [KnownIssue(name, ["Fender Blues Junior IV"], at: all),
-             KnownIssue("a sale holds its price to one line", ["$600"], at: largest),
-             KnownIssue("a sale holds its date to one line", ["Apr 28, 2026"], at: grown)]
-        case .sellPlanWithAskingPrices:
-            [KnownIssue(name, ["Squier Classic Vibe", "Blues Junior", "Telecaster"], at: largest),
-             KnownIssue("the asking price is held to one line", ["$170 on Reverb", "$600 on Reverb", "$1,400 on Reverb"], at: largest)]
-        default: []
-        }
-    }
 }
 
 // MARK: - Opening each one
@@ -321,7 +272,7 @@ extension HostedScreen {
         let router = AppRouter()
 
         switch self {
-        case .overviewEmpty, .itemsEmpty, .itemsNoneSold, .itemsSyncing, .wishlistEmpty, .plansEmpty: break
+        case .overviewEmpty, .itemsEmpty, .itemsNoneSold, .itemsSyncing, .wishlistEmpty, .plansEmpty, .plansNoneCompleted: break
         case .itemsAllSold:
             let item = Item(name: "Fender Blues Junior IV", purchasePriceCents: 45_000)
             context.insert(item)
@@ -335,6 +286,22 @@ extension HostedScreen {
             context.insert(Item(name: "Contax T2", purchasePriceCents: 80_000, currentValueCents: 120_000, desireToKeep: 5))
             context.insert(WishlistItem(name: "Leica M6", estimatedCostCents: 310_000))
             try context.save()
+        case .sellPlanAllSold, .sellPlanNothingSold:
+            let wanted = WishlistItem(name: "Leica M6", categoryPath: "Photography/Cameras", estimatedCostCents: 310_000)
+            context.insert(wanted)
+            SellPlanStore.create(for: wanted, at: Self.now)
+            if self == .sellPlanAllSold {
+                let item = Item(name: "Fender Blues Junior IV", currentValueCents: 60_000, desireToKeep: 2)
+                context.insert(item)
+                try ItemSaleStore.markSold(
+                    item, sale: Sale(date: Self.now, priceCents: 60_000, location: nil, note: nil), toward: wanted, at: Self.now, in: context
+                )
+            } else {
+                try WishlistPurchaseStore.markBought(
+                    wanted, purchase: Purchase(date: Self.now, priceCents: 300_000, location: nil, condition: .good), at: Self.now, in: context
+                )
+            }
+        case .sellPlanWithSales: try UITestSeed.plans(into: context, now: Self.now)
         case .overviewWithAskingPrices, .itemsWithAskingPrices, .itemsAllValued, .itemPageWithAskingPrice, .sellPlanWithAskingPrices, .wishlistWithAskingPrice, .wantedPageWithAskingPrice:
             try UITestSeed.sellPlan(into: context, now: .now)
             if self == .wishlistWithAskingPrice || self == .wantedPageWithAskingPrice { try Self.recordAnAskingPrice(in: context) }
@@ -472,8 +439,15 @@ extension HostedScreen {
             return host
 
         case .plans, .plansEmpty: return try page(PlansView(modelContext: context))
-        case .sellPlan, .sellPlanOfKeepers: return try sellPlan("Leica M6")
+        case .plansCompleted, .plansNoneCompleted:
+            let host = try page(PlansView(modelContext: context))
+            _ = try await host.texts(awaiting: ["Plans"])
+            let completed = try #require(await host.elements().first { $0.accessibilityLabel == SellPlanCopy.completed })
+            #expect(completed.accessibilityActivate())
+            return host
+        case .sellPlan, .sellPlanOfKeepers, .sellPlanAllSold, .sellPlanNothingSold: return try sellPlan("Leica M6")
         case .sellPlanCompleted: return try sellPlan("Contax T2")
+        case .sellPlanWithSales: return try sellPlan("Vox AC15")
         case .sellPlanWithAskingPrices: return try sellPlan("Summicron 35mm f/2")
 
         case .settings:

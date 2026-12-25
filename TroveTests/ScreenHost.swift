@@ -291,8 +291,7 @@ nonisolated struct DrawnText: Sendable, Equatable {
     let lineHeight: CGFloat
 }
 
-/// Draws text unchanged and logs it, as `ItemListHeaderLayoutTests` does for a
-/// title. A new `pass` makes a new renderer, which redraws every text under it.
+/// Draws text unchanged and logs it. A new `pass` makes a new renderer, which redraws every text under it.
 private nonisolated struct TextRecorder: TextRenderer {
     let pass: Int
     let log: Log
