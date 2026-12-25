@@ -146,7 +146,7 @@ struct CollectionView: View {
     }
 
     private func keepingCurrent(_ unvalued: CollectionViewModel.Unvalued) -> some View {
-        DetailSection(title: CollectionCopy.keepingCurrent) {
+        DetailSection(title: CollectionCopy.keepingCurrent, asideDropsUnderRule: true) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(CollectionCopy.unvalued(unvalued.count))
                     .font(theme.typography.rowTitle)

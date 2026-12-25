@@ -24,6 +24,10 @@ import UIKit
 ///   the middle, a text no wider than the phone pushed past its edge, or a
 ///   screen too long for a real phone.
 ///
+/// - **A text that shrinks to fit, in a `picture` after a change of text size.**
+///   A recorded one is then drawn unshrunk, over what is beside it. The app
+///   draws it right, as a host that isn't recording does.
+///
 /// It drives the screens and never the network: a screen that searches as it
 /// opens is given one of the service spies.
 @MainActor
@@ -36,12 +40,15 @@ final class ScreenHost {
     private let model = Model()
     private let log = TextRecorder.Log()
 
+    /// - Parameter isRecording: false for a host that is only looked at, which
+    ///   has no `texts()`.
     init(
         over container: ModelContainer,
         router: AppRouter = AppRouter(),
         inSheet: Bool = false,
         width: CGFloat = ScreenHost.width,
         height: CGFloat = 9_000,
+        isRecording: Bool = true,
         @ViewBuilder content: () -> some View
     ) throws {
         let scene = try #require(
@@ -56,6 +63,7 @@ final class ScreenHost {
             model: model,
             log: log,
             inSheet: inSheet,
+            isRecording: isRecording,
             content: content()
                 .environment(router)
                 .environment(SyncMonitor.notSyncing)
@@ -271,6 +279,7 @@ final class ScreenHost {
         @Bindable var model: Model
         let log: TextRecorder.Log
         let inSheet: Bool
+        let isRecording: Bool
         let content: Content
         let appearanceStore: AppearanceStore
 
@@ -285,8 +294,13 @@ final class ScreenHost {
         }
 
         private var recorded: some View {
-            content
-                .textRenderer(TextRecorder(pass: model.pass, log: log))
+            Group {
+                if isRecording {
+                    content.textRenderer(TextRecorder(pass: model.pass, log: log))
+                } else {
+                    content
+                }
+            }
                 // A view on its way out is still drawn: the word the side
                 // toggle has just replaced would be read as on the screen.
                 .transaction { $0.disablesAnimations = true }

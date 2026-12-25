@@ -195,6 +195,35 @@ struct CollectionScreenTests {
         }
     }
 
+    /// At the largest size "Show them" doesn't fit beside its label. It goes
+    /// under the rule, with the section's own room above and below it.
+    ///
+    /// Its mutations: under the label as a word goes → red; without its gap →
+    /// red.
+    @Test func atTheLargestSizeShowThemStandsUnderItsRule() async throws {
+        let host = try Self.page(over: Self.example(), height: 2_400)
+        defer { host.close() }
+        host.set(.accessibility5)
+        _ = try await host.texts(awaiting: ["Show them"])
+        let elements = await host.elements()
+        func frame(_ start: String) throws -> CGRect {
+            try #require(elements.first { $0.accessibilityLabel?.hasPrefix(start) == true }, "no \(start)").accessibilityFrame
+        }
+        let label = try frame("Keeping it current"), text = try frame("6 pieces have no value yet")
+        let picture = try Drawing(host.picture())
+        let button = try #require(
+            picture.box(of: Self.colors.brass, in: CGRect(x: 0, y: label.maxY, width: 375, height: text.minY - label.maxY)), "no button"
+        )
+        // Right of the words, whose soft edges have the rule's color too.
+        let rule = try #require(
+            picture.box(of: Self.colors.rule, in: CGRect(x: 340, y: label.maxY, width: 35, height: button.minY - label.maxY)),
+            "no rule between \(label) and \(button)"
+        )
+        #expect(abs(rule.maxX - 349) < 0.5, "the rule is \(rule)")
+        #expect(abs(button.minY - rule.maxY - 14) < 1, "the button is \(button.minY - rule.maxY) under the rule")
+        #expect(text.minY - button.maxY > 13, "the text is \(text.minY - button.maxY) under the button")
+    }
+
     /// Money too long for its line is drawn smaller, never cut and never broken
     /// over two.
     ///
@@ -329,6 +358,9 @@ struct CollectionScreenTests {
         let host = try await HostedScreen.collection.host()
         defer { host.close() }
         _ = try await host.texts(awaiting: ["1M"])
+        // Voice Control answers to the word drawn as well.
+        let word = await host.elements().first { $0.accessibilityLabel == "1 month" }
+        #expect(word?.accessibilityUserInputLabels == ["1M", "1 month"])
         try await Self.tap("1 month", on: host)
         let texts = try await host.texts(awaiting: ["Apr 2026"]).map(\.string)
         #expect(texts.contains("Apr 2026") && texts.contains { $0.hasSuffix(" in value over the past month") }, "drawn are \(texts)")
@@ -363,11 +395,15 @@ struct CollectionScreenTests {
         }
     }
 
-    /// Over the example collection.
-    private static func page(width: CGFloat = ScreenHost.width, height: CGFloat, _ mode: UIUserInterfaceStyle = .light) async throws -> ScreenHost {
+    private static func example() throws -> ModelContainer {
         let container = try makeInMemoryContainer()
         try UITestSeed.collection(into: container.mainContext, now: .now)
-        let host = try page(over: container, width: width, height: height)
+        return container
+    }
+
+    /// Over the example collection.
+    private static func page(width: CGFloat = ScreenHost.width, height: CGFloat, _ mode: UIUserInterfaceStyle = .light) async throws -> ScreenHost {
+        let host = try page(over: example(), width: width, height: height)
         host.set(.large, mode)
         _ = try await host.texts(awaiting: ["TOTAL VALUE"])
         return host

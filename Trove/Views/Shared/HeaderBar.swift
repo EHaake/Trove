@@ -68,6 +68,8 @@ struct BarTitle: View {
             }
             Color.clear.frame(width: 0, height: 0)
         }
+        // The system lets nothing in its own bars grow past this.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .foregroundStyle(theme.colors.ink)
         // A serif line's letters stand lower in it than the controls' do.
         .offset(y: -2)

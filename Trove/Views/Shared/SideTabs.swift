@@ -79,6 +79,8 @@ struct SideTabs<Side: Hashable>: View {
         // button in it.
         .buttonStyle(.plain)
         .accessibilityLabel(spoken?(tab) ?? word)
+        // Voice Control still answers to the word it shows.
+        .accessibilityInputLabels([word] + (spoken.map { [$0(tab)] } ?? []))
         .accessibilityAddTraits(isShowing ? [.isButton, .isSelected] : .isButton)
     }
 }

@@ -351,6 +351,18 @@ struct CategoryViewModelTests {
         #expect(viewModel.scrollTarget == cameras)
     }
 
+    /// Its mutation: a tab by hand asking for the top as well → red.
+    @Test func fromSalesOpensSoldAtTheTopAndATabKeepsItsPlace() throws {
+        fill()
+        let viewModel = try loaded()
+        viewModel.show(.sold)
+        #expect(viewModel.scrollTarget == nil)
+        viewModel.show(.overview)
+
+        viewModel.showSales()
+        #expect(viewModel.side == .sold && viewModel.scrollTarget == TabListHeader.id)
+    }
+
     // MARK: - Sold
 
     @Test func salesAreThoseOfTheCategoryNewestFirst() throws {

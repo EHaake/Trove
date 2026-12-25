@@ -256,7 +256,8 @@ chips keep their sideways scroll.
 between the rule and the content and 38 above the section. A word in
 `italic`, or the `SOLD` tag, can stand at the right: it is centered on the
 rule, which stops 14 short of it. When the two don't fit on one line it goes
-under the label, and the rule takes the full width.
+under the label, and the rule takes the full width. A button beside a rule
+(`.small`) goes under the rule instead, 14 below it.
 
 `DetailRow` puts the label in `muted` at the left and the value in `ink`
 at the right, 11 above and below them and a rule 62% wide
@@ -502,7 +503,7 @@ whose first row is the header):
 |---|---|
 | Bar | the only pinned part, at every text size: `page`, solid up through the clock, `48` tall at least. Sort By at the left while the side has something to narrow, the "…" at the right always |
 | Bar edges | what is drawn lines up with the gutter: the sort word starts at `26`, and the last dot of the "…" ends within 3 of the other gutter. Both touch areas start `14` from the edges |
-| Once scrolled | a 1 pt `rule` across the whole width under the bar, and, once the page's title is wholly under it, that title in `barTitle`, centered on the bar. Both fade over the app's one motion |
+| Once scrolled | a 1 pt `rule` across the whole width under the bar, and, once the page's title is wholly under it, that title in `barTitle`, centered on the bar, no larger than at the text size `xxLarge`, where the system holds its own bars' text. Both fade over the app's one motion |
 | Small title | on one line, down to `0.8` of its size; left out where even that has no room between the controls. Hidden from VoiceOver |
 | Under the bar | `4`, the meta line in `eyebrow`, `8`, `PageTitle`, `18`, the *Side tabs*, `14`, search, `14`, the category chips, `10`, the rows. All of it scrolls with them. The Wishlist has no tabs: `14`, then search. Plans has no search and no chips: the tabs, `10`, the rows |
 | Empty state | a row of the same list, centered in what the header leaves; never less tall than its content |

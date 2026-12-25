@@ -105,7 +105,7 @@ struct CategoryView: View {
             if let overview = page.overview {
                 CategoryOverview(
                     overview: overview, wish: viewModel.wish, choosePeriod: viewModel.choose,
-                    showSales: { viewModel.show(.sold) }, showType: viewModel.showPieces,
+                    showSales: viewModel.showSales, showType: viewModel.showPieces,
                     openWish: { router.collectionPath.append(.wish($0)) },
                     openPiece: { router.collectionPath.append($0) }
                 )

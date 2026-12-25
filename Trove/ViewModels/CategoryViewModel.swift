@@ -98,7 +98,8 @@ final class CategoryViewModel {
     /// Nil until it is read.
     private(set) var page: Page?
     private(set) var side = Side.overview
-    /// The section to bring to the top. The page takes it away once it has.
+    /// The row to bring to the top: a section, or the page's first. The page
+    /// takes it away once it has.
     var scrollTarget: String?
 
     /// `CategoryPlace.categoryKey`.
@@ -161,6 +162,13 @@ final class CategoryViewModel {
         side = .pieces
         organize(by: .type)
         scrollTarget = section
+    }
+
+    /// "From sales" tapped on the Overview: Sold, from the page's top. A tab
+    /// tapped by hand keeps its place.
+    func showSales() {
+        side = .sold
+        scrollTarget = TabListHeader.id
     }
 
     // MARK: - The rows

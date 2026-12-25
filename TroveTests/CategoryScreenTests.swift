@@ -135,6 +135,41 @@ struct CategoryScreenTests {
         #expect(choices.organize(in: "photo") == .type)
     }
 
+    /// "From sales" is far down at the largest size. The three words are on the
+    /// screen after it, as they stood before the page was scrolled.
+    ///
+    /// Its mutation: without the scroll → red.
+    @Test func fromSalesShowsSoldFromTheTop() async throws {
+        let host = try open("photo", over: example(), height: 667)
+        defer { host.close() }
+        host.set(.accessibility5)
+        let atRest = try await element("Sold", on: host).accessibilityFrame.origin
+        try host.scroll(to: 1_200)
+        let before = try await element("From sales, ", on: host).accessibilityFrame
+        #expect(before.minY > 0 && before.maxY < 667, "\"From sales\" is at \(before)")
+
+        try await host.tap("From sales")
+        var tab: NSObject?
+        for _ in 0..<20 where tab?.accessibilityFrame.origin != atRest {
+            tab = await host.elements().first { $0.accessibilityLabel == "Sold" }
+        }
+        #expect(tab?.accessibilityFrame.origin == atRest, "Sold is at \(String(describing: tab?.accessibilityFrame)), and was at \(atRest)")
+        #expect(tab?.accessibilityTraits.contains(.selected) == true)
+    }
+
+    /// Its mutation: `show(_:)` going to the top as "From sales" does → red.
+    @Test func aTabTappedByHandKeepsItsPlace() async throws {
+        let host = try open("photo", over: example())
+        defer { host.close() }
+        host.set(.large)
+        let atRest = try await element("Pieces", on: host).accessibilityFrame
+        try host.scroll(to: 80)
+        try await host.tap("Pieces")
+        _ = try await element("Type", on: host)
+        let after = try await element("Pieces", on: host).accessibilityFrame
+        #expect(abs(atRest.minY - after.minY - 80) < 1, "the words went from \(atRest) to \(after)")
+    }
+
     /// Each place leads where it says, and "From sales" to the Sold tab here.
     ///
     /// Its mutations: a button in the list without a style of its own → red, all

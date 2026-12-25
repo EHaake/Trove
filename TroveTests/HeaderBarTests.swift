@@ -93,6 +93,46 @@ struct HeaderBarTests {
         #expect(abs(width - gutter - dots.maxX) <= 3, "the \"…\" ends at \(dots.maxX)")
     }
 
+    /// The small title is as big as the system lets a text in its own bar get, so
+    /// Collection's doesn't grow past a category's.
+    ///
+    /// Its mutations: without its limit → red; held at the size it has at rest,
+    /// `large` → red.
+    @Test(arguments: [DynamicTypeSize.large, .xxLarge, .xxxLarge, .accessibility5])
+    func theSmallTitleGrowsAsFarAsTheSystemsDoes(size: DynamicTypeSize) async throws {
+        let container = try makeInMemoryContainer(), title = CollectionCopy.title
+        try UITestSeed.collection(into: container.mainContext, now: .now)
+
+        /// Around the word in the middle of the bar, clear of the controls.
+        func word(scrolledBy distance: CGFloat, @ViewBuilder on screen: () -> some View) async throws -> CGRect {
+            let host = try ScreenHost(over: container, height: 667) { NavigationStack { screen() } }
+            defer { host.close() }
+            host.set(size)
+            _ = try await host.texts(awaiting: [title])
+            try host.scroll(to: distance)
+            _ = try await host.texts()
+            return try #require(
+                Drawing(host.picture()).box(of: ThemeColors.light.ink, in: CGRect(x: 60, y: host.safeArea.top, width: 255, height: 48)),
+                "no small title"
+            )
+        }
+        let ours = try await word(scrolledBy: 300) {
+            CollectionView(
+                library: CollectionLibrary(modelContext: container.mainContext), choices: ScreenHost.freshChoices(), syncMonitor: .notSyncing
+            )
+        }
+        let systems = try await word(scrolledBy: 0) {
+            List {}
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        Text(title).font(ThemeTypography.standard.barTitle).foregroundStyle(ThemeColors.light.ink)
+                    }
+                }
+        }
+        #expect(abs(ours.width - systems.width) < 1 && abs(ours.height - systems.height) < 1, "\(ours), and the system's is \(systems)")
+    }
+
     /// The same for the item page, in the system's bar: solid once scrolled, with
     /// its hairline and the small title, and neither at rest. The "…" is plain
     /// dots in `ink` that end within 3 of the gutter. The system's back button is

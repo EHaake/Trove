@@ -189,16 +189,17 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `TroveUITests/CollectionUITests.swift` (new).
   **Verify:** `scripts/verify.sh TroveUITests/CollectionUITests` green on the default simulator and "Trove SE".
 
-- [ ] **T014 — Beside the prototype. [general-purpose]**
+- [x] **T014 — Beside the prototype. [general-purpose]**
   One dispatch per page: Collection; category Overview; Pieces as list and squares; Sold. Launch with `-uiTesting -seedCollection`; light and dark at 390 or the nearest width; then the small phone, and the largest text. Sheets with the prototype's
   picture on the left and ours on the right, whole page and first screen, saved to `design/elements/026-collection/checkpoint/`. Report each difference in size, spacing, weight or alignment with its number from `style.css`, apart from
   what later stages add. Then the seven tints together, both modes.
   Routine differences go to the implementer as T014a and the sheets are taken again **before** the pause.
   **Verify:** the sheets exist and open; the list of differences is empty or each has a reason in the Done note.
 
-- [ ] **T014a — What the sheets showed.** (1) At the accessibility sizes the scrolled title in Collection's bar grows, though a category's stays small: hold it as the system does. (2) There, "Keeping it current" sits on "Show them": the button goes
+- [x] **T014a — What the sheets showed.** (1) At the accessibility sizes the scrolled title in Collection's bar grows, though a category's stays small: hold it as the system does. (2) There, "Keeping it current" sits on "Show them": the button goes
   under the rule, with room. (3) At 375 pt and the largest ordinary size a row's margin number touches its picture. (4) Sheet 8 and a 375 pt sheet 9, from hosted renders at 375: Collection top and end, a category's Overview, Pieces, squares and Sold.
   (5) "From sales" on a category's Overview switches to Sold but leaves the page scrolled; at the largest size the three words are off screen. It goes to the page's top, as a type goes to its section. Tapping a tab by hand keeps its place.
+  Done: (3) was the test host's fault, not the app's: its text recorder draws shrunk text unshrunk after a live size change. The app is unchanged there; a test over four screens guards it, drawn without the recorder.
   **Verify:** `scripts/verify.sh HeaderBarTests CollectionScreenTests CategoryScreenTests RuledRowTests ScreenFitTests` green; the sheets exist.
 
   **Phase 2 closes here — review, then PAUSE for the person**, with the sheets. The report says: search, export of a part, sorting and import are for now under
@@ -376,3 +377,5 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | Phase 2 review, views (`skeptical-reviewer`) | `opus` | (in the session's log) | Signed off; spoken words, rows as buttons and two taps join T012b and T013 |
 | T014 (`general-purpose`) | `opus` | 184,918 | Ten sheets. The simulator tool refused it "Trove SE", so the small phone is drawn by hosted renders in T014a |
 | T012b and T013 (`sdd-implementer`) | `opus` | 264,152 | Done. The suspicion was a real fault: three cases red without `.id(value)`, green with it. The new UI suite is 20 tests, 21 minutes. At the largest size "From sales" switches to Sold but leaves the page scrolled: T014a |
+| T012b re-review (`skeptical-reviewer`) | `opus` | 302,579 | Resolved, signed off. Voice Control's words went into T014a |
+| T014a (`sdd-implementer`) | `opus` | (in the session's log) | Done, 72 tests in 10 suites. One of the five points was a fault of the test host |

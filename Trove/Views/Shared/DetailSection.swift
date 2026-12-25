@@ -8,15 +8,22 @@ import SwiftUI
 struct DetailSection<Aside: View, Content: View>: View {
     private let title: String
     private let aside: Aside?
+    private let asideDropsUnderRule: Bool
     private let content: Content
 
     @Environment(\.theme) private var theme
 
-    /// - Parameter aside: what stands at the right, centered on the rule, which
-    ///   stops short of it. Under the label when the two don't fit on one line.
-    init(title: String, @ViewBuilder content: () -> Content, @ViewBuilder aside: () -> Aside) {
+    /// - Parameters:
+    ///   - asideDropsUnderRule: for a button, which would crowd the label.
+    ///   - aside: what stands at the right, centered on the rule, which stops
+    ///     short of it. When the two don't fit on one line it goes under the
+    ///     label, or under the rule.
+    init(
+        title: String, asideDropsUnderRule: Bool = false, @ViewBuilder content: () -> Content, @ViewBuilder aside: () -> Aside
+    ) {
         self.title = title
         self.aside = aside()
+        self.asideDropsUnderRule = asideDropsUnderRule
         self.content = content()
     }
 
@@ -43,10 +50,17 @@ struct DetailSection<Aside: View, Content: View>: View {
                         .frame(height: 0)
                         .alignmentGuide(.sectionRule) { $0[VerticalAlignment.center] }
                 }
-                ruled(VStack(alignment: .leading, spacing: 4) {
-                    label
-                    aside
-                })
+                if asideDropsUnderRule {
+                    VStack(alignment: .leading, spacing: theme.metrics.sectionRuleGap) {
+                        ruled(label)
+                        aside
+                    }
+                } else {
+                    ruled(VStack(alignment: .leading, spacing: 4) {
+                        label
+                        aside
+                    })
+                }
             }
         } else {
             ruled(label)
@@ -68,6 +82,7 @@ extension DetailSection where Aside == SectionWord {
     init(title: String, aside word: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
         aside = word.map(SectionWord.init)
+        asideDropsUnderRule = false
         self.content = content()
     }
 }
