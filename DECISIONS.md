@@ -1528,3 +1528,81 @@ that spec.
   stops for a manual iCloud or two-device pass. Each adds its steps to
   `specs/SYNC-CHECKS.md`, leaves its sync criteria unticked, and keeps the automated
   CloudKit schema tests.
+
+## A new look, and the iPhone's text size (`025`, complete 2026-12-25)
+
+The product decisions are numbered 1–5, with the P-items and two amendments, in
+`specs/025-new-look/spec.md`. This records what reaches beyond that spec.
+
+- **The prototype wins on size and spacing** (plan §14). The first screens followed the
+  prototype's colors and type but kept their own arrangement. The person found them most of
+  the way there and asked for a comparison. Its findings became the rule: where the app and
+  the prototype differ in size, spacing, weight or alignment, the prototype is right, unless
+  it breaks a criterion. Three screens were rebuilt and shown before the rest followed. **For
+  later stages**: put the build beside the prototype before anyone is asked how it looks.
+- **Static font files, not variable ones** (Q1). SwiftUI has no way to set a variable font's
+  axes. It would have taken a UIKit bridge, and lost the text growth that comes free with a
+  named font. The cost is two weights rounded to the nearest file. The files are unmodified, as
+  the license asks for a reserved name.
+- **One red** (Q2). It marks a loss, a deletion, a rejected field and something that failed. The
+  word beside it says which. An item with no value is no longer red, since nothing is lost.
+- **The swipe actions' fills don't change with the mode.** The system draws their icons white in
+  both modes. White on dark mode's brass or red is about 2.3 to 1, so the darker fills of light
+  mode serve both. The word under each circle is the system's too, in a gray that Trove can't
+  set; in light mode it is 3.34 to 1. Apart from disabled buttons, that is the one text below 4.5
+  to 1.
+- **The header scrolls away and its controls stay** (plan §14 D5), on the three lists, at every
+  text size. This reverses `001`, which kept the title, search and chips in place. It costs a
+  scroll back to the top to change a search. It gives more rows in view, and one layout instead of
+  two: at the largest sizes a header that stayed would fill a small iPhone's screen. The Overview
+  and the Sell Plan do the same with their bar.
+- **Lists end with room under the last row** (Q11). This reverses `001`, which let the + button
+  cover the last rows so that its glass had something to show through. What it covered then was
+  the dial. Now it would be the money. Above the tab bar the content fades out instead.
+- **List controls lose their glass** (plan §14 D4). This reverses the look of `018`, not its rule:
+  every menu is still the system's. The sort is a word, "…" is plain, and the two sides are
+  underlined tabs again. Glass is left on the + button and on the system's back button.
+  Hiding that one on the item page cost the swipe back.
+- **Words in the tab bar** (the person's instruction, 2026-12-24): "I'd just remove the icons and
+  replace them with the text from the prototype for now." The system's bar can show words, but iOS
+  27 ignores every setting for the color behind the chosen one. So Trove draws a small bar over
+  the system's tabs. Every pushed screen has to go through `tabDestination`, which leaves room for
+  it. Icons, if any, are a later spec; three tabs are stage 3.
+- **Fields stay one line, and show their whole text at rest** (Q12). Turning them into growing
+  fields would have changed what Return does. Instead the field draws its text in clear ink while
+  nobody types, with the same words over it, wrapped. The field is never swapped for another view,
+  which broke typing in `001`. Notes are the exception: they grow, and keep their line breaks. A
+  one-line field turned those into spaces.
+- **The Sell Plan's green has a word** (Q7). The total turned green when the plan covered the cost,
+  and color was the only sign. The line under it now starts with "Covered". It states a fact and
+  urges nothing, so it keeps `001`'s rule against nudging.
+- **Condition's numbers are written out as a table.** The scale runs from 1 for Broken to 6 for New,
+  the reverse of the order the grades are declared in. Taking the number from that order would
+  have been shorter, and wrong as soon as someone reordered it. What is saved didn't change.
+- **Drawings are chosen, never stored** (plan §14 D2). A piece without a photo gets a drawing from
+  its category, innermost part first, then its name. It is chosen as the screen is drawn. It is
+  not in the store, an export or what VoiceOver reads, so a better rule later needs no migration.
+  The drawings are masks filled with one color, so one file serves both modes, and a category's own
+  tint can come in stage 3. They aren't template images, because four of them cover the lines
+  behind the lens, and a template turns the cover into a solid disc.
+- **The PDF's Inter is set 2.5% tighter** (plan §9). Inter is 6.2% wider than the old typeface, and
+  moved rows to other pages. The tracking is in the PDF alone, and puts a six-page example back
+  line for line. The test compares with positions recorded in the old typefaces. They must never be
+  recorded again from the new ones.
+- **A price is read by Trove, not by the system** (plan §14 D15). The system's parser stops at the
+  first thing it can't read and keeps the rest: "12 or 13" was 12, and "1.200,50" on an American
+  phone was 1.20. A figure that can't be read whole now stops the Save, and what was typed stays in
+  the field. Another currency's sign is refused, never converted. One reading to know about: a mark
+  that groups thousands is ignored wherever it stands, so "$1,50" on an American phone is $150.
+- **When the store refuses, the sheet stays open and says so.** Before, a refused sale or purchase
+  closed its sheet, and a refused form showed nothing. Every form now says that nothing
+  was changed, undoes the change and keeps what was typed.
+- **What tests run when** (the person's instruction, 2026-12-24, so that a spec moves faster). A
+  task runs only the test suites for what it touched. Once, at the end of the spec, everything runs,
+  with one round of deliberate breaks to show that the guards can fail. That round covers only
+  money, saved data, import and export, and syncing. `CLAUDE.md` has the rule ("What runs when").
+- **What is untested.** How VoiceOver sounds; iOS 26; a value set from real Reverb prices, since
+  Reverb changed an address the app uses (`specs/ROADMAP.md`); and a sale confirmed just after its
+  item was deleted on another device (`specs/SYNC-CHECKS.md` 3.18). No test stops a list's rows from
+  reading the view model, which draws a dragged row in the wrong place; `plan.md`'s "As built" says
+  what to do instead.
