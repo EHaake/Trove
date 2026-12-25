@@ -112,7 +112,6 @@ final class ItemFormViewModel {
     }
 
     private(set) var validationErrors: Set<ValidationError> = []
-    private(set) var saveFailureMessage: String?
 
     private let refusals: SaveRefusals<Field>
     /// The last Save, if it was refused.
@@ -178,10 +177,9 @@ final class ItemFormViewModel {
     }
 
     /// Validates, then creates or updates. Returns whether anything was
-    /// written; on `false`, `validationErrors` or `saveFailureMessage` says why.
+    /// written; on `false`, `refusalSentence` says why.
     @discardableResult
     func save() -> Bool {
-        saveFailureMessage = nil
         validationErrors = validate()
         guard validationErrors.isEmpty else {
             refuse()
@@ -237,7 +235,6 @@ final class ItemFormViewModel {
             // and a retry would store a new item twice. The form's own fields
             // keep what was typed.
             modelContext.rollback()
-            saveFailureMessage = error.localizedDescription
             refusals.storeRefused(because: error.localizedDescription)
             return false
         }

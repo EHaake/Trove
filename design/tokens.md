@@ -648,7 +648,7 @@ value).
 | Notice | its paragraph in `italic`, `muted`, "See the privacy policy" as a text button under it (a SwiftUI `Link` can't flow inside a `Text`), then Continue `.solid` over Not now `.outline`, `8` apart. Swiping down means Not now |
 | Search | the shared `SearchField`; the picker searches on submit only |
 | Status line | a supporting line with a small spinner, `8` apart |
-| Candidate | no card; a rule between candidates. The body picks it, and its link is the only target that leaves the app |
+| Candidate | a numbered ruled row, the number level with the picture whatever is under the name. The body picks it, and its link is the only target that leaves the app |
 | Candidate's photo | a row's, `56 × 42`; `soft` while it loads, and the gear drawing for its title when there is none |
 | Candidate's text | the title in `rowTitle`, wrapping in full; the brand and the reading in `italic`, `muted`. Where the price and the count don't fit on one line, a break takes the dot's place |
 | Empty and failed | `EmptyStateView` with the `magnifyingglass` mark. Empty has no action; failed has "Try again" |
@@ -770,25 +770,25 @@ section, the Sold side's summary) keep the signed `+$200 vs paid` form.
 | Sold section | numbered ruled rows: a sold item's thumbnail, the name, the `SOLD` tag beside the date in `italic`, the price in `rowFigure` |
 | Empty | under the section's title, centered in the room left |
 | **Sale sheet** | |
-| Size | a medium height; large when the keyboard rises |
-| Bar | the system's: Cancel, title, confirm; no bottom save bar |
-| Fields | Sale price and Sold on paired, then Sold at, then Note |
-| Invalid | the blank price's rule turns `red` |
+| Arrangement | *A form's header and its Save*, above: its own header with the title and Cancel, and one button, "Mark as sold" or "Save", as wide as the page |
+| Size | a medium height, large when the keyboard rises; always large at the accessibility sizes |
+| Fields | a row each: Sale price, Sold on, Sold at. Note is under its label, as Notes is in the item form |
+| Refused | the rule of a refused field turns `red` and the sentence stands under the button. When the store refuses, the item is gone, or its plan was completed meanwhile, the sheet stays open and says so after "Couldn't save. Nothing was changed." |
 
 ### Mark as bought (`015`)
 
-The purchase sheet is the sale sheet's twin.
+The purchase sheet is arranged as the sale sheet is.
 
 | Property | Value |
 |---|---|
 | **Purchase sheet** | |
-| Size | `[.medium, .large]`, the sale sheet's — large when the keyboard rises |
-| Bar | **no title** (`015` T012a): on the device it truncated beside a confirm button saying the same words. `.navigationBarTitleDisplayMode(.inline)` is kept, or the bar leaves empty space where a title isn't. Cancel at the left, "Mark as bought" at the right; no bottom save bar |
-| Fields | Purchase price and Purchase date paired, the comparison line directly beneath, then Bought from, then Bought (the shared `NewOrUsedField`), then Condition |
+| Arrangement | *A form's header and its Save*, above. The header has Cancel and **no title** (`015` T012a): the one button, "Mark as bought", says it |
+| Size | always large, so that the condition shows as it opens |
+| Fields | a row each: Purchase price, with the comparison line under it, Purchase date, Bought from. Then Bought (the shared `NewOrUsedField`) and Condition, each under its label and `24` down |
 | Date popover | **unbounded** — deliberately not the sale sheet's `in:` bound (plan Q9), because `ItemFormView`'s "Date bought" fills the same field and takes any date |
 | Condition | `RatingField`, the same one `ItemFormView` uses |
-| Comparison line | a supporting line in italic, sentence case, no color and no arrow — "$120 less than you estimated" |
-| Invalid | the blank price's rule turns `red`, the sale sheet's |
+| Comparison line | `note` in `label`, `8` clear above and below; sentence case, no color and no arrow — "$120 less than you estimated" |
+| Refused | as the sale sheet: a refused price's rule turns `red`, and a purchase that wasn't recorded keeps the sheet open and says why |
 | **Sell Plan bar button** | |
 | Action | `Text(PurchaseCopy.swipeBuy)` — the word **Buy** — at `.topBarTrailing`. A bar button rather than a menu: a one-row menu is a menu for nothing. The word rather than a bag glyph, which read as *cart* on the one screen whose subject is selling (`015` T012a). Shown while the plan offers a purchase, not on a completed plan's record, and joined by a red **Delete** of its own (`009`) |
 

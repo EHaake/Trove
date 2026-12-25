@@ -51,6 +51,14 @@ nonisolated enum SaleCopy {
     static let noteLabel = "Note"
     static let notePlaceholder = "Anything worth remembering"
 
+    // MARK: - A sale that can't be recorded
+
+    /// The two reasons that aren't the store's own. The sheet says "Couldn't
+    /// save. Nothing was changed." ahead of either. The first is what the item's
+    /// page says behind the sheet.
+    static let itemGone = "This item is gone. It was deleted somewhere else."
+    static let planCompleted = "This plan is completed. Its item may have been bought on another device."
+
     // MARK: - Return to collection (the alert)
 
     static func returnTitle(_ name: String) -> String {

@@ -80,6 +80,25 @@ struct MoneyEntryTests {
         #expect(try read(text, locale: locale) == .unreadable(text))
     }
 
+    /// The cents of ninety thousand of the greatest amount can be summed, and
+    /// anything past it is kept as typed, up to figures no `Decimal` holds.
+    ///
+    /// Its mutations: no limit → red; the limit itself taken → red; only
+    /// amounts over zero held to it → red.
+    @Test func anAmountTooGreatToStoreIsKeptAsItIs() throws {
+        #expect(try read("999,999,999,999.99") == .amount(Decimal(string: "999999999999.99")!))
+        #expect(try read("-999,999,999,999.99") == .amount(Decimal(string: "-999999999999.99")!))
+        let tooGreat = ["1,000,000,000,000", "$1,000,000,000,000", "-1,000,000,000,000"]
+            + [17, 40, 200, 400].map { String(repeating: "9", count: $0) }
+        for text in tooGreat {
+            #expect(try read(text) == .unreadable(text))
+        }
+
+        let greatest = Money.cents(from: Decimal(string: "999999999999.99")!)
+        #expect(greatest == 99_999_999_999_999)
+        #expect(!greatest.multipliedReportingOverflow(by: 90_000).overflow)
+    }
+
     /// The sign is the record's own, as its amounts are written.
     ///
     /// Its mutation: the dollar's sign for every currency → red.

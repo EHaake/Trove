@@ -33,7 +33,6 @@ struct ImportReviewView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     PageTitle(content.title)
-                        .accessibilityAddTraits(.isHeader)
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.pageID)).maxY } action: {
                             scroll.titleBottom = $0
                         }

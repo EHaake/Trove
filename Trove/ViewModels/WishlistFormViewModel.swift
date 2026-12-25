@@ -100,7 +100,6 @@ final class WishlistFormViewModel {
     }
 
     private(set) var validationErrors: Set<ValidationError> = []
-    private(set) var saveFailureMessage: String?
 
     private let refusals: SaveRefusals<Field>
     /// The last Save, if it was refused.
@@ -161,7 +160,6 @@ final class WishlistFormViewModel {
 
     @discardableResult
     func save() -> Bool {
-        saveFailureMessage = nil
         validationErrors = validate()
         guard validationErrors.isEmpty else {
             refusals.refuse(Set(validationErrors.map(\.field)), saying: fieldsSentence)
@@ -207,7 +205,6 @@ final class WishlistFormViewModel {
             // and a retry would store a new entry twice. The form's own fields
             // keep what was typed.
             modelContext.rollback()
-            saveFailureMessage = error.localizedDescription
             refusals.storeRefused(because: error.localizedDescription)
             return false
         }

@@ -55,7 +55,6 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
                 PageTitle(Self.title)
-                    .accessibilityAddTraits(.isHeader)
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.pageID)).maxY } action: {
                         scroll.titleBottom = $0
                     }

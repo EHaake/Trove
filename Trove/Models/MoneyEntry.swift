@@ -18,6 +18,10 @@ nonisolated enum MoneyEntry: Codable, Hashable, Sendable {
 /// can't read and keeps what it has: "1200 €" is 1200 to it, "12 or 13" is 12,
 /// and "1.200,50" on an American phone is 1.20.
 nonisolated struct MoneyEntryFormat: ParseableFormatStyle, ParseStrategy {
+    /// The least amount that is too much, either side of zero. The cents of any
+    /// under it can be stored, and those of some ninety thousand can be summed.
+    static let limit: Decimal = 1_000_000_000_000
+
     /// The record's. Another currency's sign is refused, never converted.
     let currencyCode: String
     var locale = Locale.autoupdatingCurrent
@@ -50,7 +54,7 @@ nonisolated struct MoneyEntryFormat: ParseableFormatStyle, ParseStrategy {
         return rest.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Nil unless all of it is one amount. Grouping separators say nothing, so
+    /// Nil unless all of it is one amount under `limit`. Grouping separators say nothing, so
     /// "1,20" is 120 while a digit of "1,200" is being deleted. One after the
     /// decimal separator, or a third decimal, means the text is written the way
     /// another country does.
@@ -74,7 +78,8 @@ nonisolated struct MoneyEntryFormat: ParseableFormatStyle, ParseStrategy {
             }
         }
         guard number.contains(where: \.isNumber), decimals ?? 0 <= 2 else { return nil }
-        return Decimal(string: number, locale: Locale(identifier: "en_US_POSIX"))
+        guard let amount = Decimal(string: number, locale: Locale(identifier: "en_US_POSIX")) else { return nil }
+        return amount.magnitude < Self.limit ? amount : nil
     }
 
     /// The locale's own separator, or the key that is typed for it.

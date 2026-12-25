@@ -47,10 +47,9 @@ struct TrendArrowRenderTests {
 /// Where the arrow is drawn — the half the render tests can't see, since a
 /// row that never composes a `TrendArrow` renders perfectly well.
 ///
-/// The item row carries it whether or not the item is valued (the trend
-/// describes the market, not the person's own figure), the wanted row carries exactly one and carries it *after* the cost,
-/// and both lists hand their view model's trend to the row rather than
-/// leaving the parameter at its default.
+/// The item row carries it whether or not the item is valued: the trend
+/// describes the market, not the person's own figure. The wanted row's is
+/// `WishlistScreenTests.aRowSaysItsCostAndItsTrend`'.
 @Suite("TrendArrow wiring")
 struct TrendArrowWiringTests {
     /// Read from the drawn row: a trend moves the words beside it.
@@ -67,17 +66,5 @@ struct TrendArrowWiringTests {
         }
         #expect(try words(.up) < words(nil) - 9, "no rising arrow in the row")
         #expect(try words(.flat) == words(nil), "a flat trend draws something")
-    }
-
-    @Test func theWantedRowDrawsOneArrowAfterTheCost() throws {
-        let code = try SourceScan.production("Trove/Views/Wishlist/WishlistRow.swift")
-        let arrows = code.ranges(of: "TrendArrow(trend:")
-        try #require(arrows.count == 1, "the wanted row draws \(arrows.count) arrows — Decision 8 gives it one mark and no other")
-
-        let cost = try #require(
-            code.range(of: ".accessibilityLabel(\"Estimated cost"),
-            "the cost the arrow sits beside is gone"
-        )
-        #expect(arrows[0].lowerBound > cost.upperBound, "the arrow reads before the cost, whose own label should come first")
     }
 }

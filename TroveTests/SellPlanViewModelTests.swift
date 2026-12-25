@@ -1316,6 +1316,7 @@ struct SellPlanRecordTests {
         viewModel.load()
 
         #expect(viewModel.markSold(candidate, sale: Sale(date: now, priceCents: 51_000, location: nil, note: nil)) == false)
+        #expect(viewModel.saveFailureMessage == SaleCopy.planCompleted, "the sale sheet can be open over it, bought on another device")
 
         let elsewhere = ModelContext(container)
         let stored = try #require(try elsewhere.fetch(FetchDescriptor<Item>()).first { $0.name == "Nikon F3" })

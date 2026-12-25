@@ -1310,6 +1310,29 @@ once, and the screens not converted only have to work and pass.
   2,274 tests pass; every mutation red. The full UI suite runs once T020 is in, on the
   combined commit. Close-out: the README names an old typeface.
 
+- [x] **T019b — What the Phase 4 reviews found.** (added 2026-12-24)
+  Blocking: a sale the store refuses, or with no item or a completed plan behind it, must keep
+  its sheet open and say why, at all three hosts, guarded by a behavior test; Reverb's results
+  take margin numbers (criterion 5); the Overview's rows never read the view model in a closure.
+  With them: the wish form's cost chips in the wish's currency; an upper bound on a typed amount;
+  the fade tested on every screen; G17 reads the typeface; one owner for the covered caption;
+  `PageTitle` is a heading; the unvalued callout's spoken order; return to top follows Reduce
+  Motion; `saveFailureMessage` gone from the two forms.
+  Left, by choice: the four copies of the scrolled-bar code and of the refusal pass-throughs; a
+  refused delete of a wish that stays pending (already on the roadmap's list for after `016`).
+  **Verify:** `scripts/verify.sh` green; mutations recorded.
+  **Done**: All findings confirmed. The sale hosts close only on a recorded sale; an
+  item gone or a plan completed elsewhere has its own sentence; five sale intents go
+  through `saveContext` and are guarded by behavior (so T014's note that only scans
+  cover the hosts' catch no longer holds for sales). Reverb's results are numbered.
+  The Overview reads its rows before the `ForEach`, unguarded. A typed amount stops at
+  1,000,000,000,000. G17 reads the typeface; the fade is tested on seven screens;
+  `PageTitle` is a heading. Return to top follows Reduce Motion, untested: the setting
+  can't be set in a hosted view. 2,281 tests pass; 4 UI tests; 56 mutations red. For a
+  later fix: the import has no such bound on an amount, so two huge ones in a file
+  could overflow the Overview's sums; `returnToCollection` is silent when refused; a
+  sale made after its plan's wish was deleted elsewhere says nothing about it.
+
   **Phase 4 closes here — review, then run on.**
 
 ## Phase 5 — Text size, the device pass and close-out · walkthrough: none — checks and documents; the person tries the whole app before the merge
@@ -1522,3 +1545,6 @@ here too.
 | T016 (`sdd-implementer`) | implementation | 185,167 (211 tool uses, 127 min) | Green; no fix needed |
 | T017 (`sdd-implementer`) | implementation | 348,662 (153 tool uses, 105 min) | Green; no fix needed |
 | T019 (`sdd-implementer`) | implementation | 211,996 (39 tool uses, 20 min) | Green; no fix needed |
+| Phase 4 review A (`skeptical-reviewer`) | implementation | 349,400 (38 tool uses, 3 min) | 1 blocking: a refused sale could close silently |
+| Phase 4 review B (`skeptical-reviewer`) | implementation | 320,044 (35 tool uses, 3 min) | 2 blocking: unnumbered Reverb results; rows reading the view model |
+| T019b (`sdd-implementer`) | implementation | 306,983+ (47+ tool uses, 51 min) | Green; every finding was real |

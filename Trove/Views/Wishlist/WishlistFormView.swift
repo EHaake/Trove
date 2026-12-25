@@ -141,7 +141,7 @@ struct WishlistFormView: View {
         WrapLayout {
             ForEach(WishlistFormViewModel.costPresets, id: \.self) { amount in
                 ChoiceChip(
-                    title: Money.cents(from: amount).formattedAsWholeCurrency(currencyCode: "USD"),
+                    title: Money.cents(from: amount).formattedAsWholeCurrency(currencyCode: viewModel.currencyCode),
                     isSelected: viewModel.isSelected(preset: amount)
                 ) {
                     viewModel.estimatedCost = amount

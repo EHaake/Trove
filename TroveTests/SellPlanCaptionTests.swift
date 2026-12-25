@@ -35,6 +35,7 @@ struct SellPlanCaptionTests {
         viewModel.toggle(items[0])
 
         #expect(viewModel.selectedCaption == "1 of 3 items")
+        #expect(viewModel.coveredCaption == "Covered · 1 of 3 items")
     }
 
     @Test func aSelectionThatReachesTheCostSaysCoveredFirst() throws {

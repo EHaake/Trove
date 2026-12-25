@@ -923,7 +923,7 @@ struct ItemFormViewModelRefusedSaveTests {
         form.photos = PhotoSelection.appending([Data([1]), Data([2])], to: form.photos)
 
         #expect(form.save() == false)
-        #expect(form.saveFailureMessage == "The store refused")
+        #expect(form.refusalSentence == "Couldn't save. Nothing was changed. The store refused")
         #expect(!context.hasChanges)
         #expect(form.name == "Telecaster")
         #expect(shown(form.photos) == [Data([1]), Data([2])])
@@ -935,7 +935,7 @@ struct ItemFormViewModelRefusedSaveTests {
         #expect(try between.fetchCount(FetchDescriptor<Photo>()) == 0)
 
         #expect(form.save())
-        #expect(form.saveFailureMessage == nil)
+        #expect(form.refusalSentence == nil)
         let after = ModelContext(container)
         let items = try after.fetch(FetchDescriptor<Item>())
         #expect(items.map(\.name) == ["Telecaster"])
@@ -970,7 +970,7 @@ struct ItemFormViewModelRefusedSaveTests {
         form.photos = PhotoSelection.removing(try #require(form.photos.first), from: form.photos)
 
         #expect(form.save() == false)
-        #expect(form.saveFailureMessage == "The store refused")
+        #expect(form.refusalSentence == "Couldn't save. Nothing was changed. The store refused")
         #expect(!context.hasChanges)
         try expectEveryLink(on: item, photos: [1, 2], history: [Recorded(400, "2026-03-08")])
         #expect(item.name == "Telecaster")

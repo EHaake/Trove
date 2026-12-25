@@ -5,9 +5,9 @@ import UIKit
 @testable import Trove
 
 /// G38 (`025` plan §14 D10): what scrolls fades to the page before it reaches
-/// the tab bar, on the Items list, an item's page, Plans and a plan. Each is given the bar's
-/// room and no bar, so nothing hides what it draws there. That the fade catches
-/// no tap is the UI suite's.
+/// the tab bar, on every screen in a tab. Each is given the bar's room and no bar,
+/// so nothing hides what it draws there. That the fade catches no tap is the UI
+/// suite's.
 @Suite("Tab bar fade", .serialized)
 struct TabBarFadeTests {
     private static let height: CGFloat = 812
@@ -57,7 +57,7 @@ struct TabBarFadeTests {
         try UITestSeed.look(into: container.mainContext, now: .now)
         let item = try #require(try container.mainContext.fetch(FetchDescriptor<Item>()).first { $0.name == "Hasselblad 500C/M" })
         let wanted = try #require(try container.mainContext.fetch(FetchDescriptor<WishlistItem>()).first { $0.name == "Leica M6" })
-        if screen == .plans {
+        if screen == .plans || screen == .wishlist {
             for number in 1...12 {
                 let another = WishlistItem(name: "Mamiya \(number)")
                 container.mainContext.insert(another)
@@ -69,8 +69,11 @@ struct TabBarFadeTests {
             NavigationStack {
                 Group {
                     switch screen {
+                    case .overview: DashboardView(modelContext: container.mainContext)
                     case .items: ItemListView(modelContext: container.mainContext)
                     case .itemPage: ItemDetailView(modelContext: container.mainContext, itemID: item.id)
+                    case .wishlist: WishlistView(modelContext: container.mainContext)
+                    case .wantedPage: WishlistDetailView(modelContext: container.mainContext, itemID: wanted.id)
                     case .plans: PlansView(modelContext: container.mainContext)
                     case .sellPlan: SellPlanView(modelContext: container.mainContext, wishlistItemID: wanted.id)
                     }
@@ -79,8 +82,11 @@ struct TabBarFadeTests {
             }
         } awaiting: {
             switch screen {
+            case .overview: ["Trove", "$21,680"]
             case .items: ["Items", "Contax T2"]
             case .itemPage: ["YOUR VALUE", "$3,850"]
+            case .wishlist: ["Wishlist", "Leica M6"]
+            case .wantedPage: ["ESTIMATED COST", "$3,100"]
             case .plans: ["Plans", "Mamiya 1"]
             case .sellPlan: ["Leica M6", "$3,330"]
             }
@@ -108,14 +114,14 @@ struct TabBarFadeTests {
                 print("Fade, \(screen): the bar's top is at \(edge), the last content ends at \(last)")
                 #expect(edge - last >= 45, "the last content ends \(edge - last) above the bar")
             }
-            if screen == .items {
+            if screen == .items || screen == .wishlist {
                 let button = picture.pixel(atX: ScreenHost.width - 26 - 28, y: edge - 28)
                 #expect(Perceptual.distance(button, colors.brass) < 0.05, "the + button is \(button) low down")
             }
         }
     }
 
-    enum Screen: CaseIterable { case items, itemPage, plans, sellPlan }
+    enum Screen: CaseIterable { case overview, items, itemPage, wishlist, wantedPage, plans, sellPlan }
 
     private static func screen(
         _ mode: UIUserInterfaceStyle, container: ModelContainer? = nil,

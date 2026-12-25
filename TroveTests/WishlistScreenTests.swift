@@ -96,7 +96,7 @@ struct WishlistScreenTests {
     /// A row is spoken as one, with its cost named and its own item's trend.
     ///
     /// Its mutations: the row built without its trend → red; the cost without
-    /// its label → red.
+    /// its label → red; the arrow ahead of the cost → red; a second arrow → red.
     @Test func aRowSaysItsCostAndItsTrend() async throws {
         let host = try await HostedScreen.wishlistWithAskingPrice.host()
         defer { host.close() }

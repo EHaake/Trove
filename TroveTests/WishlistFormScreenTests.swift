@@ -74,6 +74,18 @@ struct WishlistFormScreenTests {
         #expect(wanted.estimatedCostCents == 120_000)
     }
 
+    /// A quick pick sets the cost, so it is in the money the cost is in.
+    ///
+    /// Its mutation: the chips in dollars → red.
+    @Test func theQuickPicksAreInTheEntrysCurrency() async throws {
+        let wanted = wanted()
+        wanted.currencyCode = "EUR"
+        let screen = try open(wanted, height: 1_400)
+        defer { screen.close() }
+        let texts = try await screen.texts(awaiting: ["€2,500"]).map(\.string)
+        #expect(["€250", "€500", "€1,000", "€2,500"].allSatisfy(texts.contains) && !texts.contains { $0.contains("$") }, "drawn are \(texts)")
+    }
+
     /// Every field a Save can refuse is marked, whatever kind it is.
     ///
     /// Its mutations: any one field's `refusable` and `isInvalid` dropped → red.

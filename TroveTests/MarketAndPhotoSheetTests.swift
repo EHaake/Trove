@@ -137,6 +137,28 @@ struct MarketAndPhotoSheetTests {
         #expect(picked == [1])
     }
 
+    /// Criterion 5: each row's number is in the margin, level with the middle of
+    /// its picture and not of the row, which has a link under the name.
+    ///
+    /// Its mutations: the rows without a number → red; the picture without its
+    /// guide → red; every row numbered 1 → red.
+    @Test func eachCandidateIsNumberedBesideItsPicture() async throws {
+        let host = try picker(.success(Self.candidates))
+        defer { host.close() }
+        host.set(.large)
+        let texts = try await host.texts(awaiting: ["Telecaster 3", "03"]).map(\.string)
+        #expect(texts.contains("01") && texts.contains("02") && texts.contains("03"), "drawn are \(texts)")
+
+        let rows = await host.elements().filter { $0.accessibilityLabel?.hasPrefix("Telecaster ") == true }.map(\.accessibilityFrame)
+        let picture = try Drawing(host.picture())
+        for row in rows.prefix(3) {
+            let margin = CGRect(x: 0, y: row.minY - 12, width: Self.gutter, height: row.height + 50)
+            let number = try #require(picture.box(of: ThemeColors.light.brass, in: margin), "no number beside \(row)")
+            print("Candidate: the row is \(row), its number \(number)")
+            #expect(abs(number.midY - row.minY - ThemeMetrics.standard.thumbnailSize.height / 2) < 2, "the number is at \(number), the row at \(row)")
+        }
+    }
+
     /// The header stays, on the sheet's own ground, and has its line once the
     /// rows are under it.
     ///

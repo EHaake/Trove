@@ -118,6 +118,27 @@ struct PageTitleTests {
         #expect(spoken == ["Hasselblad 500C/M"], "VoiceOver finds \(spoken)")
     }
 
+    /// Each kind of page has its title as one heading, and says it once. That
+    /// the bar's small one stays silent once it shows is `OverviewScreenTests`'.
+    ///
+    /// Its mutations: the trait off `PageTitle` → red, all; the Overview's title
+    /// as an element of its own again → red, both of its pages.
+    @Test(arguments: [
+        (HostedScreen.overview, "Trove"), (.overviewOfACategory, "Photography, Cameras, Medium format"), (.items, "Items"),
+        (.itemPage, "Hasselblad 500C/M"), (.sellPlan, "Leica M6"), (.settings, "Settings"), (.importReview, "Import this file?"),
+    ])
+    func aPagesTitleIsItsOneHeading(screen: HostedScreen, title: String) async throws {
+        let host = try await screen.host()
+        defer { host.close() }
+        _ = try await host.texts(awaiting: screen.expected)
+        let elements = await host.elements()
+        let headings = elements.filter { $0.accessibilityTraits.contains(.header) }.compactMap(\.accessibilityLabel)
+        #expect(headings.filter { $0 == title }.count == 1, "\(headings)")
+        // A tab button can say the same.
+        let spoken = elements.filter { !$0.accessibilityTraits.contains(.button) && $0.accessibilityLabel == title }
+        #expect(spoken.count == 1, "\"\(title)\" is spoken \(spoken.count) times")
+    }
+
     private final class Measured {
         var height: CGFloat = 0
     }

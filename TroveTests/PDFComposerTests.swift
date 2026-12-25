@@ -534,6 +534,8 @@ struct PDFComposerTests {
         let size: CGFloat
         let x: CGFloat
         let baseline: CGFloat
+        /// Every typeface with a letter in it. None in a recorded line.
+        var faces: Set<String> = []
 
         init(size: CGFloat, x: CGFloat, baseline: CGFloat) {
             self.size = size
@@ -552,7 +554,10 @@ struct PDFComposerTests {
     /// Every line of text on every page, in the order it was drawn. Read from
     /// the drawing commands, because PDFKit's own positions drift down a page.
     private func drawnLines(in data: Data) throws -> [[DrawnLine]] {
-        final class Found { var lines: [DrawnLine] = [] }
+        final class Found {
+            var lines: [DrawnLine] = []
+            var face = ""
+        }
         let provider = try #require(CGDataProvider(data: data as CFData))
         let pdf = try #require(CGPDFDocument(provider))
         let table = try #require(CGPDFOperatorTableCreate())
@@ -565,6 +570,26 @@ struct PDFComposerTests {
             // A ligature is placed by itself, further along the same line.
             if let last = found.lines.last, last.size == line.size, last.baseline == line.baseline { return }
             found.lines.append(line)
+        }
+        // `Tf` picks a typeface by the page's own name for it, "/F1 1 Tf".
+        CGPDFOperatorTableSetCallback(table, "Tf") { scanner, info in
+            var size: CGPDFReal = 0, name: UnsafePointer<CChar>?
+            guard CGPDFScannerPopNumber(scanner, &size), CGPDFScannerPopName(scanner, &name), let name, let info else { return }
+            var font: CGPDFDictionaryRef?, face: UnsafePointer<CChar>?
+            guard let resource = CGPDFContentStreamGetResource(CGPDFScannerGetContentStream(scanner), "Font", name),
+                  CGPDFObjectGetValue(resource, .dictionary, &font), let font,
+                  CGPDFDictionaryGetName(font, "BaseFont", &face), let face
+            else { return }
+            // "ABCDEF+" stands before the name of a face only partly in the file.
+            Unmanaged<Found>.fromOpaque(info).takeUnretainedValue().face = String(String(cString: face).split(separator: "+").last ?? "")
+        }
+        for show in ["Tj", "TJ"] {
+            CGPDFOperatorTableSetCallback(table, show) { _, info in
+                guard let info else { return }
+                let found = Unmanaged<Found>.fromOpaque(info).takeUnretainedValue()
+                guard !found.lines.isEmpty else { return }
+                found.lines[found.lines.count - 1].faces.insert(found.face)
+            }
         }
         return try (1...pdf.numberOfPages).map { number in
             let page = try #require(pdf.page(at: number))
@@ -625,6 +650,42 @@ struct PDFComposerTests {
                     "page \(index + 1): \(line), recorded as \(was)"
                 )
             }
+        }
+    }
+
+    /// The rest of G17, "in the new typefaces" (criterion 13): amounts are in
+    /// the serif and what surrounds them in the sans, which no position shows,
+    /// since both take the same room.
+    ///
+    /// Its mutations, each red: `.money` and `.text` the other way round in
+    /// `fieldTexts`; the name, the notes or the labels in another face.
+    @Test func theExampleIsInTheNewTypefaces() throws {
+        let entries = try exampleEntries()
+        let lines = try drawnLines(in: exampleData(cover: itemsCover(), entries: entries)).flatMap(\.self)
+        let faces: [CGFloat: FontFace] = [
+            26: .serifDisplay, 20: .serifSubhead, 15: .serifSubhead, 14: .serifSubhead,
+            10: .sansRegular, 9.5: .sansRegular, 7.5: .sansMedium, 6.5: .sansRegular,
+        ]
+        for line in lines where line.size != 10.5 {
+            #expect(try line.faces == [#require(faces[line.size]).rawValue], "\(line)")
+        }
+
+        // A field's name, then the lines its value takes beside it.
+        var values: [Set<String>] = [], isNamed = false
+        for line in lines {
+            if line.size == 10.5, line.x > PDFComposer.margin {
+                if isNamed { values.append([]) }
+                values[values.count - 1].formUnion(line.faces)
+            } else if line.size == 10.5 {
+                #expect(line.faces == [FontFace.sansRegular.rawValue], "on the cover, \(line)")
+            }
+            isNamed = line.size == 7.5
+        }
+        let fields = entries.flatMap(\.fields)
+        try #require(values.count == fields.count)
+        #expect(fields.contains(where: \.isMoney) && !fields.allSatisfy(\.isMoney))
+        for (field, drawn) in zip(fields, values) {
+            #expect(drawn == [(field.isMoney ? FontFace.serifRegular : .sansRegular).rawValue], "\(field.label) is in \(drawn)")
         }
     }
 

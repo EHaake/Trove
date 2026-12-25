@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A page's title on a line of its own: `title` on up to two lines, and
 /// `titleLong` when it would take more or a word is wider than the page
-/// (`025` plan §14 D3). Never cut at either size.
+/// (`025` plan §14 D3). Never cut at either size, and a heading to VoiceOver.
 struct PageTitle: View {
     let text: String
 
@@ -27,6 +27,7 @@ struct PageTitle: View {
             measure("A\nA")
             measure(text.split(whereSeparator: \.isWhitespace).joined(separator: "\n"))
         }
+        .accessibilityAddTraits(.isHeader)
     }
 
     private func measure(_ text: String) -> some View {

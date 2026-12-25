@@ -38,6 +38,11 @@ struct SaleCopyTests {
         #expect(SaleCopy.notePlaceholder == "Anything worth remembering")
     }
 
+    @Test func whyASaleWasNotRecorded() {
+        #expect(SaleCopy.itemGone == "This item is gone. It was deleted somewhere else.")
+        #expect(SaleCopy.planCompleted == "This plan is completed. Its item may have been bought on another device.")
+    }
+
     @Test func theReturnAlert() {
         #expect(SaleCopy.returnTitle("Leica M6") == "Return Leica M6 to your collection?")
         #expect(SaleCopy.returnMessage == "Its sale details will be removed.")

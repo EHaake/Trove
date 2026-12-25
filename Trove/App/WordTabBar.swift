@@ -110,13 +110,15 @@ private struct ReturnsToTop<ID: Hashable>: ViewModifier {
     let top: ID?
 
     @Environment(AppRouter.self) private var router
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         ScrollViewReader { proxy in
             content.onChange(of: router.topRequests[tab]) {
                 // Unwrapped, since an optional id matches no row.
                 guard let top else { return }
-                withAnimation { proxy.scrollTo(top, anchor: .top) }
+                withAnimation(theme.metrics.motion(reduceMotion: reduceMotion)) { proxy.scrollTo(top, anchor: .top) }
             }
         }
     }

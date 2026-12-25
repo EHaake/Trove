@@ -59,6 +59,7 @@ final class SellPlanViewModel {
     private let syncMonitor: SyncMonitor
 
     private let now: () -> Date
+    private let saveContext: (ModelContext) throws -> Void
 
     /// Where the history behind a rise comes from. Injected as a closure over
     /// the local store rather than as a protocol because it's one read with
@@ -72,18 +73,22 @@ final class SellPlanViewModel {
     ///     window without waiting a month.
     ///   - history: the item's history points, for the rise behind a rising
     ///     candidate. Defaults to the device-local store.
+    ///   - saveContext: makes a sale's save, and is there for the tests, as the
+    ///     item form's is.
     init(
         modelContext: ModelContext,
         wishlistItemID: UUID,
         syncMonitor: SyncMonitor = .notSyncing,
         now: @escaping () -> Date = Date.init,
-        history: @escaping (UUID, ModelContext) throws -> [MarketHistoryEntry] = { try MarketLocalStore.historyEntries(for: $0, in: $1) }
+        history: @escaping (UUID, ModelContext) throws -> [MarketHistoryEntry] = { try MarketLocalStore.historyEntries(for: $0, in: $1) },
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
     ) {
         self.modelContext = modelContext
         self.wishlistItemID = wishlistItemID
         self.syncMonitor = syncMonitor
         self.now = now
         self.history = history
+        self.saveContext = saveContext
         self.loadedAt = now()
     }
 
@@ -129,10 +134,13 @@ final class SellPlanViewModel {
     /// The line under the selected total: "3 of 5 items", or "Covered · 3 of 5
     /// items" once the selection and the sales reach the estimate, so the
     /// total's green is never the only sign of it (`025` Q7).
-    var selectedCaption: String {
-        let count = "\(selectedCount) of \(candidates.count) items"
-        return selectedValueMeetsCost ? "\(SellPlanCopy.covered) · \(count)" : count
-    }
+    var selectedCaption: String { selectedValueMeetsCost ? coveredCaption : countCaption }
+
+    /// What `selectedCaption` is, or would be, on a covered plan. The view keeps
+    /// room for it.
+    var coveredCaption: String { "\(SellPlanCopy.covered) · \(countCaption)" }
+
+    private var countCaption: String { "\(selectedCount) of \(candidates.count) items" }
 
     // MARK: - The Sold figure
 
@@ -453,15 +461,20 @@ final class SellPlanViewModel {
     /// selection by the time `load()` re-reads them; `load()` also drops it
     /// from the pool, since it is sold now.
     ///
-    /// Returns false on a refused save, which rolls back.
+    /// Returns false when nothing was recorded, and `saveFailureMessage` says why.
+    /// A refused save rolls back.
     @discardableResult
     func markSold(_ item: Item, sale: Sale) -> Bool {
         saveFailureMessage = nil
         // Nothing is sold from a completed plan's record (009 plan Q11).
-        guard !isCompleted else { return false }
+        // It can become one while the sheet is open, bought on another device.
+        guard !isCompleted else {
+            saveFailureMessage = SaleCopy.planCompleted
+            return false
+        }
         do {
             try ItemSaleStore.markSold(item, sale: sale, toward: wishlistItem, at: now(), in: modelContext)
-            try modelContext.save()
+            try saveContext(modelContext)
         } catch {
             // `rollback()` discards every pending change on the shared
             // context, not only this intent's — the same recovery

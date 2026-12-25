@@ -171,8 +171,7 @@ struct SellPlanView: View {
             SaleFormView(
                 viewModel: viewModel.makeSaleFormViewModel(for: item),
                 confirm: { sale in
-                    viewModel.markSold(item, sale: sale)
-                    if let message = viewModel.saveFailureMessage { return message }
+                    guard viewModel.markSold(item, sale: sale) else { return viewModel.saveFailureMessage }
                     viewModel.saleCandidate = nil
                     return nil
                 },
@@ -335,8 +334,7 @@ struct SellPlanView: View {
                 caption: viewModel.selectedCaption,
                 // Room for the word before it is there, so that nothing under
                 // the figures moves when the plan becomes covered.
-                tallest: viewModel.selectedValueMeetsCost
-                    ? viewModel.selectedCaption : "\(SellPlanCopy.covered) · \(viewModel.selectedCaption)"
+                tallest: viewModel.coveredCaption
             )
 
             if viewModel.hasSales {

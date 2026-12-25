@@ -35,7 +35,8 @@ struct OverviewScreenTests {
     /// title, on both kinds of page, and what is at the screen's foot is faded.
     ///
     /// Its mutations: the category's page without its ground → red, that one; the
-    /// scroll's distance not handed on → red, both; without the fade → red, both.
+    /// scroll's distance not handed on → red, both; without the fade → red,
+    /// both; the small title heard as well as the page's → red, both.
     @Test(arguments: ["", "Photography"], [UIUserInterfaceStyle.light, .dark])
     func scrolledItKeepsItsTitleInASolidBar(scope: String, mode: UIUserInterfaceStyle) async throws {
         let colors = mode == .light ? ThemeColors.light : .dark
@@ -58,6 +59,8 @@ struct OverviewScreenTests {
         let scrolled = try Drawing(host.picture())
         #expect(scrolled.box(of: colors.rule, in: hairline)?.width ?? 0 > 94, "no hairline")
         #expect(scrolled.box(of: colors.ink, in: middle) != nil, "no small title")
+        let titles = await host.elements().filter { $0.accessibilityLabel == (scope.isEmpty ? "Trove" : scope) && !$0.accessibilityTraits.contains(.button) }
+        #expect(titles.count == 1, "the title is spoken \(titles.count) times")
 
         // No tab bar here, so the window ends partway down the fade, which still
         // leaves nothing in full `ink`. At several places, as a gap between two
@@ -127,7 +130,8 @@ struct OverviewScreenTests {
     /// read as a path.
     ///
     /// Its mutations: the headline, or Spent and Gain, left as separate elements
-    /// → red; the title's own label removed → red.
+    /// → red; the title's own label removed → red; the callout's "Value" heard
+    /// between its sentences → red.
     @Test func eachPartIsSpokenAsOne() async throws {
         let root = try await HostedScreen.overview.host()
         defer { root.close() }
@@ -135,7 +139,7 @@ struct OverviewScreenTests {
         let spoken = await root.elements().compactMap(\.accessibilityLabel)
         #expect(Array(spoken.drop { $0 != "Trove" }.prefix(8)) == [
             "Trove", "Current value, $21,680, 87% of items have a value", "Spent, $19,748", "Gain, +$1,932",
-            "1 item not yet valued, Value, They're left out of every figure above.",
+            "1 item not yet valued, They're left out of every figure above.",
             "Sold, 2 items · $2,050, −\u{2060}$899 vs paid", "Sell plans, 1 active sell plan", "By category",
         ], "VoiceOver finds \(spoken)")
 

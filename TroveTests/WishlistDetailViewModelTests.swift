@@ -1961,11 +1961,9 @@ struct WishlistPurchaseHostTests {
     // MARK: G13 — the refused save
 
     /// G13, rewritten at T012b: the three hosts' failure path, structurally.
-    /// The shape `ItemDetailViewModelTests.aRefusedSaveRollsBackAndReReadsWhatIsStored`
-    /// uses, and for the same reason — an in-memory `save()` can't be made to
-    /// throw on demand and no `SaveFailingContext` exists in this tree, so the
-    /// rollback, the single save and the ordering are things no view-model
-    /// test in this suite can observe.
+    /// An in-memory `save()` can't be made to throw on demand and these three
+    /// don't go through a `saveContext`, so the rollback, the single save and
+    /// the ordering are things no view-model test in this suite can observe.
     ///
     /// **What it no longer scans is the message**: which property a host
     /// reports in, and which of the two sentences it picks, is now reachable

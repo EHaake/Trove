@@ -206,7 +206,6 @@ struct DashboardView: View {
                 .padding(.top, isRoot ? 4 : -2)
             PageTitle(title)
                 // Read as a path, not as words and arrows.
-                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(isRoot ? title : scopeSegments.joined(separator: ", "))
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.pageID)).maxY } action: {
                     scroll.titleBottom = $0
@@ -362,6 +361,8 @@ struct DashboardView: View {
                         OnwardArrow()
                     }
                     .layoutPriority(1)
+                    // Said between the two sentences. The button's hint says it.
+                    .accessibilityHidden(true)
                 }
                 .foregroundStyle(theme.colors.brass)
 
@@ -392,8 +393,13 @@ struct DashboardView: View {
 
     // MARK: - Breakdown
 
+    /// A category, and its share of the value when anything has one.
+    private typealias BreakdownRow = (slice: DashboardViewModel.CategorySlice, share: Double?)
+
+    /// The rows are read once, here, and never from inside one (`OwnedRows`).
     private var breakdown: some View {
-        let slices = viewModel.breakdown
+        let hasAnyValues = viewModel.hasAnyValues
+        let rows: [BreakdownRow] = viewModel.breakdown.map { ($0, hasAnyValues ? viewModel.valueShare(of: $0) : nil) }
 
         return DetailSection(title: "By category") {
             VStack(alignment: .leading, spacing: 4) {
@@ -401,15 +407,15 @@ struct DashboardView: View {
                 // no values the bar is a blank track under a heading promising a
                 // proportion. The rows below still carry real information — how
                 // many items sit where — so only the bar goes.
-                if viewModel.hasAnyValues {
-                    categoryBar(slices)
+                if hasAnyValues {
+                    categoryBar(rows)
                         // Clear of the order control over it.
                         .padding(.top, 8)
                 }
 
                 VStack(spacing: 0) {
-                    ForEach(Array(slices.enumerated()), id: \.element.id) { index, slice in
-                        breakdownRow(slice, at: index, isLast: index == slices.count - 1)
+                    ForEach(Array(rows.enumerated()), id: \.element.slice.id) { index, row in
+                        breakdownRow(row, at: index, isLast: index == rows.count - 1)
                     }
                 }
             }
@@ -446,16 +452,16 @@ struct DashboardView: View {
 
     /// Widths track each category's share of value, so the bar and the
     /// percentages beneath it can't disagree.
-    private func categoryBar(_ slices: [DashboardViewModel.CategorySlice]) -> some View {
+    private func categoryBar(_ rows: [BreakdownRow]) -> some View {
         let gap: CGFloat = 2
 
         return GeometryReader { proxy in
-            let usable = max(proxy.size.width - gap * CGFloat(max(slices.count - 1, 0)), 0)
+            let usable = max(proxy.size.width - gap * CGFloat(max(rows.count - 1, 0)), 0)
 
             HStack(spacing: gap) {
-                ForEach(Array(slices.enumerated()), id: \.element.id) { index, slice in
+                ForEach(Array(rows.enumerated()), id: \.element.slice.id) { index, row in
                     swatch(at: index)
-                        .frame(width: usable * CGFloat(viewModel.valueShare(of: slice)))
+                        .frame(width: usable * CGFloat(row.share ?? 0))
                 }
                 Spacer(minLength: 0)
             }
@@ -481,17 +487,17 @@ struct DashboardView: View {
     /// which reads as "this data is unavailable" when the figures are real and
     /// it's only the destination that was missing. Now it has one.
     @ViewBuilder
-    private func breakdownRow(_ slice: DashboardViewModel.CategorySlice, at index: Int, isLast: Bool) -> some View {
-        if slice.canDrillIn {
-            NavigationLink(value: DashboardScope(path: slice.path)) {
-                breakdownRowContent(slice, at: index, isLast: isLast)
+    private func breakdownRow(_ row: BreakdownRow, at index: Int, isLast: Bool) -> some View {
+        if row.slice.canDrillIn {
+            NavigationLink(value: DashboardScope(path: row.slice.path)) {
+                breakdownRowContent(row, at: index, isLast: isLast)
             }
             .buttonStyle(.plain)
         } else {
             Button {
-                router.showItems(inCategory: slice.path)
+                router.showItems(inCategory: row.slice.path)
             } label: {
-                breakdownRowContent(slice, at: index, isLast: isLast)
+                breakdownRowContent(row, at: index, isLast: isLast)
             }
             .buttonStyle(.plain)
             .accessibilityHint("Shows this category in Items")
@@ -500,10 +506,10 @@ struct DashboardView: View {
 
     /// The category as a heading over its line, as the prototype lists them. The
     /// piece of the bar beside the line says which part of it this is.
-    private func breakdownRowContent(
-        _ slice: DashboardViewModel.CategorySlice, at index: Int, isLast: Bool
-    ) -> some View {
-        RuledRow(number: index + 1, isLast: isLast) {
+    private func breakdownRowContent(_ row: BreakdownRow, at index: Int, isLast: Bool) -> some View {
+        let slice = row.slice
+
+        return RuledRow(number: index + 1, isLast: isLast) {
             StackingRow(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(slice.label)
@@ -511,12 +517,12 @@ struct DashboardView: View {
                         .foregroundStyle(theme.colors.ink)
 
                     HStack(alignment: .firstTextBaseline, spacing: 7) {
-                        if viewModel.hasAnyValues {
+                        if row.share != nil {
                             swatch(at: index)
                                 .frame(width: 14, height: theme.metrics.barHeight)
                                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + swatchLift }
                         }
-                        Text(rowMeta(slice))
+                        Text(rowMeta(row))
                             .font(theme.typography.italic)
                             .foregroundStyle(theme.colors.muted)
                     }
@@ -548,10 +554,11 @@ struct DashboardView: View {
     ///
     /// The percentage drops out entirely when nothing is valued — every row
     /// would read "0%", which looks like a measurement and isn't one.
-    private func rowMeta(_ slice: DashboardViewModel.CategorySlice) -> String {
+    private func rowMeta(_ row: BreakdownRow) -> String {
+        let slice = row.slice
         var parts = ["\(slice.itemCount) \(slice.itemCount == 1 ? "item" : "items")"]
-        if viewModel.hasAnyValues {
-            parts.append("\(Int((viewModel.valueShare(of: slice) * 100).rounded()))%")
+        if let share = row.share {
+            parts.append("\(Int((share * 100).rounded()))%")
         }
         if slice.unvaluedCount > 0 {
             parts.append("\(slice.unvaluedCount) unvalued")

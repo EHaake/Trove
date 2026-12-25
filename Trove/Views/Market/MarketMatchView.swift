@@ -50,7 +50,9 @@ struct MarketMatchView: View {
         ) {
             if case .results(let candidates) = viewModel.phase {
                 LazyVStack(spacing: 0) {
-                    ForEach(candidates) { row($0, isLast: $0.id == candidates.last?.id) }
+                    ForEach(Array(candidates.enumerated()), id: \.element.id) { index, candidate in
+                        row(candidate, number: index + 1, isLast: index == candidates.count - 1)
+                    }
                 }
             }
         }
@@ -87,8 +89,8 @@ struct MarketMatchView: View {
     // MARK: - A candidate
 
     /// Two targets in one row: the candidate, and the way out to Reverb.
-    private func row(_ candidate: MarketCandidate, isLast: Bool) -> some View {
-        RuledRow(number: nil, isLast: isLast) {
+    private func row(_ candidate: MarketCandidate, number: Int, isLast: Bool) -> some View {
+        RuledRow(number: number, isLast: isLast) {
             VStack(alignment: .leading, spacing: 0) {
                 Button {
                     Task { await pick(candidate) }
@@ -140,6 +142,8 @@ struct MarketCandidateCard: View {
     var body: some View {
         StackingRow(alignment: .top, spacing: theme.metrics.rowGap) {
             photo
+                // A row's number stands beside it, whatever is under the name.
+                .alignmentGuide(.rowNumber) { $0[VerticalAlignment.center] }
 
             VStack(alignment: .leading, spacing: 1) {
                 // Whole: the title is how the person tells two variants of the

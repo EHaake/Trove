@@ -239,7 +239,7 @@ enum HostedScreen: CaseIterable {
             [ImportCopy.noticeMessage(for: .collectionChanged), "Import this file?", "UPDATED", longName, "Current value", "Was $1,650", "Now $1,700",
              "ADDED", "Minolta CLE", "Row 7 — no name", "Not used: Shelf."]
         case .marketNotice: ["Find on Reverb", MarketCopy.noticeBody, "Continue", "Not now", "See the privacy policy"]
-        case .marketSearch: ["Find on Reverb", "Cancel", "Telecaster", longName, "Fender", "Lowest used asking price $1,200", "24 listed", "View on Reverb"]
+        case .marketSearch: ["Find on Reverb", "Cancel", "Telecaster", longName, "Fender", "Lowest used asking price $1,200", "24 listed", "View on Reverb", "01"]
         case .marketSearchEmpty: ["Find on Reverb", "Cancel", "No matches for “Telecaster” on Reverb", MarketCopy.noCandidatesDetail]
         case .marketSearchFailed: ["Find on Reverb", "Cancel", MarketCopy.rateLimited, "Try again"]
         case .marketFetching: ["Find on Reverb", longName, "Fetching asking prices…"]

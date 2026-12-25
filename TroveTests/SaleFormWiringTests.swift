@@ -55,6 +55,36 @@ struct SaleFormWiringTests {
         )
     }
 
+    /// `everyPurchaseHostHandsTheRefusalToTheSheet`, for a sale: each host
+    /// closes the sheet only once the sale is recorded, and until then hands it
+    /// the message. That there is one is
+    /// `ItemDetailViewModelTests.aRefusedSaveRollsBackAndReReadsWhatIsStored`',
+    /// and that the sheet draws it `SaleAndPurchaseScreenTests`'.
+    ///
+    /// Its mutations: any one host answering nil to a refusal → red, that one;
+    /// any one closing whatever the view model answered → red, that one.
+    @Test(arguments: [
+        ("Trove/Views/Items/ItemDetailView.swift", "isRecorded", "saleFailureMessage", "viewModel.saleSheet = nil"),
+        ("Trove/Views/Items/ItemListView.swift", "viewModel.markSold(item, sale: sale)", "loadFailureMessage", "itemBeingSold = nil"),
+        ("Trove/Views/Wishlist/SellPlanView.swift", "viewModel.markSold(item, sale: sale)", "saveFailureMessage", "viewModel.saleCandidate = nil"),
+    ])
+    func everySaleHostHandsTheRefusalToTheSheet(path: String, isRecorded: String, message: String, closes: String) throws {
+        let code = try SourceScan.production(path)
+        let forms = SourceScan.argumentLists(of: "SaleFormView", in: code)
+        try #require(forms.count == 1, "\(path) hosts \(forms.count) sale sheets, expected exactly 1")
+        var confirm = try #require(SourceScan.closureBodies(after: "confirm:", in: forms[0]).first, "\(path): no confirm closure")
+        // The item's page has two intents behind its sheet, in a function.
+        if confirm.contains("record(sale, from: sheet)") {
+            confirm = try #require(SourceScan.closureBodies(after: "private func record(", in: code).first)
+            let intents = try #require(SourceScan.closureBodies(after: "let isRecorded = switch sheet", in: confirm).first, "\(confirm)")
+            #expect(intents.contains("viewModel.markSold(sale)") && intents.contains("viewModel.editSale(sale)"), "\(intents)")
+        }
+
+        let refused = try #require(confirm.range(of: "guard \(isRecorded) else { return viewModel.\(message) }"), "\(path) doesn't hand the sheet why:\n\(confirm)")
+        let closing = confirm.ranges(of: closes)
+        #expect(closing.count == 1 && closing[0].lowerBound > refused.upperBound, "\(path) closes the sheet over a refusal too:\n\(confirm)")
+    }
+
     /// Every word on the sheet comes from `SaleCopy` (the 005/T007 shape):
     /// each label and placeholder is wired by name, the title and confirm
     /// label come from the view model — which reads `SaleCopy` itself, by
