@@ -211,6 +211,10 @@ end to within a cent of it.
 Pieces sold by the start day are left out. Rounded to cents once, at the end. For pieces without a
 cleared value this equals the spec's formula, and a test compares the two over invented collections.
 
+**Edges**: the first point is one point, the total at the end of the start day, so the line doesn't climb from $0 at
+the left. A "no value" left first after tidying is dropped, as `Item.valueEntries` does, and the piece then counts as never valued.
+Everything sold before the period is a flat line at $0; bought today is a single point.
+
 **Worked example** (criterion 4), typed into `ValueLineTests` as literals. Days are counted from the
 period's start, 0, to today, 100. Dollars.
 

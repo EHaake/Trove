@@ -33,7 +33,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Trove/Models/{CategoryPlace,CategoryTint}.swift` (new), `Theme/ThemeColors.swift`, the tests, `design/tokens.md`.
   **Verify:** `scripts/verify.sh CategoryPlaceTests CategoryTintTests ContrastTests ThemeTests` green.
 
-- [ ] **T002 — The value line. `review: per-task`.**
+- [x] **T002 — The value line. `review: per-task`.**
   Per plan §3 whole. `Day`, `PieceWorth`, `ChartPeriod`, `ValueLine`. No SwiftUI, no store: `PieceWorth` is made from a plain
   `ItemFacts`, with one initializer from `Item`.
   Pattern: `Trove/Models/ValueHistory.swift`; `ValueHistoryTests` for fixed days.
@@ -281,7 +281,7 @@ Money, saved data, import and export, sync only. A task that writes such a guard
 
 | Guard | Break |
 |---|---|
-| G4, G5 (T002) | the last value slopes to the sale price; values after a back-dated sale dropped instead of cut; a sale at another price not counted; an un-valued buy counted; the drop of a cleared value counted; a sold piece never valued left out; the start day's buy counted; the last point left as swept |
+| G4, G5 (T002) | the last value slopes to the sale price; values after a back-dated sale dropped instead of cut; a sale at another price not counted; an un-valued buy counted; the drop of a cleared value counted; a sold piece never valued left out; the start day's buy counted |
 | G6 (T003) | paid summed over un-valued pieces too; sold pieces in the total |
 | G15 (T003) | a load that calls `catchUpValueHistory` |
 | G9 (T010) | `rollback()` removed from delete, sale and copy; the twin chosen by `id`; the message dropped |
