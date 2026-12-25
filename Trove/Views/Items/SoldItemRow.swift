@@ -61,6 +61,7 @@ struct SoldItemRow: View {
                 RowThumbnail(
                     photos: item.photos ?? [],
                     drawing: .matching(categoryPath: item.categoryPath, name: item.name),
+                    categoryPath: item.categoryPath,
                     isSold: true
                 )
 

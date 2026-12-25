@@ -53,6 +53,7 @@ struct GearDrawingAssetTests {
     @Test(arguments: [UIUserInterfaceStyle.light, .dark])
     func partStrengthIsAPlainBlendAndTheCoversHideWhatIsBehind(mode: UIUserInterfaceStyle) async throws {
         let theme: Theme = mode == .light ? .light : .dark
+        let brass = try #require(theme.colors.tints[.brass])
         let shading: [(GearDrawing, [Spot])] = [
             (.case, [
                 Spot(name: "the ground", x: 8, y: 8, strengths: []),
@@ -80,7 +81,7 @@ struct GearDrawingAssetTests {
 
         for (size, drawings) in [(CGFloat(286), large), (56, shading)] {
             for (drawing, spots) in drawings {
-                let view = GearDrawingView(drawing: drawing, size: size).frame(width: size, height: size * 3 / 4)
+                let view = GearDrawingView(drawing: drawing, categoryPath: "Photography", size: size).frame(width: size, height: size * 3 / 4)
                 let host = try ScreenHost(over: makeInMemoryContainer(), height: 400) {
                     VStack(alignment: .leading, spacing: 0) {
                         view
@@ -98,7 +99,7 @@ struct GearDrawingAssetTests {
                 for (how, picture) in pictures {
                     for spot in spots {
                         let found = picture.pixel(atX: spot.x * size / 160, y: spot.y * size / 160)
-                        let wanted = Self.blend(theme.colors.drawing, spot.strengths, over: theme.colors.tile)
+                        let wanted = Self.blend(brass.line, spot.strengths, over: brass.tile)
                         #expect(
                             Self.difference(found, wanted) <= 2,
                             "\(drawing.rawValue) at \(size), \(how): \(spot.name) is \(found), not \(wanted)"

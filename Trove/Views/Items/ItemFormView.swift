@@ -88,7 +88,8 @@ struct ItemFormView: View {
             PhotoPickerField(
                 label: label,
                 photos: $viewModel.photos,
-                drawing: .matching(categoryPath: viewModel.categoryPath, name: viewModel.name)
+                drawing: .matching(categoryPath: viewModel.categoryPath, name: viewModel.name),
+                categoryPath: viewModel.categoryPath
             )
             if viewModel.canFindPhoto {
                 Button(StockPhotoCopy.findAPhoto, action: viewModel.findPhoto)

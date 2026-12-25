@@ -74,7 +74,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
 
 ## Phase 2 — Collection and a category (the first look) · walkthrough: the Collection tab with its chart, any category's Overview, Pieces and Sold, the three-tab bar with + beside it, light and dark
 
-- [ ] **T005 — Drawings on their category's tint.**
+- [x] **T005 — Drawings on their category's tint.**
   Per plan §2, last part. `\.categoryTints`; `categoryPath:` on `GearDrawingView`, `RowThumbnail`, `PhotoCarousel`, `PhotoPickerField` with no
   default; `RowThumbnail` gains a `width:` (56 by default; 78 and a column's width later), 4:3. `tile` and `drawing` go. Library made in `ContentView`.
   Pattern: `\.storageMode` for an environment value.
@@ -87,6 +87,8 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Settings, and the text button "All items (temporary)". **Deleted**: `DashboardView`, `SoldCard`, `PlansCard`, `OnwardArrow`. `DashboardViewModel` and its suite stay (T022), `ValueRuler` too (T008). **Temporary**: `.oldItems` pushes
   `ItemListView`, which opens pieces through `collectionPath`, loses its requests, and gets a text "Back" in its header, since it hides the system's bar. The two lists keep their floating + until T006a. `PlansView` loses `wantsActivePlans`.
   Pattern: `ContentView`, `WordTabBar` as they are.
+  From Phase 1's review: the library stays stale while `modelContext.hasChanges` is true after a load, since a refused delete left pending can be rolled back later without a save; and
+  `anImportTakesTheCopiesOfWhatItDeleted` runs over the store on disk too. `CollectionLibraryTests` joins the Verify line.
   Tests, per plan §13's second and third rows: `AppRouterTests` rewritten: routes, `showPiece` leaves the category behind it, tab taps. `WordTabBarTests`: three names. `DashboardWiringTests` deleted; `OverviewScreenTests` cut to the bar's case; `DashboardMarketWiringTests` out of `MarketWiringTests`;
   the overview cases out of `ScreenFitTests` (four), `GainOrLossTests` (two), `PageTitleTests` (two), `HeaderControlsWiringTests`, `MenuPolicyTests`' table, `ContrastTests` only if a path moved; `SettingsWiringTests`, `PullToRefreshTests`, `StillSyncingTests`' two handoffs, `TabBarFadeTests`, `ItemListSidesWiringTests` name the
   new screen or path; `SoldStateWiringTests`' list loses the card; `PlansAndSellPlanScreenTests` loses its `showActivePlans()` step. The Items cases that only a request could open — sold, one category and un-valued in
@@ -169,7 +171,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
 
   **Phase 2 closes here — review, then PAUSE for the person**, with the sheets. The report says: search, export of a part, sorting and import are for now under
   "All items (temporary)" at the foot of Collection; Settings opens from the header; words still say "item" in places; an empty collection still shows a plain page.
-  It also tells them how a sale moves the chart (the spec's amendment of 2026-12-25, which they haven't seen), and what selling a never-valued piece does to earlier days (plan §3), and the four settled questions.
+  It also tells them how a sale moves the chart (the spec's amendment of 2026-12-25, which they haven't seen), and what selling a never-valued piece does to earlier days (plan §3), and the five questions settled at the end of `plan.md`.
 
 ## Phase 3 — Search, Settings and the first launch · walkthrough: search from Collection and from a category; touch and hold; Settings as a page; import a file; Delete everything on example data; an empty app
 
@@ -329,3 +331,5 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | T002 review (`skeptical-reviewer`) | `opus` | 94,424 | Signed off; three missing tests and an imported sale's value, now T002a |
 | T003 (`sdd-implementer`) | `opus` | 220,425 | Done. `didSave` arrives, on iOS 27.0 alone. After an import the library asks for the remaining identifiers, since a row deleted by another context still says it is alive |
 | T002a and T004 (`sdd-implementer`) | `opus` | 186,641 | Done. One run hung on a loop in the large seed, fixed. Criterion 5 names a piece with no value *by the day it sold* |
+| Phase 1 review (`skeptical-reviewer`) | `opus` | (T001, T002a, T003, T004) | Signed off. Two small fixes go into T006. Open for the sweep: `didSave` is unchecked on iOS 26. For T025: every save, a market refresh included, makes the library read again |
+| T005 (`sdd-implementer`) | `opus` | (in the session's log) | Done. Three crash reports at launch came from swapping the change out in an incremental build, not from any version of the code |

@@ -345,6 +345,7 @@ struct ItemDetailView: View {
         PhotoCarousel(
             photos: viewModel.photos,
             drawing: .matching(categoryPath: item.categoryPath, name: item.name),
+            categoryPath: item.categoryPath,
             selectedIndex: $selectedPhotoIndex,
             isSold: viewModel.isSold
         )

@@ -47,11 +47,8 @@ struct ThemeColors: Sendable {
     let brassFill: Color
     let neutralFill: Color
 
-    /// A gear drawing's ground and its lines. Only `GearDrawingView` draws them.
-    let tile: Color
-    let drawing: Color
-
-    /// The same two for each category. `CategoryTints` says which a category has.
+    /// A gear drawing's ground and its lines, for each category. `CategoryTints`
+    /// says which a category has, and only `GearDrawingView` draws them.
     let tints: [CategoryTint: (tile: Color, line: Color)]
 
     /// The category bar's swatches, in assignment order: brass and two paler
@@ -96,8 +93,6 @@ extension ThemeColors {
         brassFill: Color(hex: "#86581A"),
         neutralFill: Color(hex: "#6A6153"),
 
-        tile: Color(hex: "#383024"),
-        drawing: Color(hex: "#DDB87A"),
         tints: [
             .brass: (tile: Color(hex: "#383024"), line: Color(hex: "#DDB87A")),
             .slate: (tile: Color(hex: "#2E333A"), line: Color(hex: "#A9BCD8")),
@@ -136,8 +131,6 @@ extension ThemeColors {
         brassFill: Color(hex: "#86581A"),
         neutralFill: Color(hex: "#6A6153"),
 
-        tile: Color(hex: "#F4E8D3"),
-        drawing: Color(hex: "#7A4E14"),
         tints: [
             .brass: (tile: Color(hex: "#F4E8D3"), line: Color(hex: "#7A4E14")),
             .slate: (tile: Color(hex: "#E7E9EA"), line: Color(hex: "#44566F")),

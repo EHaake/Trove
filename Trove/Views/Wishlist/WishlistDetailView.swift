@@ -250,6 +250,7 @@ struct WishlistDetailView: View {
                     PhotoCarousel(
                         photos: viewModel.photos,
                         drawing: .matching(categoryPath: item.categoryPath, name: item.name),
+                        categoryPath: item.categoryPath,
                         selectedIndex: $selectedPhotoIndex,
                         noun: "Wishlist",
                         isWanted: true

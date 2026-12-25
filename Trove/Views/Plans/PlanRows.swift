@@ -75,7 +75,7 @@ struct PlanRowView: View {
                 // still a wish, so its drawing is in a wish's outline.
                 RowThumbnail(
                     photos: row.photos, drawing: .matching(categoryPath: row.categoryPath, name: row.name),
-                    isWanted: !row.isCompleted
+                    categoryPath: row.categoryPath, isWanted: !row.isCompleted
                 )
 
                 VStack(alignment: .leading, spacing: 1) {

@@ -128,7 +128,7 @@ struct StackingRow<Content: View>: View {
             ForEach([1, 12, 1284], id: \.self) { number in
                 RuledRow(number: number, isLast: number == 1284) {
                     StackingRow(spacing: Theme.dark.metrics.rowGap) {
-                        RowThumbnail(photos: [], drawing: .lens)
+                        RowThumbnail(photos: [], drawing: .lens, categoryPath: "Photography")
                         Text("Leica Noctilux-M 50mm f/0.95 ASPH.")
                             .font(Theme.dark.typography.rowTitle)
                             .frame(maxWidth: .infinity, alignment: .leading)

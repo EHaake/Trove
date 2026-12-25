@@ -175,7 +175,8 @@ struct WishlistFormView: View {
         VStack(alignment: .leading, spacing: 4) {
             PhotoPickerField(
                 photos: $viewModel.photos,
-                drawing: .matching(categoryPath: viewModel.categoryPath, name: viewModel.name)
+                drawing: .matching(categoryPath: viewModel.categoryPath, name: viewModel.name),
+                categoryPath: viewModel.categoryPath
             )
             if viewModel.canFindPhoto {
                 Button(StockPhotoCopy.findAPhoto, action: viewModel.findPhoto)

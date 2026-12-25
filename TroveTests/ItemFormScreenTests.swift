@@ -74,7 +74,8 @@ struct ItemFormScreenTests {
         let cancel = try #require(rest.box(of: colors.ink, in: part(250...375, 20...60)), "no Cancel")
         #expect(abs(cancel.maxX - right) < 2 && abs(cancel.midY - top - 40.75) < 1.5, "Cancel is at \(cancel)")
 
-        let tile = try #require(rest.box(of: colors.tile, in: part(0...149, 85...195)), "no drawing")
+        let brass = try #require(colors.tints[.brass])
+        let tile = try #require(rest.box(of: brass.tile, in: part(0...149, 85...195)), "no drawing")
         #expect(abs(tile.minX - gutter) < 0.7 && abs(tile.width - 118) < 0.7 && abs(tile.height - 88.5) < 0.7, "the tile is \(tile)")
         #expect(abs(tile.minY - top - 99) < 1, "the tile is \(tile.minY - top) down the sheet")
         let add = try #require(rest.box(of: colors.rule, in: part(149...300, 85...195)), "no Add photo")

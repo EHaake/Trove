@@ -18,6 +18,8 @@ struct ContentView: View {
     @Environment(SyncMonitor.self) private var syncMonitor
 
     @State private var router = AppRouter()
+    /// Made once the page has the store, which comes from the environment.
+    @State private var library: CollectionLibrary?
 
     var body: some View {
         // The system's bar is hidden on every tab, and `WordTabBar` lies where it
@@ -59,6 +61,12 @@ struct ContentView: View {
         // The app's own brass, where a control would be the system's blue.
         .tint(theme.colors.brass)
         .environment(router)
+        .environment(\.categoryTints, library?.tints ?? CategoryTints(keys: []))
+        .onAppear {
+            let library = library ?? CollectionLibrary(modelContext: modelContext, syncMonitor: syncMonitor)
+            library.loadIfStale()
+            self.library = library
+        }
     }
 }
 

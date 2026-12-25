@@ -17,6 +17,8 @@ struct PhotoPickerField: View {
     @Binding var photos: [Photo]
     /// What stands in for a photo, where there is none or it can't be read.
     let drawing: GearDrawing
+    /// The drawing's tint is this category's.
+    let categoryPath: String
 
     @Environment(\.theme) private var theme
     @State private var pickerItems: [PhotosPickerItem] = []
@@ -135,7 +137,7 @@ struct PhotoPickerField: View {
     }
 
     private var drawn: some View {
-        GearDrawingView(drawing: drawing, size: Self.tileSize.width)
+        GearDrawingView(drawing: drawing, categoryPath: categoryPath, size: Self.tileSize.width)
     }
 
     /// Each picker session adds to what's already there, rather than replacing
@@ -240,7 +242,7 @@ struct RemovePhotoButton: View {
 
     return ZStack {
         Theme.dark.colors.page.ignoresSafeArea()
-        PhotoPickerField(photos: $photos, drawing: .slr)
+        PhotoPickerField(photos: $photos, drawing: .slr, categoryPath: "Photography")
             .padding(Theme.dark.metrics.gutter)
     }
     .environment(\.theme, .dark)

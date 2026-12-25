@@ -18,6 +18,8 @@ import SwiftUI
 struct PhotoCarousel: View {
     let photos: [Photo]
     let drawing: GearDrawing
+    /// The drawing's tint is this category's.
+    let categoryPath: String
     @Binding var selectedIndex: Int
 
     /// What VoiceOver calls the thing being pictured — "Item photos"
@@ -152,7 +154,7 @@ struct PhotoCarousel: View {
 
     private var gearDrawing: some View {
         GearDrawingView(
-            drawing: drawing, size: isSold ? 240 : isWanted ? 256 : 286, isSold: isSold,
+            drawing: drawing, categoryPath: categoryPath, size: isSold ? 240 : isWanted ? 256 : 286, isSold: isSold,
             wantedRadius: isWanted ? theme.metrics.photoRadius : nil
         )
     }

@@ -36,7 +36,8 @@ struct ItemListScreenTests {
         let title = try #require(firstColumn(of: colors.ink, in: ((bar + 20) * 3)..<((bar + 74) * 3), atLeast: 1), "no title")
         // More than a pixel of it, because the margin number's soft edges pass
         // through the tile's color.
-        let row = try #require(firstColumn(of: colors.tile, in: ((bar + 252) * 3)..<((bar + 318) * 3), atLeast: 10), "no row")
+        let brass = try #require(colors.tints[.brass])
+        let row = try #require(firstColumn(of: brass.tile, in: ((bar + 252) * 3)..<((bar + 318) * 3), atLeast: 10), "no row")
         print("Items, \(mode == .light ? "light" : "dark") — the title starts at \(title), the row at \(row)")
         #expect(abs(row - ThemeMetrics.standard.gutter) < 0.5, "the row starts at \(row)")
         #expect(title >= row && title - row < 3, "the title starts at \(title), the row at \(row)")

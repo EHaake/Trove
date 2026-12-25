@@ -568,3 +568,4 @@ By the project's coordinator, 2026-12-25; the person hears of them at the first 
 2. Settings' PDF export adds the sold pieces as one more file (T017).
 3. Criterion 14 covers the links that exist today. Plan to piece, and bought wish to piece, are stage 6's (T023).
 4. The Overview's asking-price line isn't on Collection (T009).
+5. Criterion 5 and the chart's rule name their exception: a piece with no value by the day it sold (T002a). Found while building.

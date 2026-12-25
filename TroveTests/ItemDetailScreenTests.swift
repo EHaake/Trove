@@ -29,9 +29,11 @@ struct ItemDetailScreenTests {
         let top = host.safeArea.top, height: CGFloat = kind == .sold ? 200 : 236
         let picture = try Drawing(host.picture())
         if kind != .withPhoto {
-            // Above the sold tag, whose edges pass through the tile's color.
-            let head = CGRect(x: 0, y: 0, width: 375, height: top + 144 + height + 20)
-            let tile = try #require(picture.box(of: ThemeColors.light.tile, in: head), "no drawing")
+            // Under the name and above the sold tag, whose edges pass through the
+            // tile's color.
+            let head = CGRect(x: 0, y: top + 130, width: 375, height: 14 + height + 20)
+            let neutral = try #require(ThemeColors.light.tints[.neutral])
+            let tile = try #require(picture.box(of: neutral.tile, in: head), "no drawing")
             #expect(abs(tile.minY - top - 144) < 0.7 && abs(tile.height - height) < 0.7, "the frame is \(tile), the clock ends at \(top)")
         }
         let bitmap = try #require(Bitmap(try host.picture()))

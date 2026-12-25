@@ -9,10 +9,14 @@ import SwiftUI
 struct RowThumbnail: View {
     let photos: [Photo]
     let drawing: GearDrawing
+    /// The drawing's tint is this category's. A photo has none.
+    let categoryPath: String
     /// Fades the drawing. A photo is never dimmed.
     var isSold = false
     /// Puts the drawing in an outline. A photo has none.
     var isWanted = false
+    /// The height follows from it, at 4:3.
+    var width = ThemeMetrics.standard.thumbnailSize.width
 
     @Environment(\.theme) private var theme
 
@@ -28,12 +32,12 @@ struct RowThumbnail: View {
                 image.resizable().scaledToFill()
             } else {
                 GearDrawingView(
-                    drawing: drawing, size: theme.metrics.thumbnailSize.width, isSold: isSold,
+                    drawing: drawing, categoryPath: categoryPath, size: width, isSold: isSold,
                     wantedRadius: isWanted ? theme.metrics.thumbnailRadius : nil
                 )
             }
         }
-        .frame(width: theme.metrics.thumbnailSize.width, height: theme.metrics.thumbnailSize.height)
+        .frame(width: width, height: width * 3 / 4)
         .clipShape(RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius))
         // The stock mark rides the row only when the leading photo — the one
         // shown above — is a fetched stock image (spec criterion 3). An owned
@@ -51,9 +55,9 @@ struct RowThumbnail: View {
     ZStack {
         Theme.dark.colors.page.ignoresSafeArea()
         HStack(spacing: Theme.dark.metrics.rowGap) {
-            RowThumbnail(photos: [], drawing: .range)
-            RowThumbnail(photos: [], drawing: .range, isSold: true)
-            RowThumbnail(photos: [], drawing: .range, isWanted: true)
+            RowThumbnail(photos: [], drawing: .range, categoryPath: "Photography")
+            RowThumbnail(photos: [], drawing: .range, categoryPath: "Music", isSold: true)
+            RowThumbnail(photos: [], drawing: .range, categoryPath: "Audio", isWanted: true)
         }
     }
     .environment(\.theme, .dark)

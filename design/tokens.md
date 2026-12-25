@@ -34,8 +34,6 @@ in both.
 | `redFill` | `#A3412A` | `#A3412A` | the Delete swipe |
 | `brassFill` | `#86581A` | `#86581A` | the Sell and Buy swipes |
 | `neutralFill` | `#6A6153` | `#6A6153` | the Edit and Copy swipes |
-| `tile` | `#F4E8D3` | `#383024` | a gear drawing's ground |
-| `drawing` | `#7A4E14` | `#DDB87A` | a gear drawing's lines and shading; never text |
 
 - **One red.** A loss, a deletion, a rejected field and something that failed
   share it. The word beside it says which.
@@ -110,7 +108,7 @@ which own every other ground. So this list is complete:
 
 - `label` never goes on `soft` (4.46 in light) or on `tint`.
 - `red` never goes on `tint` (4.22 in dark).
-- `soft`, `tint`, `tile`, `drawing`, `tints` and the swipe fills are used only in the
+- `soft`, `tint`, `tints` and the swipe fills are used only in the
   shared files that own them.
 - A placeholder is `label` at full strength. The prototype's 85% falls
   below 4.5.
@@ -351,7 +349,7 @@ height, so that the condition shows.
 | Piece | Look |
 |---|---|
 | Photo frame | 236 tall (200 on a sold item's page, 214 on a wanted one's), radius 12; a thumbnail 56 × 42 with radius 8; no outline and no shadow |
-| No photo | the gear drawing, in `drawing` on `tile`; a wanted item's on the page itself, in a `rule` outline. A photo that won't decode shows it too |
+| No photo | the gear drawing, in its category's tint, line on tile; a wanted item's on the page itself, in a `rule` outline. A photo that won't decode shows it too |
 | Bar | 5 tall, radius 3; `soft` track, `brass` fill |
 | `SOLD` tag | `tint` with `onTint`, in both places it is drawn |
 | Checkbox | a 24 pt circle: `brass` with a check in `onBrass` when chosen, so it doesn't rest on color; else a 1.5 outline in `label` |
@@ -365,9 +363,9 @@ general category such as Cameras or Guitars leaves which one to the name.
 |---|---|
 | Size | fills a thumbnail; `286` wide in the photo frame, `240` in a sold item's, `256` in a wanted one's |
 | Shape | 4:3, centered on its ground. Two weights of line: small under 90 pt wide, large above |
-| Shading | `drawing` at part strength over `tile`, as the original has it |
+| Shading | the tint's line at part strength over its tile, as the original has it |
 | On a sold item | the drawing at 0.6 on a full-strength ground. A photo is never dimmed |
-| On a wanted item | the drawing at 0.72 on `page`, in a 1 pt `rule` outline with the frame's corners, in its row and on its page. In its form it is on a tile, as an item's is |
+| On a wanted item | the drawing at 0.72 on `page`, in its category's line, in a 1 pt `rule` outline with the frame's corners, in its row and on its page. In its form it is on a tile, as an item's is |
 | VoiceOver | hidden, an empty photo frame included |
 | Files | `Assets.xcassets/Gear`, written by `scripts/gear-drawings.sh` from `design/elements/025-new-look/illustrations/`. The originals are never edited |
 
