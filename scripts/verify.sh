@@ -10,7 +10,10 @@
 #   scripts/verify.sh            # build + the unit suite (TroveTests)
 #   scripts/verify.sh ui         # build + the UI suite (TroveUITests)
 #   scripts/verify.sh all        # build + both
-#   scripts/verify.sh -only-testing:TroveTests/SuiteStructName   # one suite
+#   scripts/verify.sh MoneyEntryTests SaleCopyTests   # only these unit suites,
+#                                 # each a suite's or a test file's name
+#   scripts/verify.sh TroveUITests/TroveUITests/testAppLaunches   # one UI test
+#   scripts/verify.sh -only-testing:TroveTests/SuiteStructName   # the long form
 #
 # Suite-level selectors only: a per-function `-only-testing:` selector
 # matches zero tests and still reports success.
@@ -31,10 +34,29 @@ case "${1:-unit}" in
   unit) SELECTOR=(-only-testing:TroveTests) ;;
   ui)   SELECTOR=(-only-testing:TroveUITests) ;;
   all)  SELECTOR=() ;;
-  -only-testing:*) SELECTOR=("$1") ;;   # one suite, for a mutation check
-  *)    echo "usage: scripts/verify.sh [unit|ui|all|-only-testing:<target>/<suite>]" >&2; exit 2 ;;
+  *)    # what a task touched, one or more
+    SELECTOR=()
+    for name in "$@"; do
+      case "$name" in
+        -only-testing:*) SELECTOR+=("$name") ;;
+        */*)      SELECTOR+=("-only-testing:$name") ;;
+        [A-Z]*)
+          # A test file's name means every suite in it. A name that matches
+          # nothing stops here: it would run nothing and look green beside
+          # one that matches.
+          if [[ -f "TroveTests/$name.swift" ]]; then
+            suites=($(grep -A3 '^@Suite' "TroveTests/$name.swift" | grep -oE '^(final )?(struct|class|enum|actor) [A-Za-z0-9_]+' | awk '{print $NF}'))
+          else
+            suites=($(grep -rhoE "^(final )?(struct|class|enum|actor) $name\\b" TroveTests | awk '{print $NF}'))
+          fi
+          (( ${#suites} )) || { echo "no suite or test file named $name in TroveTests" >&2; exit 2; }
+          for suite in $suites; do SELECTOR+=("-only-testing:TroveTests/$suite"); done ;;
+        *) echo "usage: scripts/verify.sh [unit | ui | all | <suite>… | <target>/<suite>…]" >&2; exit 2 ;;
+      esac
+    done ;;
 esac
 
+(( ${#SELECTOR} )) && echo "## running ${SELECTOR[@]#-only-testing:}"
 LOG="$(mktemp -t trove-verify)"
 xcodebuild test -scheme Trove -destination "$DESTINATION" "${SELECTOR[@]}" > "$LOG" 2>&1
 STATUS=$?
