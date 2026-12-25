@@ -45,7 +45,13 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Trove/Models/{PieceWorth,ValueLine}.swift` (new), `TroveTests/ValueLineTests.swift` (new).
   **Verify:** `scripts/verify.sh ValueLineTests` green, re-run by the orchestrator.
 
-- [ ] **T003 — The library and the remembered choices.**
+- [ ] **T002a — A value set after the sale, and three missing tests** (T002's review). A sold piece whose first value was set
+  after the day it sold counts as never valued: at what was paid until then. An import dates its value the day of the import, so an old
+  sale would otherwise slope towards it. Tests: that; the same day's sale and purchase, equal and unequal amounts; New York's purchase just after midnight in
+  winter and summer; a piece bought for $0. `ChartPeriod.start` gets a Gregorian calendar whatever the phone's.
+  **Verify:** `scripts/verify.sh ValueLineTests CollectionLibraryTests` green.
+
+- [x] **T003 — The library and the remembered choices.**
   Per plan §4. **First** check that `ModelContext.didSave` arrives for the main context, on the default simulator and on the oldest iOS among the allowed ones (`xcrun simctl list` for its version,
   `TROVE_DESTINATION` to run there); if not, `markChanged()`, and amend §4. Move
   `areInSoldOrder` to `SaleOrder.newestFirst` in `Models/Sale.swift` and re-point its callers. `CollectionCopy` starts here.
@@ -105,7 +111,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   **Verify:** `scripts/verify.sh PlanStartViewModelTests ScreenFitTests` green.
 
 - [ ] **T008 — The chart and the shared drawn pieces.**
-  Per plan §6: `ValueChart`, `ValueSection`, `MeterBar`, `MarginNumber` out of `RuledRow`, `SideTabs` with a small size and equal parts, the new type roles. The chart's
+  `BrowseChoices` is made in `TroveApp`, over the wiped suite on an in-memory launch. Per plan §6: `ValueChart`, `ValueSection`, `MeterBar`, `MarginNumber` out of `RuledRow`, `SideTabs` with a small size and equal parts, the new type roles. The chart's
   spoken sentence is `CollectionCopy`'s.
   Pattern: `ValueRuler`; `SideTabs`; `RuledRowTests` for rendering.
   Tests: new `ValueChartTests`: rendered at 338 × 124, the line's ends at x 3 and 331, within its box for flat, rising, one-day and $0 lines, a jump vertical; spoken sentence and change line as literals, "No change"
@@ -319,3 +325,6 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | Plan and tasks draft (`sdd-planner`) | `opus` | 110,747 (113 tool uses, 10 min) | Draft at the implementation tier, no override (trial continuing). 30 tasks, 5 phases, 15 guards, 4 open questions. After the sign-off's findings: 31 tasks (T006 split), 17 guards; second run 225,142 (83 tool uses) |
 | Sign-off (`skeptical-reviewer`) | `opus` | 210,352, then 268,268 | 3 blocking: T006 couldn't build, the change's sentence against its example, criterion 5. Re-review: two resolved, T006's tests still short of three suites; fixed by the orchestrator under the cap |
 | T001 (`sdd-implementer`) | `opus` | 101,289 | Stopped on one value: the prototype's slate and green tiles are 0.0192 apart, under the plan's 0.02. The orchestrator kept the approved colors and set the floor at 0.019 |
+| T002 (`sdd-implementer`) | `opus` | 120,380 | Done. "The last point left as swept" left the break list: rounding already gives the total, so nothing could go red |
+| T002 review (`skeptical-reviewer`) | `opus` | 94,424 | Signed off; three missing tests and an imported sale's value, now T002a |
+| T003 (`sdd-implementer`) | `opus` | (in the session's log) | Done. `didSave` arrives, on iOS 27.0 alone. After an import the library asks for the remaining identifiers, since a row deleted by another context still says it is alive |

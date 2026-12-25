@@ -151,11 +151,11 @@ final class SellPlanViewModel {
     /// sold item (006 plan Q14): the link is the fact (spec P5), and reading
     /// the relationship is how this type already reads `plannedSaleItems`, so
     /// the two halves of the plan have one shape. The order is
-    /// `ItemListViewModel.areInSoldOrder` — the Sold side's own comparator, so
+    /// `SaleOrder.newestFirst` — the Sold side's own comparator, so
     /// this section and the item list can't disagree about which sale is the
     /// most recent, and two sales on one day can't reshuffle between visits.
     var soldItems: [Item] {
-        (wishlistItem?.itemsSoldToward ?? []).sorted(by: ItemListViewModel.areInSoldOrder)
+        (wishlistItem?.itemsSoldToward ?? []).sorted(by: SaleOrder.newestFirst)
     }
 
     var soldCount: Int { soldItems.count }

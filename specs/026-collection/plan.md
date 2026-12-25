@@ -211,6 +211,9 @@ end to within a cent of it.
 Pieces sold by the start day are left out. Rounded to cents once, at the end. For pieces without a
 cleared value this equals the spec's formula, and a test compares the two over invented collections.
 
+**Valued after it sold**: a sold piece whose first value was set after the day it sold counts as never valued, at what was paid
+until then. An import dates its value the day of the import, so an old sale would otherwise slope towards it.
+
 **Edges**: the first point is one point, the total at the end of the start day, so the line doesn't climb from $0 at
 the left. A "no value" left first after tidying is dropped, as `Item.valueEntries` does, and the piece then counts as never valued.
 Everything sold before the period is a flat line at $0; bought today is a single point.
@@ -261,6 +264,8 @@ rises by 400 on day 15, reaches 450 and drops it on day 70; change +50, 1 buy, n
     private(set) var sold: [Piece]          // SaleOrder.newestFirst (areInSoldOrder, moved)
     private(set) var wishes: [Wish]         // not bought
     private(set) var categories: [CategoryFigures]
+    private(set) var total: Figures         // the whole collection's: count, unvalued, value, paid, gain, sales
+    private(set) var today: Day             // the day `worth` was worked out for; pages draw their line to it
     private(set) var tints: CategoryTints
     private(set) var hasFailed: Bool
     private(set) var changes: Int           // bumped when the store saved or an import landed
@@ -278,19 +283,23 @@ model stops the app. So the figures and the view models hold plain copies and id
 give nil if it is deleted or has no context left. `ItemRow`, `SoldItemRow` and the pictures get theirs there as they are drawn,
 and nothing is drawn for nil. On every change that makes it stale the library also drops dead rows and their
 copies **at once**, without a fetch and whether or not a page is showing. The figures wait for the next load.
+After an import it first asks the store for the identifiers it has left, and no rows (0.14 ms for 500, in memory): a row
+deleted through another context still says it is alive here, so nothing else can tell.
 
 **When it is stale**: a save on the store (`ModelContext.didSave`), `SyncMonitor.completedImports` or
-`settledCount` moving, or a new day. **To verify first in T003**: that `didSave` arrives for the main
-context, saved by the app and in memory, on the default simulator **and on the oldest iOS among the allowed
-ones** (`TROVE_DESTINATION`). If it doesn't, the library gets `markChanged()`, called where
-the app already saves and reloads, which also drops deleted rows at once, and the plan is amended. `ContentView` also calls `loadIfStale()` when `adding`
+`settledCount` moving, or a new day. **Checked in T003, on iOS 27.0 alone**, the only version the allowed simulators
+have: `didSave` arrives for the main context, in memory and on disk, inside `save()` itself and on the main thread, when
+the deleted rows have already lost their context. A save with nothing to save sends none. So there is no `markChanged()`.
+Not seen: a save the system makes by itself (autosave), which didn't happen within 4 s in a test, and iOS 26. The monitor's counts
+are heard of a moment later, not inside the change. `ContentView` also calls `loadIfStale()` when `adding`
 returns to nil, so the tints of a new category settle on every tab. A page calls `loadIfStale()` on
 appear and, only while it is showing, when `changes` moves. A page covered by another waits: changing a rating three pages deep must not
 reload 500 pieces. Pull to refresh calls `load()`.
 
-`CategoryFigures`: key, name, count, unvalued count, value, paid (valued pieces), gain, share, sales
-totals (`SaleOutcome.totals`), the four top pieces, type names. Order: any piece owned, by value, then
-name; then those all sold, by name (P10). "Main types" is up to three, by value. Share is of the
+`CategoryFigures`: key, name, its `Figures` (count, unvalued count, value, paid for valued pieces, gain, sales
+totals from `SaleOutcome.totals`), share, the four top pieces, main types, and how every type is spelled, by key (§1). Order: any piece owned, by value, then
+name; then those all sold, by name (P10). "Main types" is up to three, by value, "No type" never among them. Wishes with
+the same "how soon" keep the Wishlist's own order. Share is of the
 collection's value; between 0 and 1% it says "under 1%".
 
 `BrowseChoices` over `UserDefaults`, `AppearanceStore`'s shape: `chart.period`, and per category key

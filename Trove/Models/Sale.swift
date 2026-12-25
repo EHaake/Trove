@@ -54,6 +54,31 @@ extension SaleOutcome {
     }
 }
 
+/// The order sales are listed in, on every screen and in the exports.
+enum SaleOrder {
+    /// Most recent sale first, then name case-insensitively, then id — fully
+    /// determined by the data, the `SellPlanRanking` tie-break rule, so two
+    /// sales on the same day can't reshuffle between visits. One function for
+    /// every list, so the CSV Settings writes and the sales the person reads
+    /// are one order, not two that happen to agree.
+    ///
+    /// An item with no sale sorts last rather than crashing or landing
+    /// somewhere plausible — it has no place among sales at all, and the
+    /// callers filter before sorting.
+    static func newestFirst(_ lhs: Item, _ rhs: Item) -> Bool {
+        if lhs.soldDate != rhs.soldDate {
+            guard let left = lhs.soldDate else { return false }
+            guard let right = rhs.soldDate else { return true }
+            return left > right
+        }
+        let byName = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+        if byName != .orderedSame {
+            return byName == .orderedAscending
+        }
+        return lhs.id.uuidString < rhs.id.uuidString
+    }
+}
+
 extension Item {
     /// The one sold predicate, in memory. Predicates and sort descriptors can
     /// only see the stored `soldDate`, so they spell out `soldDate == nil`

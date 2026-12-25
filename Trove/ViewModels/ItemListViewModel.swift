@@ -846,12 +846,12 @@ final class ItemListViewModel {
     /// Sold-side order (014 P10).
     ///
     /// Reads the unnarrowed `sold` half rather than `soldItems`, and sorts
-    /// with `areInSoldOrder` rather than the side's current selection: the
+    /// with `SaleOrder.newestFirst` rather than the side's current selection: the
     /// Sold sort is the view's reading aid, the file's order is the record's,
     /// which is what keeps `013`'s byte-identity with Settings' CSV true
     /// whatever sort either side happens to show.
     private var exportableSoldItems: [Item] {
-        narrowed(sold, by: narrowing).sorted(by: Self.areInSoldOrder)
+        narrowed(sold, by: narrowing).sorted(by: SaleOrder.newestFirst)
     }
 
     /// Combined purchase price of the items on screen — the cover's "total
@@ -884,32 +884,8 @@ final class ItemListViewModel {
     /// repeating the owned document's words.
     static let soldDocumentTitle = "Sold Items"
 
-    /// The Sold side's order (plan Q9): most recent sale first, then name
-    /// case-insensitively, then id — fully determined by the data, the
-    /// `SellPlanRanking` tie-break rule, so two sales on the same day can't
-    /// reshuffle between visits. Static for `documentTitle`'s reason:
-    /// Settings' export-everything sorts its sold rows with this very
-    /// function (Q5), so the CSV it writes and the Sold side the person
-    /// reads are one order, not two that happen to agree.
-    ///
-    /// An item with no sale sorts last rather than crashing or landing
-    /// somewhere plausible — it has no place on this side at all, and the
-    /// callers filter before sorting.
-    static func areInSoldOrder(_ lhs: Item, _ rhs: Item) -> Bool {
-        if lhs.soldDate != rhs.soldDate {
-            guard let left = lhs.soldDate else { return false }
-            guard let right = rhs.soldDate else { return true }
-            return left > right
-        }
-        let byName = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
-        if byName != .orderedSame {
-            return byName == .orderedAscending
-        }
-        return lhs.id.uuidString < rhs.id.uuidString
-    }
-
     /// The Sold side's sort under one option (014, plan §2): the option's own
-    /// comparison, and the standing order above on any tie (P7), so every
+    /// comparison, and `SaleOrder.newestFirst` on any tie (P7), so every
     /// order is total and the same two rows never swap between loads.
     ///
     /// Static, with the option as an argument, for a reason the `CLAUDE.md`
@@ -917,7 +893,7 @@ final class ItemListViewModel {
     /// choose their argument order, where a tie asked through a fetch is
     /// asked in an order the test does not control.
     static func areInSoldOrder(_ lhs: Item, _ rhs: Item, under order: SoldSortOrder) -> Bool {
-        soldAttributeOrder(lhs, rhs, under: order) ?? areInSoldOrder(lhs, rhs)
+        soldAttributeOrder(lhs, rhs, under: order) ?? SaleOrder.newestFirst(lhs, rhs)
     }
 
     /// What `load()` sorts `soldItems` with — the static comparator under the

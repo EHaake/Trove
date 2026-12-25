@@ -441,7 +441,7 @@ struct SettingsViewModelExportTests {
     /// survives a sale being in the collection.
     ///
     /// Mutation: drop the sold half from `ItemListViewModel.exportCSV`, or
-    /// sort it by anything but `areInSoldOrder`, and the two files diverge →
+    /// sort it by anything but `SaleOrder.newestFirst`, and the two files diverge →
     /// red. The sold rows' `sortOrder` disagrees with their sale dates on
     /// purpose, so a single Custom sort over everything fails it too.
     @Test func theListsUnfilteredCSVStillMatchesSettingsByteForByteWithASalePresent() async throws {

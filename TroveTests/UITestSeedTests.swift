@@ -222,7 +222,7 @@ struct UITestSeedTests {
         let seeded = try seedSold()
 
         #expect(seeded.items.count == 3)
-        let sold = seeded.items.values.filter(\.isSold).sorted(by: ItemListViewModel.areInSoldOrder)
+        let sold = seeded.items.values.filter(\.isSold).sorted(by: SaleOrder.newestFirst)
         #expect(sold.map(\.name) == ["Telecaster", "Blues Junior"], "the Sold side's order is most recent first")
         #expect(seeded.items["Leica M6"]?.sale == nil, "the owned item must not be sold")
 
