@@ -21,9 +21,9 @@ struct EmptyStateView: View {
     /// The glyph above the headline.
     enum Mark {
         case system(String)
-        /// One of the tab icons in `Assets.xcassets`, used when the point is
-        /// "this screen is empty" rather than "this filter found nothing" —
-        /// the screen's own mark says which screen you're on.
+        /// A screen's own mark, one of the `Tab…` pictures in
+        /// `Assets.xcassets`, used when the point is "this screen is empty"
+        /// rather than "this filter found nothing".
         case asset(String)
 
         /// The mark all four "catching up with iCloud" states share.
@@ -53,24 +53,36 @@ struct EmptyStateView: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(spacing: theme.metrics.cardPadding) {
+        // Centered as it always was, and scrolling only when that is too tall:
+        // the largest text sizes, or a keyboard over a small phone.
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var content: some View {
+        VStack(spacing: 16) {
             markView
-                .foregroundStyle(theme.colors.textInactive)
+                .foregroundStyle(theme.colors.label)
                 .padding(.bottom, 4)
 
             Text(headline)
-                .font(theme.typography.emptyStateTitle)
-                .foregroundStyle(theme.colors.textPrimary)
+                .font(theme.typography.heading)
+                .foregroundStyle(theme.colors.ink)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             if let detail {
                 Text(detail)
                     .font(theme.typography.body)
-                    .foregroundStyle(theme.colors.textQuiet)
+                    .foregroundStyle(theme.colors.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     // Long enough to read as a sentence, short enough not to
-                    // run the full width of the screen at the centre of it.
+                    // run the full width of the screen at the center of it.
                     .frame(maxWidth: 300)
             }
 
@@ -78,12 +90,11 @@ struct EmptyStateView: View {
                 button(action).padding(.top, 4)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, theme.metrics.screenGutter)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, theme.metrics.gutter)
         // Sits a little above true centre: optically centred beats
         // mathematically centred when there's a tab bar weighting the bottom.
-        .padding(.bottom, theme.metrics.sectionGap * 2)
-        .accessibilityElement(children: .contain)
+        .padding(.bottom, theme.metrics.emptyStateFoot)
     }
 
     @ViewBuilder
@@ -102,33 +113,14 @@ struct EmptyStateView: View {
     }
 
     private func button(_ action: Action) -> some View {
-        Button(action: action.perform) {
-            Text(action.label)
-                .font(theme.typography.body)
-                .foregroundStyle(action.isProminent ? theme.colors.background : theme.colors.accentBrass)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .background {
-                    if action.isProminent {
-                        Capsule().fill(theme.colors.accentBrass)
-                    } else {
-                        Capsule().strokeBorder(
-                            theme.colors.accentBrass,
-                            lineWidth: theme.metrics.hairline
-                        )
-                    }
-                }
-                // The outlined variant draws no fill, so without this its
-                // padding took no tap (009 T014a).
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
+        Button(action.label, action: action.perform)
+            .buttonStyle(TroveButtonStyle(action.isProminent ? .solid : .outline))
     }
 }
 
 #Preview("Nothing added") {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         EmptyStateView(
             mark: .asset("TabItems"),
             headline: "No gear yet",
@@ -141,7 +133,7 @@ struct EmptyStateView: View {
 
 #Preview("Search found nothing") {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         EmptyStateView(
             mark: .system("magnifyingglass"),
             headline: "No matches for \u{201C}nikon\u{201D}",

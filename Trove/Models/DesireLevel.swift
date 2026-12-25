@@ -2,9 +2,9 @@ import Foundation
 
 /// The 1–5 desire-to-keep scale, and what each point on it means in words.
 ///
-/// The dial shows a numeral; the summary next to it is what actually tells the
-/// user what they picked. Kept here rather than in the dial so the form, the
-/// detail screen and any future list row all say the same thing.
+/// The rating shows numerals; the summary beside them is what actually tells
+/// the user what they picked. Kept here so the form, the item page and the rows
+/// all say the same thing.
 enum DesireLevel: Int, CaseIterable, Sendable {
     case readyToSell = 1
     case wouldLetItGo
@@ -19,18 +19,15 @@ enum DesireLevel: Int, CaseIterable, Sendable {
         self = DesireLevel(rawValue: min(max(value, 1), 5)) ?? .undecided
     }
 
-    /// "Keeping for now", "Absolutely keeping it" and — since `010`'s design
-    /// refresh — "On the fence" are Design's own words, from the item form and
-    /// detail mocks. The other two follow their voice: plain, first-person
-    /// about the gear, no filler. (Level 3 read "Undecided" until `010`; the
-    /// case keeps its old name, which nothing user-facing depends on.)
+    /// The words `025`'s spec gives each level. The cases keep their older
+    /// names, which nothing user-facing depends on.
     var summary: String {
         switch self {
         case .readyToSell: "Ready to sell"
-        case .wouldLetItGo: "Would let it go"
+        case .wouldLetItGo: "Leaning sell"
         case .undecided: "On the fence"
-        case .keepingForNow: "Keeping for now"
-        case .absolutelyKeeping: "Absolutely keeping it"
+        case .keepingForNow: "Keeping"
+        case .absolutelyKeeping: "Never selling"
         }
     }
 
@@ -44,8 +41,8 @@ enum DesireLevel: Int, CaseIterable, Sendable {
     /// who joins the pool, and `SellPlanViewModel.rank` orders it
     /// least-wanted-first. **Revisit when that richer logic lands** — levels 4
     /// and 5 differ in the mock's copy and are deliberately near-synonyms here,
-    /// because today they behave identically. `tasks.md`'s Phase 7 header and
-    /// `tokens.md`'s dial-copy table carry the same note.
+    /// because today they behave identically. `010`'s `tasks.md` carries the
+    /// same note, and the "Ratings" table in `tokens.md` the same copy.
     ///
     /// - Parameter isValued: whether the item has a current value. An unvalued
     ///   item can't join a plan whatever its rating (`SellPlanViewModel

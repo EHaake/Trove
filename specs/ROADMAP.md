@@ -381,6 +381,56 @@ actually useful once the app is in daily use.
   being speculative. It is mechanical, it wants its own diff, and
   `SettingsWiringTests.everyTabsRootReachesSettings`, which derives the
   hosts from the tab list, is the guard to keep green through it.
+- **Redesign stage 3: three tabs, and the tab bar's icons** — added 2026-12-23, changed
+  2026-12-24 after the person's answer on `025`: "I'd just remove the icons and replace them
+  with the text from the prototype for now. We can do a tab bar icon spec later. Also the
+  prototype has 3 while Trove currently has 4, we should probably consolidate down to the 3".
+  `025` drops the icons and keeps the four names. Stage 3 merges Overview and Items into
+  Collection, leaving Collection, Wishlist and Plans, and puts the + button beside the bar.
+  Icons, if any, are a spec of their own after that, in the style of
+  `design/elements/025-new-look/illustrations/`.
+- **Reverb matches and refreshes fail** — found 2026-12-24 at `025`'s device pass, in merged
+  code; its own branch (`fix/reverb-product-address`). Reverb now answers 404 at
+  `/api/comparison_shopping_pages/{id}`, which `ReverbMarketService.product(id:)` asks for, so a
+  picked match and every refresh say "This product is no longer on Reverb." `/api/csps/{id}`
+  answered 200 for the same three products, with every field the app reads. Change the address
+  there, in `ReverbMarketServiceTests` and in `scripts/record-reverb-fixtures.sh`, and check one
+  real match by hand. **Not fixed on purpose for now**: redesign stage 5 removes Reverb
+  altogether, and the fix is only worth making if the person wants matches working before then.
+- **A busy Wikimedia reads as "No usable photos found"** — found the same day. It can answer 200
+  with an error in the body (`cirrussearch-too-busy-error`); `WikimediaPhotoService` checks the
+  status alone. It should be the failure sentence, with a way to try again.
+- **Two amounts in an import can be too large to add up** — read from the code at `025`, not
+  run. `ImportSchema.cents(from:)` takes anything that fits an `Int`, and the Overview's sums
+  could then overflow at launch. Forms stop at 1,000,000,000,000 since `025`; the import should.
+- **Refused saves that are never undone** — three defects in already-merged code,
+  recorded 2026-12-22 while fixing the wishlist crash
+  (`fix/refused-save-relationships`). One cause: when `modelContext.save()` throws,
+  these functions show the message but don't call `rollback()`, so the change stays
+  pending. **Fix them where the redesign rebuilds the screens, stages 5 and 6**, each
+  with a test that refuses the save. Measured on the iOS 27.0 simulator; no stored data
+  was harmed. To reproduce, make the save fail (a store opened with `allowsSave: false`
+  is a real refusal).
+  1. **The app stops after three refused saves in a row.** Tick or untick an item on a
+     wishlist entry's sell plan, with the entry's photos not yet loaded
+     (`SellPlanViewModel.toggle`); add a photo in that entry's form and save
+     (`WishlistFormViewModel.save`); then any other save that rolls back, such as Mark
+     as sold. The app stops inside `rollback()`. A save that succeeds in between clears
+     it. Any other change left pending on the entry does the same.
+     `WishlistViewModel.move` leaves one too, and `ItemListViewModel.move` has the same
+     shape on items; neither was tried, nor was the item form.
+  2. **A new wishlist entry stored twice.** Save a new entry and have it refused; tap
+     Save again and let it succeed. `WishlistFormViewModel.save` makes and inserts a
+     second `WishlistItem` beside the pending first, and both are stored. Read from the
+     code, not run. `016` fixed the same case in the item form; copy that.
+  3. **A refused delete that happens later.** Delete from an item's or an entry's own
+     page and have the save refused; then make any change that saves. The delete goes
+     through with it (`ItemDetailViewModel.delete`, `WishlistDetailViewModel.delete`).
+     Read from the code, not run.
+
+  A bare `rollback()` isn't enough everywhere: `toggle` and `move` change what is on
+  screen before saving, so they must also reload, and anything that rolls back must
+  first have called `loadRelationships()` or `loadForDeletion()` (`DECISIONS.md`).
 - **`007-auto-categorization`** — Suggest a category path from a photo
   instead of typing it. The category field being a plain string path
   (not a fixed enum) since `001` is what keeps this a pure addition.

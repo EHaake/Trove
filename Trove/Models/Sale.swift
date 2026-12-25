@@ -14,12 +14,9 @@ nonisolated struct Sale: Sendable, Equatable {
 }
 
 /// Gain or loss against what was paid — the one arithmetic this spec adds.
+/// Which of the two it is, or neither, is `GainOrLoss`'s to say.
 nonisolated struct SaleOutcome: Sendable, Equatable {
     let deltaCents: Int
-
-    /// The colour rule, on the model rather than in each view (plan Q11):
-    /// breaking even is not a loss, so the boundary is `< 0`, not `<= 0`.
-    var isLoss: Bool { deltaCents < 0 }
 
     init(salePriceCents: Int, purchasePriceCents: Int) {
         self.deltaCents = salePriceCents - purchasePriceCents
@@ -34,23 +31,6 @@ nonisolated struct SaleTotals: Sendable, Equatable {
     let count: Int
     let proceedsCents: Int
     let realisedDeltaCents: Int
-
-    /// The colour rule over a *sum* of sales, as `SaleOutcome.isLoss` is the
-    /// rule over one (plan Q11) — and on the same boundary, so a ledger that
-    /// broke even is moss the way a zero Gain already is. One home for both
-    /// surfaces that colour a realised figure: the Sold side's summary line
-    /// and the Dashboard's card. Neither re-derives the sign in a view, and
-    /// neither stands a `SaleOutcome` up over a delta to borrow its rule.
-    var isLoss: Bool { realisedDeltaCents < 0 }
-
-    /// The same rule for a surface handed the realised sum alone rather than
-    /// the whole ledger — `SoldCard` takes the delta for its colour and never
-    /// the count or the proceeds, which is what keeps the figures in one
-    /// place. Asking here is what keeps the card from testing the sign
-    /// itself; the rule is still spelled out once, above.
-    static func isLoss(realisedDeltaCents: Int) -> Bool {
-        SaleTotals(count: 0, proceedsCents: 0, realisedDeltaCents: realisedDeltaCents).isLoss
-    }
 }
 
 extension SaleOutcome {

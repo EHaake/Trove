@@ -16,11 +16,11 @@ final class WishlistViewModel {
     /// `010` after real use found that name unclear even to the person who
     /// chose it — spec.md's Resolved decisions record the reversal.
     ///
-    /// "Desire" and "Alphabetical" arrived with `010` too, and "Desire"
-    /// reverses another `001` decision — the rating used to order nothing,
-    /// by design. spec.md's Resolved decisions record why that concern no
-    /// longer applies (every sort is an explicit picker choice now); T030's
-    /// commit records the removal of the test that pinned it.
+    /// "How soon" (called "Desire" until `025`) and "Alphabetical" arrived with
+    /// `010` too, and "How soon" reverses another `001` decision — the rating
+    /// used to order nothing, by design. spec.md's Resolved decisions record why
+    /// that concern no longer applies (every sort is an explicit picker choice
+    /// now); T030's commit records the removal of the test that pinned it.
     /// Cost carries both directions as a labeled pair — the same reversal of
     /// the one-direction-each rule as `ItemListViewModel`'s Value pair, made
     /// on the same request (T033a). Cheapest-first stays the lead option,
@@ -45,7 +45,7 @@ final class WishlistViewModel {
             // on both lists (002 Q11), labelled from `MarketCopy`.
             case .marketFigure: MarketCopy.sortDescending
             case .marketFigureAscending: MarketCopy.sortAscending
-            case .desire: "Desire"
+            case .desire: "How soon"
             case .alphabetical: "Alphabetical"
             }
         }
@@ -64,13 +64,10 @@ final class WishlistViewModel {
     private(set) var categoryLabels: [String: String] = [:]
     private(set) var loadFailureMessage: String?
 
-    /// A refused purchase (015 T012b). Its own property rather than a share
-    /// of `loadFailureMessage`, which `load()` clears on entry: the list
-    /// hosts the purchase sheet with `onDismiss: viewModel.load`, so a
-    /// message reported into that property would be wiped by the reload the
-    /// dismissal triggers, before any alert could show it. Settable so the
-    /// alert's binding can clear it on OK, the `exportFailureMessage` shape.
-    var purchaseFailureMessage: String?
+    /// A refused purchase (015 T012b), which the purchase sheet shows. Its own
+    /// property rather than a share of `loadFailureMessage`, which `load()`
+    /// clears on entry.
+    private(set) var purchaseFailureMessage: String?
 
     private let modelContext: ModelContext
 
@@ -350,7 +347,8 @@ final class WishlistViewModel {
     /// hosts; `everyHostSeedsThePurchaseSheetIdentically` pins them equal.
     func makePurchaseFormViewModel(for wanted: WishlistItem) -> PurchaseFormViewModel {
         PurchaseFormViewModel(
-            estimatedCostCents: wanted.estimatedCostCents, lookingFor: wanted.lookingFor, now: now
+            estimatedCostCents: wanted.estimatedCostCents, lookingFor: wanted.lookingFor,
+            currencyCode: wanted.currencyCode, now: now
         )
     }
 
@@ -362,7 +360,7 @@ final class WishlistViewModel {
     /// separate step. `load()` then drops the entry, since it is bought now.
     ///
     /// Returns false on a refused save, which rolls back and says so in
-    /// `purchaseFailureMessage` — the alert this list shows.
+    /// `purchaseFailureMessage`, for the sheet to show.
     @discardableResult
     func markBought(_ wanted: WishlistItem, purchase: Purchase) -> Bool {
         purchaseFailureMessage = nil
@@ -570,7 +568,7 @@ final class WishlistViewModel {
     /// Directions are plan.md's recorded calls ("Sort direction" section):
     /// Cost ascending — cheapest first reads as "what could I realistically
     /// buy soon," and `010` deliberately flips `001`'s dearest-first here —
-    /// Desire descending (most wanted first), Alphabetical A→Z,
+    /// How soon (most wanted first), Alphabetical A→Z,
     /// case-insensitively like every other name comparison in the app.
     private func attributeOrder(_ lhs: WishlistItem, _ rhs: WishlistItem) -> Bool? {
         switch sortOrder {

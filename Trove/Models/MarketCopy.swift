@@ -206,7 +206,7 @@ nonisolated enum MarketCopy {
 
     /// Decision 38: the walk found nothing due — every matched item was
     /// refreshed within the hour — so instead of an enabled row that does
-    /// nothing, one quiet line says why. Not a failure, so not in rust.
+    /// nothing, one quiet line says why. Not a failure, so not in red.
     static let nothingDue = "Every figure is under an hour old."
 
     /// Decision 27: the walk stopped by a failure that isn't the rate limit.

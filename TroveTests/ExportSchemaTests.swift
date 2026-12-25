@@ -479,9 +479,9 @@ struct ExportSchemaTests {
         let worthNow = entry.fields[1]
         #expect(worthNow.value == "Not yet valued")
         // Prose, not a figure — it draws in the sans face like the screen.
-        #expect(!worthNow.isMono)
+        #expect(!worthNow.isMoney)
         #expect(entry.fields[0].value == "$380")
-        #expect(entry.fields[0].isMono)
+        #expect(entry.fields[0].isMoney)
         #expect(entry.fields[5].value == "Good")
     }
 
@@ -514,9 +514,9 @@ struct ExportSchemaTests {
             "Sold", "Sold for", "Sold at", "Outcome", "Sale note", "Paid",
         ])
         #expect(entry.fields[0].value == "2026-07-04")
-        #expect(entry.fields[0].isMono)
+        #expect(!entry.fields[0].isMoney)
         #expect(entry.fields[1].value == "$3,200")
-        #expect(entry.fields[1].isMono)
+        #expect(entry.fields[1].isMoney)
         #expect(entry.fields[2].value == "Reverb")
         // Paid $2,900, sold for $3,200 — the outcome is measured against what
         // was paid, never against "Worth now" ($3,450, which would read

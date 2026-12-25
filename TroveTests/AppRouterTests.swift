@@ -10,6 +10,7 @@ struct AppRouterTests {
         #expect(router.selectedTab == .overview)
         #expect(router.itemsPath.isEmpty)
         #expect(router.itemsRequest == nil)
+        #expect(router.topRequests.isEmpty)
     }
 
     @Test func showingACategorySwitchesTabsAndAsksForThatCategory() {
@@ -108,6 +109,62 @@ struct AppRouterTests {
         #expect(router.itemsRequest == nil)
         // Clearing the request is not the same as leaving the tab.
         #expect(router.selectedTab == .items)
+    }
+
+    // MARK: - A tap in the tab bar (025, G55)
+
+    /// Another tab opens as it was left, however deep.
+    @Test func tappingAnotherTabShowsItAsItWasLeft() {
+        let router = AppRouter()
+        let item = UUID(), wish = UUID(), plan = UUID(), category = DashboardScope(path: "Music")
+        router.itemsPath = [item]
+        router.wishlistItemID = wish
+        router.plansPath = [plan]
+        router.overviewPath = [category]
+
+        for tab in [AppRouter.Tab.items, .wishlist, .plans, .overview] {
+            router.tapTab(tab)
+            #expect(router.selectedTab == tab)
+        }
+
+        #expect(router.itemsPath == [item])
+        #expect(router.wishlistItemID == wish)
+        #expect(router.plansPath == [plan])
+        #expect(router.overviewPath == [category])
+        #expect(router.topRequests.isEmpty)
+    }
+
+    /// The current tab goes back to its first screen, from any depth and alone.
+    /// Only the next tap asks for that screen's top.
+    ///
+    /// Mutation: `tapTab` returning early for the current tab → red.
+    @Test func tappingTheCurrentTabGoesToItsFirstScreenThenToItsTop() {
+        let router = AppRouter()
+        func isAtFirstScreen(_ tab: AppRouter.Tab) -> Bool {
+            switch tab {
+            case .overview: router.overviewPath.isEmpty
+            case .items: router.itemsPath.isEmpty
+            case .wishlist: router.wishlistItemID == nil
+            case .plans: router.plansPath.isEmpty
+            }
+        }
+
+        for tab in AppRouter.Tab.allCases {
+            router.overviewPath = [DashboardScope(path: "Music"), DashboardScope(path: "Music/Amps")]
+            router.itemsPath = [UUID()]
+            router.wishlistItemID = UUID()
+            router.plansPath = [UUID()]
+            router.selectedTab = tab
+            let requests = router.topRequests
+
+            router.tapTab(tab)
+            #expect(router.selectedTab == tab)
+            #expect(AppRouter.Tab.allCases.filter(isAtFirstScreen) == [tab], "a tap on \(tab)")
+            #expect(router.topRequests == requests, "\(tab) was asked for its top on the way back")
+
+            router.tapTab(tab)
+            #expect(router.topRequests[tab] == 1 && router.topRequests.count == requests.count + 1)
+        }
     }
 
     // MARK: - The Plans tab (009, G15)

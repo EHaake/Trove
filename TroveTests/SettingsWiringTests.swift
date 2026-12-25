@@ -45,7 +45,7 @@ struct SettingsWiringTests {
         let code = try SourceScan.production(Self.settingsView)
         let toolbars = SourceScan.closureBodies(after: ".toolbar", in: code)
         try #require(toolbars.count == 1, "expected one toolbar block")
-        #expect(toolbars[0].contains("Button(\"Done\")"), "the toolbar should carry Done")
+        #expect(toolbars[0].contains("CancelButton(label: \"Done\")"), "the toolbar should carry Done")
         #expect(!toolbars[0].contains(".disabled("), "Done must never be disabled")
     }
 
@@ -68,7 +68,7 @@ struct SettingsWiringTests {
         }
         #expect(positions == positions.sorted(), "sections composed out of spec order")
         for title in ["Export", "Templates", "iCloud", "Delete", "About"] {
-            #expect(code.contains("DetailSection(title: \"\(title)\")"), "missing section \(title)")
+            #expect(code.contains("DetailSection(title: \"\(title)\""), "missing section \(title)")
         }
         // 002/Q12: the Market section sits between Templates and iCloud, and
         // its title is the copy constant, not a sixth typed literal.
@@ -149,10 +149,14 @@ struct SettingsWiringTests {
         try #require(market.count == 1, "expected exactly one Refresh market values row")
         #expect(market[0].contains("MarketCopy.progress(done:"), "the row doesn't show the walk's progress")
         #expect(code.contains("await viewModel.refreshMarketValues()"), "the row doesn't run the walk")
-        #expect(code.contains("viewModel.marketRefreshStatus"), "no status line under the row")
-        #expect(code.contains("theme.colors.accentRustText"), "the status line isn't in the failure colour")
-        #expect(code.contains("viewModel.marketRefreshNote"), "no nothing-due line under the row (Decision 38)")
-        #expect(code.contains("theme.colors.textQuiet"), "the nothing-due line isn't in the quiet colour")
+        let status = SourceScan.closureBodies(after: "if let status = viewModel.marketRefreshStatus", in: code)
+        try #require(status.count == 1, "no status line under the row")
+        #expect(status[0].contains("theme.colors.red"), "the status line isn't in the failure colour")
+        // The other is the destructive rows'.
+        #expect(code.ranges(of: "theme.colors.red").count == 2, "red is for a failure and a deletion alone")
+        let note = SourceScan.closureBodies(after: "if let note = viewModel.marketRefreshNote", in: code)
+        try #require(note.count == 1, "no nothing-due line under the row (Decision 38)")
+        #expect(note[0].contains("theme.colors.muted"), "the nothing-due line isn't in the quiet colour")
         #expect(code.contains("settings.refreshMarket"), "the row carries no identifier")
         #expect(
             code.contains("Text(detail)"),
@@ -313,15 +317,13 @@ struct SettingsWiringTests {
 
     /// G10b: the Appearance section is composed **first** in the body's
     /// section stack — checked at composition, not declaration (the
-    /// `theSectionsAppearInSpecOrder` shape) — and its control is a
-    /// `.segmented` `Picker` bound to `$appearanceStore.choice` over
-    /// `AppearanceChoice.allCases`, labelled from `displayName`. The copy
-    /// lives on the model: no typed "System"/"Light"/"Dark" in the view.
+    /// `theSectionsAppearInSpecOrder` shape) — and offers every
+    /// `AppearanceChoice` by its `displayName`. The copy lives on the model: no
+    /// typed "Automatic"/"System"/"Light"/"Dark" in the view. That a tap picks
+    /// one, and that it lasts, is the UI test's.
     /// Mutation: move `appearanceSection` out of first position → the order
-    /// expectation fires; `.pickerStyle(.menu)` → the segmented expectation
-    /// fires (until `018` `MenuPolicyTests` also went red; a menu picker is
-    /// a system control its new rule allows).
-    @Test func theAppearanceSectionLeadsAsASegmentedPickerOverTheChoice() throws {
+    /// expectation fires; "Automatic" typed on a chip → the words' does.
+    @Test func theAppearanceSectionLeadsAndTypesNoChoice() throws {
         let code = try SourceScan.production(Self.settingsView)
         let stacks = SourceScan.closureBodies(
             after: "VStack(alignment: .leading, spacing: theme.metrics.sectionGap)",
@@ -334,16 +336,11 @@ struct SettingsWiringTests {
         }
         #expect(positions == positions.sorted(), "sections composed out of spec order — Appearance must lead")
         #expect(code.contains("DetailSection(title: \"Appearance\")"), "missing the Appearance section")
-
-        let pickers = SourceScan.argumentLists(of: "Picker", in: code)
-        #expect(pickers.count == 1, "expected exactly one Picker in Settings, found \(pickers.count)")
-        #expect(code.contains("selection: $appearanceStore.choice"), "the picker isn't bound to the store's choice")
-        #expect(code.contains("AppearanceChoice.allCases"), "the picker doesn't iterate every case")
-        #expect(code.contains(".pickerStyle(.segmented)"), "the appearance picker isn't segmented")
-        #expect(code.contains(".displayName"), "the picker labels don't read displayName")
+        #expect(code.contains("AppearanceChoice.allCases"), "the chips don't offer every case")
+        #expect(code.contains(".displayName"), "the chips don't read displayName")
 
         let literals = SourceScan.stringLiterals(in: code)
-        for word in ["System", "Light", "Dark"] {
+        for word in ["Automatic", "System", "Light", "Dark"] {
             #expect(
                 !literals.contains { $0.contains(word) },
                 "SettingsView types the appearance copy \"\(word)\" — it belongs on AppearanceChoice.displayName"

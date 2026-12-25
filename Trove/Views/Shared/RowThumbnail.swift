@@ -1,25 +1,18 @@
 import SwiftUI
 
-/// The photo slot a list row reserves, whether or not there's a photo to put
-/// in it.
+/// The photo slot a list row reserves: the first photo, or a drawing of the
+/// kind of thing it is.
 ///
-/// Fixed size in both states, deliberately — plan.md makes this a standing
-/// rule for list-style screens. A list where some rows carry a thumbnail and
-/// others start straight at their text has no consistent left edge to read
-/// down, so an empty slot draws a placeholder instead of collapsing.
+/// The same size either way, so a list has one left edge to read down.
 ///
-/// Detail screens make the opposite call: `ItemDetailView`'s hero shrinks from
-/// 240pt to 108pt rather than showing a placeholder, because the tradeoff
-/// flips once the empty area is big enough to dominate the screen instead of
-/// sitting quietly at the head of a row. Both are intentional; they aren't two
-/// answers to the same question.
-///
-/// Shared by `ItemRow` and `WishlistView`'s row so the two can't drift.
+/// Shared by the rows of Items, the Wishlist and Plans so they can't drift.
 struct RowThumbnail: View {
     let photos: [Photo]
-    /// `52` per tokens.md's `010` row treatment — was `72` before the rows
-    /// tightened around the extruded plate.
-    var side: CGFloat = 52
+    let drawing: GearDrawing
+    /// Fades the drawing. A photo is never dimmed.
+    var isSold = false
+    /// Puts the drawing in an outline. A photo has none.
+    var isWanted = false
 
     @Environment(\.theme) private var theme
 
@@ -34,15 +27,17 @@ struct RowThumbnail: View {
             if let first, let image = Image(imageData: first.imageData) {
                 image.resizable().scaledToFill()
             } else {
-                placeholder
+                GearDrawingView(
+                    drawing: drawing, size: theme.metrics.thumbnailSize.width, isSold: isSold,
+                    wantedRadius: isWanted ? theme.metrics.thumbnailRadius : nil
+                )
             }
         }
-        .frame(width: side, height: side)
+        .frame(width: theme.metrics.thumbnailSize.width, height: theme.metrics.thumbnailSize.height)
         .clipShape(RoundedRectangle(cornerRadius: theme.metrics.thumbnailRadius))
         // The stock mark rides the row only when the leading photo — the one
         // shown above — is a fetched stock image (spec criterion 3). An owned
-        // photo leading turns it off, even if a stock photo trails. Inset 4pt
-        // per the tokens; the thumbnail's 2pt corner radius won't clip it.
+        // photo leading turns it off, even if a stock photo trails.
         .overlay(alignment: .topLeading) {
             if PhotoSelection.leadsWithStock(photos) {
                 StockPhotoBadge(style: .mark)
@@ -50,32 +45,15 @@ struct RowThumbnail: View {
             }
         }
     }
-
-    /// A flat glyph, per the brief's icon language — and an SF Symbol rather
-    /// than a custom mark precisely because this should recede. It replaces
-    /// the word "Photo" the item row used to show, which read as a label for
-    /// something that wasn't there.
-    ///
-    /// Deliberately *not* the dashed outline `PhotoPickerField` draws for its
-    /// add tile: dashes mean "tap to add" in this app, and a row's thumbnail
-    /// isn't a control. Sized off `side` so it stays proportionate.
-    private var placeholder: some View {
-        ZStack {
-            theme.colors.surfaceInset
-            Image(systemName: "photo")
-                .font(.system(size: side * 0.3, weight: .light))
-                .foregroundStyle(theme.colors.textInactive)
-        }
-        .accessibilityHidden(true)
-    }
 }
 
 #Preview {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
-        HStack(spacing: Theme.dark.metrics.listRowGap) {
-            RowThumbnail(photos: [])
-            RowThumbnail(photos: [], side: 44)
+        Theme.dark.colors.page.ignoresSafeArea()
+        HStack(spacing: Theme.dark.metrics.rowGap) {
+            RowThumbnail(photos: [], drawing: .range)
+            RowThumbnail(photos: [], drawing: .range, isSold: true)
+            RowThumbnail(photos: [], drawing: .range, isWanted: true)
         }
     }
     .environment(\.theme, .dark)

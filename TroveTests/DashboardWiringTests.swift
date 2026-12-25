@@ -133,20 +133,18 @@ struct DashboardWiringTests {
         #expect(card.contains("SaleCopy.cardHeader"), "the card's header isn't SaleCopy's word")
     }
 
-    /// The realised line's colour follows the model's rule, not a sign test
-    /// re-derived in the view (plan Q11). The rust/moss tokens themselves are
-    /// checked across all three sold surfaces by `SoldStateWiringTests`;
-    /// what's pinned here is that this one reads `isLoss` to choose between
-    /// them — and reads it from `SaleTotals`, the rule over a sum, rather
-    /// than standing a single sale's `SaleOutcome` up over the delta to
-    /// borrow its rule, which is how the card satisfied the scan until
-    /// T017a/S3. Mutation: swap `SaleTotals.isLoss` for
-    /// `realisedDeltaCents < 0`, or for a `SaleOutcome` built over the
-    /// delta → red.
-    @Test func theRealisedLinesColourComesFromTheModelsLossRule() throws {
+    /// The realised line's colour follows the model's rule, `GainOrLoss`, not a
+    /// sign test re-derived in the view (plan Q11), nor a single sale's
+    /// `SaleOutcome` stood up over the sum to borrow one. Mutation: swap
+    /// `GainOrLoss` for `realisedDeltaCents < 0`, or for a `SaleOutcome` built
+    /// over the delta → red. The colour drawn is `GainOrLossTests`' business.
+    @Test func theRealisedLinesColourComesFromTheModelsRule() throws {
         let card = try SourceScan.production(Self.card)
 
-        #expect(card.contains("SaleTotals.isLoss"), "the card picks its colour without reading the sum's loss rule")
+        #expect(
+            card.contains("GainOrLoss(deltaCents: realisedDeltaCents)"),
+            "the card picks its colour without reading the model's rule"
+        )
         #expect(
             card.contains("realisedDeltaCents < 0") == false,
             "the card tests the sign of the delta itself instead of asking the model"
@@ -154,10 +152,6 @@ struct DashboardWiringTests {
         #expect(
             card.contains("SaleOutcome(") == false,
             "the card builds a single sale's outcome over a sum to borrow its rule"
-        )
-        #expect(
-            card.contains("deltaColor"),
-            "the realised line no longer takes a colour of its own — wrong target?"
         )
     }
 

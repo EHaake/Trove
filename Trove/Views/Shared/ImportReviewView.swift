@@ -20,45 +20,68 @@ struct ImportReviewView: View {
     let confirm: () -> Void
     let cancel: () -> Void
 
+    @State private var scroll = HeaderScroll()
+
+    /// The screen's content, which the title's place is measured from.
+    private static let pageID = "page"
+
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                theme.colors.background.ignoresSafeArea()
-
-                VStack(alignment: .leading, spacing: 0) {
-                    if let notice = content.notice {
-                        pinnedNotice(notice)
-                    }
-                    ScrollView {
-                        // Flat, a row per update or line: a stack per section
-                        // would build every row of the file at once. Keyed by
-                        // position, as two items can share a name. Rows went
-                        // missing once, in a scratch copy where several
-                        // `ForEach`es here reused the same positions; it hasn't
-                        // been reproduced since. One array with unique ids
-                        // avoids the question.
-                        LazyVStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-                            ForEach(Array(Self.rows(for: content).enumerated()), id: \.offset) { _, row in
-                                view(for: row)
-                            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    PageTitle(content.title)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.pageID)).maxY } action: {
+                            scroll.titleBottom = $0
                         }
-                        .padding(.horizontal, theme.metrics.screenGutter)
-                        .padding(.vertical, theme.metrics.sectionGap)
+                    // Flat, a row per update or line: a stack per section
+                    // would build every row of the file at once. Keyed by
+                    // position, as two items can share a name. Rows went
+                    // missing once, in a scratch copy where several
+                    // `ForEach`es here reused the same positions; it hasn't
+                    // been reproduced since. One array with unique ids
+                    // avoids the question.
+                    LazyVStack(alignment: .leading, spacing: Self.lineGap) {
+                        ForEach(Array(Self.rows(for: content).enumerated()), id: \.offset) { _, row in
+                            view(for: row)
+                        }
                     }
                 }
+                .padding(.horizontal, theme.metrics.gutter)
+                .padding(.top, content.notice == nil ? -2 : 18)
+                .padding(.bottom, theme.metrics.sectionGap)
+                .coordinateSpace(.named(Self.pageID))
             }
+            .scrollEdgeEffectHidden(true, for: .top)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
+                scroll.distance = distance
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                pinnedNotice.barGround(scroll)
+            }
+            .background(theme.colors.page, ignoresSafeAreaEdges: .all)
             .navigationTitle(content.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(content.offersImport ? ImportCopy.cancelButton : ImportCopy.closeButton, action: cancel)
-                        .foregroundStyle(color(.body))
-                        .disabled(isImporting)
+                ToolbarItem(placement: .topBarLeading) {
+                    CancelButton(
+                        label: content.offersImport ? ImportCopy.cancelButton : ImportCopy.closeButton, action: cancel
+                    )
+                    .disabled(isImporting)
+                    // The bar keeps its items nearer the edge than the gutter,
+                    // and would break the word over two lines.
+                    .fixedSize()
+                    .padding(.leading, 10)
+                }
+                .sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .principal) {
+                    BarTitle(text: content.title, scroll: scroll)
                 }
                 if content.offersImport {
-                    ToolbarItem(placement: .confirmationAction) { importButton }
+                    ToolbarItem(placement: .topBarTrailing) { importButton.fixedSize().padding(.trailing, 10) }
+                        .sharedBackgroundVisibility(.hidden)
                 }
             }
         }
@@ -72,28 +95,42 @@ struct ImportReviewView: View {
 
     private var importButton: some View {
         Button(action: confirm) {
-            if isImporting {
-                ProgressView().tint(color(.action))
-            } else {
-                Text(ImportCopy.importButton)
+            Group {
+                if isImporting {
+                    ProgressView().tint(color(.action))
+                } else {
+                    Text(ImportCopy.importButton)
+                        .font(theme.typography.button)
+                        .foregroundStyle(color(.action))
+                }
             }
+            .frame(minWidth: TroveButtonStyle.tapHeight, minHeight: TroveButtonStyle.tapHeight)
+            .contentShape(Rectangle())
         }
-        .fontWeight(.semibold)
-        .foregroundStyle(color(.action))
+        .buttonStyle(.plain)
         .disabled(isImporting)
         .accessibilityLabel(ImportCopy.importButton)
     }
 
-    private func pinnedNotice(_ notice: String) -> some View {
-        Text(notice)
-            .font(theme.typography.rowTitle)
-            .foregroundStyle(color(.primary))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, theme.metrics.screenGutter)
-            .padding(.vertical, theme.metrics.fieldPaddingVertical)
-            .overlay(alignment: .bottom) {
-                theme.colors.divider.frame(height: theme.metrics.hairline)
-            }
+    @ViewBuilder
+    private var pinnedNotice: some View {
+        if let notice = content.notice {
+            Text(notice)
+                .font(theme.typography.rowTitle)
+                .foregroundStyle(color(.primary))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, theme.metrics.gutter)
+                .padding(.top, 2)
+                .padding(.bottom, 12)
+                // Where the bar's own comes once the review has scrolled.
+                .overlay(alignment: .bottom) {
+                    theme.colors.rule
+                        .frame(height: theme.metrics.hairline)
+                        .offset(y: theme.metrics.hairline)
+                }
+        } else {
+            Color.clear.frame(height: 0)
+        }
     }
 
     // MARK: - Rows
@@ -133,34 +170,41 @@ struct ImportReviewView: View {
         switch row {
         case .heading(let title):
             Text(title)
-                .monoLabel(color: color(.body))
+                .eyebrow(color: color(.heading))
+                .padding(.bottom, 4)
                 .accessibilityAddTraits(.isHeader)
         case .line(let text, let ink):
             Text(text)
-                .font(theme.typography.body)
+                .font(ink == .primary ? theme.typography.rowTitle : theme.typography.body)
                 .foregroundStyle(color(ink))
         case .update(let update):
             updateRow(update)
         case .itemRule:
-            rule(height: theme.metrics.hairline, gap: theme.metrics.rowPadding)
+            rule(height: theme.metrics.hairline, above: theme.metrics.rowPadding, below: theme.metrics.rowPadding)
+                .padding(.trailing, theme.metrics.rowRuleInset)
         case .sectionRule:
-            rule(height: theme.metrics.hairline * 2, gap: theme.metrics.sectionGap)
+            // Twice an item's rule and the whole width, so that a section's end
+            // shows at a glance.
+            rule(height: theme.metrics.hairline * 2, above: theme.metrics.sectionGap, below: theme.metrics.sectionRuleGap)
         }
     }
 
-    /// `gap` is the whole space above and below, the stack's own spacing
-    /// included. The entries around a rule add none, so it sits evenly.
-    private func rule(height: CGFloat, gap: CGFloat) -> some View {
-        theme.colors.divider
+    /// Between two lines that no rule divides.
+    private static let lineGap: CGFloat = 8
+
+    /// `above` and `below` are the whole spaces, the stack's own included.
+    private func rule(height: CGFloat, above: CGFloat, below: CGFloat) -> some View {
+        theme.colors.rule
             .frame(height: height)
-            .padding(.vertical, gap - theme.metrics.fieldGap)
+            .padding(.top, above - Self.lineGap)
+            .padding(.bottom, below - Self.lineGap)
             .accessibilityHidden(true)
     }
 
     // MARK: - One update
 
     private func updateRow(_ update: ImportReview.Update) -> some View {
-        VStack(alignment: .leading, spacing: theme.metrics.listRowGap) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(update.name)
                 .font(theme.typography.rowTitle)
                 .foregroundStyle(color(.primary))
@@ -171,20 +215,23 @@ struct ImportReviewView: View {
         }
     }
 
-    /// Old above new, whole and with no line limit, so a price and a long note
-    /// take the same shape. The words say which is which; no colour or arrow
-    /// has to.
+    /// The field at the left, as in the forms, and old above new beside it,
+    /// whole and with no line limit, so a price and a long note take the same
+    /// shape. The words say which is which; no colour or arrow has to.
     private func fieldChange(_ field: ImportReview.Field) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        StackingRow(alignment: .firstTextBaseline, spacing: 16) {
             Text(field.label)
-                .font(theme.typography.secondary)
-                .foregroundStyle(color(.body))
-            Text(ImportCopy.was(field.old))
                 .font(theme.typography.body)
                 .foregroundStyle(color(.body))
-            Text(ImportCopy.now(field.new))
-                .font(theme.typography.body)
-                .foregroundStyle(color(.primary))
+                .frame(width: typeSize.isAccessibilitySize ? nil : 112, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(ImportCopy.was(field.old))
+                    .font(theme.typography.italic)
+                    .foregroundStyle(color(.body))
+                Text(ImportCopy.now(field.new))
+                    .font(theme.typography.body)
+                    .foregroundStyle(color(.primary))
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(field.spoken)
@@ -192,26 +239,26 @@ struct ImportReviewView: View {
 
     // MARK: - Ink
 
-    /// The colours this screen sets type in, all read straight on
-    /// `background`.
+    /// The colours this screen sets type in, all read straight on `page`.
     enum Ink: CaseIterable {
         /// Names, new values and the notice.
         case primary
-        /// Everything else that is read, the headings included.
+        /// Everything else that is read.
         case body
+        case heading
         /// Import.
         case action
     }
 
-    /// Every text colour in this file comes from here, so
-    /// `ImportReviewContrastTests` measures what is drawn. The headings are
-    /// `textBody` because `monoLabel`'s own `textLabel` falls short of 4.5:1
-    /// on the light background.
+    /// Every text colour of the page comes from here, so
+    /// `ImportReviewContrastTests` measures what is drawn. The title and Cancel
+    /// are shared pieces with their own.
     static func ink(_ role: Ink, in colors: ThemeColors) -> Color {
         switch role {
-        case .primary: colors.textPrimary
-        case .body: colors.textBody
-        case .action: colors.accentBrass
+        case .primary: colors.ink
+        case .body: colors.muted
+        case .heading: colors.label
+        case .action: colors.brass
         }
     }
 

@@ -735,13 +735,13 @@ struct CategoryChipScopeTests {
 
 /// `001` shipped desire-to-own as display-only — no sort consulted it — and
 /// this suite pinned that rule. `010` deliberately reverses half of it: the
-/// rating now orders the list through its own explicit "Desire" option (see
+/// rating now orders the list through its own explicit "How soon" option (see
 /// spec.md's Resolved decisions for why the original "competing orderings"
 /// concern no longer applies — every sort is an explicit picker choice now).
 /// What survives, and what this suite still pins: the rating reorders
 /// *nothing else*. Manual order stays the default and ignores it; Cost
 /// ignores it; changing a rating never moves a row in any sort that isn't
-/// "Desire".
+/// "How soon".
 @Suite("Desire to own reorders nothing but its own sort")
 struct DesireToOwnOrderingTests {
     private func insertRated(

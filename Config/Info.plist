@@ -29,12 +29,22 @@
 	</array>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Archivo-SemiBold.ttf</string>
-		<string>IBMPlexSans-Regular.ttf</string>
-		<string>IBMPlexSans-Medium.ttf</string>
-		<string>IBMPlexSans-SemiBold.ttf</string>
-		<string>IBMPlexMono-Regular.ttf</string>
-		<string>IBMPlexMono-Medium.ttf</string>
+		<string>Inter-Regular.ttf</string>
+		<string>Inter-Medium.ttf</string>
+		<string>Inter-SemiBold.ttf</string>
+		<string>SourceSerif4-Regular.ttf</string>
+		<string>SourceSerif4-It.ttf</string>
+		<string>SourceSerif4Subhead-Regular.ttf</string>
+		<string>SourceSerif4Display-Regular.ttf</string>
 	</array>
+	<!--
+	  Drawn before Trove runs, so it can only follow the iPhone, not a choice
+	  saved in Settings. The color matches the `page` token.
+	-->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

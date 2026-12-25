@@ -2,11 +2,7 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Browse the wishlist, per `design/screens/Trove Wishlist List.png`.
-///
-/// Follows the item list's standing layout rule from plan.md — title, summary,
-/// search and chips stay fixed, only the rows scroll — so the two list screens
-/// behave the same way.
+/// Browse the wishlist, in the Items list's own arrangement (`TabList`).
 ///
 /// **Design's per-row "59% / $990 short / $360 surplus" progress bars, and the
 /// "SELLABLE VALUE AGAINST WISHLIST" card above them, are deliberately not
@@ -19,7 +15,6 @@ import UniformTypeIdentifiers
 struct WishlistView: View {
     @State private var viewModel: WishlistViewModel
     @State private var isAddingItem = false
-    @State private var selectedItemID: UUID?
 
     /// Whether 012's file picker is up — see `ItemListView`'s twin.
     @State private var isPickingImportFile = false
@@ -49,8 +44,11 @@ struct WishlistView: View {
     /// list's one delete gesture. T001's finding records the ordering call.
     @State private var pendingDeletion: WishlistItem?
 
+    @State private var scroll = HeaderScroll()
+
     @Environment(\.theme) private var theme
     @Environment(\.modelContext) private var modelContext
+    @Environment(AppRouter.self) private var router
     @Environment(\.storageMode) private var storageMode
     @Environment(\.storageFallbackReason) private var storageFallbackReason
     @Environment(\.seededImportFiles) private var seededImportFiles
@@ -71,53 +69,34 @@ struct WishlistView: View {
 
     var body: some View {
         ZStack {
-            theme.colors.background.ignoresSafeArea()
+            theme.colors.page.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                        .padding(.horizontal, theme.metrics.screenGutter)
-                        // The meta line's lower half of `headerGapBelow`, as
-                        // on Items (018 spec Decision 22).
-                        .padding(.bottom, MetaLineSpacing.split(before: headerGapBelow))
-
-                    // Controls for narrowing a list need a list to narrow.
-                    // On a first run they were a search field over nothing and
-                    // a lone "All" chip, both of which made the screen look
-                    // like it had lost something rather than not started yet.
-                    if viewModel.totalCount > 0 {
-                        VStack(alignment: .leading, spacing: theme.metrics.controlRowGap) {
-                            SearchField(placeholder: "Search wishlist", text: $viewModel.searchText)
-                                .padding(.horizontal, theme.metrics.screenGutter)
-
-                            categoryChips
-                        }
-                        .padding(.bottom, theme.metrics.listRowGap)
-                    }
-                }
-                .padding(.top, theme.metrics.sectionGap)
-                .background(theme.colors.background)
-
+            TabList("Wishlist", tab: .wishlist, scroll: scroll) {
+                Text(summaryLine).eyebrow()
+            } controls: {
+                controls
+            } empty: {
                 if let reason = viewModel.emptyReason {
                     emptyState(reason)
-                } else {
-                    rows
                 }
+            } rows: {
+                rows
             }
+            .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
-        // Floats over the rows on purpose — see plan.md's Navigation section.
-        // The list scrolls right to the bottom underneath it.
+        .tabBarFade()
+        // Floats over the rows on purpose — see `ItemListView`'s twin.
         .overlay(alignment: .bottomTrailing) {
             AddButton(label: "Add wanted item") { isAddingItem = true }
-                .padding(.trailing, theme.metrics.screenGutter)
-                .padding(.bottom, theme.metrics.sectionGap)
+                .padding(.trailing, theme.metrics.gutter)
+                .padding(.bottom, theme.metrics.addButtonBottom)
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
         // The item's own screen is the only thing this list pushes. The Sell
         // Plan is reached from there, not from here — `WishlistDetailView`
         // declares that destination.
-        .navigationDestination(item: $selectedItemID) { itemID in
+        .tabDestination(item: Bindable(router).wishlistItemID) { itemID in
             WishlistDetailView(modelContext: modelContext, itemID: itemID)
         }
         .sheet(isPresented: $isAddingItem, onDismiss: viewModel.load) {
@@ -140,8 +119,8 @@ struct WishlistView: View {
             PurchaseFormView(
                 viewModel: viewModel.makePurchaseFormViewModel(for: item),
                 confirm: { purchase in
-                    viewModel.markBought(item, purchase: purchase)
-                    itemBeingBought = nil
+                    if viewModel.markBought(item, purchase: purchase) { itemBeingBought = nil }
+                    return viewModel.purchaseFailureMessage
                 },
                 cancel: { itemBeingBought = nil }
             )
@@ -162,7 +141,7 @@ struct WishlistView: View {
             // appearance switch follows — see `ItemListView`'s twin.
             .preferredColorScheme(appearanceStore.choice.sheetColorScheme(device: systemColorScheme))
         }
-        // Values can change on the detail screen — an edit, the gauge, or a
+        // Values can change on the detail screen — an edit, the chips, or a
         // deletion — so the list refetches whenever it comes back into view.
         .onAppear(perform: viewModel.load)
         // An import landing while this screen is open changes what it should
@@ -216,23 +195,6 @@ struct WishlistView: View {
         } message: {
             Text(viewModel.exportFailureMessage ?? ExportCopy.failureMessage)
         }
-        // 015 T012b: a refused purchase says so. Before this the reason was
-        // recorded in a view-model property no view read, so the sheet just
-        // closed and nothing happened — and since B1 the refusal a person
-        // can actually meet is an entry bought on another device while this
-        // screen was open. The export alert's shape, one line for one
-        // message, with OK the only way out.
-        .alert(
-            PurchaseCopy.failureTitle,
-            isPresented: Binding(
-                get: { viewModel.purchaseFailureMessage != nil },
-                set: { if !$0 { viewModel.purchaseFailureMessage = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(viewModel.purchaseFailureMessage ?? PurchaseCopy.failureMessage)
-        }
         // 012's file picker, 021's review and the import failure alert —
         // ItemListView's twins; see the notes there.
         .fileImporter(
@@ -270,29 +232,32 @@ struct WishlistView: View {
 
     // MARK: - Header
 
-    /// What the screen puts under the header: the search field a section gap
-    /// below it, or — over an empty wishlist — the list's row gap (018 spec
-    /// Decision 22). The header centres its meta line in it.
-    private var headerGapBelow: CGFloat {
-        viewModel.totalCount > 0 ? theme.metrics.sectionGap : theme.metrics.listRowGap
+    /// The "…" shows over an empty list too (012 criterion 1); Sort hides with
+    /// the search field and the chips.
+    private var bar: some View {
+        HeaderBar(title: "Wishlist", scroll: scroll) {
+            if viewModel.totalCount > 0 {
+                sortControl
+            }
+        } trailing: {
+            overflowControl
+        }
     }
 
-    /// `ItemListView`'s header since `018` T009e (spec Decisions 22 and 23):
-    /// the title centred on the controls and the meta line under the whole
-    /// row, midway between it and the search field.
-    private var header: some View {
-        ItemsListHeader(title: "Wishlist", gapBelow: headerGapBelow) {
-            Text(summaryLine).monoLabel()
-        } trailing: {
-            // The "…" shows regardless of collection size since 012
-            // (criterion 1, superseding 011's hide-when-empty); the sort
-            // badge still hides — see ItemListView's header note.
-            HStack(spacing: 8) {
-                if viewModel.totalCount > 0 {
-                    sortControl
-                }
-                overflowControl
-            }
+    /// Controls for narrowing a list need a list to narrow. On a first run they
+    /// were a search field over nothing and a lone "All" chip, both of which
+    /// made the screen look like it had lost something rather than not started
+    /// yet.
+    @ViewBuilder
+    private var controls: some View {
+        if viewModel.totalCount > 0 {
+            SearchField(placeholder: "Search wishlist", text: $viewModel.searchText)
+                .padding(.horizontal, theme.metrics.gutter)
+                .padding(.top, 14)
+
+            categoryChips
+                .padding(.top, 14)
+                .padding(.bottom, 10)
         }
     }
 
@@ -342,169 +307,39 @@ struct WishlistView: View {
 
     // MARK: - Rows
 
-    /// A `List` purely for `onMove`; everything visible is overridden so it
-    /// reads as the same card stack the item list draws with a `LazyVStack`.
     private var rows: some View {
-        List {
-            ForEach(viewModel.items, id: \.persistentModelID) { item in
-                WishlistRow(item: item, trend: viewModel.trend(for: item.id))
-                    // The screen's own background, not `.clear`, and not
-                    // decoration: at rest they're pixel-identical (the screen
-                    // shows through either way), but the reorder lift
-                    // snapshots the row *with* this background. Clear-backed,
-                    // UIKit substitutes an opaque black plateau behind the
-                    // snapshot and the row floats as an edge-to-edge black
-                    // slab; screen-colored, the slab blends into the screen
-                    // and only the plate reads as picked up. Verified on film
-                    // both ways (2026-08-30).
-                    .listRowBackground(theme.colors.background)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(
-                        top: theme.metrics.listRowGap / 2,
-                        leading: theme.metrics.listRowInset,
-                        bottom: theme.metrics.listRowGap / 2,
-                        trailing: theme.metrics.listRowInset
-                    ))
-                    .contentShape(Rectangle())
-                    // Opens the item, not the form. Tapping a row used to jump
-                    // straight to editing because there was nowhere else to
-                    // go; now that the detail screen exists it's the row's
-                    // destination, and editing is one step further in — the
-                    // same shape as the item list.
-                    .onTapGesture { selectedItemID = item.id }
-                    // `.swipeActions` rather than `.onDelete` (T016), so both
-                    // lists delete through one mechanism — and so T036 can put
-                    // custom iconography in a button `.onDelete` doesn't let
-                    // anyone touch. Stages, never deletes; the alert commits
-                    // through the view model.
-                    .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) {
-                            pendingDeletion = item
-                        } label: {
-                            // Design's own glyphs (T036) — see ItemListView's
-                            // twin buttons.
-                            Label { Text(WishlistDeleteCopy.confirm) } icon: { Image("ActionDelete") }
-                        }
-                        // Explicit, not redundant — see ItemListView's swipe
-                        // action: the root brass .tint cascades in here and
-                        // overrides the destructive role's red, so each
-                        // swipe button carries its own tokens.md color.
-                        .tint(theme.colors.accentRust)
-                    }
-                    // Same order, tints, and "Copy" string as ItemListView's
-                    // leading swipe (T023) — one pattern, both lists.
-                    .swipeActions(edge: .leading) {
-                        Button {
-                            itemBeingEdited = item
-                        } label: {
-                            Label { Text("Edit") } icon: { Image("ActionEdit") }
-                        }
-                        .tint(theme.colors.divider)
-                        // 015 criterion 1: Mark as bought… between Edit and
-                        // Copy, so Edit stays nearest the edge and a full
-                        // swipe still edits. "Buy" is the visible word — the
-                        // fuller name doesn't fit the ~76 pt action beside a
-                        // glyph — and `markAsBought`, the menu row's own
-                        // name, is what VoiceOver says, so the same action is
-                        // announced the same way from both places (plan Q14).
-                        // Brass mid-tone, the one brass that reads mid in both
-                        // appearances, exactly as the Items list's Sell swipe
-                        // wears it (014 T007).
-                        Button {
-                            itemBeingBought = item
-                        } label: {
-                            Label { Text(PurchaseCopy.swipeBuy) } icon: { Image("ActionBuy") }
-                        }
-                        .tint(theme.colors.accentBrassMid)
-                        .accessibilityLabel(PurchaseCopy.markAsBought)
-                        Button {
-                            viewModel.duplicate(id: item.id)
-                        } label: {
-                            Label { Text("Copy") } icon: { Image("ActionDuplicate") }
-                        }
-                        .tint(theme.colors.surfaceInset)
-                    }
-                    // Same named actions as ItemListView's rows, for the
-                    // same reason — one accessible reorder pattern on both
-                    // screens, replacing the edit-mode path the Reorder
-                    // button used to provide (T028a/T028b). Gated on
-                    // `canReorder` alone, never on the row's position: this
-                    // block's structure must not change while a drag
-                    // settles, or the List paints the pre-drag order over
-                    // the committed move (T029b's bisect). The ends of the
-                    // list are handled inside `moveUp`/`moveDown`, which
-                    // no-op there.
-                    .accessibilityActions {
-                        if viewModel.canReorder {
-                            Button("Move up") { viewModel.moveUp(id: item.id) }
-                            Button("Move down") { viewModel.moveDown(id: item.id) }
-                        }
-                    }
-            }
-            // Attached only while Custom is the active, unnarrowed view —
-            // `nil` detaches the gesture entirely, so reordering is hidden,
-            // not just disabled, everywhere it wouldn't be meaningful. Same
-            // pattern as ItemListView's, since T028a unified the two screens;
-            // the view model's guard stays as the second line of defense.
-            .onMove(perform: viewModel.canReorder ? { source, destination in
-                viewModel.move(fromOffsets: source, toOffset: destination)
-            } : nil)
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        // No bottom margin, deliberately. The add button and the tab bar are
-        // meant to sit over the last row or two when scrolled fully down —
-        // that overlap is what gives iOS 26's glass material something to
-        // refract. A margin here would buy clearance at the cost of the
-        // effect it exists to enable. plan.md says so explicitly, because
-        // this was once "fixed" the other way.
+        WishlistRows(
+            rows: viewModel.items.map { (item: $0, trend: viewModel.trend(for: $0.id)) },
+            canReorder: viewModel.canReorder,
+            openPage: { router.wishlistItemID = $0.id },
+            askToDelete: { pendingDeletion = $0 },
+            edit: { itemBeingEdited = $0 },
+            buy: { itemBeingBought = $0 },
+            copy: { viewModel.duplicate(id: $0.id) },
+            move: { viewModel.move(fromOffsets: $0, toOffset: $1) },
+            moveUp: { viewModel.moveUp(id: $0.id) },
+            moveDown: { viewModel.moveDown(id: $0.id) }
+        )
     }
 
     // MARK: - Filter
 
     private var categoryChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                chip(label: "All", path: "")
-                ForEach(viewModel.categoryOptions, id: \.self) { path in
-                    chip(label: viewModel.categoryLabels[path] ?? path, path: path)
-                }
+        ChipScroll(inset: theme.metrics.gutter) {
+            chip(label: "All", path: "")
+            ForEach(viewModel.categoryOptions, id: \.self) { path in
+                chip(label: viewModel.categoryLabels[path] ?? path, path: path)
             }
-            .padding(.horizontal, theme.metrics.screenGutter)
         }
-        .scrollClipDisabled()
     }
 
     private func chip(label: String, path: String) -> some View {
         let isSelected = viewModel.categoryFilter == path
 
-        return Button {
+        return CategoryChip(path: label, isSelected: isSelected) {
             viewModel.categoryFilter = path
             viewModel.load()
-        } label: {
-            CategoryPathLabel(
-                path: label,
-                separatorColor: isSelected ? theme.colors.accentBrass : theme.colors.textQuiet
-            )
-                .font(theme.typography.secondary)
-                .foregroundStyle(isSelected ? theme.colors.accentBrass : theme.colors.textBody)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(
-                    Capsule().fill(isSelected ? theme.colors.accentBrassTint : Color.clear)
-                )
-                .overlay(
-                    Capsule().strokeBorder(
-                        isSelected ? theme.colors.accentBrass : theme.colors.divider,
-                        lineWidth: theme.metrics.hairline
-                    )
-                )
-                // A clear fill doesn't hit-test: without this an unselected
-                // chip's padding took no tap (009 T014a).
-                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     // MARK: - Empty
@@ -567,89 +402,6 @@ struct WishlistView: View {
                 }
             )
         }
-    }
-}
-
-/// One wishlist row: what it is, its category, and what it's expected to cost.
-///
-/// **No per-row Sell Plan shortcut.** One was drawn by Design, built, and
-/// removed after seeing it: a CTA repeated down every row pushes harder toward
-/// the Sell Plan than the goal-completion framing that was already cut from
-/// the plan screen itself — the same over-prominence in another form. The plan
-/// is reached from `WishlistDetailView`'s button — the wishlist's only route
-/// to it; the Plans tab's rows are the other — one tap further in, which is
-/// the right trade for something meant to stay quietly available.
-/// See spec.md's Sell Plan section.
-private struct WishlistRow: View {
-    let item: WishlistItem
-
-    /// The market trend for this wanted item, from the list's own view model
-    /// (002/T012) — the row's only market mark (spec Decision 8).
-    var trend: MarketTrend?
-
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        HStack(alignment: .top, spacing: theme.metrics.rowContentGap) {
-            RowThumbnail(photos: item.photos ?? [])
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(item.name)
-                    .font(theme.typography.rowTitle)
-                    .foregroundStyle(theme.colors.textPrimary)
-                    .lineLimit(1)
-
-                Text(CategoryPathHelper.trailingSegments(of: item.categoryPath).joined(separator: " · "))
-                    .monoLabel()
-                    .lineLimit(1)
-
-                if let notes = item.notes {
-                    Text(notes)
-                        .font(theme.typography.body)
-                        .foregroundStyle(theme.colors.textQuiet)
-                        .lineLimit(1)
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            // Cost leads at the top, the gauge sits quietly at the bottom —
-            // the brief puts it in the row's lower-right, unlabeled. The
-            // thumbnail sets the row's height, so this column has the space
-            // for both without the row growing.
-            VStack(alignment: .trailing, spacing: 0) {
-                // The arrow *after* the cost, so the cost's own explicit
-                // label still reads first in the combined row (plan §6).
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(item.estimatedCostCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))
-                        .font(theme.typography.monoValue)
-                        .foregroundStyle(theme.colors.textPrimary)
-                        .lineLimit(1)
-                        .accessibilityLabel("Estimated cost \(item.estimatedCostCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))")
-
-                    TrendArrow(trend: trend)
-                }
-
-                Spacer(minLength: theme.metrics.fieldGap)
-
-                // Legended per row since `010`'s stepped-ramp redesign — a
-                // deliberate reversal of `001`'s "unlabeled in list rows"
-                // call; tokens.md and plan.md's Resolved decisions carry it.
-                DesireGauge(value: .constant(item.desireToOwn), showsLegend: true)
-            }
-        }
-        // One element again. It was split apart while the row held a button,
-        // which combining would have swallowed; with nothing to reach in here,
-        // a single description reads better than five fragments.
-        .accessibilityElement(children: .combine)
-        // A stock-leading row announces its thumbnail as representative, not as
-        // the person's own (criterion 11). An empty value adds nothing to a
-        // normal row's combined label. Same predicate as the visible mark.
-        .accessibilityValue(PhotoSelection.leadsWithStock(item.photos ?? [])
-            ? StockPhotoCopy.badgeAccessibilityLabel : "")
-        .padding(theme.metrics.rowPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .extrudedPlate()
     }
 }
 

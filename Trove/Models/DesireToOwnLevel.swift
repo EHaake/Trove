@@ -8,9 +8,8 @@ import Foundation
 /// keeps the two ratings from reading as one measurement pointed in opposite
 /// directions.
 ///
-/// The words live here rather than in `DesireGauge` so the form, the detail
-/// screen and VoiceOver all say the same thing — the gauge itself is unlabeled
-/// in list rows.
+/// The words live here so the form, the item's page, the list rows and
+/// VoiceOver all say the same thing.
 enum DesireToOwnLevel: Int, CaseIterable, Sendable {
     case someday = 1
     case soon
@@ -23,7 +22,6 @@ enum DesireToOwnLevel: Int, CaseIterable, Sendable {
         self = DesireToOwnLevel(rawValue: min(max(value, 1), 3)) ?? .soon
     }
 
-    /// Design's own words, from the brief's desire-gauge section.
     var summary: String {
         switch self {
         case .someday: "Someday"

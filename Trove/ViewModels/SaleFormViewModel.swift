@@ -18,10 +18,19 @@ final class SaleFormViewModel {
         /// is a sale of $0, an untouched field is not a sale at all (P1).
         case priceMissing
         case priceNegative
+        /// Something was typed that no amount can be read from.
+        case priceUnreadable
         /// Later than `now()`. Any past instant is fine, including one before
         /// the purchase date — the app does not second-guess the person's own
         /// data entry (P2).
         case dateInFuture
+
+        fileprivate var field: Field { self == .dateInFuture ? .date : .price }
+    }
+
+    /// The fields a Save can refuse, in the form's order.
+    enum Field: CaseIterable {
+        case price, date
     }
 
     enum Mode {
@@ -34,12 +43,32 @@ final class SaleFormViewModel {
     /// Optional so a sheet with nothing to pre-fill starts blank rather than
     /// showing `0` — the same reason `ItemFormViewModel.purchasePrice` is
     /// optional: a pre-filled zero can't be typed over, the digits append.
-    var price: Decimal?
-    var date: Date
+    var price: Decimal? {
+        get { priceEntry?.amount }
+        set { priceEntry = newValue.map(MoneyEntry.amount) }
+    }
+    /// The price as its field holds it, with text that can't be read.
+    var priceEntry: MoneyEntry? {
+        didSet { if priceEntry != oldValue { refusals.changed(.price) } }
+    }
+    var date: Date {
+        didSet { if date != oldValue { refusals.changed(.date) } }
+    }
     var location: String = ""
     var note: String = ""
 
     private(set) var validationErrors: Set<ValidationError> = []
+
+    private let refusals: SaveRefusals<Field>
+    /// The last Save, if it was refused.
+    var refusal: SaveRefusals<Field>.Refusal? { refusals.last }
+    /// The fields it refused that haven't been changed since.
+    var refusedFields: Set<Field> { refusals.marked }
+    /// What it refused, or what the store said.
+    var refusalSentence: String? { refusals.sentence }
+
+    /// The item's: what the price is in.
+    let currencyCode: String
 
     private let now: () -> Date
 
@@ -76,18 +105,22 @@ final class SaleFormViewModel {
         mode: Mode,
         prefill: Sale?,
         currentValueCents: Int?,
+        currencyCode: String = "USD",
+        announcer: (any Announcer)? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         self.mode = mode
+        self.currencyCode = currencyCode
+        refusals = SaveRefusals(announcer: announcer)
         self.now = now
         if case .edit = mode, let prefill {
-            price = Money.amount(fromCents: prefill.priceCents)
             date = prefill.date
+            price = Money.amount(fromCents: prefill.priceCents)
             location = prefill.location ?? ""
             note = prefill.note ?? ""
         } else {
-            price = currentValueCents.map(Money.amount(fromCents:))
             date = now()
+            price = currentValueCents.map(Money.amount(fromCents:))
         }
     }
 
@@ -96,7 +129,11 @@ final class SaleFormViewModel {
     /// `FieldNormalization`, exactly as the item form does it.
     func sale() -> Sale? {
         validationErrors = validate()
-        guard validationErrors.isEmpty, let price else { return nil }
+        guard validationErrors.isEmpty, let price else {
+            refusals.refuse(Set(validationErrors.map(\.field)), saying: fieldsSentence)
+            return nil
+        }
+        refusals.clear()
         return Sale(
             date: date,
             priceCents: Money.cents(from: price),
@@ -105,14 +142,29 @@ final class SaleFormViewModel {
         )
     }
 
+    /// The host's store refused the sale, which stays in the form.
+    func storeRefused(because reason: String) {
+        refusals.storeRefused(because: reason)
+    }
+
     // MARK: - Private
+
+    /// What is missing or wrong, in one sentence.
+    private var fieldsSentence: String {
+        var missing: [String] = []
+        if validationErrors.contains(.priceMissing) { missing.append("a price") }
+        if validationErrors.contains(.priceNegative) { missing.append("a price of zero or more") }
+        if validationErrors.contains(.priceUnreadable) { missing.append("a price in numbers only") }
+        if validationErrors.contains(.dateInFuture) { missing.append("a date no later than today") }
+        return SaveRefusals<Field>.needs(missing) ?? ""
+    }
 
     private func validate() -> Set<ValidationError> {
         var errors: Set<ValidationError> = []
-        if let price {
-            if price < 0 { errors.insert(.priceNegative) }
-        } else {
-            errors.insert(.priceMissing)
+        switch priceEntry {
+        case .amount(let price): if price < 0 { errors.insert(.priceNegative) }
+        case .unreadable: errors.insert(.priceUnreadable)
+        case nil: errors.insert(.priceMissing)
         }
         if !isDateAllowed { errors.insert(.dateInFuture) }
         return errors

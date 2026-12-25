@@ -1,9 +1,8 @@
 import SwiftData
 import SwiftUI
 
-/// The overview screen, per `design/screens/Trove Dashboard.png`: what the
-/// collection is worth, what it cost, what's missing from that figure, and how
-/// it splits by category.
+/// The Overview (`design/tokens.md`): what the collection is worth, what it
+/// cost, what's missing from that figure, and how it splits by category.
 ///
 /// Also serves the category drill-down spec.md asks for — "the same numbers
 /// scoped to it". Tapping a breakdown row pushes this same view with a
@@ -13,8 +12,19 @@ struct DashboardView: View {
     @State private var viewModel: DashboardViewModel
     /// 013 Amendment A: the "…" the mock always drew, holding Settings.
     @State private var isShowingSettings = false
+    @State private var scroll = HeaderScroll()
+    /// What the empty state needs to stand in the middle of the room under the
+    /// title.
+    @State private var scrollHeight: CGFloat = 0
+
+    /// The page's content, which the title's place is measured from.
+    private static let pageID = "page"
+
+    /// From a line's baseline up to the middle of its small letters.
+    @ScaledMetric(relativeTo: .subheadline) private var swatchLift: CGFloat = 3.5
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.modelContext) private var modelContext
     @Environment(AppRouter.self) private var router
     @Environment(\.storageMode) private var storageMode
@@ -41,71 +51,96 @@ struct DashboardView: View {
 
     var body: some View {
         ZStack {
-            theme.colors.background.ignoresSafeArea()
+            theme.colors.page.ignoresSafeArea()
 
-            // The empty state skips the scroll view entirely: there's nothing to
-            // scroll, and a centred block only reads as centred if it has the
-            // whole screen under the header to centre within. Inside the
-            // scroll, it sized to its own content and sat a third of the way
-            // down. Same shape as the two list screens.
-            if viewModel.isEmpty {
-                VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
-                    header
-                        .padding(.horizontal, theme.metrics.screenGutter)
-                        .padding(.top, theme.metrics.sectionGap)
-                    emptyState
-                }
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
-                        header
-                        headline
-                        // Both figures cover valued items only, so with nothing
-                        // valued this card is "$0 spent, $0 gain" — two false
-                        // statements where the honest answer is that there's
-                        // nothing to compare yet. The callout below says so.
-                        if viewModel.hasAnyValues {
-                            spentAndGain
-                        }
-                        if viewModel.unvaluedCount > 0 {
-                            unvaluedCallout
-                        }
-                        // 006 §6: a ledger of its own, below the collection's
-                        // figures and above the breakdown — never inside
-                        // `spentAndGain` or the headline, which is what "sits
-                        // apart" means structurally. It follows the scope,
-                        // like every other figure here, and is simply absent
-                        // when nothing in scope has been sold.
-                        if viewModel.hasSales {
-                            SoldCard(
-                                line: viewModel.soldLine,
-                                deltaLine: viewModel.soldDeltaLine,
-                                realisedDeltaCents: viewModel.soldTotals.realisedDeltaCents
-                            ) {
-                                router.showSoldItems()
+            // The title scrolls with what is under it, the empty state
+            // included. Only the bar stays put (025 plan §14 D5).
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    titleBlock
+                        .padding(.horizontal, theme.metrics.gutter)
+
+                    if viewModel.isEmpty {
+                        emptyState
+                            .fixedSize(horizontal: false, vertical: true)
+                            // Where it fills the page, nothing else keeps its
+                            // mark off the title.
+                            .padding(.top, typeSize.isAccessibilitySize ? 30 : 0)
+                            .frame(maxHeight: .infinity)
+                    } else {
+                        VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                headline
+                                // Both figures cover valued items only, so with
+                                // nothing valued they are "$0 spent, $0 gain" —
+                                // two false statements where the honest answer is
+                                // that there's nothing to compare yet. The callout
+                                // below says so.
+                                if viewModel.hasAnyValues {
+                                    spentAndGain
+                                        .padding(.top, 26)
+                                }
+                                if viewModel.unvaluedCount > 0 {
+                                    unvaluedCallout
+                                        .padding(.top, 20)
+                                }
                             }
-                        }
-                        // 009 §12: directly below the Sold card, and inside
-                        // this non-empty branch like it — the first-run
-                        // Dashboard shows no card even with a plan on file
-                        // (spec Decision 12). The gate itself hides it at
-                        // zero and in a drill-down.
-                        if viewModel.showsPlansCard {
-                            PlansCard(line: viewModel.plansLine) {
-                                router.showActivePlans()
+                            // 006 §6: a ledger of its own, below the collection's
+                            // figures and above the breakdown — never inside
+                            // `spentAndGain` or the headline, which is what "sits
+                            // apart" means structurally. It follows the scope,
+                            // like every other figure here, and is simply absent
+                            // when nothing in scope has been sold.
+                            if viewModel.hasSales {
+                                SoldCard(
+                                    line: viewModel.soldLine,
+                                    deltaLine: viewModel.soldDeltaLine,
+                                    realisedDeltaCents: viewModel.soldTotals.realisedDeltaCents
+                                ) {
+                                    router.showSoldItems()
+                                }
                             }
+                            // 009 §12: directly below the Sold card, and inside
+                            // this non-empty branch like it — the first-run
+                            // Dashboard shows no card even with a plan on file
+                            // (spec Decision 12). The gate itself hides it at
+                            // zero and in a drill-down.
+                            if viewModel.showsPlansCard {
+                                PlansCard(line: viewModel.plansLine) {
+                                    router.showActivePlans()
+                                }
+                            }
+                            breakdown
                         }
-                        breakdown
+                        .padding(.horizontal, theme.metrics.gutter)
+                        // The prototype's, under its title.
+                        .padding(.top, 30)
+                        .padding(.bottom, TabBarFade.contentEnd)
                     }
-                    .padding(.horizontal, theme.metrics.screenGutter)
-                    .padding(.top, theme.metrics.sectionGap)
-                    .padding(.bottom, theme.metrics.sectionGap)
+                }
+                .frame(minHeight: viewModel.isEmpty ? scrollHeight : nil, alignment: .top)
+                .coordinateSpace(.named(Self.pageID))
+                .id(Self.pageID)
+            }
+            .scrollEdgeEffectHidden(true, for: .top)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
+                scroll.distance = distance
+            }
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { scrollHeight = $0 }
+            .returnsToTop(on: .overview, to: Self.pageID)
+            .safeAreaInset(edge: .top, spacing: 0) { bar }
+        }
+        .tabBarFade()
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarVisibility(isRoot ? .hidden : .automatic, for: .navigationBar)
+        .toolbar {
+            if !isRoot {
+                ToolbarItem(placement: .principal) {
+                    BarTitle(text: title, scroll: scroll)
                 }
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarVisibility(isRoot ? .hidden : .automatic, for: .navigationBar)
-        .navigationDestination(for: DashboardScope.self) { destination in
+        .tabDestination(for: DashboardScope.self) { destination in
             DashboardView(modelContext: modelContext, scope: destination.path, syncMonitor: syncMonitor)
         }
         // Values change on the item screens, so the figures refetch whenever
@@ -150,34 +185,45 @@ struct DashboardView: View {
 
     // MARK: - Header
 
-    /// The wordmark and its meta line — and, on the root alone, the "…"
-    /// Design's mock drew at the top-right, built at 013 Amendment A: the
-    /// lists' bordered pill (spec P8), always visible, empty state included,
-    /// since both branches of `body` compose this header. The drill-down is
-    /// the same screen narrowed, with a navigation bar; one entry per tab.
-    private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 6) {
-                if isRoot {
-                    Text("TROVE")
-                        .font(theme.typography.wordmark)
-                        .tracking(theme.metrics.wordmarkTracking)
-                        .foregroundStyle(theme.colors.textPrimary)
-                } else {
-                    CategoryPathLabel(path: viewModel.scope)
-                        .font(theme.typography.screenTitle)
-                        .foregroundStyle(theme.colors.textPrimary)
-                }
-
-                Text(headerMeta).monoLabel()
-            }
-
-            Spacer()
-
-            if isRoot {
+    /// The root's own bar holds the "…" and is there over an empty collection
+    /// too. A category's page is pushed, so its bar is the system's, on the same
+    /// ground, as an item's page has it: hiding it costs the drag back (`025`
+    /// T013e).
+    @ViewBuilder
+    private var bar: some View {
+        if isRoot {
+            HeaderBar(title: title, scroll: scroll) {} trailing: {
                 overflowControl
             }
+        } else {
+            Color.clear.frame(height: 0).barGround(scroll)
         }
+    }
+
+    private var titleBlock: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(headerMeta)
+                .eyebrow()
+                .frame(minHeight: 14)
+                // As far from the clock on both: the system's bar is 6 taller.
+                .padding(.top, isRoot ? 4 : -2)
+            PageTitle(title)
+                // Read as a path, not as words and arrows.
+                .accessibilityLabel(isRoot ? title : scopeSegments.joined(separator: ", "))
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.pageID)).maxY } action: {
+                    scroll.titleBottom = $0
+                }
+        }
+    }
+
+    /// The app's name, or the category's path. The no-break space keeps an arrow
+    /// from starting a line, unless a name leaves it no room at the end of one.
+    private var title: String {
+        isRoot ? "Trove" : scopeSegments.joined(separator: "\u{00A0}\u{2192} ")
+    }
+
+    private var scopeSegments: [String] {
+        viewModel.scope.split(separator: "/").map(String.init)
     }
 
     /// Never busy: nothing runs from the Dashboard. One row, deliberately a
@@ -206,184 +252,132 @@ struct DashboardView: View {
 
     /// With nothing valued there is no figure to print, and "$0" would be a
     /// claim rather than a gap — the same distinction `ItemRow` and the sort
-    /// order already make between un-valued and worthless. The ruler goes with
-    /// it: it measures how much of the total is accounted for, and a 0% reading
-    /// under a non-figure is an instrument pointing at nothing.
+    /// order already make between un-valued and worthless. The bar goes with
+    /// it: it measures how much of the collection the figure accounts for.
+    ///
+    /// VoiceOver reads it as one, as on an item's page.
     private var headline: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text("Current value").monoLabel()
+        DetailSection(title: "Current value") {
+            VStack(alignment: .leading, spacing: 0) {
+                if viewModel.hasAnyValues {
+                    PageFigure(text: viewModel.totalCurrentValueCents.formattedAsWholeCurrency(currencyCode: "USD"))
 
-            if viewModel.hasAnyValues {
-                HStack(alignment: .top, spacing: 4) {
-                    Text(verbatim: Currency.symbol(for: "USD"))
-                        .font(theme.typography.heroFigureSymbol)
-                        .foregroundStyle(theme.colors.accentBrass)
-                        .padding(.top, 10)
-
-                    Text(viewModel.totalCurrentValueCents.formattedAsWholeAmount)
-                        .font(theme.typography.heroFigureDashboard)
-                        .foregroundStyle(theme.colors.accentBrass)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
+                    ValueRuler(fraction: viewModel.valuedShare)
+                        .padding(.top, 14)
+                } else {
+                    Text(ValueCopy.notYetValued)
+                        .serif(.heading)
+                        .foregroundStyle(theme.colors.ink)
                 }
-                .accessibilityElement(children: .combine)
 
-                ValueRuler(fraction: viewModel.valuedShare)
-            } else {
-                Text("Not yet valued")
-                    .font(theme.typography.heroFigureSecondary)
-                    .foregroundStyle(theme.colors.textInactive)
-                    .accessibilityLabel("Current value not yet valued")
-            }
-
-            // Under the ruler either way: the asking-price figure exists
-            // whether or not the person has priced anything, so a matched,
-            // refreshed collection still says so under "Not yet valued".
-            if viewModel.hasMarketFigures {
-                marketLine(viewModel.marketLine)
+                // Under the bar either way: the asking-price figure exists
+                // whether or not the person has priced anything, so a matched,
+                // refreshed collection still says so under "Not yet valued".
+                if viewModel.hasMarketFigures {
+                    marketLine(viewModel.marketLine)
+                        .padding(.top, 10)
+                }
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
-    /// 002 criterion 15: the market variant, one mono line under the ruler.
+    /// 002 criterion 15: the market variant, one supporting line.
     ///
     /// One `Text` over one string, so the amount can never be read — or
-    /// selected, or spoken — apart from the coverage it covers (spec P5).
-    /// It shrinks rather than wraps for the same reason. Deliberately quiet
-    /// and never brass or Archivo: this is an asking price on Reverb, and
-    /// nothing about it may read as the total above.
+    /// selected, or spoken — apart from the coverage it covers (spec P5). It
+    /// shrinks rather than wraps for the same reason, up to the sizes where
+    /// that would leave it too small to read. Deliberately quiet and never
+    /// brass or a figure: this is an asking price on Reverb, and nothing about
+    /// it may read as the total above.
     private func marketLine(_ line: String) -> some View {
         Text(attributedMarketLine(line))
-            .font(theme.typography.monoMeta)
-            .foregroundStyle(theme.colors.textMonoMeta)
-            .monospacedDigit()
-            .lineLimit(1)
+            .font(theme.typography.italic)
+            .foregroundStyle(theme.colors.muted)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             .minimumScaleFactor(0.6)
-            .padding(.top, 4)
     }
 
-    /// The line with its amount lifted — the one part Design draws heavier
-    /// and brighter. Found by searching for the formatted amount rather
-    /// than composed from parts, so the view still renders the view model's
-    /// string; a line whose amount can't be found renders uniform, which is
-    /// legible rather than wrong.
+    /// The line with its amount in `ink`. Found by searching for the formatted
+    /// amount rather than composed from parts, so the view still renders the
+    /// view model's string; a line whose amount can't be found renders uniform,
+    /// which is legible rather than wrong.
     private func attributedMarketLine(_ line: String) -> AttributedString {
         var attributed = AttributedString(line)
-        guard let amount = attributed.range(of: MarketCopy.median(cents: viewModel.marketTotalCents)) else {
-            return attributed
+        if let amount = attributed.range(of: MarketCopy.median(cents: viewModel.marketTotalCents)) {
+            attributed[amount].foregroundColor = theme.colors.ink
         }
-        attributed[amount].font = theme.typography.monoMeta.weight(.medium)
-        attributed[amount].foregroundColor = theme.colors.textBody
         return attributed
     }
 
     // MARK: - Spent / gain
 
+    /// The sold page's pair. The sign says a gain or a loss, and the color
+    /// repeats it.
     private var spentAndGain: some View {
-        HStack(spacing: 0) {
+        StackingRow(alignment: .top, spacing: 18) {
             figure(
                 label: "Spent",
                 value: viewModel.totalSpentCents.formattedAsWholeCurrency(currencyCode: "USD"),
-                color: theme.colors.textPrimary
+                color: theme.colors.ink
             )
-
-            Rectangle()
-                .fill(theme.colors.divider)
-                .frame(width: theme.metrics.hairline)
-                .padding(.vertical, 4)
-
             figure(
                 label: "Gain",
                 value: viewModel.valueDeltaCents.formattedAsSignedWholeCurrency(currencyCode: "USD"),
-                color: viewModel.valueDeltaCents < 0
-                    ? theme.colors.accentRustText
-                    : theme.colors.accentMossText,
-                trailingGlyph: viewModel.valueDeltaCents == 0
-                    ? nil
-                    : (viewModel.valueDeltaCents < 0 ? "arrowtriangle.down.fill" : "arrowtriangle.up.fill")
+                color: theme.colors.color(for: GainOrLoss(deltaCents: viewModel.valueDeltaCents))
             )
-            .padding(.leading, theme.metrics.cardPadding)
+            // Under the other figure it needs more room than a stacked row gives.
+            .padding(.top, typeSize.isAccessibilitySize ? 16 : 0)
         }
-        .padding(theme.metrics.cardPadding)
-        .extrudedPlate()
     }
 
-    private func figure(
-        label: String,
-        value: String,
-        color: Color,
-        trailingGlyph: String? = nil
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).monoLabel()
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(value)
-                    .font(theme.typography.heroFigureSecondary)
-                    .foregroundStyle(color)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if let trailingGlyph {
-                    Image(systemName: trailingGlyph)
-                        .font(.system(size: 9))
-                        .foregroundStyle(color)
-                }
-            }
+    private func figure(label: String, value: String, color: Color) -> some View {
+        StatColumn(label: label) {
+            Text(value)
+                .serif(.stat)
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
     // MARK: - Un-valued callout
 
-    /// Design's card explains what the total is missing. The copy here also
-    /// covers Spent and Gain, because those exclude the same items — saying
-    /// only "your total" would leave two of the three figures unaccounted for.
+    /// What the figures above it are missing. The copy covers Spent and Gain
+    /// too, because those exclude the same items — saying only "your total"
+    /// would leave two of the three figures unaccounted for. Brass and not red,
+    /// because nothing is lost (`025` Q8).
     ///
-    /// Unfilled with a hairline border, not a `surface` card: measured off the
-    /// mock, which distinguishes it from the figures card above by outlining
-    /// it rather than raising it. The rust edge is the attention mark.
-    ///
-    /// Design's "Value →" action is wired at last: it had nowhere to point
-    /// until the real `TabView` existed. One un-valued item goes straight to
-    /// that item; two or more go to the list narrowed to them.
+    /// One un-valued item goes straight to that item; two or more go to the
+    /// list narrowed to them.
     private var unvaluedCallout: some View {
         Button(action: followUnvaluedCallout) {
-            HStack(alignment: .top, spacing: theme.metrics.cardPadding) {
-                VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
+                StackingRow(alignment: .firstTextBaseline, spacing: 12) {
                     Text("\(viewModel.unvaluedCount) \(viewModel.unvaluedCount == 1 ? "item" : "items") not yet valued")
                         .font(theme.typography.rowTitle)
-                        .foregroundStyle(theme.colors.textPrimary)
-                    Text("They're left out of every figure above.")
-                        .font(theme.typography.body)
-                        .foregroundStyle(theme.colors.textQuiet)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("Value")
+                            .font(theme.typography.textButton)
+                        OnwardArrow()
+                    }
+                    .layoutPriority(1)
+                    // Said between the two sentences. The button's hint says it.
+                    .accessibilityHidden(true)
                 }
+                .foregroundStyle(theme.colors.brass)
 
-                Spacer(minLength: 0)
-
-                HStack(spacing: 6) {
-                    Text("Value").monoLabel(color: theme.colors.accentBrass)
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(theme.colors.accentBrass)
-                }
+                Text(ValueCopy.leftOut(count: viewModel.unvaluedCount))
+                    .font(theme.typography.italic)
+                    .foregroundStyle(theme.colors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(theme.metrics.cardPadding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .leading) {
-                Rectangle()
-                    .fill(theme.colors.accentRust)
-                    .frame(width: theme.metrics.calloutEdgeWidth)
-            }
-            .overlay(
-                RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                    .strokeBorder(theme.colors.divider, lineWidth: theme.metrics.hairline)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: theme.metrics.cardRadius))
-            // Unfilled, so without this only the text, the arrow and the
-            // outline took a tap; the padding and the spacer's gap didn't
+            .frame(maxWidth: .infinity, minHeight: TroveButtonStyle.tapHeight, alignment: .leading)
+            // With no ground, only the words and the arrow would take a tap
             // (009 T014a).
-            .contentShape(RoundedRectangle(cornerRadius: theme.metrics.cardRadius))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -402,40 +396,45 @@ struct DashboardView: View {
 
     // MARK: - Breakdown
 
+    /// A category, and its share of the value when anything has one.
+    private typealias BreakdownRow = (slice: DashboardViewModel.CategorySlice, share: Double?)
+
+    /// The rows are read once, here, and never from inside one (`OwnedRows`).
     private var breakdown: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.controlRowGap) {
-            HStack {
-                Text("By category").monoLabel()
-                Spacer()
-                orderControl
-            }
+        let hasAnyValues = viewModel.hasAnyValues
+        let rows: [BreakdownRow] = viewModel.breakdown.map { ($0, hasAnyValues ? viewModel.valueShare(of: $0) : nil) }
 
-            // Every segment's width is its share of the total value, so with no
-            // values the bar is a blank track under a heading promising a
-            // proportion. The rows below still carry real information — how
-            // many items sit where — so only the bar goes.
-            if viewModel.hasAnyValues {
-                stackedBar
-            }
+        return DetailSection(title: "By category") {
+            VStack(alignment: .leading, spacing: 4) {
+                // Every segment's width is its share of the total value, so with
+                // no values the bar is a blank track under a heading promising a
+                // proportion. The rows below still carry real information — how
+                // many items sit where — so only the bar goes.
+                if hasAnyValues {
+                    categoryBar(rows)
+                        // Clear of the order control over it.
+                        .padding(.top, 8)
+                }
 
-            VStack(spacing: 0) {
-                ForEach(Array(viewModel.breakdown.enumerated()), id: \.element.id) { index, slice in
-                    if index > 0 {
-                        Divider().overlay(theme.colors.divider)
+                VStack(spacing: 0) {
+                    ForEach(Array(rows.enumerated()), id: \.element.slice.id) { index, row in
+                        breakdownRow(row, at: index, isLast: index == rows.count - 1)
                     }
-                    breakdownRow(slice, swatch: swatch(at: index))
                 }
             }
+        } aside: {
+            orderControl
+                // Beside the label its area hangs over the rule and the gap under
+                // it, and moves nothing. Under the label it needs its height.
+                .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -12)
         }
     }
 
-    /// Design's "BY VALUE" control: the mock's quiet mono label, opening
-    /// the system menu every other control opens (`018` spec Decision 12) —
-    /// one "Order by" header over checkmark rows, the current order checked.
-    /// A `Toggle` row is what iOS draws checked and announces as selected
-    /// (plan Q8); its setter re-selects on any tap, so there is no turning an
-    /// order off. No glass: the label sits inside the breakdown card, in the
-    /// body rather than on the header's top row (Decision 13, P8).
+    /// The breakdown's order, plain as `SortMenu` is, opening the system menu
+    /// every other control opens (`018` spec Decision 12) — one "Order by"
+    /// header over checkmark rows, the current order checked. A `Toggle` row is
+    /// what iOS draws checked and announces as selected (plan Q8); its setter
+    /// re-selects on any tap, so there is no turning an order off.
     private var orderControl: some View {
         Menu {
             Section("Order by") {
@@ -447,38 +446,40 @@ struct DashboardView: View {
                 }
             }
         } label: {
-            Text(viewModel.breakdownOrder.label).monoLabel(color: theme.colors.textQuiet)
+            MenuWord(viewModel.breakdownOrder.label)
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Order categories \(viewModel.breakdownOrder.label)")
         .accessibilityIdentifier("orderOptions.dashboard")
     }
 
-    /// Design's proportion bar. Widths track each category's share of value, so
-    /// it and the percentages beneath it can't disagree.
-    private var stackedBar: some View {
-        GeometryReader { proxy in
-            let gaps = CGFloat(max(viewModel.breakdown.count - 1, 0)) * theme.metrics.stackedBarSegmentGap
-            let usable = max(proxy.size.width - gaps, 0)
+    /// Widths track each category's share of value, so the bar and the
+    /// percentages beneath it can't disagree.
+    private func categoryBar(_ rows: [BreakdownRow]) -> some View {
+        let gap: CGFloat = 2
 
-            HStack(spacing: theme.metrics.stackedBarSegmentGap) {
-                ForEach(Array(viewModel.breakdown.enumerated()), id: \.element.id) { index, slice in
-                    Capsule()
-                        .fill(swatch(at: index))
-                        .frame(width: usable * CGFloat(viewModel.valueShare(of: slice)))
+        return GeometryReader { proxy in
+            let usable = max(proxy.size.width - gap * CGFloat(max(rows.count - 1, 0)), 0)
+
+            HStack(spacing: gap) {
+                ForEach(Array(rows.enumerated()), id: \.element.slice.id) { index, row in
+                    swatch(at: index)
+                        .frame(width: usable * CGFloat(row.share ?? 0))
                 }
                 Spacer(minLength: 0)
             }
         }
-        .frame(height: theme.metrics.stackedBarHeight)
+        .frame(height: theme.metrics.barHeight)
         .accessibilityHidden(true)
     }
 
-    /// Three accents for the largest categories, then the neutral for the
-    /// tail — Design's mock shows exactly that, and cycling the accents
-    /// instead would put the same colour on two rows of one chart.
-    private func swatch(at index: Int) -> Color {
+    /// Three steps of brass for the largest categories, then `label` for the
+    /// tail. Cycling the steps instead would put the same colour on two rows
+    /// of one chart.
+    private func swatch(at index: Int) -> some View {
         let swatches = theme.colors.categorySwatches
-        return index < swatches.count ? swatches[index] : theme.colors.categoryNeutral
+        return RoundedRectangle(cornerRadius: theme.metrics.barRadius)
+            .fill(index < swatches.count ? swatches[index] : theme.colors.label)
     }
 
     /// A row with a level beneath it drills further into the dashboard; a leaf
@@ -489,53 +490,64 @@ struct DashboardView: View {
     /// which reads as "this data is unavailable" when the figures are real and
     /// it's only the destination that was missing. Now it has one.
     @ViewBuilder
-    private func breakdownRow(_ slice: DashboardViewModel.CategorySlice, swatch: Color) -> some View {
-        if slice.canDrillIn {
-            NavigationLink(value: DashboardScope(path: slice.path)) {
-                breakdownRowContent(slice, swatch: swatch)
+    private func breakdownRow(_ row: BreakdownRow, at index: Int, isLast: Bool) -> some View {
+        if row.slice.canDrillIn {
+            NavigationLink(value: DashboardScope(path: row.slice.path)) {
+                breakdownRowContent(row, at: index, isLast: isLast)
             }
             .buttonStyle(.plain)
         } else {
             Button {
-                router.showItems(inCategory: slice.path)
+                router.showItems(inCategory: row.slice.path)
             } label: {
-                breakdownRowContent(slice, swatch: swatch)
+                breakdownRowContent(row, at: index, isLast: isLast)
             }
             .buttonStyle(.plain)
             .accessibilityHint("Shows this category in Items")
         }
     }
 
-    private func breakdownRowContent(
-        _ slice: DashboardViewModel.CategorySlice,
-        swatch: Color
-    ) -> some View {
-        HStack(spacing: theme.metrics.cardPadding) {
-            Rectangle()
-                .fill(swatch)
-                .frame(width: theme.metrics.categorySwatchWidth)
+    /// The category as a heading over its line, as the prototype lists them. The
+    /// piece of the bar beside the line says which part of it this is.
+    private func breakdownRowContent(_ row: BreakdownRow, at index: Int, isLast: Bool) -> some View {
+        let slice = row.slice
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(slice.label)
-                    .font(theme.typography.rowTitle)
-                    .foregroundStyle(theme.colors.textPrimary)
-                    .lineLimit(1)
-                Text(rowMeta(slice)).monoLabel()
-            }
+        return RuledRow(number: index + 1, isLast: isLast) {
+            StackingRow(alignment: .firstTextBaseline, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(slice.label)
+                        .serif(.heading)
+                        .foregroundStyle(theme.colors.ink)
 
-            Spacer(minLength: 0)
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        if row.share != nil {
+                            swatch(at: index)
+                                .frame(width: 14, height: theme.metrics.barHeight)
+                                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + swatchLift }
+                        }
+                        Text(rowMeta(row))
+                            .font(theme.typography.italic)
+                            .foregroundStyle(theme.colors.muted)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            if slice.hasAnyValues {
-                Text(slice.currentValueCents.formattedAsWholeCurrency(currencyCode: "USD"))
-                    .font(theme.typography.monoValue)
-                    .foregroundStyle(theme.colors.textPrimary)
-                    .lineLimit(1)
-            } else {
-                Text("Not yet valued").monoLabel(color: theme.colors.textInactive)
+                Group {
+                    if slice.hasAnyValues {
+                        Text(slice.currentValueCents.formattedAsWholeCurrency(currencyCode: "USD"))
+                            .serif(.stat)
+                            .foregroundStyle(theme.colors.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                    } else {
+                        Text(ValueCopy.notYetValued)
+                            .font(theme.typography.rowItalic)
+                            .foregroundStyle(theme.colors.muted)
+                    }
+                }
+                .layoutPriority(1)
             }
         }
-        .padding(.vertical, 13)
-        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
@@ -545,10 +557,11 @@ struct DashboardView: View {
     ///
     /// The percentage drops out entirely when nothing is valued — every row
     /// would read "0%", which looks like a measurement and isn't one.
-    private func rowMeta(_ slice: DashboardViewModel.CategorySlice) -> String {
+    private func rowMeta(_ row: BreakdownRow) -> String {
+        let slice = row.slice
         var parts = ["\(slice.itemCount) \(slice.itemCount == 1 ? "item" : "items")"]
-        if viewModel.hasAnyValues {
-            parts.append("\(Int((viewModel.valueShare(of: slice) * 100).rounded()))%")
+        if let share = row.share {
+            parts.append("\(Int((share * 100).rounded()))%")
         }
         if slice.unvaluedCount > 0 {
             parts.append("\(slice.unvaluedCount) unvalued")
@@ -572,7 +585,7 @@ struct DashboardView: View {
     ///
     /// **Neither is where the dashboard's zero state actually bites.** With no
     /// items the whole figure stack is replaced by this, so the breakdown,
-    /// ruler and callout never render at all. The state that degrades is items
+    /// value bar and callout never render at all. The state that degrades is items
     /// with no *values*, which is handled up in `headline`, `breakdown` and
     /// `spentAndGain` rather than here — see plan.md's Empty states section.
     private var emptyState: some View {

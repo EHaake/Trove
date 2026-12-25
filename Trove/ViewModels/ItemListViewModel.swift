@@ -58,13 +58,13 @@ final class ItemListViewModel {
             // "Market", never "value", is what the figure is called.
             case .marketFigure: MarketCopy.sortDescending
             case .marketFigureAscending: MarketCopy.sortAscending
-            case .desireToKeep: "Desire"
+            case .desireToKeep: "Keep"
             }
         }
     }
 
     /// What the Sold side's Sort By offers (014, plan Q4). Eight cases in
-    /// menu order, and no Custom, Market or Desire: a sold item has no
+    /// menu order, and no Custom, Market or Keep: a sold item has no
     /// manual order, its market figures are cleared on the device (006
     /// Decision 7), and its desire rating no longer applies.
     ///
@@ -384,6 +384,7 @@ final class ItemListViewModel {
     private let importService: any ImportService
 
     private let now: () -> Date
+    private let saveContext: (ModelContext) throws -> Void
 
     /// - Parameters:
     ///   - syncMonitor: defaults to a store with no mirror, so tests and
@@ -395,18 +396,22 @@ final class ItemListViewModel {
     ///   - now: the clock the market figures' freshness is measured
     ///     against (002/T012), injected so a test can age a figure past the
     ///     thirty-day window without waiting a month.
+    ///   - saveContext: makes a sale's save, and is there for the tests, as the
+    ///     item form's is.
     init(
         modelContext: ModelContext,
         syncMonitor: SyncMonitor = .notSyncing,
         exportService: (any ExportService)? = nil,
         importService: (any ImportService)? = nil,
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
     ) {
         self.modelContext = modelContext
         self.syncMonitor = syncMonitor
         self.exportService = exportService ?? FileExportService(container: modelContext.container)
         self.importService = importService ?? FileImportService()
         self.now = now
+        self.saveContext = saveContext
     }
 
     /// Dragging only makes sense against the real, whole list in its own
@@ -712,7 +717,9 @@ final class ItemListViewModel {
     /// One seeding rule for all three hosts — a tested equality (G17) rather
     /// than three factories agreeing by inspection.
     func makeSaleFormViewModel(for item: Item) -> SaleFormViewModel {
-        SaleFormViewModel(mode: .mark, prefill: nil, currentValueCents: item.currentValueCents, now: now)
+        SaleFormViewModel(
+            mode: .mark, prefill: nil, currentValueCents: item.currentValueCents, currencyCode: item.currencyCode, now: now
+        )
     }
 
     /// Mark as sold… from the Owned side's swipe: the sale points at **no
@@ -728,7 +735,7 @@ final class ItemListViewModel {
     func markSold(_ item: Item, sale: Sale) -> Bool {
         do {
             try ItemSaleStore.markSold(item, sale: sale, toward: nil, at: now(), in: modelContext)
-            try modelContext.save()
+            try saveContext(modelContext)
         } catch {
             // `rollback()` discards every pending change on the shared
             // context, not only this intent's — the same recovery `duplicate`

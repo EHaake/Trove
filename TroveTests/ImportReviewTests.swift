@@ -663,18 +663,18 @@ struct ImportReviewRowsTests {
     }
 }
 
-/// 021 T018, guard G27: every colour the review screen sets type in, measured
+/// 021 T018, guard G27: every colour the review sets its type in, measured
 /// on the ground it is read on (plan §14; spec criterion 53). It measures the
 /// inks `ImportReviewView.ink(_:in:)` lists, so it speaks for the screen only
 /// while the view takes no text colour from anywhere else.
 struct ImportReviewContrastTests {
-    /// 4.5:1 is AA for body text, the floor `LightPaletteContrastTests` holds
-    /// it to. Mutation: `.body` set to `textLabel` → red in light.
+    /// 4.5:1 is AA for body text, the floor `ContrastTests` holds
+    /// every pair to. Mutation: `.body` set to `rule` → red in both.
     @Test(arguments: ["dark", "light"], ImportReviewView.Ink.allCases)
-    func everyInkIsLegibleOnTheBackground(palette: String, role: ImportReviewView.Ink) {
+    func everyInkIsLegibleOnThePage(palette: String, role: ImportReviewView.Ink) {
         let colors = palette == "dark" ? ThemeColors.dark : ThemeColors.light
-        let ratio = Contrast.ratio(ImportReviewView.ink(role, in: colors), on: colors.background)
-        #expect(ratio >= 4.5, "\(role) measures \(ratio):1 on \(palette) background")
+        let ratio = Contrast.ratio(ImportReviewView.ink(role, in: colors), on: colors.page)
+        #expect(ratio >= 4.5, "\(role) measures \(ratio):1 on the \(palette) page")
     }
 
     /// Pairs worked out by hand, so the floor above is measured with a formula

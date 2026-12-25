@@ -1,121 +1,87 @@
 import SwiftUI
 
-/// Spacing, sizing and corner radii from `design/tokens.md`. Everything sits
-/// on the 4pt base grid except where Design specified otherwise.
+/// Spacing, sizes and corner radii, from the "Metrics" table in
+/// `design/tokens.md`. A size that holds text is a least height, never a
+/// fixed one.
 struct ThemeMetrics: Sendable, Equatable {
-    let screenGutter: CGFloat
-    let cardPadding: CGFloat
-    /// List-row internals run tighter than a card's (`010`'s row treatment):
-    /// the padding inside the plate, and the thumbnail-to-text gap. Two
-    /// tokens because tokens.md lists them separately, the same reasoning
-    /// that keeps `textLabel`/`textLabelSecondary` apart.
+    /// From the screen's edge to its content.
+    let gutter: CGFloat
+
+    /// Above and below a row's content.
     let rowPadding: CGFloat
-    let rowContentGap: CGFloat
+    let rowMinHeight: CGFloat
+    /// Thumbnail to text.
+    let rowGap: CGFloat
+    /// How far short of its trailing edge a row's rule stops.
+    let rowRuleInset: CGFloat
+
+    /// Above a section.
     let sectionGap: CGFloat
-    let listRowGap: CGFloat
-    let fieldGap: CGFloat
+    /// Between a section's rule and its content.
+    let sectionRuleGap: CGFloat
+    /// The share of the width a detail row's rule crosses.
+    let detailRuleShare: CGFloat
 
-    /// Letter-spacing for all-caps mono labels. tokens.md gives 0.06–0.16em;
-    /// this is expressed in points at the label's own size.
-    let monoLabelTracking: CGFloat
-
-    let cardRadius: CGFloat
-    let buttonRadius: CGFloat
-    let thumbnailRadius: CGFloat
-    /// Fully rounded, per tokens.md — `Capsule()` in practice.
-    let chipRadius: CGFloat
-
-    let fieldPaddingVertical: CGFloat
-    let fieldPaddingHorizontal: CGFloat
+    /// Rules and outlines.
     let hairline: CGFloat
 
-    /// The list screens' search box. Measured off `Trove Item List.png` (79px
-    /// at 2×) rather than derived from padding — Design drew it shorter than a
-    /// form field, which is what keeps the fixed header from eating the list.
-    let searchFieldHeight: CGFloat
+    let buttonHeight: CGFloat
+    let buttonRadius: CGFloat
+    let smallButtonHeight: CGFloat
+    let smallButtonRadius: CGFloat
+    let chipHeight: CGFloat
+    let chipRadius: CGFloat
 
-    /// The dashboard's ruler, all measured off `Trove Dashboard.png` at 2×:
-    /// 4px-wide ticks on a 10px pitch, 28/14/12px tall for major, minor and
-    /// spent.
-    let rulerTickWidth: CGFloat
-    let rulerTickSpacing: CGFloat
-    let rulerMajorTickHeight: CGFloat
-    let rulerMinorTickHeight: CGFloat
-    let rulerSpentTickHeight: CGFloat
-    /// The stacked proportion bar above the category rows, and the gap Design
-    /// leaves between its segments.
-    let stackedBarHeight: CGFloat
-    let stackedBarSegmentGap: CGFloat
-    /// The colour tick at the head of each breakdown row.
-    let categorySwatchWidth: CGFloat
-    /// The accent stripe down the side of a callout card.
-    let calloutEdgeWidth: CGFloat
-    /// Letter-spacing on the dashboard's TROVE wordmark, which is set much
-    /// wider than the all-caps mono labels.
-    let wordmarkTracking: CGFloat
-    /// Between the search box and the category chip row beneath it. Tighter
-    /// than a section gap: the two are one filter control, not two sections.
-    let controlRowGap: CGFloat
+    let thumbnailSize: CGSize
+    let thumbnailRadius: CGFloat
+    /// The photo, or the drawing, at the head of a page.
+    let photoHeight: CGFloat
+    let photoRadius: CGFloat
+    let barHeight: CGFloat
+    let barRadius: CGFloat
+    let checkboxSize: CGFloat
 
-    /// tokens.md calls these out individually because the Sell Plan row is the
-    /// one layout with a future trend indicator to leave room for.
-    let sellPlanRowPaddingVertical: CGFloat
-    let sellPlanRowPaddingHorizontal: CGFloat
-    let sellPlanRowInternalGap: CGFloat
-    let sellPlanRowMinHeight: CGFloat
-    let sellPlanPriceColumnMinWidth: CGFloat
-    /// Reserved for the per-item resale-trend indicator that arrives with live
-    /// market data. Deliberately occupied now so adding it later doesn't mean
-    /// relaying out the row — see spec.md's non-goals.
-    let sellPlanTrendSlot: CGSize
-}
+    /// The + button above the tab bar. Its trailing inset is `gutter`.
+    let addButtonBottom: CGFloat
+    /// Under an empty state, so it sits a little above the true center.
+    let emptyStateFoot: CGFloat
 
-extension ThemeMetrics {
-    /// How far list rows sit in from the screen edge — less than the gutter,
-    /// by exactly the card's own padding.
-    ///
-    /// Cards reach closer to the edge than the header block does, while the
-    /// text *inside* a card still lines up with the title above it. Derived
-    /// rather than written out so it survives either token changing, and so
-    /// it can't be mistaken for a spacing value of its own. Off `rowPadding`
-    /// since `010`'s row treatment — it's list rows this insets.
-    var listRowInset: CGFloat { screenGutter - rowPadding }
+    /// The app's one animation curve. Read it through
+    /// `motion(reduceMotion:)`.
+    private let curve: Animation
+
+    /// The one curve, or nothing under Reduce Motion.
+    func motion(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : curve
+    }
 }
 
 extension ThemeMetrics {
     static let standard = ThemeMetrics(
-        screenGutter: 24,
-        cardPadding: 16,
-        rowPadding: 13,
-        rowContentGap: 13,
-        sectionGap: 24,
-        listRowGap: 10,
-        fieldGap: 8,
-        monoLabelTracking: 1.2,
-        cardRadius: 3,
-        buttonRadius: 3,
-        thumbnailRadius: 2,
-        chipRadius: 999,
-        fieldPaddingVertical: 14,
-        fieldPaddingHorizontal: 14,
+        gutter: 26,
+        rowPadding: 12,
+        rowMinHeight: 66,
+        rowGap: 13,
+        rowRuleInset: 100,
+        sectionGap: 38,
+        sectionRuleGap: 14,
+        detailRuleShare: 0.62,
         hairline: 1,
-        searchFieldHeight: 40,
-        rulerTickWidth: 2,
-        rulerTickSpacing: 3,
-        rulerMajorTickHeight: 14,
-        rulerMinorTickHeight: 7,
-        rulerSpentTickHeight: 6,
-        stackedBarHeight: 6,
-        stackedBarSegmentGap: 2,
-        categorySwatchWidth: 3,
-        calloutEdgeWidth: 2,
-        wordmarkTracking: 5,
-        controlRowGap: 16,
-        sellPlanRowPaddingVertical: 15,
-        sellPlanRowPaddingHorizontal: 14,
-        sellPlanRowInternalGap: 12,
-        sellPlanRowMinHeight: 66,
-        sellPlanPriceColumnMinWidth: 92,
-        sellPlanTrendSlot: CGSize(width: 12, height: 14)
+        buttonHeight: 48,
+        buttonRadius: 24,
+        smallButtonHeight: 36,
+        smallButtonRadius: 18,
+        chipHeight: 38,
+        chipRadius: 19,
+        thumbnailSize: CGSize(width: 56, height: 42),
+        thumbnailRadius: 8,
+        photoHeight: 236,
+        photoRadius: 12,
+        barHeight: 5,
+        barRadius: 3,
+        checkboxSize: 24,
+        addButtonBottom: 24,
+        emptyStateFoot: 48,
+        curve: .timingCurve(0.2, 0.7, 0.2, 1, duration: 0.2)
     )
 }

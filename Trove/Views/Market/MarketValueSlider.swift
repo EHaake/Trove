@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// The adopt sheet's value slider (spec `002` Decisions 34 and 36, plan
-/// Amendment B; the visual is `design/elements/002-market-values/ValueStep`).
+/// Amendment B).
 ///
 /// **Trove's own control, not a system `Slider`** — the spec's Design line:
 /// it sits inside the page, in the app's instrument language, beside the
-/// figure it came from. A thin `divider` track with the reached portion in
-/// `accentBrass`, the two trimmed ends and the median marked, the ends'
+/// figure it came from. A thin `rule` track with the reached portion in
+/// `brass`, the two trimmed ends and the median marked, the ends'
 /// amounts beneath, and a knob the drag carries between them.
 ///
 /// **The geometry is a pure seam.** `cents(atX:trackWidth:lower:upper:median:)`
@@ -14,8 +14,7 @@ import SwiftUI
 /// statics, so the drag mapping, the median's snap and the whole-currency
 /// rounding are driven directly by tests rather than through a gesture no
 /// unit test can send: the `DragGesture` closure does nothing but call the
-/// seam and hand the result to `onChange`. The same reasoning
-/// `DesireGauge.value(atX:totalWidth:)` records — it is the piece with the
+/// seam and hand the result to `onChange`. It is the piece with the
 /// off-by-one in it, and a wrong answer's only symptom is a control that
 /// writes the wrong number.
 ///
@@ -55,30 +54,18 @@ struct MarketValueSlider: View {
     nonisolated static let knobRadius: CGFloat = knobDiameter / 2
     nonisolated static let knobOuterRadius: CGFloat = knobRadius + knobRing
     nonisolated static let knobTop: CGFloat = trackTop + trackHeight / 2 - knobOuterRadius
-    nonisolated static let knobShadowRadius: CGFloat = 3
-    nonisolated static let knobShadowOffset: CGFloat = 2
-    nonisolated static let rowGap: CGFloat = 8
-    /// The frame draws a `14px` label row; the mono register's own line box
-    /// is taller than that, so the row is fixed here and the labels are
-    /// fitted to it — a control whose height moved with the font would move
-    /// every measurement the render tests take.
-    nonisolated static let labelRowHeight: CGFloat = 16
-    /// The frame's `0.08em` at the caption's size.
-    nonisolated static let medianMarkTracking: CGFloat = 0.8
-
-    nonisolated static let height: CGFloat = trackRowHeight + rowGap + labelRowHeight
+    nonisolated static let rowGap: CGFloat = 4
 
     // MARK: - Body
 
     var body: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            VStack(alignment: .leading, spacing: Self.rowGap) {
-                trackRow(width: width)
-                labelRow(width: width)
+        VStack(alignment: .leading, spacing: Self.rowGap) {
+            GeometryReader { proxy in
+                trackRow(width: proxy.size.width)
             }
+            .frame(height: Self.trackRowHeight)
+            captions
         }
-        .frame(height: Self.height)
     }
 
     // MARK: - The track
@@ -96,11 +83,11 @@ struct MarketValueSlider: View {
             Color.clear
                 .frame(width: width, height: Self.trackRowHeight)
             RoundedRectangle(cornerRadius: Self.trackRadius)
-                .fill(theme.colors.divider)
+                .fill(theme.colors.rule)
                 .frame(width: width, height: Self.trackHeight)
                 .offset(y: Self.trackTop)
             RoundedRectangle(cornerRadius: Self.trackRadius)
-                .fill(theme.colors.accentBrass)
+                .fill(theme.colors.brass)
                 .frame(width: knobX, height: Self.trackHeight)
                 .offset(y: Self.trackTop)
             ForEach(
@@ -116,9 +103,9 @@ struct MarketValueSlider: View {
             }
             knob.offset(x: knobX - Self.knobOuterRadius, y: Self.knobTop)
         }
-        // The whole row takes the touch, not the 20pt knob — the reasoning
-        // `DesireGauge`'s gesture records.
-        .contentShape(Rectangle())
+        // The whole row takes the touch, not the 20pt knob.
+        .tapReach(pastHeight: Self.trackRowHeight)
+        .onTapGesture { onChange(cents(atX: $0.x, width: width)) }
         .gesture(drag(width: width))
         // The marks are decoration: what they say is spoken once, by the
         // label row beneath, which combines the three into one element.
@@ -139,96 +126,64 @@ struct MarketValueSlider: View {
     private func markShape(_ mark: Mark) -> some View {
         let markWidth = mark.isMedian ? Self.medianMarkWidth : Self.endMarkWidth
         return Rectangle()
-            .fill(mark.isMedian ? theme.colors.accentBrassDim : theme.colors.divider)
+            .fill(mark.isMedian ? theme.colors.brass : theme.colors.rule)
             .frame(width: markWidth, height: mark.isMedian ? Self.medianMarkHeight : Self.endMarkHeight)
             .offset(x: mark.x - markWidth / 2, y: mark.isMedian ? Self.medianMarkTop : Self.endMarkTop)
     }
 
-    /// The frame's knob: brass, ringed in the background so it reads clear
-    /// of the track it sits on, over the plate's own cast shadow.
+    /// Ringed in the sheet's own ground, so it reads clear of the track.
     private var knob: some View {
         Circle()
-            .fill(theme.colors.background)
-            .frame(width: Self.knobOuterRadius * 2, height: Self.knobOuterRadius * 2)
-            .overlay(
-                Circle()
-                    .fill(theme.colors.accentBrass)
-                    .frame(width: Self.knobDiameter, height: Self.knobDiameter)
-            )
-            .shadow(
-                color: theme.colors.plateEdgeShadow,
-                radius: Self.knobShadowRadius,
-                x: 0,
-                y: Self.knobShadowOffset
-            )
+            .fill(theme.colors.brass)
+            .frame(width: Self.knobDiameter, height: Self.knobDiameter)
+            .padding(Self.knobRing)
+            .background(theme.colors.raise, in: Circle())
     }
 
-    /// The gesture calls the seam and nothing else.
+    /// The gestures call the seam and nothing else. The step scrolls, so a drag
+    /// starts later than a scroll does (10 pt), and leaves one that begins here to
+    /// the scroll.
     private func drag(width: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { gesture in
-                onChange(Self.cents(atX: gesture.location.x,
-                                    trackWidth: width,
-                                    lower: step.lowerCents,
-                                    upper: step.upperCents,
-                                    median: step.medianCents))
-            }
+        DragGesture(minimumDistance: 15)
+            .onChanged { onChange(cents(atX: $0.location.x, width: width)) }
     }
 
-    // MARK: - The labels
+    private func cents(atX x: CGFloat, width: CGFloat) -> Int {
+        Self.cents(
+            atX: x, trackWidth: width, lower: step.lowerCents, upper: step.upperCents, median: step.medianCents
+        )
+    }
+
+    // MARK: - The captions
 
     /// The two ends' amounts and the median's caption, combined into the one
     /// element that speaks the marks. A zero-width range has one mark, so it
     /// says one thing: the amount both ends stand on.
-    private func labelRow(width: CGFloat) -> some View {
-        let medianX = Self.x(
-            forCents: step.medianCents,
-            trackWidth: width,
-            lower: step.lowerCents,
-            upper: step.upperCents
-        )
-        return ZStack(alignment: .topLeading) {
+    private var captions: some View {
+        Group {
             if step.lowerCents == step.upperCents {
-                amount(
-                    cents: step.lowerCents,
-                    spoken: MarketCopy.medianAskingPriceLabel(cents: step.medianCents)
-                )
-                .frame(width: width, height: Self.labelRowHeight, alignment: .leading)
+                amount(step.lowerCents, spoken: MarketCopy.medianAskingPriceLabel(cents: step.medianCents))
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                amount(
-                    cents: step.lowerCents,
-                    spoken: MarketCopy.typicalLowLabel(cents: step.lowerCents)
-                )
-                .frame(width: width, height: Self.labelRowHeight, alignment: .leading)
-                medianCaption
-                    .frame(width: width, height: Self.labelRowHeight, alignment: .center)
-                    .offset(x: medianX - width / 2)
-                amount(
-                    cents: step.upperCents,
-                    spoken: MarketCopy.typicalHighLabel(cents: step.upperCents)
-                )
-                .frame(width: width, height: Self.labelRowHeight, alignment: .trailing)
+                SliderCaptions(medianShare: Self.x(
+                    forCents: step.medianCents, trackWidth: 1, lower: step.lowerCents, upper: step.upperCents
+                )) {
+                    amount(step.lowerCents, spoken: MarketCopy.typicalLowLabel(cents: step.lowerCents))
+                    Text(MarketCopy.medianMark)
+                        .accessibilityLabel(MarketCopy.medianAskingPriceLabel(cents: step.medianCents))
+                    amount(step.upperCents, spoken: MarketCopy.typicalHighLabel(cents: step.upperCents))
+                }
             }
         }
+        .font(theme.typography.rowItalic)
+        .foregroundStyle(theme.colors.muted)
         .accessibilityElement(children: .combine)
     }
 
-    private func amount(cents: Int, spoken: String) -> some View {
+    private func amount(_ cents: Int, spoken: String) -> some View {
         Text(MarketCopy.median(cents: cents))
-            .font(theme.typography.monoMeta)
-            .foregroundStyle(theme.colors.textMonoMeta)
-            .monospacedDigit()
-            .fixedSize()
+            .lineLimit(1)
             .accessibilityLabel(spoken)
-    }
-
-    private var medianCaption: some View {
-        Text(MarketCopy.medianMark)
-            .font(theme.typography.monoLabel)
-            .tracking(Self.medianMarkTracking)
-            .foregroundStyle(theme.colors.textQuiet)
-            .fixedSize()
-            .accessibilityLabel(MarketCopy.medianAskingPriceLabel(cents: step.medianCents))
     }
 
     // MARK: - The seam
@@ -299,6 +254,47 @@ struct MarketValueSlider: View {
     }
 }
 
+/// The low end's amount, the median's word and the high end's amount, each under
+/// its own mark. One that would run into another takes the next line: the word
+/// when the median is near an end, or an amount at a large text size.
+private struct SliderCaptions: Layout {
+    /// The median's place, as a share of the track.
+    let medianShare: CGFloat
+    private let gap: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        return CGSize(width: width, height: frames(within: width, subviews: subviews).map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, frames(within: bounds.width, subviews: subviews)) {
+            subview.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size)
+            )
+        }
+    }
+
+    private func frames(within width: CGFloat, subviews: Subviews) -> [CGRect] {
+        let sizes = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+        let lineHeight = sizes.map(\.height).max() ?? 0
+        let last = width - sizes[2].width
+        let places = [0, min(max(medianShare * width - sizes[1].width / 2, 0), width - sizes[1].width), last]
+
+        var frames = [CGRect](repeating: .zero, count: 3)
+        var placed: [CGRect] = []
+        for index in [0, 2, 1] {
+            var frame = CGRect(origin: CGPoint(x: places[index], y: 0), size: sizes[index])
+            while placed.contains(where: { $0.insetBy(dx: -gap, dy: 0).intersects(frame) }) {
+                frame.origin.y += lineHeight
+            }
+            frames[index] = frame
+            placed.append(frame)
+        }
+        return frames
+    }
+}
+
 #Preview {
     @Previewable @State var chosen = 145_000
 
@@ -318,7 +314,7 @@ struct MarketValueSlider: View {
     step.setChosen(chosen)
 
     return ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.raise.ignoresSafeArea()
         MarketValueSlider(step: step, isWanted: false, onChange: { chosen = $0 })
             .padding(.horizontal, 24)
     }

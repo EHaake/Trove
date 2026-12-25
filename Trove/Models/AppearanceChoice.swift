@@ -8,10 +8,11 @@ import Foundation
 enum AppearanceChoice: String, CaseIterable, Sendable {
     case system, light, dark
 
-    /// The only user-facing copy this type owns.
+    /// The only user-facing copy this type owns. The raw values are what is
+    /// saved, so `system` keeps its name under the label "Automatic" (025).
     var displayName: String {
         switch self {
-        case .system: "System"
+        case .system: "Automatic"
         case .light: "Light"
         case .dark: "Dark"
         }

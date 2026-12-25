@@ -28,14 +28,15 @@ struct DesireLevelTests {
         #expect(Set(DesireLevel.allCases.map(\.summary)).count == DesireLevel.allCases.count)
     }
 
-    /// Design's own copy, from the item form and item detail mocks —
-    /// including level 3, which `010`'s refresh renamed from "Undecided".
-    /// Pinned because the last two shipped strings that weren't (the delete
-    /// copy at T010a, "Yours" at T025a) each drifted unnoticed.
-    @Test func usesDesignsWordingWhereDesignProvidedIt() {
-        #expect(DesireLevel.undecided.summary == "On the fence")
-        #expect(DesireLevel.keepingForNow.summary == "Keeping for now")
-        #expect(DesireLevel.absolutelyKeeping.summary == "Absolutely keeping it")
+    /// `025` G10: the spec's five phrases, by the saved number, so a rating
+    /// saved before them still means what it did.
+    ///
+    /// Its mutation: two of the words swapped → red.
+    @Test(arguments: [
+        (1, "Ready to sell"), (2, "Leaning sell"), (3, "On the fence"), (4, "Keeping"), (5, "Never selling"),
+    ])
+    func eachSavedNumberHasTheSpecsWords(number: Int, words: String) {
+        #expect(DesireLevel(rawValue: number)?.summary == words)
     }
 
     // MARK: - The per-level hint (`010`)

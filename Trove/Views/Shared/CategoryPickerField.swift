@@ -11,17 +11,20 @@ import SwiftUI
 /// Takes its suggestions rather than fetching them, so it stays a plain view
 /// with no store access; the owning form supplies them from
 /// `CategoryPathHelper`.
+///
+/// It stands a gutter in from the screen's edges, which its chips reach.
 struct CategoryPickerField: View {
     var label: String = "Category"
     var placeholder: String = "Photography/Cameras"
     let suggestions: [String]
     @Binding var categoryPath: String
-    /// Draws the same rust border the other required fields use when a save
+    /// Draws the same red rule the other required fields use when a save
     /// was rejected. Without it a form can name category as missing while the
     /// field itself looks perfectly fine.
     var isInvalid: Bool = false
 
     @Environment(\.theme) private var theme
+    @Environment(\.fieldArrangement) private var arrangement
     @FocusState private var isFocused: Bool
 
     /// Separate from `isFocused` on purpose. The text field only exists while
@@ -58,15 +61,15 @@ struct CategoryPickerField: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text(label).monoLabel()
-
-            // A set value reads back as a breadcrumb; typing gets the real
-            // field, slashes and all. Tapping the read-out returns to editing.
-            if showsReadOut {
-                readOut
-            } else {
-                textField
+        VStack(alignment: .leading, spacing: 10) {
+            LabelledField(label) {
+                // A set value reads back as a breadcrumb; typing gets the real
+                // field, slashes and all. Tapping the read-out returns to editing.
+                if showsReadOut {
+                    readOut
+                } else {
+                    textField
+                }
             }
 
             if !matches.isEmpty {
@@ -74,15 +77,15 @@ struct CategoryPickerField: View {
                 // Wrapping made the field's height jump around as the user
                 // typed and the match count changed.
                 ScrollViewReader { proxy in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(matches, id: \.self) { path in
-                                chip(path).id(path)
-                            }
+                    // To the screen's edges, with the form's margin inside: a
+                    // scroll view catches no tap outside its frame.
+                    ChipScroll(inset: theme.metrics.gutter) {
+                        ForEach(matches, id: \.self) { path in
+                            chip(path).id(path)
                         }
-                        .padding(.vertical, 2)
                     }
-                    .scrollClipDisabled()
+                    .padding(.horizontal, -theme.metrics.gutter)
+                    .padding(.top, 4)
                     // Editing an existing item opens with its category already
                     // set, and alphabetically that chip is often off to the
                     // right — where a single row hides it and wrapping didn't.
@@ -139,13 +142,9 @@ struct CategoryPickerField: View {
             isEditingPath = true
         } label: {
             CategoryPathLabel(path: categoryPath)
-                .font(theme.typography.formInput)
-                .foregroundStyle(theme.colors.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, theme.metrics.fieldPaddingVertical)
-                .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-                .background(PlateSurface())
-                .overlay(stateBorder)
+                .font(arrangement.font(in: theme))
+                .foregroundStyle(theme.colors.ink)
+                .fieldLine(isInvalid: isInvalid)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -154,81 +153,26 @@ struct CategoryPickerField: View {
     }
 
     private var textField: some View {
-        TextField(
-            label,
-            text: $categoryPath,
-            prompt: Text(placeholder).foregroundStyle(theme.colors.textInactive)
-        )
-        .focused($isFocused)
-        .font(theme.typography.formInput)
-        .foregroundStyle(theme.colors.textPrimary)
-        .tint(theme.colors.accentBrass)
-        .textInputAutocapitalization(.words)
-        .autocorrectionDisabled()
-        .submitLabel(.done)
-        // The `prompt:` above takes the placeholder slot, which leaves the
-        // field with no accessibility label — VoiceOver would read the example
-        // path as though it were the field's name. The read-out already sets
-        // its own; this is the editing half.
-        .accessibilityLabel(label)
-        .padding(.vertical, theme.metrics.fieldPaddingVertical)
-        .padding(.horizontal, theme.metrics.fieldPaddingHorizontal)
-        .background(PlateSurface())
-        .overlay(stateBorder)
-    }
-
-    /// Focus wins over the invalid state — once the user is fixing the field,
-    /// telling them it's still wrong is noise.
-    ///
-    /// `nil` in the resting state since `010`: the plate's bevel does the
-    /// separating every other field's does, so a border here would say
-    /// "something is going on with this field" when nothing is. What's left
-    /// is state — brass for focus, rust for invalid — matching the rule the
-    /// two form screens' own fields follow.
-    private var borderColor: Color? {
-        if isFocused { return theme.colors.accentBrass }
-        return isInvalid ? theme.colors.accentRust : nil
-    }
-
-    @ViewBuilder
-    private var stateBorder: some View {
-        if let borderColor {
-            RoundedRectangle(cornerRadius: theme.metrics.cardRadius)
-                .strokeBorder(borderColor, lineWidth: theme.metrics.hairline)
-        }
+        TextField(label, text: $categoryPath, prompt: FieldStyle.prompt(placeholder, theme))
+            .textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
+            .submitLabel(.done)
+            // The `prompt:` above takes the placeholder slot, which leaves the
+            // field with no accessibility label — VoiceOver would read the example
+            // path as though it were the field's name. The read-out already sets
+            // its own; this is the editing half.
+            .accessibilityLabel(label)
+            .fieldStyle(categoryPath, hint: placeholder, isInvalid: isInvalid, focus: $isFocused)
     }
 
     private func chip(_ path: String) -> some View {
         let isSelected = path.caseInsensitiveCompare(categoryPath) == .orderedSame
 
-        return Button {
+        return CategoryChip(path: chipLabels[path] ?? path, isSelected: isSelected) {
             categoryPath = path
             isFocused = false
             isEditingPath = false
-        } label: {
-            CategoryPathLabel(
-                path: chipLabels[path] ?? path,
-                separatorColor: isSelected ? theme.colors.accentBrass : theme.colors.textQuiet
-            )
-                .font(theme.typography.secondary)
-                .foregroundStyle(isSelected ? theme.colors.accentBrass : theme.colors.textBody)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(
-                    Capsule().fill(isSelected ? theme.colors.accentBrassTint : Color.clear)
-                )
-                .overlay(
-                    Capsule().strokeBorder(
-                        isSelected ? theme.colors.accentBrass : theme.colors.divider,
-                        lineWidth: theme.metrics.hairline
-                    )
-                )
-                // A clear fill doesn't hit-test: without this an unselected
-                // chip's padding took no tap (009 T014a).
-                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
@@ -259,9 +203,9 @@ private struct CategoryPickerFieldPreview: View {
 
     var body: some View {
         ZStack {
-            Theme.dark.colors.background.ignoresSafeArea()
+            Theme.dark.colors.page.ignoresSafeArea()
             CategoryPickerField(suggestions: Self.samplePaths, categoryPath: $path)
-                .padding(Theme.dark.metrics.screenGutter)
+                .padding(Theme.dark.metrics.gutter)
         }
         .environment(\.theme, .dark)
         .onAppear { path = initialPath }

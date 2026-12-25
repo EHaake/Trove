@@ -18,19 +18,17 @@ final class AppearanceStore {
 
     @ObservationIgnored private let defaults: UserDefaults
 
-    /// The single `UserDefaults` key this store reads and writes. Exposed at
-    /// module scope (not `private`) so `AppearanceStoreTests` can set exactly
-    /// the key the store genuinely reads, rather than re-declaring a matching
-    /// literal that could silently drift out of step and pass vacuously.
-    static let defaultsKey = "appearanceChoice"
+    /// The single `UserDefaults` key this store reads and writes. Renaming it
+    /// loses every saved choice, so `AppearanceStoreTests` types it out.
+    private static let defaultsKey = "appearanceChoice"
 
-    /// Reads the stored raw value now, defaulting to `.dark` when the key is
-    /// absent (a fresh or upgrading install) or holds a string this version
-    /// doesn't recognise (spec criterion 6).
+    /// Reads the stored raw value now, following the iPhone when the key is
+    /// absent (a fresh install, or one that never chose) or holds a string
+    /// this version doesn't recognise (025 criterion 11).
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let raw = defaults.string(forKey: Self.defaultsKey)
-        choice = raw.flatMap(AppearanceChoice.init(rawValue:)) ?? .dark
+        choice = raw.flatMap(AppearanceChoice.init(rawValue:)) ?? .system
     }
 
     private func persist() {

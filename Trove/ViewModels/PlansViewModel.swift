@@ -150,11 +150,9 @@ final class PlansViewModel {
         side == .active ? activeSortOrder.label : completedSortOrder.label
     }
 
-    /// A refused purchase — the fourth host's own property, `015` T012b's
-    /// shape: no `load()` clears it, so the reload the sheet's dismissal
-    /// triggers can't wipe it before the alert reads it. Settable so the
-    /// alert's binding can clear it on OK.
-    var purchaseFailureMessage: String?
+    /// A refused purchase, which the purchase sheet shows — the fourth host's
+    /// own property, `015` T012b's shape: no `load()` clears it.
+    private(set) var purchaseFailureMessage: String?
 
     /// Bumped each time an import lands — see `SyncMonitor.completedImports`.
     var completedImports: Int { syncMonitor.completedImports }
@@ -267,6 +265,7 @@ final class PlansViewModel {
         PurchaseFormViewModel(
             estimatedCostCents: entries[row.rowID]?.estimatedCostCents ?? 0,
             lookingFor: entries[row.rowID]?.lookingFor,
+            currencyCode: entries[row.rowID]?.currencyCode ?? "USD",
             now: now
         )
     }

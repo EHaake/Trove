@@ -10,9 +10,9 @@ import Testing
 /// that happen to agree today.
 @Suite("Sale outcome")
 struct SaleOutcomeTests {
-    /// Breaking even is not a loss — the boundary the colour rule turns on,
-    /// checked either side of it and on it.
-    @Test func isLossTurnsAtZero() {
+    /// Either side of what was paid, and on it. Which of them is a loss is
+    /// `GainOrLossTests`' business.
+    @Test func theOutcomeIsThePriceLessWhatWasPaid() {
         let under = SaleOutcome(salePriceCents: 99_999, purchasePriceCents: 100_000)
         let even = SaleOutcome(salePriceCents: 100_000, purchasePriceCents: 100_000)
         let over = SaleOutcome(salePriceCents: 100_001, purchasePriceCents: 100_000)
@@ -20,34 +20,6 @@ struct SaleOutcomeTests {
         #expect(under.deltaCents == -1)
         #expect(even.deltaCents == 0)
         #expect(over.deltaCents == 1)
-
-        #expect(under.isLoss)
-        #expect(!even.isLoss, "breaking even is not a loss")
-        #expect(!over.isLoss)
-    }
-
-    /// The same boundary for the rule over a *sum* of sales (T017a/S3), which
-    /// the Sold side's summary line and the Dashboard's card both colour off.
-    /// The static form is that rule for a surface handed the realised sum
-    /// alone — `SoldCard` — so it has to turn at the same point.
-    ///
-    /// Mutation: `SaleTotals.isLoss` → `realisedDeltaCents <= 0` turns both
-    /// halves of this red on the ledger that broke even.
-    @Test func totalsIsLossTurnsAtZeroToo() {
-        let loss = SaleTotals(count: 2, proceedsCents: 100_000, realisedDeltaCents: -1)
-        let even = SaleTotals(count: 2, proceedsCents: 100_000, realisedDeltaCents: 0)
-        let gain = SaleTotals(count: 2, proceedsCents: 100_000, realisedDeltaCents: 1)
-
-        #expect(loss.isLoss)
-        #expect(!even.isLoss, "a ledger that broke even is not a loss")
-        #expect(!gain.isLoss)
-
-        #expect(SaleTotals.isLoss(realisedDeltaCents: loss.realisedDeltaCents))
-        #expect(
-            !SaleTotals.isLoss(realisedDeltaCents: even.realisedDeltaCents),
-            "the delta-only form has to break even where the ledger does"
-        )
-        #expect(!SaleTotals.isLoss(realisedDeltaCents: gain.realisedDeltaCents))
     }
 
     private func makeSold(

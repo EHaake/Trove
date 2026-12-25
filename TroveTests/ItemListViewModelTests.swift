@@ -3699,7 +3699,7 @@ struct ItemListViewModelSwipeSaleTests {
     ///
     /// Mutations: `toward: nil` → a plan → the link assertion red; the
     /// selection line dropped from `ItemSaleStore` → the selection assertions
-    /// red. The refusal path is structural, in
+    /// red. The refusal path is
     /// `ItemDetailViewModelTests.aRefusedSaveRollsBackAndReReadsWhatIsStored`.
     @Test func aSaleFromTheSwipeRecordsTheFourFieldsAndMovesTheRow() throws {
         let container = try makeInMemoryContainer()
@@ -3751,8 +3751,8 @@ struct ItemListViewModelSwipeSaleTests {
 
 @Suite("ItemListViewModel — a refused save on the list's own intents")
 struct ItemListViewModelRefusalTests {
-    /// Structural, for the reason `aRefusedSaveRollsBackAndReReadsWhatIsStored`
-    /// gives: an in-memory `save()` can't be made to throw on demand.
+    /// Structural: an in-memory `save()` can't be made to throw on demand, and
+    /// these four don't go through `saveContext`.
     ///
     /// The bug this guards (found during 014's T005): the catch block set
     /// `loadFailureMessage` and then fell through to a `load()` that begins

@@ -371,6 +371,14 @@ A is on the new build. **B is still on the old build.**
   with the result. Also `016` plan.md *As built → What is untested*, and
   `specs/ROADMAP.md`'s `016` status row ("one honest partial named").
 
+- [ ] **3.18 — An item deleted elsewhere while its sale sheet is open.** `025`
+  T019b. **Bug to observe**, if it is one.
+  **Do**: on A, open an item, tap "Mark as sold…" and type a price, but don't
+  confirm. On B, delete that item and give it a minute to sync. On A, confirm.
+  **You should see**: the sheet stays open and says the item is gone. The
+  suspected bug: it closes as if the sale had been saved.
+  **Record**: `specs/025-new-look/tasks.md`, T019b's Done note.
+
 ## Part 4 — long absence and conflicts
 
 - [ ] **4.1 — A plan made on one device while the other deletes all.**
@@ -451,7 +459,7 @@ A is on the new build. **B is still on the old build.**
 `009` — 11 (1.1, 1.2, 2.1, 3.1, 3.2, 3.3, 3.5, 3.10, 4.1, 4.2, 4.3) ·
 `002` — 3 (1.3, 3.7 covering criteria 3 and 12, 3.8) · `013` — 2 (2.2,
 3.9) · `015` — 2 (1.4, 3.4) · `005` — 1 (3.6) · `020` — 2 (3.11,
-3.12) · `021` — 2 (3.13, 3.14) · `016` — 4 (3.15, 3.16, 3.17, 6.1) ·
+3.12) · `021` — 2 (3.13, 3.14) · `016` — 4 (3.15, 3.16, 3.17, 6.1) · `025` — 1 (3.18) ·
 `001` — 2 bugs to observe (1.1's second reading, 5.1).
 
 ## Already done — nothing to run

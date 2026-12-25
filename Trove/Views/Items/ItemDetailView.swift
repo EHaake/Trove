@@ -1,9 +1,9 @@
 import SwiftData
 import SwiftUI
 
-/// A single item, per `design/screens/Trove Item Detail.png`: photos, what
-/// it's worth against what it cost, the dial large and editable, then the
-/// remaining fields.
+/// A single item (`design/tokens.md`, "Item detail"): its name, its photos, what
+/// it's worth against what it cost, how much its owner wants to keep it, then
+/// the remaining fields.
 struct ItemDetailView: View {
     @State private var viewModel: ItemDetailViewModel
     @State private var selectedPhotoIndex = 0
@@ -14,8 +14,10 @@ struct ItemDetailView: View {
     @State private var isConfirmingReturn = false
     /// The match sheet's detent, driven by which phase it is showing.
     @State private var matchDetent: PresentationDetent = .medium
+    @State private var scroll = HeaderScroll()
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
@@ -25,7 +27,7 @@ struct ItemDetailView: View {
 
     var body: some View {
         ZStack {
-            theme.colors.background.ignoresSafeArea()
+            theme.colors.page.ignoresSafeArea()
 
             if let item = viewModel.item {
                 content(for: item)
@@ -33,11 +35,26 @@ struct ItemDetailView: View {
                 missingItem
             }
         }
+        .tabBarFade()
+        // The bar is the system's, with its back button: hiding either one costs
+        // the drag back to the list (`025` T013e tried both). Its ground and its
+        // hairline are the Items list's.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).barGround(scroll)
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Only once there is a name: the bar keeps an item that starts out
+            // empty at no width.
+            if let name = viewModel.item?.name {
+                ToolbarItem(placement: .principal) {
+                    BarTitle(text: name, scroll: scroll)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 overflowMenu
             }
+            .sharedBackgroundVisibility(.hidden)
         }
         .sheet(isPresented: $isEditing, onDismiss: viewModel.load) {
             NavigationStack {
@@ -159,13 +176,16 @@ struct ItemDetailView: View {
     /// sale, or a correction to the one already recorded. Edit never routes
     /// through `markSold`, which would unfund the plan the sale was recorded
     /// toward (plan §5, G21). The sheet is dismissed here, by the host that
-    /// presented it.
-    private func record(_ sale: Sale, from sheet: SaleSheet) {
-        switch sheet {
+    /// presented it, only once the sale is recorded: until then it stays and
+    /// says why.
+    private func record(_ sale: Sale, from sheet: SaleSheet) -> String? {
+        let isRecorded = switch sheet {
         case .mark: viewModel.markSold(sale)
         case .edit: viewModel.editSale(sale)
         }
+        guard isRecorded else { return viewModel.saleFailureMessage }
         viewModel.saleSheet = nil
+        return nil
     }
 
     /// The notice first, once per device, then the picker (spec Decision
@@ -246,54 +266,63 @@ struct ItemDetailView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// Find a photo… — the fetches treatment (outlined brass), the same
-    /// register as Find on Reverb…, reusing the generic word-free chrome
-    /// (plan §6). Sits directly beneath the hero, shown only while
-    /// `canFindPhoto` (no owned photo yet).
+    /// Find a photo…, directly beneath the hero and only while `canFindPhoto`
+    /// (no owned photo yet). A plain text button, though it fetches: it belongs
+    /// to the picture above it (`025` plan §14 D7).
     private var findPhotoAction: some View {
-        Button(action: viewModel.findPhoto) {
-            Text(StockPhotoCopy.findAPhoto)
-                .font(theme.typography.button)
-                .marketOutlinedChrome(fills: true)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("stockphoto.find")
+        Button(StockPhotoCopy.findAPhoto, action: viewModel.findPhoto)
+            .buttonStyle(TroveButtonStyle(.text))
+            .accessibilityIdentifier("stockphoto.find")
     }
 
     /// The page, in its two states (006 plan §5, Q8). The sold one is the
-    /// same page with the Sold mark stamped above it and everything that
+    /// same page with its sale where its value was and everything that
     /// would *act* left out: no Find a photo…, no Market section — a sold
-    /// item has no market value to track — and the dial along for the read
-    /// only.
+    /// item has no market value to track — and the keep rating along for the
+    /// read only.
     ///
     /// The two are spelled out as two branches rather than one flow with
     /// gates sprinkled through it, so "what a sold page shows" is a span
     /// something can be scanned against (`SoldStateWiringTests`) instead of
     /// a rule assembled from four places.
     private func content(for item: Item) -> some View {
-        ScrollView {
+        let headGap: CGFloat = 22, figureGap: CGFloat = 32
+
+        return ScrollView {
             VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
                 if viewModel.isSold {
-                    photoHero
-                    titleBlock(for: item)
+                    VStack(alignment: .leading, spacing: 0) {
+                        titleBlock(for: item)
+                        photoHero(for: item)
+                            .padding(.top, headGap)
 
-                    if let sale = viewModel.sale, let outcome = viewModel.saleOutcome {
-                        SoldMark(sale: sale, outcome: outcome)
+                        if let sale = viewModel.sale, let outcome = viewModel.saleOutcome {
+                            SoldMark(sale: sale, outcome: outcome, currencyCode: item.currencyCode)
+                                .padding(.top, figureGap)
+                        }
+
+                        statPair(for: item)
+                            .padding(.top, 26)
                     }
 
-                    statPair(for: item)
-                    desireCard(for: item, isInteractive: false)
+                    keepSection(for: item, isInteractive: false)
                     details(for: item)
                 } else {
-                    photoHero
+                    VStack(alignment: .leading, spacing: 0) {
+                        titleBlock(for: item)
+                        photoHero(for: item)
+                            .padding(.top, headGap)
 
-                    if viewModel.canFindPhoto {
-                        findPhotoAction
+                        if viewModel.canFindPhoto {
+                            findPhotoAction
+                                .padding(.top, 4)
+                        }
+
+                        valueSection(for: item)
+                            .padding(.top, viewModel.canFindPhoto ? 24 : figureGap)
                     }
 
-                    titleBlock(for: item)
-                    statPair(for: item)
-                    desireCard(for: item, isInteractive: true)
+                    keepSection(for: item, isInteractive: true)
                     details(for: item)
                     marketSection(for: item)
                 }
@@ -302,143 +331,125 @@ struct ItemDetailView: View {
                     DetailSection(title: "Notes") { DetailProse(text: notes) }
                 }
             }
-            .padding(.horizontal, theme.metrics.screenGutter)
-            .padding(.bottom, theme.metrics.sectionGap)
+            .padding(.horizontal, theme.metrics.gutter)
+            .padding(.bottom, TabBarFade.contentEnd)
+            .coordinateSpace(.named(DetailTitle.page))
+        }
+        .scrollEdgeEffectHidden(true, for: .top)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
+            scroll.distance = distance
         }
     }
 
-    private var photoHero: some View {
+    private func photoHero(for item: Item) -> some View {
         PhotoCarousel(
             photos: viewModel.photos,
-            selectedIndex: $selectedPhotoIndex
+            drawing: .matching(categoryPath: item.categoryPath, name: item.name),
+            selectedIndex: $selectedPhotoIndex,
+            isSold: viewModel.isSold
         )
     }
 
     private func titleBlock(for item: Item) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(item.categorySegments.joined(separator: " · ")).monoLabel()
-            Text(item.name)
-                .font(theme.typography.heroFigureSecondary)
-                .foregroundStyle(theme.colors.textPrimary)
-        }
+        DetailTitle(category: item.categorySegments, name: item.name, scroll: scroll)
     }
 
     // MARK: - Value
 
-    /// WORTH NOW and PAID as two bevelled cells split by a hairline seam,
-    /// clipped and shadowed once as a unit — `tokens.md`'s "Item detail" stat
-    /// pair. The seam is the container's own colour showing through the gap,
-    /// which is why the cells carry no radius of their own.
-    private func statPair(for item: Item) -> some View {
-        HStack(spacing: theme.metrics.hairline) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Worth now").monoLabel()
-                if let worth = item.currentValueCents {
-                    Text(worth.formattedAsWholeCurrency(currencyCode: item.currencyCode))
-                        .font(theme.typography.heroFigureSecondary)
-                        .foregroundStyle(theme.colors.accentBrass)
-                } else {
-                    // Design drew only the valued case, but a value is optional
-                    // at creation, so most items pass through this one.
-                    Text("Not yet valued")
-                        .font(theme.typography.body)
-                        .foregroundStyle(theme.colors.textQuiet)
-                        .padding(.vertical, 6)
-                }
-            }
-            .padding(.horizontal, theme.metrics.cardPadding)
-            .padding(.vertical, 15)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .plateBevel()
-
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Paid").monoLabel()
-                Text(item.purchasePriceCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))
-                    .font(theme.typography.monoValue)
-                    .foregroundStyle(theme.colors.textPrimary)
-
-                if let delta = item.valueDeltaCents {
-                    Text(deltaSummary(delta: delta, paid: item.purchasePriceCents))
-                        .font(theme.typography.monoMeta)
-                        .foregroundStyle(delta < 0 ? theme.colors.accentRustText : theme.colors.accentMossText)
-                }
-            }
-            .padding(.horizontal, theme.metrics.cardPadding)
-            .padding(.vertical, 15)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .plateBevel()
+    /// What it is worth, and that against what it cost. VoiceOver reads it as
+    /// one (`design/tokens.md`, "Item detail").
+    private func valueSection(for item: Item) -> some View {
+        let copy = ValueCopy(
+            valueCents: item.currentValueCents, paidCents: item.purchasePriceCents, currencyCode: item.currencyCode
+        )
+        var sentence = AttributedString(copy.sentence)
+        if let change = copy.change, let delta = item.valueDeltaCents {
+            // Only the amount takes the color of a gain or a loss.
+            var amount = AttributedString(change)
+            amount.foregroundColor = theme.colors.color(for: GainOrLoss(deltaCents: delta))
+            sentence = amount + sentence
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .background(theme.colors.divider)
-        .clipShape(RoundedRectangle(cornerRadius: theme.metrics.cardRadius))
-        .shadow(color: theme.colors.plateCastShadow, radius: 3, x: 0, y: 2)
-    }
-
-    /// Design's "+$550 · +19%". The percentage is skipped when the item was
-    /// free, since everything is an infinite gain over nothing.
-    private func deltaSummary(delta: Int, paid: Int) -> String {
-        let amount = "\(delta.formattedAsSignedWholeAmount)"
-        guard paid > 0 else { return "\(amount) vs paid" }
-        let percent = (Double(delta) / Double(paid) * 100).rounded()
-        return "\(amount) · \(delta < 0 ? "−" : "+")\(abs(Int(percent)))%"
-    }
-
-    // MARK: - Desire
-
-    /// - Parameter isInteractive: false on a sold page (plan Q8). The card
-    ///   then drops both of its instructions as well as the gesture: "Tap or
-    ///   drag" would be a lie, and the level's hint line talks about whether
-    ///   to sell the thing, which is settled (Design pass, Decision 11). The
-    ///   dial is handed a constant binding rather than the item's, so not
-    ///   even VoiceOver's adjustable action can write to a sold item.
-    private func desireCard(for item: Item, isInteractive: Bool) -> some View {
-        VStack(alignment: .leading, spacing: theme.metrics.cardPadding) {
-            HStack {
-                Text("Desire to keep").monoLabel()
-                if isInteractive {
-                    Spacer()
-                    Text("Tap or drag").monoLabel(color: theme.colors.textQuiet)
+        return DetailSection(title: ValueCopy.label) {
+            VStack(alignment: .leading, spacing: 8) {
+                if let figure = copy.figure {
+                    PageFigure(text: figure)
+                } else {
+                    // A value is optional at creation, so most items start here.
+                    Text(ValueCopy.notYetValued)
+                        .serif(.heading)
+                        .foregroundStyle(theme.colors.ink)
                 }
+
+                Text(sentence)
+                    .font(theme.typography.italic)
+                    .foregroundStyle(theme.colors.muted)
             }
+        }
+        .accessibilityElement(children: .combine)
+    }
 
-            HStack(spacing: 20) {
-                DesireDial(
-                    value: isInteractive ? desireBinding(for: item) : .constant(item.desireToKeep),
-                    diameter: 116,
-                    isInteractive: isInteractive,
-                    showsScale: true
-                )
-                .padding(.bottom, -DesireDial.emptyBottomInset(diameter: 116))
-                .padding(.top, DesireDial.knobOverhang(diameter: 116))
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(DesireLevel(clamping: item.desireToKeep).summary)
-                        .font(theme.typography.rowTitle)
-                        .foregroundStyle(theme.colors.textPrimary)
-                    // What the rating actually does today — see
-                    // `DesireLevel.detail(isValued:)` for why the mock's
-                    // richer copy was reworded, and when to restore it. It
-                    // goes with the gesture on a sold page: every one of
-                    // these lines is about whether to sell the thing.
-                    if isInteractive {
-                        Text(
-                            DesireLevel(clamping: item.desireToKeep)
-                                .detail(isValued: item.currentValueCents != nil)
-                        )
-                        .font(theme.typography.secondary)
-                        .foregroundStyle(theme.colors.textLabelSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+    /// On a sold page, what it was worth and what it cost, side by side.
+    /// VoiceOver reads each with its label as one.
+    private func statPair(for item: Item) -> some View {
+        StackingRow(alignment: .top, spacing: 18) {
+            StatColumn(label: "Worth now") {
+                if let worth = item.currentValueCents {
+                    stat(worth, in: item.currencyCode)
+                } else {
+                    // The words stand on the line the figure beside them does.
+                    ZStack(alignment: .leadingFirstTextBaseline) {
+                        stat(0, in: item.currencyCode).hidden()
+                        Text(ValueCopy.notYetValued)
+                            .font(theme.typography.italic)
+                            .foregroundStyle(theme.colors.muted)
                     }
                 }
             }
+            .accessibilityElement(children: .combine)
+
+            StatColumn(label: "Paid") {
+                stat(item.purchasePriceCents, in: item.currencyCode)
+            }
+            .accessibilityElement(children: .combine)
+            // Under the other figure it needs more room than a stacked row gives.
+            .padding(.top, typeSize.isAccessibilitySize ? 16 : 0)
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .extrudedPlate()
     }
 
-    /// Editing the dial writes straight through to the item and saves, so the
+    private func stat(_ cents: Int, in currencyCode: String) -> some View {
+        Text(cents.formattedAsWholeCurrency(currencyCode: currencyCode))
+            .serif(.stat)
+            .foregroundStyle(theme.colors.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+    }
+
+    // MARK: - Keep
+
+    /// - Parameter isInteractive: false on a sold page (`006` plan Q8). The
+    ///   numerals are then fixed, and the hint goes, because every hint says
+    ///   whether to sell the thing. The rating also gets a constant binding,
+    ///   so nothing can write to a sold item.
+    private func keepSection(for item: Item, isInteractive: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            RatingField(
+                title: "Keep",
+                count: DesireLevel.allCases.count,
+                value: isInteractive ? desireBinding(for: item) : .constant(item.desireToKeep),
+                word: { DesireLevel(clamping: $0).summary },
+                isInteractive: isInteractive
+            )
+
+            if isInteractive {
+                Text(DesireLevel(clamping: item.desireToKeep).detail(isValued: item.currentValueCents != nil))
+                    .font(theme.typography.italic)
+                    .foregroundStyle(theme.colors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// A tap on a numeral writes straight through to the item and saves, so the
     /// rating behaves like the quick adjustment the brief describes rather
     /// than something needing a trip through the form.
     private func desireBinding(for item: Item) -> Binding<Int> {
@@ -455,32 +466,25 @@ struct ItemDetailView: View {
 
     // MARK: - Remaining fields
 
-    /// Label left, value right, hairline under each row — `tokens.md`'s item
-    /// detail table.
-    ///
-    /// Money and dates stay out of here deliberately: the stat pair above
-    /// already carries them, and the refreshed mock's duplicate rows would
-    /// have the screen state the same figure twice. Notes moved out to their
-    /// own section, which is what the mock does with them.
+    /// No money in here: the figures above already say it.
     @ViewBuilder
     private func details(for item: Item) -> some View {
-        let rows: [(label: String, value: String, isMono: Bool)] = [
-            ("Condition", item.condition.rawValue.capitalized, false),
-            ("Condition notes", item.conditionNotes ?? "", false),
+        let rows: [(label: String, value: String)] = [
+            ("Condition", item.condition.title),
+            ("Condition notes", item.conditionNotes ?? ""),
             (
                 NewOrUsedCopy.detailDateRowLabel(bought: item.bought),
-                item.purchaseDate.formatted(date: .abbreviated, time: .omitted),
-                true
+                item.purchaseDate.formatted(date: .abbreviated, time: .omitted)
             ),
-            ("Bought from", item.purchaseLocation ?? "", false),
-            ("Serial number", item.serialNumber ?? "", true),
+            ("Bought from", item.purchaseLocation ?? ""),
+            ("Serial number", item.serialNumber ?? ""),
         ].filter { !$0.value.isEmpty }
 
         if !rows.isEmpty {
             DetailSection(title: "Details") {
                 VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                        DetailRow(label: row.label, value: row.value, isMono: row.isMono)
+                    ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                        DetailRow(label: row.label, value: row.value, isLast: index == rows.count - 1)
                     }
                 }
             }
@@ -523,11 +527,11 @@ struct ItemDetailView: View {
         VStack(spacing: 8) {
             Text("This item is gone")
                 .font(theme.typography.rowTitle)
-                .foregroundStyle(theme.colors.textPrimary)
+                .foregroundStyle(theme.colors.ink)
             Text("It was deleted somewhere else.")
                 .font(theme.typography.body)
-                .foregroundStyle(theme.colors.textQuiet)
+                .foregroundStyle(theme.colors.muted)
         }
-        .padding(theme.metrics.screenGutter)
+        .padding(theme.metrics.gutter)
     }
 }

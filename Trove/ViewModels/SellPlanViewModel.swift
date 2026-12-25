@@ -33,14 +33,9 @@ final class SellPlanViewModel {
     private(set) var loadFailureMessage: String?
     private(set) var saveFailureMessage: String?
 
-    /// A refused purchase (015 T012b). Its own property rather than the
-    /// share of `saveFailureMessage` §6 gave it: that was right while both
-    /// were invisible, but the purchase alert this screen now shows would
-    /// read a refused *sale* out of a shared property, and this spec's
-    /// non-goals forbid any change to the sale sheet or the sold side.
-    /// Settable so the alert's binding can clear it on OK, the
-    /// `exportFailureMessage` shape; `markSold` is untouched.
-    var purchaseFailureMessage: String?
+    /// A refused purchase (015 T012b), which the purchase sheet shows. Its own
+    /// property, as the sale sheet shows `saveFailureMessage`.
+    private(set) var purchaseFailureMessage: String?
 
     /// The device's own market figures for the owned items, keyed by item —
     /// one fetch per `load()`, the same step every other row surface goes
@@ -64,6 +59,7 @@ final class SellPlanViewModel {
     private let syncMonitor: SyncMonitor
 
     private let now: () -> Date
+    private let saveContext: (ModelContext) throws -> Void
 
     /// Where the history behind a rise comes from. Injected as a closure over
     /// the local store rather than as a protocol because it's one read with
@@ -77,18 +73,22 @@ final class SellPlanViewModel {
     ///     window without waiting a month.
     ///   - history: the item's history points, for the rise behind a rising
     ///     candidate. Defaults to the device-local store.
+    ///   - saveContext: makes a sale's save, and is there for the tests, as the
+    ///     item form's is.
     init(
         modelContext: ModelContext,
         wishlistItemID: UUID,
         syncMonitor: SyncMonitor = .notSyncing,
         now: @escaping () -> Date = Date.init,
-        history: @escaping (UUID, ModelContext) throws -> [MarketHistoryEntry] = { try MarketLocalStore.historyEntries(for: $0, in: $1) }
+        history: @escaping (UUID, ModelContext) throws -> [MarketHistoryEntry] = { try MarketLocalStore.historyEntries(for: $0, in: $1) },
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
     ) {
         self.modelContext = modelContext
         self.wishlistItemID = wishlistItemID
         self.syncMonitor = syncMonitor
         self.now = now
         self.history = history
+        self.saveContext = saveContext
         self.loadedAt = now()
     }
 
@@ -112,13 +112,13 @@ final class SellPlanViewModel {
     var selectedCount: Int { selectedIDs.count }
 
     /// Whether the selection reaches the estimate — for the quiet colour cue
-    /// spec.md permits, and nothing else.
+    /// spec.md permits, and the word beside it.
     ///
     /// A boolean rather than a figure, deliberately. The spec allows "one tone
     /// once selected value meets or exceeds the cost, another when it doesn't"
     /// while forbidding copy that urges the user to close the gap; a tone needs
-    /// a side, not a distance. Naming it for what's true rather than for what's
-    /// left to do keeps it from growing a caption.
+    /// a side, not a distance. `selectedCaption` says the same side in a word,
+    /// which states a fact and urges nothing (`025` Q7).
     ///
     /// Sales sit on the same side as the selection (006 plan Q14): money
     /// already raised toward this wishlist item is no less real than money a
@@ -130,6 +130,17 @@ final class SellPlanViewModel {
         (selectedCount + soldCount) > 0
             && selectedValueCents + soldValueCents >= estimatedCostCents
     }
+
+    /// The line under the selected total: "3 of 5 items", or "Covered · 3 of 5
+    /// items" once the selection and the sales reach the estimate, so the
+    /// total's green is never the only sign of it (`025` Q7).
+    var selectedCaption: String { selectedValueMeetsCost ? coveredCaption : countCaption }
+
+    /// What `selectedCaption` is, or would be, on a covered plan. The view keeps
+    /// room for it.
+    var coveredCaption: String { "\(SellPlanCopy.covered) · \(countCaption)" }
+
+    private var countCaption: String { "\(selectedCount) of \(candidates.count) items" }
 
     // MARK: - The Sold figure
 
@@ -450,15 +461,20 @@ final class SellPlanViewModel {
     /// selection by the time `load()` re-reads them; `load()` also drops it
     /// from the pool, since it is sold now.
     ///
-    /// Returns false on a refused save, which rolls back.
+    /// Returns false when nothing was recorded, and `saveFailureMessage` says why.
+    /// A refused save rolls back.
     @discardableResult
     func markSold(_ item: Item, sale: Sale) -> Bool {
         saveFailureMessage = nil
         // Nothing is sold from a completed plan's record (009 plan Q11).
-        guard !isCompleted else { return false }
+        // It can become one while the sheet is open, bought on another device.
+        guard !isCompleted else {
+            saveFailureMessage = SaleCopy.planCompleted
+            return false
+        }
         do {
             try ItemSaleStore.markSold(item, sale: sale, toward: wishlistItem, at: now(), in: modelContext)
-            try modelContext.save()
+            try saveContext(modelContext)
         } catch {
             // `rollback()` discards every pending change on the shared
             // context, not only this intent's — the same recovery
@@ -480,7 +496,9 @@ final class SellPlanViewModel {
     /// blank when it doesn't, today's date. One seeding rule for both hosts —
     /// the clock is this screen's injected one, so a test can pin the date.
     func makeSaleFormViewModel(for item: Item) -> SaleFormViewModel {
-        SaleFormViewModel(mode: .mark, prefill: nil, currentValueCents: item.currentValueCents, now: now)
+        SaleFormViewModel(
+            mode: .mark, prefill: nil, currentValueCents: item.currentValueCents, currencyCode: item.currencyCode, now: now
+        )
     }
 
     // MARK: - Marking this plan's wanted entry bought (015)
@@ -494,7 +512,8 @@ final class SellPlanViewModel {
     /// four hosts equal.
     func makePurchaseFormViewModel() -> PurchaseFormViewModel {
         PurchaseFormViewModel(
-            estimatedCostCents: estimatedCostCents, lookingFor: wishlistItem?.lookingFor, now: now
+            estimatedCostCents: estimatedCostCents, lookingFor: wishlistItem?.lookingFor,
+            currencyCode: wishlistItem?.currencyCode ?? "USD", now: now
         )
     }
 
@@ -509,13 +528,9 @@ final class SellPlanViewModel {
     /// been bought would only repopulate it to be thrown out.
     ///
     /// Reports a refusal in `purchaseFailureMessage`, its own property and
-    /// not `markSold`'s `saveFailureMessage` (T012b). §6 shared the two
-    /// because two intents on one screen should read alike, which was right
-    /// while neither was rendered; now that this one has an alert, sharing
-    /// would surface a refused *sale* through it, and this spec's non-goals
-    /// forbid any change to the sale sheet or the sold side. Neither
-    /// property is cleared by `load()`, so the message still outlives the
-    /// reload below.
+    /// not `markSold`'s `saveFailureMessage` (T012b): each sheet shows the one
+    /// it asked for. Neither property is cleared by `load()`, so the message
+    /// still outlives the reload below.
     ///
     /// Returns false on a refused save, which rolls back.
     @discardableResult

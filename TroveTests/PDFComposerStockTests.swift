@@ -125,8 +125,9 @@ struct PDFComposerStockTests {
 
         #expect(text.contains("Leica M6"))
         #expect(text.contains(author), "the credit's author never reached the page")
-        // Single unbreakable words from the other two segments, for the same
-        // line-wrapping reason the author is one token.
+        // Short pieces of the other two segments, for the same line-wrapping
+        // reason the author is one token. "BY-SA" can still wrap at its hyphen,
+        // and would fail here with nothing lost from the page.
         #expect(text.contains("Wikimedia"), "the credit's source never reached the page")
         #expect(text.contains("BY-SA"), "the credit's licence never reached the page")
     }

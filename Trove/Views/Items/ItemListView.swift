@@ -10,7 +10,7 @@ private enum ExportFormat: Hashable {
     case pdf
 }
 
-/// Browse owned gear, per `design/screens/Trove Item List.png`.
+/// The collection: what is owned, and what has been sold.
 struct ItemListView: View {
     @State private var viewModel: ItemListViewModel
     @State private var isAddingItem = false
@@ -38,6 +38,11 @@ struct ItemListView: View {
     /// taps a chip themselves — their finger already put it where they can see
     /// it, and sliding it out from under them would be motion for nothing.
     @State private var chipToReveal: String?
+
+    /// Whether a request from another tab still has to take the list to its top.
+    @State private var returnsToTop = false
+
+    @State private var scroll = HeaderScroll()
 
     /// The un-valued chip's scroll id. Not a category path, so it can't
     /// collide with one — no real path is empty *and* prefixed like this.
@@ -80,66 +85,34 @@ struct ItemListView: View {
 
     var body: some View {
         ZStack {
-            theme.colors.background.ignoresSafeArea()
+            theme.colors.page.ignoresSafeArea()
 
-            // Title, summary, search and filter chips stay put; only the rows
-            // move. Standing layout rule in plan.md — the wishlist follows it
-            // too. Losing the running total, the query and the active filter
-            // the moment you scroll is what it's there to prevent.
-            VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                        .padding(.horizontal, theme.metrics.screenGutter)
-                        // The meta line's lower half of `headerGapBelow` (018
-                        // spec Decision 22): the header takes the other half
-                        // above the meta line, so the line sits midway and the
-                        // search field — or, on a side with nothing to narrow,
-                        // the empty state — stays where it was.
-                        .padding(.bottom, MetaLineSpacing.split(before: headerGapBelow))
-
-                    // Controls for narrowing a list need a list to narrow. On a
-                    // first run they were a search field over nothing and a
-                    // lone "All" chip, both of which made the screen look like
-                    // it had lost something rather than not started yet. Since
-                    // 014 the Sold side narrows too, so the rule is the same on
-                    // both sides and the view model owns the reading of it: the
-                    // side on screen has something to narrow (014 plan Q10).
-                    if viewModel.offersNarrowingControls {
-                        VStack(alignment: .leading, spacing: theme.metrics.controlRowGap) {
-                            SearchField(placeholder: "Search name or serial", text: $viewModel.searchText)
-                                .padding(.horizontal, theme.metrics.screenGutter)
-
-                            // Full-bleed so chips scroll off the edge rather than
-                            // stopping at the gutter; the gutter moves inside.
-                            categoryChips
-                        }
-                        // Only as much space as sits between two rows. A full
-                        // section gap here on top of each card's own padding
-                        // read as a hole between the chips and the list. On a
-                        // side with nothing to narrow the header's own padding
-                        // is the whole gap.
-                        .padding(.bottom, theme.metrics.listRowGap)
+            ScrollViewReader { proxy in
+                TabList("Items", tab: .items, scroll: scroll) {
+                    metaLine
+                } controls: {
+                    controls
+                } empty: {
+                    if let reason = viewModel.emptyReason {
+                        emptyState(reason)
                     }
-                }
-                .padding(.top, theme.metrics.sectionGap)
-                .background(theme.colors.background)
-
-                // Outside the scroll view on purpose: there's nothing to
-                // scroll, and a centred block only reads as centred if it
-                // takes the whole space the rows would have.
-                if let reason = viewModel.emptyReason {
-                    emptyState(reason)
-                } else {
+                } rows: {
                     rows
                 }
+                // Both, as for the chips: a request can land before the list
+                // is there.
+                .onAppear { returnToTop(using: proxy) }
+                .onChange(of: returnsToTop) { returnToTop(using: proxy) }
             }
+            .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
-        // Floats over the rows on purpose — see plan.md's Navigation section.
-        // The list scrolls right to the bottom underneath it.
+        .tabBarFade()
+        // Floats over the rows on purpose: they pass under its glass as they
+        // scroll, and end clear of it (`TabList`).
         .overlay(alignment: .bottomTrailing) {
             AddButton(label: "Add item") { isAddingItem = true }
-                .padding(.trailing, theme.metrics.screenGutter)
-                .padding(.bottom, theme.metrics.sectionGap)
+                .padding(.trailing, theme.metrics.gutter)
+                .padding(.bottom, theme.metrics.addButtonBottom)
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
@@ -151,7 +124,7 @@ struct ItemListView: View {
         // couldn't see, so `popToItemsRoot()` left a tapped-open detail
         // sitting on top of the narrowed list the dashboard had asked for.
         // One path, one destination, and the router's pop clears everything.
-        .navigationDestination(for: UUID.self) { itemID in
+        .tabDestination(for: UUID.self) { itemID in
             ItemDetailView(modelContext: modelContext, itemID: itemID)
         }
         // Owned here rather than by a parent so dismissing the form can
@@ -179,8 +152,9 @@ struct ItemListView: View {
             SaleFormView(
                 viewModel: viewModel.makeSaleFormViewModel(for: item),
                 confirm: { sale in
-                    viewModel.markSold(item, sale: sale)
+                    guard viewModel.markSold(item, sale: sale) else { return viewModel.loadFailureMessage }
                     itemBeingSold = nil
+                    return nil
                 },
                 cancel: { itemBeingSold = nil }
             )
@@ -203,7 +177,7 @@ struct ItemListView: View {
             // host, under `ThemedRoot`, never from inside the sheet.
             .preferredColorScheme(appearanceStore.choice.sheetColorScheme(device: systemColorScheme))
         }
-        // Values can change on the detail screen — an edit, or the dial — so
+        // Values can change on the detail screen — an edit, or the rating — so
         // the list refetches whenever it comes back into view.
         // Applied here rather than written into the view model by the router:
         // navigation asks, the screen decides how to show it.
@@ -337,271 +311,106 @@ struct ItemListView: View {
         }
     }
 
-    /// A `List` for the same reasons the wishlist's is one — swipe actions
-    /// now, drag reordering at T027 — with everything visible overridden so it
-    /// reads as the same card stack the `LazyVStack` used to draw. The styling
-    /// mirrors `WishlistView.rows` line for line, deliberately: the two list
-    /// screens are one pattern, not two (T012).
-    private var ownedRows: some View {
-        List {
-            ForEach(viewModel.items, id: \.persistentModelID) { item in
-                ItemRow(item: item, trend: viewModel.trend(for: item.id))
-                    // The screen's own background, not `.clear`, and not
-                    // decoration: at rest they're pixel-identical (the screen
-                    // shows through either way), but the reorder lift
-                    // snapshots the row *with* this background. Clear-backed,
-                    // UIKit substitutes an opaque black plateau behind the
-                    // snapshot and the row floats as an edge-to-edge black
-                    // slab; screen-colored, the slab blends into the screen
-                    // and only the plate reads as picked up. Verified on film
-                    // both ways (2026-08-30).
-                    .listRowBackground(theme.colors.background)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(
-                        top: theme.metrics.listRowGap / 2,
-                        leading: theme.metrics.listRowInset,
-                        bottom: theme.metrics.listRowGap / 2,
-                        trailing: theme.metrics.listRowInset
-                    ))
-                    .contentShape(Rectangle())
-                    // Tap-gesture navigation, same as the wishlist: inside a
-                    // List a `NavigationLink` row brings its own styling, and
-                    // the row is already the whole tap target. Pushed through
-                    // the router's bound path — not view-local state — so a
-                    // cross-tab pop (`popToItemsRoot`) can actually clear it.
-                    .onTapGesture { router.itemsPath.append(item.id) }
-                    // Stages, never deletes — the alert commits through the
-                    // view model (T015). A full swipe triggers the same
-                    // staging, so the farthest gesture still can't skip the
-                    // consequence line.
-                    .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) {
-                            pendingDeletion = item
-                        } label: {
-                            // Design's own glyphs (T036), not SF Symbols —
-                            // template-rendered from `design/icons/`.
-                            Label { Text(ItemDeleteCopy.confirm) } icon: { Image("ActionDelete") }
-                        }
-                        // Explicit, not redundant: ContentView's brass .tint
-                        // cascades into swipe buttons and overrides the
-                        // destructive role's default red. Every swipe action
-                        // must color itself from tokens.md's "Swipe-action
-                        // rows" table for the same reason — rust stays the
-                        // one consequential color on a swiped-open row.
-                        .tint(theme.colors.accentRust)
-                    }
-                    // Edit nearest the edge, Copy second — the design mock's
-                    // order, and Edit is what a full swipe triggers. Neutral
-                    // tints per tokens.md, so rust keeps the only
-                    // consequential color on a swiped-open row.
-                    .swipeActions(edge: .leading) {
-                        Button {
-                            itemBeingEdited = item
-                        } label: {
-                            Label { Text("Edit") } icon: { Image("ActionEdit") }
-                        }
-                        .tint(theme.colors.divider)
-                        // 014 criterion 1: Mark as sold… between Edit and
-                        // Copy, so Edit stays nearest the edge and a full
-                        // swipe still edits (spec Decision 2). "Sell" is the
-                        // visible word — "Mark as sold" doesn't fit the 76 pt
-                        // action beside a glyph — and `markAsSold`, the menu
-                        // row's own name, is what VoiceOver says, so the same
-                        // action is announced the same way from both places
-                        // (criterion 12). Brass mid-tone, the one brass that
-                        // reads mid in both appearances: not rust, which stays
-                        // the only consequential colour on a swiped-open row,
-                        // and not a third neutral, which would leave three grey
-                        // buttons with no legible middle.
-                        Button {
-                            itemBeingSold = item
-                        } label: {
-                            Label { Text(SaleCopy.swipeSell) } icon: { Image("ActionSell") }
-                        }
-                        .tint(theme.colors.accentBrassMid)
-                        .accessibilityLabel(SaleCopy.markAsSold)
-                        // "Copy" on screen, "Duplicate" in code — Design's
-                        // chosen string, per plan.md's Resolved decisions
-                        // (the refreshed export's DUPLICATE is outdated
-                        // text, confirmed at the Phase 7 review).
-                        Button {
-                            viewModel.duplicate(id: item.id)
-                        } label: {
-                            Label { Text("Copy") } icon: { Image("ActionDuplicate") }
-                        }
-                        .tint(theme.colors.surfaceInset)
-                    }
-                    // VoiceOver's route into reordering. The drag gesture
-                    // below has no accessible equivalent of its own, and the
-                    // edit mode that natively carries Move Up/Move Down left
-                    // at T028a — these named actions are what keeps spec.md's
-                    // "reordering is VoiceOver-reachable on both lists"
-                    // criterion true, invisibly. Gated on `canReorder` alone,
-                    // never on the row's position: an earlier position-aware
-                    // version changed this block's structure while a drag
-                    // settled, and the List answered by painting the
-                    // pre-drag order over the committed move (T029b's
-                    // bisect pinned it). The ends of the list are handled
-                    // inside `moveUp`/`moveDown`, which no-op there.
-                    .accessibilityActions {
-                        if viewModel.canReorder {
-                            Button("Move up") { viewModel.moveUp(id: item.id) }
-                            Button("Move down") { viewModel.moveDown(id: item.id) }
-                        }
-                    }
-            }
-            // Attached only while Custom is the active, unnarrowed view —
-            // `nil` detaches the gesture entirely, so reordering is hidden,
-            // not just disabled, everywhere it wouldn't be meaningful (T027).
-            // The view model's own guard stays as the second line of defense.
-            .onMove(perform: viewModel.canReorder ? { source, destination in
-                viewModel.move(fromOffsets: source, toOffset: destination)
-            } : nil)
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        // No bottom margin, deliberately — the add button and the tab bar sit
-        // over the last row or two when scrolled fully down. Same rule as
-        // `WishlistView.rows`, recorded in plan.md's Navigation section.
-        //
-        // No `\.editMode` here, deliberately. An interim build wired it to
-        // `canReorder`, which put drag handles on every row and silenced the
-        // swipe actions whenever Custom was active — spec.md's reorder flow
-        // records why that left: Custom only *allows* the long-press drag.
-        // VoiceOver reorders through the rows' named actions instead.
+    private func returnToTop(using proxy: ScrollViewProxy) {
+        guard returnsToTop else { return }
+        proxy.scrollTo(TabListHeader.id, anchor: .top)
+        returnsToTop = false
     }
 
-    /// The Sold side's rows: the same `List` chrome and the same delete
-    /// staging, and nothing else (plan §4, P16). No leading swipe — there is
-    /// no Edit or Copy for a sale on this screen, both of which live on the
-    /// item's own page — and no `onMove`, because Sold-side order is the sale
-    /// dates', not the person's.
+    private var ownedRows: some View {
+        OwnedRows(
+            rows: viewModel.items.map { (item: $0, trend: viewModel.trend(for: $0.id)) },
+            canReorder: viewModel.canReorder,
+            openPage: openPage(of:),
+            askToDelete: { pendingDeletion = $0 },
+            edit: { itemBeingEdited = $0 },
+            sell: { itemBeingSold = $0 },
+            copy: { viewModel.duplicate(id: $0.id) },
+            move: { viewModel.move(fromOffsets: $0, toOffset: $1) },
+            moveUp: { viewModel.moveUp(id: $0.id) },
+            moveDown: { viewModel.moveDown(id: $0.id) }
+        )
+    }
+
     private var soldRows: some View {
-        List {
-            // Keyed on the store row, not the Trove ID: two sold items can
-            // share an id, and SwiftUI draws the first one's content in every
-            // row that repeats it (`021` plan §1).
-            ForEach(viewModel.soldItems, id: \.persistentModelID) { item in
-                SoldItemRow(item: item)
-                    .listRowBackground(theme.colors.background)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(
-                        top: theme.metrics.listRowGap / 2,
-                        leading: theme.metrics.listRowInset,
-                        bottom: theme.metrics.listRowGap / 2,
-                        trailing: theme.metrics.listRowInset
-                    ))
-                    .contentShape(Rectangle())
-                    // The sold item's page is the same page, read-only (T014),
-                    // and it is reached the same way — through the router's
-                    // bound path, so a cross-tab pop can clear it.
-                    .onTapGesture { router.itemsPath.append(item.id) }
-                    // Stages into the same alert the Owned side stages into,
-                    // which says what a sold item's deletion costs through
-                    // `ItemDeleteCopy.message(isSold:)`.
-                    .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) {
-                            pendingDeletion = item
-                        } label: {
-                            Label { Text(ItemDeleteCopy.confirm) } icon: { Image("ActionDelete") }
-                        }
-                        .tint(theme.colors.accentRust)
-                    }
-            }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        SoldRows(items: viewModel.soldItems, openPage: openPage(of:), askToDelete: { pendingDeletion = $0 })
+    }
+
+    /// Pushed through the router's bound path, not view-local state, so a
+    /// cross-tab pop (`popToItemsRoot`) can actually clear it.
+    private func openPage(of item: Item) {
+        router.itemsPath.append(item.id)
     }
 
     // MARK: - Header
 
-    /// What the screen puts under the header: the search field a section gap
-    /// below it, or — on a side with nothing to narrow — the list's row gap
-    /// (018 spec Decision 22). The header centres its meta line in it.
-    private var headerGapBelow: CGFloat {
-        viewModel.offersNarrowingControls ? theme.metrics.sectionGap : theme.metrics.listRowGap
-    }
-
-    private var header: some View {
-        ItemsListHeader(title: "Items", gapBelow: headerGapBelow) {
-            metaLine
-        } trailing: {
-            // Nothing to sort on an empty list, so the sort badge still
-            // hides — but the "…" shows regardless since 012 (criterion 1,
-            // superseding 011's hide-when-empty rule): its menu carries
-            // Import and, since 013, Settings — where the blank template
-            // now lives — and the fresh install with a spreadsheet in hand
-            // is exactly who they serve. Guarded from both directions —
-            // ImportWiringTests' brace-span scan and the empty-collection
-            // UI test.
-            // Sort By stands on both sides since 014 (criterion 3), under the
-            // same gate the search field and the chips use — one spelling, in
-            // both places, so a side can't end up with one narrowing control
-            // and not the others. The gate, `sortControl` and
-            // `overflowControl` stay spelled here rather than moving into
-            // `ItemsListHeader` with the layout: this file is what G20's and
-            // `ImportWiringTests`' brace-span scans read.
-            //
-            // The row is Sort By · side toggle · "…" (018 Decisions 19 and
-            // 20): the toggle sits beside the "…", outside the narrowing gate
-            // — so it is there over an empty Owned side (a person whose only
-            // item is now sold) exactly as over a full one (006 plan §4), and
-            // never moves relative to the "…" when Sort By comes and goes. Never bound to `side`: a tap asks `show(_:)`
-            // for the other side, which sets it and reloads — and since 014
-            // that is the whole of it, because each side keeps its own
-            // search, chip and sort while the other is visited (014 plan Q3).
-            // The row keeps its ideal width, so a glass label never wraps.
-            HStack(spacing: 8) {
-                if viewModel.offersNarrowingControls {
-                    sortControl
-                }
-                SideToggle(side: viewModel.side, select: { viewModel.show($0) })
-                overflowControl
+    /// The pinned bar. The "…" shows over an empty list too: Import and
+    /// Settings are for a fresh install as well (012 criterion 1). Sort hides
+    /// with the search field and the chips.
+    private var bar: some View {
+        HeaderBar(title: "Items", scroll: scroll) {
+            if viewModel.offersNarrowingControls {
+                sortControl
             }
-            .fixedSize(horizontal: true, vertical: false)
+        } trailing: {
+            overflowControl
         }
     }
 
-    /// The line under the title: the Owned side's running total, or the Sold
-    /// side's summary — which reads "0 sold · $0" until something has been
-    /// sold rather than vanishing (spec Decision 13, replacing Decision 11).
-    ///
-    /// Both branches are one `.monoLabel()` line and neither is conditional,
-    /// so the slot is the same height on either side and the list below
-    /// never moves. Unconditional was never the whole of it, though:
-    /// the slot is *one* line only because `ItemsListHeader` gives the line
-    /// the header's full width (014 plan Q18). While it stood beside the
-    /// badges, the width they left it wrapped the Sold summary and pushed
-    /// the switch 13.67 pt down on that side alone — which is what T010's
-    /// device pass measured, and what `ItemListHeaderLayoutTests` (G38) and
-    /// the Sold-card UI test (G39) now measure instead of asserting.
+    /// What stands between the title and the rows. The tabs are outside
+    /// the narrowing gate, so an empty side keeps the way back. Never bound to
+    /// `side`: a tap asks `show(_:)`, and each side keeps its own search, chip
+    /// and sort (014 plan Q3).
+    @ViewBuilder
+    private var controls: some View {
+        SideTabs(side: viewModel.side, select: { viewModel.show($0) })
+            .padding(.top, 18)
+            .padding(.horizontal, theme.metrics.gutter)
+
+        // Controls for narrowing a list need a list to narrow, on either
+        // side (014 plan Q10): over nothing, a search field and a lone "All"
+        // chip looked like something lost.
+        if viewModel.offersNarrowingControls {
+            SearchField(placeholder: "Search name or serial", text: $viewModel.searchText)
+                .padding(.horizontal, theme.metrics.gutter)
+                .padding(.top, 14)
+
+            // Full-bleed so chips scroll off the edge rather than
+            // stopping at the gutter; the gutter moves inside.
+            categoryChips
+                .padding(.top, 14)
+                .padding(.bottom, 10)
+        }
+    }
+
+    /// The line over the title: the Owned side's running total, or the Sold
+    /// side's summary, which reads "0 sold · $0" until something has been sold.
+    /// Neither is conditional, so the tabs stand at one height on both sides.
     @ViewBuilder
     private var metaLine: some View {
         switch viewModel.side {
         case .owned:
-            Text(summaryLine).monoLabel()
+            Text(summaryLine).eyebrow()
         case .sold:
-            Text(soldMeta(viewModel.soldSummaryLine)).monoLabel()
+            Text(soldMeta(viewModel.soldSummaryLine)).eyebrow()
         }
     }
 
-    /// The sold summary with its realised part in moss or rust — the Design
-    /// pass's one emphasis in this line, applied the way `SoldMark` lifts the
-    /// price inside `SaleCopy.saleLine`: to the composed string's third
+    /// The sold summary with its realised part in a gain or loss color — the Design
+    /// pass's one emphasis in this line, applied the way `SoldCard` lifts its
+    /// proceeds: to the composed string's third
     /// component, rather than by formatting a second copy of the figure here
     /// where it could drift from the one the Dashboard card shows.
     ///
-    /// The sign is read off the totals through `SaleTotals.isLoss` — the one
-    /// home for the rule over a sum of sales, which the Dashboard's card
-    /// reads too, rather than a `< 0` spelled out again in a view.
+    /// The color is `GainOrLoss`'s, as in the Dashboard's card.
     private func soldMeta(_ line: String) -> AttributedString {
         var attributed = AttributedString(line)
         let parts = line.components(separatedBy: SaleCopy.separator)
             .map { $0.trimmingCharacters(in: .whitespaces) }
         guard parts.count > 2, let realised = attributed.range(of: parts[2]) else { return attributed }
-        attributed[realised].foregroundColor = viewModel.soldTotals.isLoss
-            ? theme.colors.accentRustText
-            : theme.colors.accentMossText
+        attributed[realised].foregroundColor = theme.colors.color(
+            for: GainOrLoss(deltaCents: viewModel.soldTotals.realisedDeltaCents)
+        )
         return attributed
     }
 
@@ -739,6 +548,7 @@ struct ItemListView: View {
         case .sold:
             viewModel.show(.sold)
         }
+        returnsToTop = true
         router.clearItemsRequest()
     }
 
@@ -753,20 +563,16 @@ struct ItemListView: View {
     /// see is worse than one you can't set. Found at T044.
     private var categoryChips: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    if viewModel.showsOnlyUnvalued {
-                        unvaluedChip.id(Self.unvaluedChipID)
-                    }
-                    chip(label: "All", path: "").id("")
-                    ForEach(viewModel.categoryOptions, id: \.self) { path in
-                        chip(label: viewModel.categoryLabels[path] ?? path, path: path)
-                            .id(path)
-                    }
+            ChipScroll(inset: theme.metrics.gutter) {
+                if viewModel.showsOnlyUnvalued {
+                    unvaluedChip.id(Self.unvaluedChipID)
                 }
-                .padding(.horizontal, theme.metrics.screenGutter)
+                chip(label: "All", path: "").id("")
+                ForEach(viewModel.categoryOptions, id: \.self) { path in
+                    chip(label: viewModel.categoryLabels[path] ?? path, path: path)
+                        .id(path)
+                }
             }
-            .scrollClipDisabled()
             // Both hooks, because the request can land either before this row
             // exists (arriving on a tab that hasn't been shown yet) or while
             // it's already on screen. Whichever fires second finds the pending
@@ -791,63 +597,32 @@ struct ItemListView: View {
     /// The un-valued filter's own chip. It has no off-switch anywhere else —
     /// it arrives from the dashboard rather than from a control on this screen
     /// — and a filter the user can't see or clear is worse than one they can't
-    /// set. Shown only while it's on, and tapping it clears it.
+    /// set. Shown only while it's on, and tapping it clears it. Brass rather
+    /// than red, because nothing is lost (`025` Q8).
     private var unvaluedChip: some View {
-        Button {
+        ChoiceChip(isSelected: false) {
             viewModel.showsOnlyUnvalued = false
             viewModel.load()
-        } label: {
+        } content: {
             HStack(spacing: 6) {
                 Text("Not yet valued")
-                Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
+                Image(systemName: "xmark").imageScale(.small)
             }
-            .font(theme.typography.secondary)
-            .foregroundStyle(theme.colors.accentRustText)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .background(Capsule().fill(theme.colors.surface))
-            .overlay(
-                Capsule().strokeBorder(theme.colors.accentRust, lineWidth: theme.metrics.hairline)
-            )
+            .foregroundStyle(theme.colors.brass)
         }
-        .buttonStyle(.plain)
         .accessibilityLabel("Clear the not-yet-valued filter")
     }
 
     private func chip(label: String, path: String) -> some View {
         let isSelected = viewModel.categoryFilter == path && !viewModel.showsOnlyUnvalued
 
-        return Button {
+        return CategoryChip(path: label, isSelected: isSelected) {
             viewModel.categoryFilter = path
             // Picking any category chip — "All" included — steps out of the
             // un-valued view, so "All" always means all.
             viewModel.showsOnlyUnvalued = false
             viewModel.load()
-        } label: {
-            CategoryPathLabel(
-                path: label,
-                separatorColor: isSelected ? theme.colors.accentBrass : theme.colors.textQuiet
-            )
-                .font(theme.typography.secondary)
-                .foregroundStyle(isSelected ? theme.colors.accentBrass : theme.colors.textBody)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(
-                    Capsule().fill(isSelected ? theme.colors.accentBrassTint : Color.clear)
-                )
-                .overlay(
-                    Capsule().strokeBorder(
-                        isSelected ? theme.colors.accentBrass : theme.colors.divider,
-                        lineWidth: theme.metrics.hairline
-                    )
-                )
-                // A clear fill doesn't hit-test: without this an unselected
-                // chip's padding took no tap (009 T014a).
-                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     // MARK: - Empty

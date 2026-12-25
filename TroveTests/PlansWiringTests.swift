@@ -12,9 +12,10 @@ struct PlansWiringTests {
     // MARK: - The screen (plan §11, G19)
 
     private static let view = "Trove/Views/Plans/PlansView.swift"
+    private static let rows = "Trove/Views/Plans/PlanRows.swift"
 
     /// G19, Q13: Buy from a row is the leading swipe on Active rows only.
-    /// The whole leading block must be one `if viewModel.side == .active`
+    /// The whole leading block must be one `if side == .active`
     /// and nothing else — compared whole, so a button moved outside the gate
     /// (a completed row offering Buy) or an `else` beside it fails — and the
     /// gated button is the Wishlist's Buy: its word, its glyph, the menu row's
@@ -22,13 +23,13 @@ struct PlansWiringTests {
     ///
     /// Mutation (T011): the Buy button moved outside the gate → red.
     @Test func theBuySwipeIsTheLeadingBlockOnActiveRowsOnly() throws {
-        let code = try SourceScan.production(Self.view)
+        let code = try SourceScan.production(Self.rows)
 
         let blocks = SourceScan.closureBodies(after: ".swipeActions(edge: .leading)", in: code)
         try #require(blocks.count == 1, "the plan rows carry \(blocks.count) leading swipe blocks, expected exactly 1")
         let leading = blocks[0].trimmingCharacters(in: .whitespacesAndNewlines)
 
-        let gate = "if viewModel.side == .active"
+        let gate = "if side == .active"
         let gated = SourceScan.closureBodies(after: gate, in: leading)
         try #require(gated.count == 1, "the leading swipe holds \(gated.count) Active gates, expected exactly 1: \(leading)")
         #expect(
@@ -43,19 +44,27 @@ struct PlansWiringTests {
             buy.contains(".accessibilityLabel(PurchaseCopy.markAsBought)"),
             "the Buy button doesn't say the menu row's own name to VoiceOver: \(buy)"
         )
-        #expect(buy.contains("planBeingBought = row"), "the Buy button doesn't stage the row for the purchase sheet: \(buy)")
+        #expect(buy.contains("buy(row)"), "the Buy button hands on no row: \(buy)")
+        #expect(
+            try SourceScan.production(Self.view).contains("buy: { planBeingBought = $0 }"),
+            "the screen doesn't stage the row for the purchase sheet"
+        )
     }
 
     /// G19, Q12: the trailing swipe stages the row for the delete alert and
     /// names nothing about buying.
     @Test func theTrailingSwipeStagesTheDeletionAndNamesNoPurchase() throws {
-        let code = try SourceScan.production(Self.view)
+        let code = try SourceScan.production(Self.rows)
 
         let blocks = SourceScan.closureBodies(after: ".swipeActions(edge: .trailing)", in: code)
         try #require(blocks.count == 1, "the plan rows carry \(blocks.count) trailing swipe blocks, expected exactly 1")
         let trailing = blocks[0]
 
-        #expect(trailing.contains("pendingDeletion = row"), "the trailing swipe doesn't stage the row for the delete alert: \(trailing)")
+        #expect(trailing.contains("askToDelete(row)"), "the trailing swipe hands on no row: \(trailing)")
+        #expect(
+            try SourceScan.production(Self.view).contains("askToDelete: { pendingDeletion = $0 }"),
+            "the screen doesn't stage the row for the delete alert"
+        )
         #expect(!trailing.contains("PurchaseCopy"), "the trailing swipe names PurchaseCopy — buying is the leading swipe's: \(trailing)")
     }
 
@@ -104,129 +113,53 @@ struct PlansWiringTests {
     /// Mutation (T011): `formattedAsWholeCurrency` added to the row → red;
     /// a `.currency(` format added → red.
     @Test func theScreenDrawsNoMoneyAndReachesNoStore() throws {
-        let code = try SourceScan.production(Self.view)
+        let code = try SourceScan.production(Self.view) + SourceScan.production(Self.rows)
         try #require(code.contains("struct PlanRowView"), "the scan read no PlanRowView — wrong file?")
 
         for forbidden in ["formattedAsWholeCurrency", ".currency(", "Cents", "SellPlanStore", "WishlistPurchaseStore"] {
-            #expect(!code.contains(forbidden), "PlansView.swift names `\(forbidden)` — a Plans row shows no money, and writes go through the view model (criterion 8)")
+            #expect(!code.contains(forbidden), "the Plans tab names `\(forbidden)` — a Plans row shows no money, and writes go through the view model (criterion 8)")
         }
     }
 
     /// G19 and Q5: the row draws the view model's lines and composes none of
-    /// its own. G31 (Amendment A, QA2, criterion 20): it draws
-    /// `RowThumbnail(photos: row.photos)` — the file's one thumbnail — in
-    /// `PlanRowView`'s body on every row, inside no `if` or `else`, so a
-    /// completed row keeps the slot an active one has; and no
-    /// `showsThumbnail` survives in the file's code.
+    /// its own. What it draws, and that a row on either side has a picture, is
+    /// `PlansAndSellPlanScreenTests`'.
     ///
-    /// Mutations: a `SellPlanCopy.setAside(` composed in the row → red
-    /// (T011); the thumbnail gated on `!row.isCompleted` → red (T018);
-    /// `RowThumbnail(photos: [])` → red (T018).
-    @Test func theRowDrawsItsLinesAndAThumbnailOnEveryRow() throws {
-        let code = try SourceScan.production(Self.view)
-        let start = try #require(code.range(of: "private struct PlanRowView"), "no PlanRowView in \(Self.view)")
+    /// Mutation (T011): a `SellPlanCopy.setAside(` composed in the row → red.
+    @Test func theRowComposesNoLineOfItsOwn() throws {
+        let code = try SourceScan.production(Self.rows)
+        let start = try #require(code.range(of: "struct PlanRowView"), "no PlanRowView in \(Self.rows)")
         let rowCode = String(code[start.lowerBound...])
 
-        #expect(rowCode.contains("ForEach(row.lines"), "the row doesn't draw `row.lines` — which counts show is the view model's call (Q5)")
-        for member in [
-            "SellPlanCopy.setAside(",
-            "SellPlanCopy.soldToward(",
-            "SellPlanCopy.soldTowardPast(",
-            "SellPlanCopy.nothingSetAside",
-            "SellPlanCopy.covered",
-            "SellPlanCopy.bought(",
-        ] {
-            #expect(!rowCode.contains(member), "PlanRowView composes `\(member)` itself instead of drawing `row.lines` (Q5)")
-        }
-
-        let thumbnail = "RowThumbnail(photos: row.photos)"
-        #expect(
-            code.ranges(of: "RowThumbnail(").count == 1,
-            "PlansView.swift draws \(code.ranges(of: "RowThumbnail(").count) thumbnails, expected exactly 1"
-        )
-        let bodies = SourceScan.closureBodies(after: "var body: some View", in: rowCode)
-        let body = try #require(bodies.first, "no `var body` in PlanRowView")
-        #expect(
-            body.ranges(of: thumbnail).count == 1,
-            "PlanRowView's body draws `\(thumbnail)` \(body.ranges(of: thumbnail).count) times, expected exactly 1 — the view model chose the photos (QA2)"
-        )
-        let branches = SourceScan.closureBodies(after: "if ", in: body)
-            + SourceScan.closureBodies(after: "else", in: body)
-        for branch in branches {
-            #expect(
-                !branch.contains("RowThumbnail("),
-                "the thumbnail sits inside a branch — every row on both sides keeps its slot (criterion 20): {\(branch)}"
-            )
-        }
-        #expect(!code.contains("showsThumbnail"), "PlansView.swift still names `showsThumbnail` — the property is gone (QA2)")
+        #expect(rowCode.contains("row.lines"), "the row doesn't draw `row.lines` — which counts show is the view model's call (Q5)")
+        #expect(!rowCode.contains("SellPlanCopy."), "PlanRowView composes a line itself instead of drawing `row.lines` (Q5)")
     }
 
-    /// G19, criterion 5, and `018` G10: the switch reports through
-    /// `show(_:)` — never bound, which the compiler guards (`SideToggle.side`
-    /// is a `let`, the view model's `side` `private(set)`; the no-`$` leg was
-    /// deleted at `018`'s pre-merge sweep, since it could not fail for a
-    /// behavioural reason) — so changing side reloads and clears nothing; it stands in the header,
-    /// outside the empty-state branch; and since T009a (spec Decision 19) it
-    /// is the glass `SideToggle`, carrying the Plans words, glyphs, label and
-    /// identifier and asking for the other side, read off a toggle built
-    /// through its own `init(side:select:)`. The toggle's body is
-    /// `ItemListSidesWiringTests`' to read.
+    /// G19, criterion 5: the tabs report through `show(_:)`, so changing side
+    /// reloads and clears nothing, and stand outside the empty-state branch, so
+    /// an emptied side keeps the way back. Their words, label and identifier
+    /// are read off tabs built through Plans' own `init(side:select:)`.
     ///
-    /// Mutations (018 T007, re-run on `SideToggle` at T009a): the call moved
-    /// into the empty-state branch → red. (018 sweep): the `select:` closure
-    /// emptied (`{ _ in }`) → red.
-    @Test func theSideToggleReportsThroughShow() throws {
+    /// Mutations: the call moved into the empty-state branch → red; the
+    /// `select:` closure emptied (`{ _ in }`) → red.
+    @Test func theSideTabsReportThroughShow() throws {
         let code = try SourceScan.production(Self.view)
 
-        let calls = SourceScan.argumentLists(of: "SideToggle", in: code)
-        try #require(calls.count == 1, "the screen builds \(calls.count) side switches, expected exactly 1")
-        #expect(calls[0].contains("viewModel.show($0)"), "the switch doesn't report through `viewModel.show`: \(calls[0])")
+        let calls = SourceScan.argumentLists(of: "SideTabs", in: code)
+        try #require(calls.count == 1, "the screen builds \(calls.count) pairs of tabs, expected exactly 1")
+        #expect(calls[0].contains("viewModel.show($0)"), "the tabs don't report through `viewModel.show`: \(calls[0])")
 
         let branches = SourceScan.closureBodies(after: "if let reason = viewModel.emptyReason", in: code)
         try #require(branches.count == 1, "PlansView declares \(branches.count) empty-state branches, expected exactly 1")
         let branch = try #require(branches.first)
         #expect(branch.contains("emptyState(reason)"), "the empty-state branch no longer shows the empty state — wrong span?")
-        #expect(!branch.contains("SideToggle("), "the switch is composed inside the empty-state branch, so an emptied side would lose it")
+        #expect(!branch.contains("SideTabs("), "the tabs are composed inside the empty-state branch, so an emptied side would lose them")
 
-        let active = SideToggle(side: PlansViewModel.Side.active, select: { _ in })
-        let completed = SideToggle(side: PlansViewModel.Side.completed, select: { _ in })
-        #expect(active.side == .active && completed.side == .completed)
-        #expect(active.other == .completed, "a tap on Active doesn't ask for Completed")
-        #expect(completed.other == .active, "a tap on Completed doesn't ask for Active")
-        #expect(
-            active.word(.active) == SellPlanCopy.active && active.word(.completed) == SellPlanCopy.completed,
-            "the Plans toggle's words aren't Active and Completed"
-        )
-        #expect(active.icon(.active) == "clock", "Active's glyph isn't `clock` (Decision 19)")
-        #expect(active.icon(.completed) == "checkmark.circle", "Completed's glyph isn't `checkmark.circle` (Decision 19)")
-        #expect(active.accessibilityLabel == SellPlanCopy.sideSwitchLabel, "the Plans toggle isn't labelled for VoiceOver")
-        #expect(active.identifier == "plans.sideSwitch", "the Plans toggle's identifier changed — the UI tests find it by it")
-    }
-
-    /// Spec Decision 20, as on Items: the control row is Sort By, then the
-    /// side toggle, then the "…" — so the toggle sits beside the "…" whether
-    /// or not Sort By is shown. A fact about the view body no view-model test
-    /// can observe.
-    ///
-    /// Mutation (T009b): the toggle and the sort control swapped → red.
-    @Test func theControlRowIsSortThenToggleThenOverflow() throws {
-        let headers = SourceScan.closureBodies(after: "private var header: some View", in: try SourceScan.production(Self.view))
-        try #require(headers.count == 1, "PlansView declares \(headers.count) headers, expected exactly 1")
-        let header = try #require(headers.first)
-        let rows = SourceScan.closureBodies(after: "HStack(spacing: 8)", in: header)
-        try #require(rows.count == 1, "the header composes \(rows.count) control rows, expected exactly 1: \(header)")
-        let row = try #require(rows.first)
-
-        var starts: [String.Index] = []
-        for part in ["sortControl", "SideToggle(", "overflowControl"] {
-            let found = row.ranges(of: part)
-            try #require(found.count == 1, "the control row names `\(part)` \(found.count) times, expected exactly 1: \(row)")
-            starts.append(found[0].lowerBound)
-        }
-        #expect(
-            starts[0] < starts[1] && starts[1] < starts[2],
-            "the control row isn't Sort By, then the side toggle, then the \"…\" (spec Decision 20): \(row)"
-        )
+        let tabs = SideTabs(side: PlansViewModel.Side.active, select: { _ in })
+        #expect(tabs.sides.map(\.side) == [.active, .completed])
+        #expect(tabs.sides.map(\.word) == [SellPlanCopy.active, SellPlanCopy.completed])
+        #expect(tabs.accessibilityLabel == SellPlanCopy.sideSwitchLabel)
+        #expect(tabs.identifier == "plans.sideSwitch", "the UI tests find the tabs by it")
     }
 
     /// `018` G7 (was 009's G19, P5): neither side's Sort By offers a manual
@@ -251,13 +184,12 @@ struct PlansWiringTests {
     }
 
     /// `018` spec Decision 23: the Active side's Sort By passes the order's
-    /// short `badgeLabel` to its capsule, the Completed side's does not. The
-    /// short label itself is `PlansViewModelTests`', and what it buys — the
-    /// title at full size — `ItemListHeaderLayoutTests`'; which menu is
-    /// handed it is a view-body fact neither can reach, so it is scanned.
+    /// short `badgeLabel` to its label, the Completed side's does not. The
+    /// short label itself is `PlansViewModelTests`'; which menu is handed it is
+    /// a view-body fact those can't reach, so it is scanned.
     ///
     /// Mutation (T009f): `badgeLabel:` dropped from the Active menu → red.
-    @Test func theActiveCapsuleReadsTheShortLabel() throws {
+    @Test func theActiveSortReadsTheShortLabel() throws {
         let code = try SourceScan.production(Self.view)
 
         let controls = SourceScan.closureBodies(after: "private var sortControl: some View", in: code)
@@ -269,11 +201,11 @@ struct PlansWiringTests {
         let completed = try #require(menus.first { $0.contains("CompletedSortOrder") }, "no Completed sort menu: \(control)")
         #expect(
             active.contains("badgeLabel: \\.badgeLabel"),
-            "the Active side's capsule no longer reads the order's short label, so \"Wishlist order\" crowds the title (spec Decision 23): \(active)"
+            "the Active side's label is no longer the order's short one (spec Decision 23): \(active)"
         )
         #expect(
             !completed.contains("badgeLabel:"),
-            "the Completed side's capsule reads a short label it has no order for: \(completed)"
+            "the Completed side's label reads a short label it has no order for: \(completed)"
         )
     }
 

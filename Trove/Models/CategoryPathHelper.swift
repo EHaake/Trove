@@ -97,7 +97,7 @@ struct CategoryPathHelper {
     ///
     /// Unlike `displayLabels(for:)` this needs no collision handling: a row
     /// shows one item's own category, not a set to tell apart.
-    static func trailingSegments(of path: String, limit: Int = 2) -> [String] {
+    nonisolated static func trailingSegments(of path: String, limit: Int = 2) -> [String] {
         let segments = path.split(separator: "/").map(String.init)
         return Array(segments.suffix(limit))
     }

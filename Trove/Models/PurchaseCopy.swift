@@ -51,11 +51,6 @@ nonisolated enum PurchaseCopy {
 
     // MARK: - A refused purchase
 
-    /// The alert all three hosts show when a purchase is refused (T012b).
-    /// Before this the reason was recorded in a view-model property no view
-    /// read, so a refusal closed the sheet and said nothing at all.
-    static let failureTitle = "Couldn't mark it bought"
-
     /// The one refusal a person can actually meet: the entry already carries
     /// a marker, so `WishlistPurchaseStore.markBought` threw
     /// `PurchaseError.alreadyBought` — which on a real device means it was
@@ -88,7 +83,7 @@ nonisolated enum PurchaseCopy {
     /// render "$0 more than you estimated", which is worse than the silence
     /// the spec asks for at equality. The sub-dollar floor is the plan's, not
     /// the spec's.
-    static func comparison(paidCents: Int, estimatedCostCents: Int) -> String? {
+    static func comparison(paidCents: Int, estimatedCostCents: Int, currencyCode: String = currencyCode) -> String? {
         guard estimatedCostCents != 0 else { return nil }
         let deltaCents = paidCents - estimatedCostCents
         guard abs(deltaCents) >= 100 else { return nil }
