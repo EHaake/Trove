@@ -395,7 +395,8 @@ actually useful once the app is in daily use.
   picked match and every refresh say "This product is no longer on Reverb." `/api/csps/{id}`
   answered 200 for the same three products, with every field the app reads. Change the address
   there, in `ReverbMarketServiceTests` and in `scripts/record-reverb-fixtures.sh`, and check one
-  real match by hand.
+  real match by hand. **Not fixed on purpose for now**: redesign stage 5 removes Reverb
+  altogether, and the fix is only worth making if the person wants matches working before then.
 - **A busy Wikimedia reads as "No usable photos found"** — found the same day. It can answer 200
   with an error in the body (`cirrussearch-too-busy-error`); `WikimediaPhotoService` checks the
   status alone. It should be the failure sentence, with a way to try again.
