@@ -42,21 +42,78 @@ struct CollectionScreenTests {
         defer { host.close() }
         _ = try await host.texts(awaiting: ["All items (temporary)"])
 
-        try await Self.tap("Add a piece", on: host)
-        for _ in 0..<50 where host.textFields.count < 3 { try await Task.sleep(for: .milliseconds(20)) }
-        let fields = host.textFields
-        try #require(fields.count == 3, "the form's fields are \(fields.map(\.accessibilityLabel))")
-        for (field, text) in zip(fields, ["Contax T2", "Photo/Cameras", "800"]) {
-            field.typeWithoutTheSystemKeyboard()
-            try #require(field.becomeFirstResponder())
-            field.insertText(text)
-            _ = await host.elements()
-        }
-        try await Self.tap("Save item", on: host)
+        try await Self.add(["Contax T2", "Photo/Cameras", "800"], on: host)
 
         let page = try await host.texts(awaiting: ["Contax T2", "YOUR VALUE"]).map(\.string)
         #expect(Set(["Contax T2", "YOUR VALUE"]).isSubset(of: page), "drawn are \(page)")
         #expect(try ModelContext(container).fetch(FetchDescriptor<Item>()).map(\.categoryPath) == ["Photo/Cameras"])
+    }
+
+    // MARK: - + over a page that is open
+
+    /// The page the next piece replaces is of the same kind and as deep.
+    ///
+    /// Its mutation: a destination that doesn't take its value's identity → red.
+    @Test func aPieceAddedOverAnotherShowsItsOwnPage() async throws {
+        let host = try ScreenHost(over: makeInMemoryContainer(), height: 812) { ContentView() }
+        defer { host.close() }
+        _ = try await host.texts(awaiting: ["All items (temporary)"])
+        try await Self.add(["Contax T2", "Photo/Cameras", "800"], on: host)
+        _ = try await host.texts(awaiting: ["Contax T2", "YOUR VALUE"])
+
+        try await Self.add(["Minolta CLE", "Photo/Cameras", "450"], on: host)
+        let page = try await host.texts(awaiting: ["Minolta CLE", "YOUR VALUE"]).map(\.string)
+        #expect(page.contains("Minolta CLE") && page.contains("YOUR VALUE"), "drawn are \(page)")
+        #expect(!page.contains("Contax T2"), "drawn are \(page)")
+    }
+
+    /// Photo's page becomes Music's, under the new piece.
+    ///
+    /// Its mutation: as above → red.
+    @Test func aPieceAddedInAnotherCategoryLeadsBackToThatOne() async throws {
+        let container = try makeInMemoryContainer()
+        for (name, path) in [("Contax T2", "Photo/Cameras"), ("Vox AC15", "Music/Amps")] {
+            container.mainContext.insert(Item(name: name, categoryPath: path, purchasePriceCents: 80_000))
+        }
+        try container.mainContext.save()
+        let host = try ScreenHost(over: container, height: 812) { ContentView() }
+        defer { host.close() }
+        _ = try await host.texts(awaiting: ["All items (temporary)"])
+        try await Self.tap(startingWith: "Photo, ", on: host)
+        _ = try await host.texts(awaiting: ["Photo", "BY TYPE"])
+
+        try await Self.add(["Klon KTR", "Music/Pedals", "269"], insteadOf: "Photo", on: host)
+        let piece = try await host.texts(awaiting: ["Klon KTR", "YOUR VALUE"]).map(\.string)
+        #expect(piece.contains("Klon KTR"), "drawn are \(piece)")
+
+        try host.goBack()
+        let page = try await host.texts(awaiting: ["Music", "2 PIECES"]).map(\.string)
+        #expect(page.contains("Music") && page.contains("2 PIECES"), "drawn are \(page)")
+        #expect(!page.contains("Photo"), "drawn are \(page)")
+    }
+
+    /// The same on Plans.
+    ///
+    /// Its mutation: as above → red.
+    @Test func aPlanStartedOverAnotherShowsItsOwnPage() async throws {
+        let container = try makeInMemoryContainer()
+        for name in ["Moog Subsequent 37", "Coles 4038"] {
+            container.mainContext.insert(WishlistItem(name: name, estimatedCostCents: 125_000))
+        }
+        try container.mainContext.save()
+        let host = try ScreenHost(over: container, height: 812) { ContentView() }
+        defer { host.close() }
+        _ = try await host.texts(awaiting: ["All items (temporary)"])
+        try await Self.tap("Plans", on: host)
+
+        for (name, other) in [("Moog Subsequent 37", "Coles 4038"), ("Coles 4038", "Moog Subsequent 37")] {
+            try await Self.tap("Start a plan", on: host)
+            _ = try await host.texts(awaiting: ["What are you saving for?"])
+            try await Self.tap(startingWith: "\(name), ", on: host)
+            for _ in 0..<100 where host.hasSheet { try await Task.sleep(for: .milliseconds(20)) }
+            let page = try await host.texts(awaiting: [name]).map(\.string)
+            #expect(page.contains(name) && !page.contains(other), "drawn are \(page)")
+        }
     }
 
     // MARK: - The page
@@ -206,7 +263,7 @@ struct CollectionScreenTests {
         #expect(Array(spoken.drop { $0 != "Collection" }.prefix(17)) == [
             "Collection",
             "Total value, $117,265, \u{2212}\u{2060}$10,664 in value over the past 3 years",
-            "Value over the past 3 years", "1M", "6M", "1Y", "3Y", "All",
+            "Value over the past 3 years", "1 month", "6 months", "1 year", "3 years", "All",
             "Paid, $130,356", "Gain, \u{2212}\u{2060}$13,091", "From sales, \u{2212}\u{2060}$3,263",
             "Keeping it current", "Show them", "6 pieces have no value yet, They aren't in the total.",
             "Categories",
@@ -217,7 +274,7 @@ struct CollectionScreenTests {
         let chart = try #require(elements.first { $0.accessibilityLabel == "Value over the past 3 years" })
         #expect(chart.accessibilityValue?.hasPrefix("$117,265 now, from ") == true, "the chart says \(chart.accessibilityValue ?? "nothing")")
         let chosen = elements.filter { $0.accessibilityTraits.contains(.selected) }.compactMap(\.accessibilityLabel)
-        #expect(chosen == ["3Y"])
+        #expect(chosen == ["3 years"])
         #expect(elements.first { $0.accessibilityLabel?.hasPrefix("Photo, ") == true }?.accessibilityTraits.contains(.button) == true)
     }
 
@@ -272,7 +329,7 @@ struct CollectionScreenTests {
         let host = try await HostedScreen.collection.host()
         defer { host.close() }
         _ = try await host.texts(awaiting: ["1M"])
-        try await Self.tap("1M", on: host)
+        try await Self.tap("1 month", on: host)
         let texts = try await host.texts(awaiting: ["Apr 2026"]).map(\.string)
         #expect(texts.contains("Apr 2026") && texts.contains { $0.hasSuffix(" in value over the past month") }, "drawn are \(texts)")
     }
@@ -316,6 +373,27 @@ struct CollectionScreenTests {
         return host
     }
 
+    /// Fills in the form + opens with a name, a category and a price, and saves.
+    ///
+    /// - Parameter start: the category the form starts in, which is no field
+    ///   until it is tapped.
+    private static func add(_ words: [String], insteadOf start: String? = nil, on host: ScreenHost) async throws {
+        try await tap("Add a piece", on: host)
+        if let start { try await tap("Category, \(start)", on: host) }
+        for _ in 0..<50 where host.textFields.count < 3 { try await Task.sleep(for: .milliseconds(20)) }
+        let fields = host.textFields
+        try #require(fields.count == 3, "the form's fields are \(fields.map(\.accessibilityLabel))")
+        for (field, text) in zip(fields, words) {
+            field.typeWithoutTheSystemKeyboard()
+            try #require(field.becomeFirstResponder())
+            field.selectAll(nil)
+            field.insertText(text)
+            _ = await host.elements()
+        }
+        try await tap("Save item", on: host)
+        for _ in 0..<100 where host.hasSheet { try await Task.sleep(for: .milliseconds(20)) }
+    }
+
     private static func tap(startingWith label: String, on host: ScreenHost) async throws {
         let whole = await host.elements().compactMap(\.accessibilityLabel).first { $0.hasPrefix(label) }
         try await tap(try #require(whole, "nothing starts with \(label)"), on: host)
@@ -326,6 +404,6 @@ struct CollectionScreenTests {
         for _ in 0..<20 where found == nil {
             found = await host.elements().first { $0.accessibilityLabel == label }
         }
-        #expect(try #require(found, "no \(label)").accessibilityActivate())
+        #expect(try #require(found, "no \(label)").accessibilityActivate(), "\(label) doesn't answer")
     }
 }

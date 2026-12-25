@@ -19,6 +19,8 @@ struct SideTabs<Side: Hashable>: View {
     /// Shares the whole width out in equal parts, and leaves the underline 22%
     /// in from each side of its part.
     var isEven = false
+    /// What VoiceOver says for a word that is short for something.
+    var spoken: ((Side) -> String)?
     let select: (Side) -> Void
 
     @Environment(\.theme) private var theme
@@ -76,6 +78,7 @@ struct SideTabs<Side: Hashable>: View {
         // Explicit: under the default style one tap in a list's row fires every
         // button in it.
         .buttonStyle(.plain)
+        .accessibilityLabel(spoken?(tab) ?? word)
         .accessibilityAddTraits(isShowing ? [.isButton, .isSelected] : .isButton)
     }
 }

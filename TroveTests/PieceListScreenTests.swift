@@ -52,7 +52,7 @@ struct PieceListScreenTests {
     /// sale's row has its delete alone.
     ///
     /// Its mutations: either list showing the other's, or every piece → red; any
-    /// of the four actions off its row → red.
+    /// of the four actions off its row → red; either kind of row no button → red.
     @Test func eachListHasItsRowsAndTheirActions() async throws {
         let store = try unvalued()
         for (name, days) in [("Older", 20.0), ("Newer", 10)] {
@@ -69,6 +69,7 @@ struct PieceListScreenTests {
             let rows = await host.elements().filter { $0.accessibilityCustomActions?.isEmpty == false }
             #expect(rows.map { $0.accessibilityLabel?.prefix { $0 != "," }.description } == names)
             for row in rows { #expect(row.accessibilityCustomActions?.map(\.name).sorted() == actions) }
+            #expect(rows.allSatisfy { $0.accessibilityTraits.contains(.button) }, "a row isn't said to be a button")
             guard kind == .sales else { continue }
             // Its color and its sign say it to the eye, and words to the ear.
             #expect(rows.allSatisfy { $0.accessibilityLabel?.hasSuffix(", $900, Gain $100 vs paid") == true }, "\(rows.map(\.accessibilityLabel))")

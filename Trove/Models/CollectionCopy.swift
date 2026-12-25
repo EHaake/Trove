@@ -198,6 +198,18 @@ nonisolated enum CollectionCopy {
         )
     }
 
+    /// A period's word as VoiceOver says it, since "1M" is short for more than one
+    /// thing.
+    static func spoken(_ period: ChartPeriod) -> String {
+        switch period {
+        case .month: "1 month"
+        case .halfYear: "6 months"
+        case .year: "1 year"
+        case .threeYears: "3 years"
+        case .all: period.rawValue
+        }
+    }
+
     private static func phrase(_ period: ChartPeriod) -> String {
         switch period {
         case .month: "over the past month"

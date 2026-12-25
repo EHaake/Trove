@@ -58,7 +58,7 @@ struct ValueSection: View {
         SideTabs(
             side: period, sides: ChartPeriod.allCases.map { ($0, $0.rawValue) },
             accessibilityLabel: CollectionCopy.period, identifier: "chart.period",
-            isSmall: true, isEven: true, select: choose
+            isSmall: true, isEven: true, spoken: CollectionCopy.spoken, select: choose
         )
         .padding(.top, 6)
 

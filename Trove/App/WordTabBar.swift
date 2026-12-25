@@ -97,17 +97,20 @@ extension View {
 
     /// `navigationDestination(for:)`, with room for the bar. Every push inside a
     /// tab goes through this or the one below.
+    ///
+    /// The page takes its value's identity. Without it, a value put in another's
+    /// place, as + does over an open piece, shows the old page.
     func tabDestination<Value: Hashable>(
         for value: Value.Type, @ViewBuilder destination: @escaping (Value) -> some View
     ) -> some View {
-        navigationDestination(for: value) { destination($0).roomForTabBar() }
+        navigationDestination(for: value) { destination($0).roomForTabBar().id($0) }
     }
 
     /// `navigationDestination(item:)`, with room for the bar.
     func tabDestination<Item: Hashable>(
         item: Binding<Item?>, @ViewBuilder destination: @escaping (Item) -> some View
     ) -> some View {
-        navigationDestination(item: item) { destination($0).roomForTabBar() }
+        navigationDestination(item: item) { destination($0).roomForTabBar().id($0) }
     }
 
     /// Scrolls to the view whose id is `top` when `tab` is tapped again at its

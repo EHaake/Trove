@@ -141,6 +141,8 @@ struct PieceRows: View {
                     .listRowSeparator(.hidden)
                     .listRowInsets(theme.metrics.ruledRowInsets)
                     .onTapGesture { open(piece) }
+                    // A button to VoiceOver, as a square is.
+                    .accessibilityAddTraits(.isButton)
                     .swipeActions(edge: .trailing) {
                         DeleteSwipe { askToDelete(piece.id) }
                     }
@@ -185,6 +187,8 @@ struct SaleRows: View {
                     .listRowSeparator(.hidden)
                     .listRowInsets(theme.metrics.ruledRowInsets)
                     .onTapGesture { open(sale) }
+                    // As above.
+                    .accessibilityAddTraits(.isButton)
                     .swipeActions(edge: .trailing) {
                         DeleteSwipe { askToDelete(sale.id) }
                     }

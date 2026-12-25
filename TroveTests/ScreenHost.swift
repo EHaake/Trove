@@ -189,6 +189,17 @@ final class ScreenHost {
         ((view as? UIButton).map { $0.menu == nil ? [] : [$0] } ?? []) + view.subviews.flatMap(menuButtons(in:))
     }
 
+    /// What the system's back button does. The button itself takes no activation
+    /// from here.
+    func goBack() throws {
+        func stacks(under controller: UIViewController) -> [UINavigationController] {
+            ((controller as? UINavigationController).map { [$0] } ?? []) + controller.children.flatMap(stacks)
+        }
+        let open = window.rootViewController.map(stacks) ?? []
+        let stack = try #require(open.first { $0.viewControllers.count > 1 && $0.view.window != nil }, "nothing to go back from")
+        stack.popViewController(animated: true)
+    }
+
     /// The alert that is up, if there is one.
     var alert: UIAlertController? {
         var shown = window.rootViewController

@@ -176,12 +176,12 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   short, spoken in words; pictures not faded. The old list and search keep theirs. (3) The Settings glyph is the prototype's two sliders. (4) `design/tokens.md` has the new type roles, small and even tabs, and the glyphs.
   **Verify:** `scripts/verify.sh GearDrawingAssetTests SoldItemRowTests PieceListScreenTests CategoryScreenTests GainOrLossTests HeaderControlsWiringTests CollectionScreenTests ContrastTests` green.
 
-- [ ] **T012b — + from an open page shows the new one** (Phase 2 review). `showPiece` and `showPlan` can swap one value for another of the same case at the same depth; the old page may stay, and Edit or Delete there act on
+- [x] **T012b — + from an open page shows the new one** (Phase 2 review). `showPiece` and `showPlan` can swap one value for another of the same case at the same depth; the old page may stay, and Edit or Delete there act on
   the old piece. Prove it first: + from an open piece; + in Photo saved as Music, then Back; + from an open plan. The fix is `.id(value)` in `tabDestination(for:)`.
   Also: the period words are spoken as "1 month" to "3 years", and rows are announced as buttons, as squares are.
   **Verify:** `scripts/verify.sh CollectionScreenTests PlansAndSellPlanScreenTests WordTabBarTests AppRouterTests` green, with the three cases in them.
 
-- [ ] **T013 — The way through, in the running app.**
+- [x] **T013 — The way through, in the running app.**
   New `CollectionUITests`, over `-seedCollection`, default and largest size on the small phone (G14): the bar on every page; the last content of Collection, a category's three tabs and both lists scrolls clear of bar and +; a period
   tapped changes the chart's spoken words; a type opens in Pieces; Delete by swipe asks, after "Keep" the row is still there (a swipe with a destructive role takes it away; no unit test sees that), and deletes; a row opens its piece; + in Photo pre-fills it, saves and opens the piece, and Back is Photo; + on Plans opens a plan; Settings, export, import and
   search are reachable. G16: delete a piece from its own page, and its category is there without it; delete the wish a category shows, on the Wishlist, and return to that category.
@@ -195,6 +195,10 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   what later stages add. Then the seven tints together, both modes.
   Routine differences go to the implementer as T014a and the sheets are taken again **before** the pause.
   **Verify:** the sheets exist and open; the list of differences is empty or each has a reason in the Done note.
+
+- [ ] **T014a — What the sheets showed.** (1) At the accessibility sizes the scrolled title in Collection's bar grows, though a category's stays small: hold it as the system does. (2) There, "Keeping it current" sits on "Show them": the button goes
+  under the rule, with room. (3) At 375 pt and the largest ordinary size a row's margin number touches its picture. (4) Sheet 8 and a 375 pt sheet 9, from hosted renders at 375: Collection top and end, a category's Overview, Pieces, squares and Sold.
+  **Verify:** `scripts/verify.sh HeaderBarTests CollectionScreenTests CategoryScreenTests RuledRowTests ScreenFitTests` green; the sheets exist.
 
   **Phase 2 closes here — review, then PAUSE for the person**, with the sheets. The report says: search, export of a part, sorting and import are for now under
   "All items (temporary)" at the foot of Collection; Settings opens from the header; words still say "item" in places; an empty collection still shows a plain page.
@@ -369,3 +373,5 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | T010b and T012a (`sdd-implementer`) | `opus` | (in the session's log) | Done. `.wish` still carries only an id; T016 gives it the row as `.piece` has. `DECISIONS.md` (016) still calls the page's refused delete open: close-out |
 | Phase 2 review, logic (`skeptical-reviewer`) | `opus` | (in the session's log) | One blocking, T012b |
 | Phase 2 review, views (`skeptical-reviewer`) | `opus` | (in the session's log) | Signed off; spoken words, rows as buttons and two taps join T012b and T013 |
+| T014 (`general-purpose`) | `opus` | 184,918 | Ten sheets. The simulator tool refused it "Trove SE", so the small phone is drawn by hosted renders in T014a |
+| T012b and T013 (`sdd-implementer`) | `opus` | 264,152 | Done. The suspicion was a real fault: three cases red without `.id(value)`, green with it. The new UI suite is 20 tests, 21 minutes. At the largest size "From sales" switches to Sold but leaves the page scrolled: T014a |

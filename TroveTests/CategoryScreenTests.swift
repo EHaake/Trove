@@ -88,7 +88,7 @@ struct CategoryScreenTests {
             "Next on your wishlist", "Coles 4038, Ribbon, Soon, Estimated cost $1,250", "Pieces here you rated 1 or 2 are worth $345.",
             "Up the most, Royer R-121, +8%", "Down the most, Rode NT1 5th Generation, \u{2212}\u{2060}38%",
         ], "VoiceOver finds \(spoken)")
-        #expect(elements.filter { $0.accessibilityTraits.contains(.selected) }.compactMap(\.accessibilityLabel) == ["Overview", "3Y"])
+        #expect(elements.filter { $0.accessibilityTraits.contains(.selected) }.compactMap(\.accessibilityLabel) == ["Overview", "3 years"])
     }
 
     /// A section is a heading and a button that says whether it is open. Closed,
@@ -179,6 +179,7 @@ struct CategoryScreenTests {
         try await host.tap("Pieces")
         let row = try await element("Shure SM57, ", on: host)
         #expect(row.accessibilityCustomActions?.map(\.name).sorted() == ["Copy", "Delete", "Edit", "Sell"])
+        #expect(row.accessibilityTraits.contains(.button))
 
         try await host.tap("Show as squares")
         _ = try await host.texts()
