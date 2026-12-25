@@ -678,9 +678,7 @@ final class ItemListViewModel {
             condition: original.condition,
             conditionNotes: original.conditionNotes,
             notes: original.notes,
-            photos: (original.photos ?? []).map {
-                Photo(imageData: $0.imageData, source: $0.source, sortOrder: $0.sortOrder)
-            },
+            photos: (original.photos ?? []).map { $0.copy() },
             bought: original.bought
         )
         modelContext.insert(copy)

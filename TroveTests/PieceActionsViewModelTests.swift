@@ -76,7 +76,8 @@ struct PieceActionsViewModelTests {
             name: name, categoryPath: "Music/Amps", purchasePriceCents: 69_000,
             purchaseDate: Date(timeIntervalSince1970: 1_000_000), serialNumber: "BJ-1138", purchaseLocation: "Reverb",
             currentValueCents: 50_000, desireToKeep: 2, condition: .good, conditionNotes: "Scratchy pot", notes: "Tolex wear",
-            sortOrder: sortOrder, photos: [Photo(imageData: Data([0xAB, 0xCD]), source: .device)], bought: .used,
+            sortOrder: sortOrder, photos: [Photo(imageData: Data([0xAB, 0xCD]), source: .device)],
+            reverbProductID: 4_711, year: 1_996, bought: .used,
             valueCountsFrom: Date(timeIntervalSince1970: 1_700_000_000)
         )
         item.id = id
@@ -192,6 +193,43 @@ struct PieceActionsViewModelTests {
         #expect(copy.photos?.first?.id != original.photos?.first?.id)
         #expect(original.plannedForWishlistItems?.map(\.name) == ["Leica M6"] && original.boughtFromWishlistItem != nil)
         #expect(copy.plannedForWishlistItems?.isEmpty == true && copy.boughtFromWishlistItem == nil)
+
+        // The match is the person's data. What was fetched for it is the
+        // original's alone.
+        #expect(copy.year == 1_996 && copy.reverbProductID == 4_711)
+        let context = ModelContext(setup.container)
+        #expect(try MarketLocalStore.figure(for: copy.id, in: context) == nil && MarketLocalStore.snapshot(for: copy.id, in: context) == nil)
+        #expect(try MarketLocalStore.history(for: copy.id, in: context).isEmpty)
+        #expect(try MarketLocalStore.figure(for: original.id, in: context) != nil)
+    }
+
+    /// A stock photo may only be shown with its author, license and source.
+    ///
+    /// Its mutations: any of the three left out of `Photo.copy()` → red; a new
+    /// stored field the copy doesn't know → red.
+    @Test func aCopiedStockPhotoKeepsItsCredit() throws {
+        let credit = StockPhotoAttribution(
+            author: "Ada Example", licenseName: "CC BY-SA 4.0",
+            sourceURL: try #require(URL(string: "https://commons.wikimedia.org/wiki/File:Ada.jpg"))
+        )
+        let setup = try Setup { context in
+            let bravo = try insert("Bravo", into: context)
+            bravo.photos?.append(.fetched(imageData: Data([0xEF]), attribution: credit, sortOrder: 1))
+        }
+        setup.actions(now: noon).duplicate(try setup.row("Bravo"))
+
+        let items = try ModelContext(setup.container).fetch(FetchDescriptor<Item>(sortBy: [SortDescriptor(\.sortOrder)]))
+        try #require(items.count == 2)
+        let photos = PhotoSelection.inDisplayOrder(items[1].photos ?? [])
+        #expect(photos.map(\.imageData) == [Data([0xAB, 0xCD]), Data([0xEF])])
+        #expect(photos.map(\.sortOrder) == [0, 1])
+        #expect(photos.map(\.source) == [.device, .fetched])
+        #expect(photos.map(\.attribution) == [nil, credit])
+
+        let fields = try #require(Schema([Photo.self]).entitiesByName["Photo"]).attributes.map(\.name).sorted()
+        #expect(fields == [
+            "attributionAuthor", "attributionLicense", "attributionSourceURL", "id", "imageData", "sortOrder", "sourceRawValue",
+        ], "is the new field in Photo.copy()?")
     }
 
     // MARK: - Sell

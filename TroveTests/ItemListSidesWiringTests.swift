@@ -382,7 +382,7 @@ struct ItemListSidesWiringTests {
 
         #expect(state.contains("SaleCopy.everythingSoldDetail"), "the everything-sold state types its own detail line")
         #expect(state.contains(".asset(\"TabItems\")"), "the everything-sold state doesn't carry the Items mark")
-        #expect(state.contains("isAddingItem = true"), "the everything-sold state offers no way to add something new")
+        #expect(state.contains("router.adding = .piece("), "the everything-sold state offers no way to add something new")
     }
 
     // MARK: - The control itself

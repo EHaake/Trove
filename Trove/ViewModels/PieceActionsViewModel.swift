@@ -88,6 +88,8 @@ final class PieceActionsViewModel {
     /// Stores a second one at once, right after the first in the person's own
     /// order: every field but the serial number, which names one physical thing,
     /// and photos of its own, since a photo has one owner. It is on no sell plan.
+    /// Its match on Reverb is the person's and comes along; the asking prices
+    /// fetched for the first one don't.
     func duplicate(_ row: PersistentIdentifier) {
         guard let original = library.item(row) else { return }
         let reason = refusal {
@@ -104,9 +106,9 @@ final class PieceActionsViewModel {
                 condition: original.condition,
                 conditionNotes: original.conditionNotes,
                 notes: original.notes,
-                photos: (original.photos ?? []).map {
-                    Photo(imageData: $0.imageData, source: $0.source, sortOrder: $0.sortOrder)
-                },
+                photos: (original.photos ?? []).map { $0.copy() },
+                reverbProductID: original.reverbProductID,
+                year: original.year,
                 bought: original.bought
             )
             modelContext.insert(copy)
