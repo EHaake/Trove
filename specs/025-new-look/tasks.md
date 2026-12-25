@@ -29,7 +29,7 @@ touched, with no mutations. After the close-out's documents one **end-of-spec ru
 full unit suite, the full UI suite and one batched mutation pass over money, saved-data,
 import/export and syncing guards. For this spec it covers only those with no mutation recorded.
 
-**To break at the end** (guard — what to break):
+**To break at the end** (guard — what to break; all 12 red, 2026-12-25):
 - found by T022 in the tests' comments and the Done notes (some may have been run unnamed):
 - Build A: `MoneyEntryTests.aBlankFieldIsEmpty`, `.anAmountIsWrittenAsThePlainFigure`,
   `.theComparisonIsInTheEntrysCurrency`; `SaveRefusalsTests.anItemsPricesArePasted`;
@@ -1446,7 +1446,7 @@ once, and the screens not converted only have to work and pass.
   match or refreshing one always fails; a busy Wikimedia reads as "no photos". So the value step
   was seen with seeded prices only.
 
-- [ ] **T022 — Close-out.**
+- [x] **T022 — Close-out.**
   Dispatched to the implementer the close-out row names, on a **close-out bundle**
   assembled with shell: each criterion with the tests or Done notes that satisfied it, the
   walkthrough list and what the person said at the pause, the tier log, the spec's summary
@@ -1472,6 +1472,14 @@ once, and the screens not converted only have to work and pass.
   **Verify:** the end-of-spec run green with both count lines and its times recorded; the sweep
   signed off or its findings resolved. **The merge waits for the person**, who tries the
   app and says whether the look matches (criterion 15).
+  **Done (2026-12-25)**: the end-of-spec run took 39 minutes on the finished code (`0d2ecd0`; what
+  came after touches `scripts/verify.sh` and documents only): **unit** 5 min 50 s, 2,283 tests in
+  295 suites; **UI** 28 min 30 s, 81 tests over three simulators at once (67 on iPhone 18 Pro and
+  Trove Look, the 14 of `TextSizeUITests` on Trove SE, which set the length); **mutations** 4 min
+  36 s, 12 breaks in three builds, 12 red. One contrast audit timed out and passed on its retry. No
+  crash report. The sweep ran in three parts beside it: one blocking finding, in `verify.sh`, fixed
+  and re-reviewed; the rest are notes, in `main-docs-draft.md` where they outlast this spec.
+  Criterion 15 and the merge are the person's.
 
 ---
 
@@ -1605,3 +1613,4 @@ here too.
 | Sweep A, data and documents (`skeptical-reviewer`) | implementation | 283,869 (48 tool uses, 3 min) | 1 blocking: `verify.sh <file>` skipped suites without `@Suite`, imports among them |
 | Sweep B, list, page and form views (`skeptical-reviewer`) | implementation | 294,995 (47 tool uses, 2 min) | Signed off |
 | Sweep C, shared and other views (`skeptical-reviewer`) | implementation | 360,519 (60 tool uses, 3 min) | Signed off |
+| Sweep A re-review (`skeptical-reviewer`) | implementation | 31,957 more (8 tool uses, under 1 min) | Signed off |

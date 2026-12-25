@@ -5,8 +5,7 @@ merged: `specs/ROADMAP.md`, `DECISIONS.md` and `README.md` are prose and may be
 committed straight to `main` (the constitution's documentation exception).
 Nothing here is live until then.
 
-**Blanks to fill**: `<MERGE DATE>`, and from the end-of-spec run `<UNIT TESTS>`,
-`<UNIT SUITES>` and `<UI TESTS>`. The status row assumes that every criterion is
+**Blank to fill**: `<MERGE DATE>`. The status row assumes that every criterion is
 met, criterion 15 included; if the person says otherwise at the merge, say so there.
 
 ---
@@ -15,7 +14,7 @@ met, criterion 15 included; if the person says otherwise at the merge, say so th
 
 ### 1. The status table — a new last row, after `016-collection-value-history`
 
-| `025-new-look` | **Shipped** — merged to `main` <MERGE DATE> via [PR #36](https://github.com/EHaake/Trove/pull/36); every task through T022's close-out and the pre-merge sweep done; forty-nine tasks, counting lettered ones, **<UNIT TESTS> unit tests in <UNIT SUITES> suites** and **<UI TESTS> UI tests** green in the end-of-spec run. All seventeen criteria met, with a record for each in `spec.md`. **Stage 2 of the redesign: every screen has the new look, and every screen follows the iPhone's text size.** Warm ivory in light and warm charcoal in dark, Source Serif and Inter, no cards, short rules with a small number in the margin, and a drawing of the gear where an item has no photo. Keep and condition are numerals to tap, with their meaning in words. The tab bar is four words. Someone who never chose an appearance now follows their iPhone. A price can be pasted as it stands, and one that can't be read stops the Save. **It takes in `017-dynamic-type`.** Not checked by anyone: how VoiceOver sounds, and iOS 26. |
+| `025-new-look` | **Shipped** — merged to `main` <MERGE DATE> via [PR #36](https://github.com/EHaake/Trove/pull/36); every task through T022's close-out and the pre-merge sweep done; forty-nine tasks, counting lettered ones, **2,283 unit tests in 295 suites** and **81 UI tests** green in the end-of-spec run. All seventeen criteria met, with a record for each in `spec.md`. **Stage 2 of the redesign: every screen has the new look, and every screen follows the iPhone's text size.** Warm ivory in light and warm charcoal in dark, Source Serif and Inter, no cards, short rules with a small number in the margin, and a drawing of the gear where an item has no photo. Keep and condition are numerals to tap, with their meaning in words. The tab bar is four words. Someone who never chose an appearance now follows their iPhone. A price can be pasted as it stands, and one that can't be read stops the Save. **It takes in `017-dynamic-type`.** Not checked by anyone: how VoiceOver sounds, and iOS 26. |
 
 ### 2. A new entry, where `017`'s stood
 
