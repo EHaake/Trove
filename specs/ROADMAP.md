@@ -389,6 +389,19 @@ actually useful once the app is in daily use.
   Collection, leaving Collection, Wishlist and Plans, and puts the + button beside the bar.
   Icons, if any, are a spec of their own after that, in the style of
   `design/elements/025-new-look/illustrations/`.
+- **Reverb matches and refreshes fail** — found 2026-12-24 at `025`'s device pass, in merged
+  code; its own branch (`fix/reverb-product-address`). Reverb now answers 404 at
+  `/api/comparison_shopping_pages/{id}`, which `ReverbMarketService.product(id:)` asks for, so a
+  picked match and every refresh say "This product is no longer on Reverb." `/api/csps/{id}`
+  answered 200 for the same three products, with every field the app reads. Change the address
+  there, in `ReverbMarketServiceTests` and in `scripts/record-reverb-fixtures.sh`, and check one
+  real match by hand.
+- **A busy Wikimedia reads as "No usable photos found"** — found the same day. It can answer 200
+  with an error in the body (`cirrussearch-too-busy-error`); `WikimediaPhotoService` checks the
+  status alone. It should be the failure sentence, with a way to try again.
+- **Two amounts in an import can be too large to add up** — read from the code at `025`, not
+  run. `ImportSchema.cents(from:)` takes anything that fits an `Int`, and the Overview's sums
+  could then overflow at launch. Forms stop at 1,000,000,000,000 since `025`; the import should.
 - **Refused saves that are never undone** — three defects in already-merged code,
   recorded 2026-12-22 while fixing the wishlist crash
   (`fix/refused-save-relationships`). One cause: when `modelContext.save()` throws,

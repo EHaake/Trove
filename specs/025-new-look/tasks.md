@@ -1409,6 +1409,14 @@ once, and the screens not converted only have to work and pass.
   Known limit unless it is cheap.
   **Verify:** the three lists in the Done note; `git worktree list` shows none from this
   pass; the full set of screenshots, light and dark, ready for the person.
+  **(c) done (2026-12-24)**, on "Trove Look 2": an item added on `main`'s build in Light kept its
+  grade, keep rating and appearance under this build; Automatic follows the phone; the launch
+  shows no other color and the + button doesn't jump; the PDFs at the default and largest size
+  differ only in date and document ID, page for page. Real searches: Reverb's fifteen results
+  read well, and photo credits are whole. The slider's knob waits about 17 pt, then hops to the
+  finger. **Found in merged code, not from this branch** (`specs/ROADMAP.md`): picking a Reverb
+  match or refreshing one always fails; a busy Wikimedia reads as "no photos". So the value step
+  was seen with seeded prices only.
 
 - [ ] **T022 — Close-out.**
   Dispatched to the implementer the close-out row names, on a **close-out bundle**
@@ -1559,3 +1567,4 @@ here too.
 | Phase 4 review B (`skeptical-reviewer`) | implementation | 320,044 (35 tool uses, 3 min) | 2 blocking: unnumbered Reverb results; rows reading the view model |
 | T019b (`sdd-implementer`) | implementation | 306,983+ (47+ tool uses, 51 min) | Green; every finding was real |
 | Phase 4 re-review (`skeptical-reviewer`) | implementation | 127,778 (23 tool uses, 1 min) | Signed off. Notes for the small-fix round before close-out: "Its item may have been bought" is ambiguous; the comment on `aSaleOfAnItemThatIsGoneSaysSo` overclaims; a sync check for an item deleted elsewhere while its sale sheet is open |
+| T021c (`general-purpose`) | implementation | 259,162 (176 tool uses, 19 min) | Pass; two faults found in merged code |
