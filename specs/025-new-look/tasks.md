@@ -1115,7 +1115,7 @@ once, and the screens not converted only have to work and pass.
   merge with T014a: its UI test waits for 'TROVE'. For T019: the old Overview aliases
   go.
 
-- [ ] **T016 — The wishlist: list, page and form.**
+- [x] **T016 — The wishlist: list, page and form.**
   Per plan §3–§5, Q6, Q11; criteria 1, 5, 8, 9, 12. The list as T011's, its shared scroll
   container and the room under the last row included, with `WishlistView`'s "No bottom
   margin" comment replaced; the page and form as T013e's and T013f's.
@@ -1145,6 +1145,19 @@ once, and the screens not converted only have to work and pass.
   **From T013a**: at the largest size "How soon" and "Alphabetical" wrap inside the sort button.
   Check whether T013c's plain word settled it.
   **Verify:** `scripts/verify.sh` green; mutations recorded.
+  **Done**: The list, page and form follow the prototype. Items and the Wishlist share
+  `TabList`, the four forms share `FormLayout`, and both pages share `DetailTitle`.
+  The wanted tile is outlined. The form's cost takes `entry:`, with the refusal and
+  rollback of the other forms. Year keeps its rule at rest, since an empty one showed
+  nothing to tap. The sort word may shrink to 0.7 on every screen, because
+  "Alphabetical" broke inside the word on a small phone at the largest size; the
+  market section's small buttons sit side by side on the item page too. A row shows no
+  note, and the page no Category row. A source scan in `TrendArrowRenderTests` was
+  replaced by a reading of the real row. 2,261 tests pass, 22 known issues; 57 of 66
+  UI tests; 47 mutations red. Differs from the prototype: no pair of figures, groups
+  with totals, price history or bottom dock; "What do you want" takes two lines. T017:
+  `TabList` builds its content in the screen's own body on purpose. The Sold side at
+  the default size still doesn't fill G19's screen.
 
 - [ ] **T017 — Plans and the Sell Plan.**
   Per plan §3, §4, §6, Q6; criteria 1, 4, 5, 8, 9, 12. The Plans list, both sides; the
@@ -1486,5 +1499,6 @@ here too.
 | T018a (`sdd-implementer`) | implementation | 410,829 (70 tool uses, 51 min) | Green; no fix needed |
 | T014a (`sdd-implementer`) | implementation | 300,978 (68 tool uses, 155 min) | Green; merged by the orchestrator with T015 |
 | T018b (`sdd-implementer`) | implementation | 417,911 (91 tool uses, 63 min) | Green; no fix needed. Found and fixed a scroll that moved the slider |
-| T019a (`sdd-implementer`, two rounds) | implementation | see run log (first round 196,848, 33 tool uses, 16 min) | Stopped on a judgment call: page breaks moved; built after the review |
+| T019a (`sdd-implementer`, two rounds) | implementation | 253,197 cumulative (50 tool uses, 27 min) | Stopped on a judgment call: page breaks moved; built after the review |
 | T019a decision (`skeptical-reviewer`) | top | 62,847 (4 tool uses, 1 min) | Track Inter by −2.5% in the PDF alone |
+| T016 (`sdd-implementer`) | implementation | 185,167 (211 tool uses, 127 min) | Green; no fix needed |
