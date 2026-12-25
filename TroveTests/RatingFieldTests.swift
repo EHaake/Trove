@@ -226,7 +226,7 @@ struct RatingFieldTests {
         defer { screen.close() }
 
         let label = await screen.elements().compactMap(\.accessibilityLabel).first { $0.contains("Leica M6") }
-        #expect(label?.contains("Photography, Cameras, Next, 3 of 3") == true, "the row says \(label ?? "nothing")")
+        #expect(label?.contains("Leica M6, Cameras, Next, 3 of 3") == true, "the row says \(label ?? "nothing")")
     }
 }
 

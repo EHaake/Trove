@@ -20,6 +20,10 @@ struct MenuWord: View {
         HStack(spacing: 6) {
             Text(word)
                 .font(theme.typography.body)
+                // At the largest size "Alphabetical" is a little too long for a
+                // small phone, and broke inside the word.
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Image(systemName: "chevron.down")
                 .font(.system(size: chevronSize, weight: .medium))
         }

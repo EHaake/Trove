@@ -1,10 +1,9 @@
 import SwiftData
 import SwiftUI
 
-/// A single wishlist item, per `design/screens/Trove Wishlist Detail.png`:
-/// what it is, what you think it'll cost, how much you want it, your notes,
-/// and — since `002` — what it is asking on Reverb, in the space the market
-/// ghost was holding open for exactly that.
+/// A single wishlist item, in the item page's arrangement (`025` plan §14 D7):
+/// what it is, what you think it'll cost, how much you want it, what it is
+/// asking on Reverb, and your notes.
 ///
 /// Deliberately quiet. plan.md keeps the Sell Plan a tap away rather than
 /// rendering it here — this screen is about the thing you want, not about what
@@ -21,6 +20,7 @@ struct WishlistDetailView: View {
     @State private var sellPlanRoute: SellPlanRoute?
     /// The match sheet's detent, driven by which phase it is showing.
     @State private var matchDetent: PresentationDetent = .medium
+    @State private var scroll = HeaderScroll()
 
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -35,7 +35,7 @@ struct WishlistDetailView: View {
 
     var body: some View {
         ZStack {
-            theme.colors.background.ignoresSafeArea()
+            theme.colors.page.ignoresSafeArea()
 
             if let item = viewModel.item {
                 content(for: item)
@@ -43,8 +43,18 @@ struct WishlistDetailView: View {
                 missingItem
             }
         }
+        .tabBarFade()
+        // As the item page's, bar and all.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).barGround(scroll)
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if let name = viewModel.item?.name {
+                ToolbarItem(placement: .principal) {
+                    BarTitle(text: name, scroll: scroll)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 // 015 (plan §8, criterion 2): Mark as bought… sits between
                 // Edit and Delete, in the menu the screen already has — the
@@ -68,6 +78,7 @@ struct WishlistDetailView: View {
                     delete: { isConfirmingDelete = true }
                 )
             }
+            .sharedBackgroundVisibility(.hidden)
         }
         .sheet(isPresented: $isEditing, onDismiss: viewModel.load) {
             NavigationStack {
@@ -223,77 +234,72 @@ struct WishlistDetailView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// Find a photo… — outlined, because it fetches, as Find on Reverb… is
-    /// (plan §6). Sits directly beneath the hero, shown only while
-    /// `canFindPhoto` (no owned photo yet).
+    /// Find a photo…, directly beneath the picture and only while `canFindPhoto`
+    /// (no owned photo yet), as on the item page.
     private var findPhotoAction: some View {
-        Button(action: viewModel.findPhoto) {
-            Text(StockPhotoCopy.findAPhoto).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(TroveButtonStyle(.outline))
-        .accessibilityIdentifier("stockphoto.find")
+        Button(StockPhotoCopy.findAPhoto, action: viewModel.findPhoto)
+            .buttonStyle(TroveButtonStyle(.text))
+            .accessibilityIdentifier("stockphoto.find")
     }
 
     private func content(for item: WishlistItem) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
-                PhotoCarousel(
-                    photos: viewModel.photos,
-                    drawing: .matching(categoryPath: item.categoryPath, name: item.name),
-                    selectedIndex: $selectedPhotoIndex,
-                    noun: "Wishlist"
-                )
+                VStack(alignment: .leading, spacing: 0) {
+                    DetailTitle(category: viewModel.categorySegments, name: item.name, scroll: scroll)
+                    PhotoCarousel(
+                        photos: viewModel.photos,
+                        drawing: .matching(categoryPath: item.categoryPath, name: item.name),
+                        selectedIndex: $selectedPhotoIndex,
+                        noun: "Wishlist",
+                        isWanted: true
+                    )
+                    .padding(.top, 22)
 
-                if viewModel.canFindPhoto {
-                    findPhotoAction
+                    if viewModel.canFindPhoto {
+                        findPhotoAction
+                            .padding(.top, 4)
+                    }
+
+                    costSection(for: item)
+                        .padding(.top, viewModel.canFindPhoto ? 24 : 32)
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(headingLine(for: item)).monoLabel()
-                    Text(item.name)
-                        .font(theme.typography.heroFigureSecondary)
-                        .foregroundStyle(theme.colors.textPrimary)
-                }
-
-                costCard(for: item)
                 desireSection(for: item)
                 details(for: item)
+                marketSection(for: item)
 
                 if viewModel.hasNotes, let notes = item.notes {
                     notesSection(notes)
                 }
 
-                marketSection(for: item)
                 findItemsToSell(for: item)
             }
-            .padding(.horizontal, theme.metrics.screenGutter)
-            .padding(.bottom, theme.metrics.sectionGap)
+            .padding(.horizontal, theme.metrics.gutter)
+            .padding(.bottom, TabBarFade.contentEnd)
+            .coordinateSpace(.named(DetailTitle.page))
         }
-    }
-
-    /// Design's "WANTED · LENSES" — the state, then where it sits.
-    private func headingLine(for item: WishlistItem) -> String {
-        (["Wanted"] + CategoryPathHelper.trailingSegments(of: item.categoryPath, limit: 1))
-            .joined(separator: " · ")
+        .scrollEdgeEffectHidden(true, for: .top)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
+            scroll.distance = distance
+        }
     }
 
     // MARK: - Cost
 
-    private func costCard(for item: WishlistItem) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Estimated cost").monoLabel()
-            Text(item.estimatedCostCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))
-                .font(theme.typography.heroFigure)
-                .foregroundStyle(theme.colors.accentBrass)
-            // "YOUR ESTIMATE" is doing real work: it marks this figure as the
-            // user's own guess rather than a looked-up figure — the
-            // distinction the Market section below now actually draws.
-            Text("Your estimate · Added \(item.createdAt.formatted(date: .abbreviated, time: .omitted))")
-                .monoLabel(color: theme.colors.textQuiet)
+    /// "Your estimate" marks the figure as the person's own guess, against the
+    /// asking price further down. VoiceOver reads it all as one.
+    private func costSection(for item: WishlistItem) -> some View {
+        DetailSection(title: "Estimated cost") {
+            VStack(alignment: .leading, spacing: 8) {
+                PageFigure(text: item.estimatedCostCents.formattedAsWholeCurrency(currencyCode: item.currencyCode))
+
+                Text("Your estimate · Added \(item.createdAt.formatted(date: .abbreviated, time: .omitted))")
+                    .font(theme.typography.italic)
+                    .foregroundStyle(theme.colors.muted)
+            }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .extrudedPlate()
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Desire
@@ -321,7 +327,7 @@ struct WishlistDetailView: View {
     // MARK: - Remaining fields
 
     /// No "Priority" row — the chips above say it, and saying it twice in
-    /// different words invites them to disagree.
+    /// different words invites them to disagree. The category is over the name.
     ///
     /// No "Estimated cost" row either, for the same reason plus a sharper one:
     /// the card above already carries the figure as the screen's headline, and
@@ -329,20 +335,16 @@ struct WishlistDetailView: View {
     /// "$1,000"). Whole dollars is the convention everywhere else in the app,
     /// so the row wasn't adding precision anyone asked for — just a second
     /// number to reconcile against the first. Found at T044.
-    @ViewBuilder
     private func details(for item: WishlistItem) -> some View {
         let rows: [(label: String, value: String)] = [
-            ("Category", viewModel.categorySegments.joined(separator: " · ")),
             ("Added", item.createdAt.formatted(date: .abbreviated, time: .omitted)),
             (NewOrUsedCopy.lookingForLabel, item.lookingFor.map(NewOrUsedCopy.chip) ?? ""),
         ].filter { !$0.value.isEmpty }
 
-        if !rows.isEmpty {
-            DetailSection(title: "Details") {
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                        DetailRow(label: row.label, value: row.value, isLast: index == rows.count - 1)
-                    }
+        return DetailSection(title: "Details") {
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    DetailRow(label: row.label, value: row.value, isLast: index == rows.count - 1)
                 }
             }
         }
@@ -355,9 +357,8 @@ struct WishlistDetailView: View {
     // MARK: - Market (002)
 
     /// Reverb's asking price for the thing the person wants, where the
-    /// market-price ghost used to sit (spec 002, plan §6). The ghost was
-    /// the layout this section was reserved for, so the section takes its
-    /// place exactly: after NOTES, before the sell-plan CTA.
+    /// market-price ghost used to sit (spec 002, plan §6). Between Details and
+    /// Notes, as on the item page.
     private func marketSection(for item: WishlistItem) -> some View {
         MarketSection(
             state: viewModel.marketState,
@@ -432,12 +433,12 @@ struct WishlistDetailView: View {
         VStack(spacing: 8) {
             Text("This item is gone")
                 .font(theme.typography.rowTitle)
-                .foregroundStyle(theme.colors.textPrimary)
+                .foregroundStyle(theme.colors.ink)
             Text("It was removed somewhere else.")
                 .font(theme.typography.body)
-                .foregroundStyle(theme.colors.textQuiet)
+                .foregroundStyle(theme.colors.muted)
         }
-        .padding(theme.metrics.screenGutter)
+        .padding(theme.metrics.gutter)
     }
 }
 

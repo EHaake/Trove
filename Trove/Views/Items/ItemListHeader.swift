@@ -1,58 +1,8 @@
 import SwiftUI
 
-/// The Wishlist's header: the screen title, the controls it carries, and
-/// the meta line under both. The Items list left it at `025` T013d.
-///
-/// Extracted from `ItemListView` at `014`/T010a, when the device pass
-/// measured criterion 3 failing — the Sold side's switch at 168.00 pt
-/// against the Owned side's 154.33 pt, one mono line apart, as soon as
-/// anything was sold. The cause was this header's old shape: the title and
-/// the meta line stood in a `VStack` *beside* the badges, so the meta line
-/// only ever had the width the badges left it (226.3 pt on the Sold side
-/// under "Date sold"), and the sold summary needs about 232 — so it wrapped
-/// on one side and not the other (plan Q18).
-///
-/// The meta and the badges arrive as `@ViewBuilder`s, which is what makes
-/// the header's height measurable off-device: `ItemListHeaderLayoutTests`
-/// (G38) renders it over the real ingredients at the device's content width.
-/// Plans, with no meta line, uses `TitleRowLayout` on its own.
-struct ItemsListHeader<Meta: View, Trailing: View>: View {
-    let title: String
-    /// The space between this header and what the screen puts under it. The
-    /// meta line takes half of it and the title row's old 6 pt between them
-    /// (`MetaLineSpacing`); the screen pads the other half.
-    let gapBelow: CGFloat
-    @ViewBuilder var meta: Meta
-    @ViewBuilder var trailing: Trailing
-
-    /// The title's line box is centred on the controls (spec Decision 23),
-    /// and the meta line sits midway between the title row and what
-    /// follows (Decision 22) — so the header's height is the control row,
-    /// the meta line's share of the gap, and one meta line, the same on both
-    /// sides. G38 measures it rather than assuming it: that sum on both
-    /// sides, and the same header with an empty trailing slot the title's
-    /// own line box in place of the control row.
-    ///
-    /// One disclosed consequence (plan Q18): VoiceOver now reads title,
-    /// badges, meta rather than title, meta, badges. The person confirms it
-    /// at criterion 12's Accessibility Inspector step.
-    var body: some View {
-        VStack(alignment: .leading, spacing: MetaLineSpacing.split(before: gapBelow)) {
-            TitleRowLayout {
-                ListTitle(title)
-
-                trailing
-            }
-
-            meta
-        }
-    }
-}
-
 /// The list screens' page title (`018` spec Decision 23): `titleLong`, on
 /// one line, shrinking to fit the width `TitleRowLayout` leaves it rather
-/// than ending in "…". The Wishlist draws it through `ItemsListHeader`, Plans
-/// in its own title row.
+/// than ending in "…". Only Plans still draws it (`025` T017).
 struct ListTitle: View {
     /// The least the title shrinks to; `TitleRowLayout` puts the controls under
     /// it rather than ask for less. Measured over every sort label of the
@@ -74,22 +24,6 @@ struct ListTitle: View {
             .foregroundStyle(theme.colors.ink)
             .lineLimit(1)
             .minimumScaleFactor(Self.minimumScale)
-    }
-}
-
-/// The space around the header's meta line (`018` spec Decision 22): equal
-/// above and below it, redistributed from what was already there so the
-/// search field or the first row under the header does not move by a point.
-enum MetaLineSpacing {
-    /// The meta line's distance under the title row before Decision 22. With
-    /// the gap the screen leaves under the meta line, it is the total the
-    /// split shares out.
-    static let titleRowToMeta: CGFloat = 6
-
-    /// The space on each side of the meta line, given the gap that follows
-    /// the header: 22 pt above a search field (`sectionGap`).
-    static func split(before gap: CGFloat) -> CGFloat {
-        (titleRowToMeta + gap) / 2
     }
 }
 

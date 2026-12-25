@@ -27,6 +27,8 @@ struct PhotoCarousel: View {
     /// Makes the frame lower, and the drawing smaller and fainter. A photo is
     /// never dimmed.
     var isSold = false
+    /// Makes the frame a little lower, and the drawing smaller, in an outline.
+    var isWanted = false
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -58,7 +60,7 @@ struct PhotoCarousel: View {
 
     // MARK: - Hero
 
-    private var height: CGFloat { isSold ? 200 : theme.metrics.photoHeight }
+    private var height: CGFloat { isSold ? 200 : isWanted ? 214 : theme.metrics.photoHeight }
 
     private var hero: some View {
         heroPager
@@ -149,7 +151,10 @@ struct PhotoCarousel: View {
     }
 
     private var gearDrawing: some View {
-        GearDrawingView(drawing: drawing, size: isSold ? 240 : 286, isSold: isSold)
+        GearDrawingView(
+            drawing: drawing, size: isSold ? 240 : isWanted ? 256 : 286, isSold: isSold,
+            wantedRadius: isWanted ? theme.metrics.photoRadius : nil
+        )
     }
 
     /// Two-way bridge between the pager's settle position and the carousel's

@@ -11,6 +11,8 @@ struct RowThumbnail: View {
     let drawing: GearDrawing
     /// Fades the drawing. A photo is never dimmed.
     var isSold = false
+    /// Puts the drawing in an outline. A photo has none.
+    var isWanted = false
 
     @Environment(\.theme) private var theme
 
@@ -25,7 +27,10 @@ struct RowThumbnail: View {
             if let first, let image = Image(imageData: first.imageData) {
                 image.resizable().scaledToFill()
             } else {
-                GearDrawingView(drawing: drawing, size: theme.metrics.thumbnailSize.width, isSold: isSold)
+                GearDrawingView(
+                    drawing: drawing, size: theme.metrics.thumbnailSize.width, isSold: isSold,
+                    wantedRadius: isWanted ? theme.metrics.thumbnailRadius : nil
+                )
             }
         }
         .frame(width: theme.metrics.thumbnailSize.width, height: theme.metrics.thumbnailSize.height)
@@ -48,6 +53,7 @@ struct RowThumbnail: View {
         HStack(spacing: Theme.dark.metrics.rowGap) {
             RowThumbnail(photos: [], drawing: .range)
             RowThumbnail(photos: [], drawing: .range, isSold: true)
+            RowThumbnail(photos: [], drawing: .range, isWanted: true)
         }
     }
     .environment(\.theme, .dark)

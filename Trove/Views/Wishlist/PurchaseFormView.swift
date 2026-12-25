@@ -40,7 +40,6 @@ struct PurchaseFormView: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The view model is made by the host screen
     /// (`makePurchaseFormViewModel()`), so the seed comes from there. Held in
@@ -59,51 +58,23 @@ struct PurchaseFormView: View {
         self.cancel = cancel
     }
 
-    /// At the accessibility sizes only the button is pinned.
     private var isLargest: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if !isLargest {
-                header
+        FormLayout(refusal: viewModel.refusal, scroll: scroll) {
+            ItemFormHeader(title: nil, cancelLabel: PurchaseCopy.cancel, scroll: scroll, cancel: cancel)
+        } fields: {
+            fields
+        } save: {
+            confirmButton
+        } caption: {
+            if let sentence = viewModel.refusalSentence {
+                SaveCaption(text: sentence, isRejected: true)
             }
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        if isLargest {
-                            header
-                        }
-                        fields
-                            .environment(\.fieldArrangement, .beside)
-                            .padding(EdgeInsets(
-                                top: 4, leading: theme.metrics.gutter, bottom: 8, trailing: theme.metrics.gutter
-                            ))
-                        // For a refused field it stands under that instead.
-                        if isLargest, viewModel.refusal?.first == nil {
-                            refusalSentence.padding(.top, 24).id(FieldRefusal.sentenceID)
-                        }
-                    }
-                }
-                // A few short fields needn't fill the sheet, and a form that
-                // rubber-bands over empty space reads as broken.
-                .scrollBounceBehavior(.basedOnSize)
-                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
-                    scroll.distance = distance
-                }
-                .onChange(of: viewModel.refusal) { _, refusal in
-                    guard let refusal else { return }
-                    withAnimation(theme.metrics.motion(reduceMotion: reduceMotion)) {
-                        if isLargest {
-                            proxy.scrollTo(FieldRefusal.sentenceID, anchor: .bottom)
-                        } else if let first = refusal.first {
-                            proxy.scrollTo(first)
-                        }
-                    }
-                }
-            }
-            saveBar
         }
-        .background(theme.colors.raise, ignoresSafeAreaEdges: .all)
+        // A few short fields needn't fill the sheet, and a form that
+        // rubber-bands over empty space reads as broken.
+        .scrollBounceBehavior(.basedOnSize)
         // Not the sale sheet's half height, whose edge hid the condition.
         .presentationDetents([.large])
     }
@@ -116,10 +87,6 @@ struct PurchaseFormView: View {
     }
 
     // MARK: - Fields
-
-    private var header: some View {
-        ItemFormHeader(title: nil, cancelLabel: PurchaseCopy.cancel, scroll: scroll, cancel: cancel)
-    }
 
     private var fields: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -235,28 +202,12 @@ struct PurchaseFormView: View {
 
     // MARK: - Save
 
-    private var saveBar: some View {
-        VStack(spacing: 10) {
-            Button(action: record) {
-                Text(viewModel.confirmLabel).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(TroveButtonStyle(.solid))
-            .accessibilityIdentifier("purchase.sheet.confirm")
-            .padding(.horizontal, theme.metrics.gutter)
-
-            if !isLargest {
-                refusalSentence
-            }
+    private var confirmButton: some View {
+        Button(action: record) {
+            Text(viewModel.confirmLabel).frame(maxWidth: .infinity)
         }
-        .padding(.top, 14)
-        .padding(.bottom, 10)
-    }
-
-    @ViewBuilder
-    private var refusalSentence: some View {
-        if let sentence = viewModel.refusalSentence {
-            SaveCaption(text: sentence, isRejected: true)
-        }
+        .buttonStyle(TroveButtonStyle(.solid))
+        .accessibilityIdentifier("purchase.sheet.confirm")
     }
 
     /// As in the item form: at the accessibility sizes the sentence stands under

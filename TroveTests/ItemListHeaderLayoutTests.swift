@@ -4,17 +4,13 @@ import SwiftUI
 import Testing
 @testable import Trove
 
-/// The header the Wishlist and Plans still draw: a 36 pt title beside its
-/// controls and, on the Wishlist, one meta line under both, whatever that line
-/// says and whatever the sort beside the title is called. The Items list left
-/// it in `025` T013d; T016 and T017 take the other two.
+/// The header Plans still draws: a 36 pt title beside its controls, whatever
+/// the sort beside it is called. The Items list left it in `025` T013d and the
+/// Wishlist in T016; T017 takes the last.
 ///
 /// **The control row is measured on its own and stood in for**, because
 /// `ImageRenderer` draws a menu as a placeholder of its size. What the menus
 /// look like is `HeaderBarTests`' and the UI suite's to guard.
-///
-/// The control row sets the header's height: the row, the meta line's share of
-/// the gap under the header, and one meta line.
 @Suite("List header layout")
 @MainActor
 struct ItemListHeaderLayoutTests {
@@ -23,43 +19,6 @@ struct ItemListHeaderLayoutTests {
 
     /// The same on the 375 pt phones, the narrowest the app runs on.
     private let narrowContentWidth: CGFloat = 375 - 2 * ThemeMetrics.standard.screenGutter
-
-    /// The Wishlist's header under its narrowest and its widest sort, and with
-    /// a line at a large collection's figures: one height, which is the control
-    /// row, the meta line's share of the gap, and one line. With no controls the
-    /// title's own line box stands in the row's place.
-    ///
-    /// Its mutations: `TitleRowLayout` reporting the controls' height with no
-    /// controls → red; a fixed-height frame on `SortMenu`'s label keyed to the
-    /// label → red.
-    @Test func theHeaderIsOneMetaLineTallForEverySummaryAndEverySortLabel() throws {
-        let rows = try wishlistRows()
-        let narrowest = try #require(rows.min { $0.width < $1.width }), widest = try #require(rows.max { $0.width < $1.width })
-        try #require(narrowest.width < widest.width, "every sort label renders the control row at one width: \(rows)")
-        let gap = Int(MetaLineSpacing.split(before: ThemeMetrics.standard.sectionGap))
-        let line = try metaLineHeight("4 wanted · $4,740")
-
-        for (row, meta) in [
-            (narrowest, "4 wanted · $4,740"), (widest, "4 wanted · $4,740"), (widest, "1,284 wanted · $1,248,200"),
-        ] {
-            let height = try headerHeight(meta: meta, trailingSize: row)
-            #expect(height == Int(row.height) + gap + line, "\"\(meta)\" beside \(row): \(height) pt")
-        }
-
-        let withoutControls = try #require(
-            renderBitmap(
-                ItemsListHeader(title: "Wishlist", gapBelow: ThemeMetrics.standard.sectionGap) {
-                    Text("4 wanted · $4,740").monoLabel()
-                } trailing: {
-                    EmptyView()
-                }
-                .frame(width: contentWidth)
-            ),
-            "ImageRenderer produced nothing to measure."
-        ).height
-        let titleLineBox = try #require(renderBitmap(ListTitle("Wishlist").fixedSize())).height
-        #expect(withoutControls == titleLineBox + gap + line, "\(withoutControls) pt with no controls")
-    }
 
     /// Sort By and the "…" are one height, 44 pt, whatever the sort is called
     /// (`018` G1, `025` plan §14 D4).
@@ -101,48 +60,14 @@ struct ItemListHeaderLayoutTests {
         return renderer.cgImage
     }
 
-    /// The composition half, which the renders above cannot see: a screen that
-    /// stopped composing `ItemsListHeader`, or that passed the meta line into
-    /// the controls' slot, would keep every height in this suite green while the
-    /// line wrapped on the device.
-    @Test func theWishlistPutsTheMetaLineUnderTheControlsRatherThanBesideThem() throws {
-        let code = try SourceScan.production("Trove/Views/Wishlist/WishlistView.swift")
-        let headers = SourceScan.closureBodies(after: "private var header: some View", in: code)
-        try #require(headers.count == 1, "WishlistView declares \(headers.count) headers, expected exactly 1")
-        let header = headers[0]
-
-        let metaSlots = SourceScan.closureBodies(after: "ItemsListHeader(title: \"Wishlist\", gapBelow: headerGapBelow)", in: header)
-        try #require(metaSlots.count == 1, "the header opens \(metaSlots.count) meta slots, expected exactly 1: \(header)")
-        #expect(metaSlots[0].contains("summaryLine"), "the header's meta slot doesn't carry the summary: \(metaSlots[0])")
-
-        let trailingSlots = SourceScan.closureBodies(after: "} trailing:", in: header)
-        try #require(trailingSlots.count == 1, "the header opens \(trailingSlots.count) trailing slots, expected exactly 1")
-        let trailing = trailingSlots[0]
-        #expect(trailing.contains("sortControl") && trailing.contains("overflowControl"), "the controls left the trailing slot: \(trailing)")
-        #expect(!trailing.contains("summaryLine"), "the meta line is back inside the controls' slot: \(trailing)")
-    }
-
-    /// `theMetaLineSitsMidwayAndWhatFollowsDoesNotMove` renders its own copy of
-    /// the screen's stacking, so a screen that changed its padding would move
-    /// its search field while that test stayed green. The Wishlist pads its
-    /// header, exactly once, by the split of the same `headerGapBelow` it hands
-    /// the header (`018` spec Decision 22).
-    ///
-    /// Its mutation (T011): the padding at `split(before:) + 1` → red.
-    @Test func theWishlistPadsItsHeaderWithTheMetaLinesLowerHalf() throws {
-        let code = try SourceScan.production("Trove/Views/Wishlist/WishlistView.swift")
-        let paddings = SourceScan.argumentLists(of: ".padding", in: code).filter { $0.contains("MetaLineSpacing") }
-        #expect(paddings == [".bottom, MetaLineSpacing.split(before: headerGapBelow)"], "it pads its header by \(paddings)")
-    }
-
-    // MARK: - The title row and the meta line (spec Decisions 22 and 23)
+    // MARK: - The title row (spec Decisions 22 and 23)
 
     /// The title row is the controls' height, and the title's line box is
     /// centred on them (`018` spec Decision 23, T009f; T009e's Decision 22
     /// had its baseline on their bottom edge): `TitleRowLayout` rendered at
     /// 3× with the title's line box painted behind it. Exact, no tolerance.
     ///
-    /// Two stand-ins. The Wishlist's measured control row is the shipped
+    /// Two stand-ins. Plans' measured control row is the shipped
     /// case, and the row must be its height. But the title's line box is 50 pt, so it covers that row
     /// wherever it is placed and top, centre and bottom draw the same pixels.
     /// A stand-in 8 pt taller than the title's own line box separates them.
@@ -155,11 +80,11 @@ struct ItemListHeaderLayoutTests {
     /// (0 above, 24 below); the row reporting the title's height rather than
     /// the controls' → red. The second was run again at `025` T004b.
     @Test func theTitleRowIsTheControlsHeightWithTheTitleCentredOnThem() throws {
-        let row = try #require(wishlistRows().first)
+        let row = try #require(plansControlRows().first)
         let image = try #require(
             renderAt3x(
                 TitleRowLayout {
-                    boxedTitle("Wishlist")
+                    boxedTitle("Plans")
                     Probe.controls.colour.frame(width: row.width, height: row.height)
                 }
                 .frame(width: contentWidth)
@@ -175,7 +100,7 @@ struct ItemListHeaderLayoutTests {
         )
 
         let titlePixels = try #require(
-            renderAt3x(ListTitle("Wishlist").fixedSize()),
+            renderAt3x(ListTitle("Plans").fixedSize()),
             "ImageRenderer produced nothing to measure for the title alone."
         ).height
         let tallerPixels = titlePixels + 24
@@ -183,7 +108,7 @@ struct ItemListHeaderLayoutTests {
         let taller = try #require(
             renderAt3x(
                 TitleRowLayout {
-                    boxedTitle("Wishlist")
+                    boxedTitle("Plans")
                     Probe.controls.colour.frame(width: row.width, height: tallerHeight)
                 }
                 .frame(width: contentWidth)
@@ -205,73 +130,18 @@ struct ItemListHeaderLayoutTests {
         )
     }
 
-    /// The meta line sits midway between the title row and what follows, and
-    /// what follows stays where it was (`018` spec Decision 22, T009e). Each
-    /// screen's header block is rendered at 3× as the screen stacks it — the
-    /// header, the screen's padding of `MetaLineSpacing.split(before:)`
-    /// under it, and a stand-in for the search field or the first row — over
-    /// the side's measured badge row; the stacking is this suite's copy of
-    /// the screens', since the screens themselves can't be rendered here.
-    /// "Where it was" is the old stack written out: the row, 6 pt, the meta
-    /// line, then the gap that follows.
+    /// What follows Plans' title row stays where it was before `018` centred the
+    /// title on its controls (spec Decision 22, T009e): under the controls'
+    /// height, the list's row gap and half of one more.
     ///
-    /// Its mutations (T009e): the layout reporting the title's full line box
-    /// → red (every position); `split(before:)` + 1 → red (the search field
-    /// and the empty state move); the header's meta spacing at split − 1 and
-    /// the stacks' padding at split + 1 (14/16 over a search field) → red on
-    /// the equal gaps alone, every position green.
-    ///
-    /// An empty wishlist hides Sort By, so its row is the "…" alone, over the
-    /// row gap. The screen's own padding is
-    /// `theWishlistPadsItsHeaderWithTheMetaLinesLowerHalf`'s.
-    @Test func theMetaLineSitsMidwayAndWhatFollowsDoesNotMove() throws {
+    /// Its mutation (T009e): the layout reporting the title's full line box →
+    /// red.
+    @Test func whatFollowsPlansTitleRowDoesNotMove() throws {
         let metrics = ThemeMetrics.standard
-        let wishlistRow = try #require(wishlistRows().first)
-        // An empty wishlist hides Sort By: the "…" alone (`WishlistView`).
-        let overflowAlone = try #require(
-            renderBitmap(OverflowMenu { Button("Settings") {} }),
-            "ImageRenderer produced nothing to measure for the \"…\" alone."
-        )
-        let wishlistEmptyRow = CGSize(width: overflowAlone.width, height: overflowAlone.height)
         let plansRow = try #require(plansControlRows().first)
-        let metaPixels = try #require(renderAt3x(Text("4 wanted · $4,740").monoLabel()), "ImageRenderer produced nothing to measure for the meta line.").height
 
-        let cases: [(String, String, String, CGSize, CGFloat)] = [
-            ("the Wishlist over a search field", "Wishlist", "4 wanted · $4,740", wishlistRow, metrics.sectionGap),
-            ("the Wishlist with nothing to narrow", "Wishlist", "0 wanted · $0", wishlistEmptyRow, metrics.listRowGap),
-        ]
-        for (name, title, meta, row, gap) in cases {
-            let block = VStack(alignment: .leading, spacing: 0) {
-                ItemsListHeader(title: title, gapBelow: gap) {
-                    Text(meta).monoLabel().background(Probe.meta.colour)
-                } trailing: {
-                    Probe.controls.colour.frame(width: row.width, height: row.height)
-                }
-                .padding(.bottom, MetaLineSpacing.split(before: gap))
-
-                Probe.following.colour.frame(height: metrics.searchFieldHeight)
-            }
-            .frame(width: contentWidth)
-            let image = try #require(renderAt3x(block), "ImageRenderer produced nothing to measure for \(name).")
-            let controls = try pixelRows(.controls, in: image)
-            let metaRows = try pixelRows(.meta, in: image)
-            let following = try pixelRows(.following, in: image)
-            let above = metaRows.lowerBound - (controls.upperBound + 1)
-            let below = following.lowerBound - (metaRows.upperBound + 1)
-            let unmoved = Int((row.height + MetaLineSpacing.titleRowToMeta + gap) * 3) + metaPixels
-            print("\(name) at 3× — controls \(controls), meta \(metaRows), what follows from \(following.lowerBound) px; gaps \(above)/\(below) px, before T009e \(unmoved) px")
-            #expect(
-                above == below,
-                "\(name): the meta line sits \(above) px under the title row and \(below) px over what follows at 3× — it is no longer midway (spec Decision 22)"
-            )
-            #expect(
-                following.lowerBound == unmoved,
-                "\(name): what follows the header starts at \(following.lowerBound) px at 3× against \(unmoved) px before — it moved (spec Decision 22)"
-            )
-        }
-
-        // Plans has no meta line: its title row, then the list's row gap under
-        // the header block and half a row gap of the first row's inset.
+        // The title row, then the list's row gap under the header block and half
+        // a row gap of the first row's inset.
         let plans = VStack(alignment: .leading, spacing: 0) {
             TitleRowLayout {
                 ListTitle(SellPlanCopy.tab)
@@ -294,28 +164,26 @@ struct ItemListHeaderLayoutTests {
 
     // MARK: - The title's size and fit (spec Decision 23)
 
-    /// "Plans" and "Wishlist" fit at their full 36 pt beside every control row
-    /// they can show, on the narrowest phone (`018` spec Decision 23). With the
-    /// side toggle gone from the row (`025` T013d) neither shrinks any more;
+    /// "Plans" fits at its full 36 pt beside every control row it can show, on the narrowest phone (`018` spec Decision 23). With the
+    /// side toggle gone from the row (`025` T013d) it no longer shrinks;
     /// `theTitleIsNeverCutHoweverWideTheControls` covers the shrinking. Each
     /// title is drawn through a recording `TextRenderer` and compared with the
     /// same title drawn alone at its ideal size.
     ///
     /// Its mutation: `SortMenu` with 90 before its chevron → red.
-    @Test func everyListTitleIsFullSizeBesideItsControls() throws {
-        for (title, rows) in [("Plans", try plansControlRows()), ("Wishlist", try wishlistRows())] {
-            let alone = try drawnTitle(ListTitle(title).fixedSize())
-            for row in rows {
-                let inRow = try drawnTitle(
-                    TitleRowLayout {
-                        ListTitle(title)
-                        Probe.controls.colour.frame(width: row.width, height: row.height)
-                    }
-                    .frame(width: narrowContentWidth)
-                )
-                #expect(!inRow.line.truncated && inRow.line.glyphs == title.count, "\(title) beside \(row.width) pt: \(inRow.line)")
-                #expect(inRow.line.height == alone.line.height, "\(title) beside \(row.width) pt: \(inRow.line), alone \(alone.line)")
-            }
+    @Test func theTitleIsFullSizeBesideItsControls() throws {
+        let title = "Plans"
+        let alone = try drawnTitle(ListTitle(title).fixedSize())
+        for row in try plansControlRows() {
+            let inRow = try drawnTitle(
+                TitleRowLayout {
+                    ListTitle(title)
+                    Probe.controls.colour.frame(width: row.width, height: row.height)
+                }
+                .frame(width: narrowContentWidth)
+            )
+            #expect(!inRow.line.truncated && inRow.line.glyphs == title.count, "beside \(row.width) pt: \(inRow.line)")
+            #expect(inRow.line.height == alone.line.height, "beside \(row.width) pt: \(inRow.line), alone \(alone.line)")
         }
     }
 
@@ -379,27 +247,6 @@ struct ItemListHeaderLayoutTests {
 
     // MARK: - The instrument
 
-    /// The Wishlist's header with a stand-in for its control row, at the
-    /// device's content width, which is the only width at which "does this wrap"
-    /// has an answer.
-    private func headerHeight(meta: String, trailingSize: CGSize) throws -> Int {
-        let header = ItemsListHeader(title: "Wishlist", gapBelow: ThemeMetrics.standard.sectionGap) {
-            Text(meta).monoLabel()
-        } trailing: {
-            Color.clear.frame(width: trailingSize.width, height: trailingSize.height)
-        }
-        return try #require(renderBitmap(header.frame(width: contentWidth)), "ImageRenderer produced nothing to measure.").height
-    }
-
-    /// One meta line's height: the line rendered alone, at its own width, where
-    /// it cannot wrap.
-    private func metaLineHeight(_ meta: String) throws -> Int {
-        try #require(
-            renderBitmap(Text(meta).monoLabel()),
-            "ImageRenderer produced nothing to measure for the meta line \"\(meta)\"."
-        ).height
-    }
-
     /// The list title with its line box painted behind it, so the box's
     /// first and last pixel rows are the line box's top and bottom.
     private func boxedTitle(_ title: String) -> some View {
@@ -417,15 +264,7 @@ struct ItemListHeaderLayoutTests {
         }
     }
 
-    /// The Wishlist's control row under its every selection.
-    private func wishlistRows() throws -> [CGSize] {
-        let options = WishlistViewModel.SortOrder.allCases
-        return try options.map { order in
-            try size(SortMenu(options: options, selection: order, label: \.label, manualOrder: .custom) { _ in })
-        }
-    }
-
-    /// A sort beside the "…", as both screens compose them.
+    /// A sort beside the "…", as the screen composes them.
     private func size(_ sort: some View) throws -> CGSize {
         let row = HStack(spacing: 8) {
             sort
@@ -448,12 +287,11 @@ struct ItemListHeaderLayoutTests {
     /// The pure colours the geometry cases paint their stand-ins in, none of
     /// which the theme's text or background comes near.
     private enum Probe {
-        case controls, meta, following, titleBox
+        case controls, following, titleBox
 
         var colour: Color {
             switch self {
             case .controls: Color(red: 1, green: 0, blue: 0)
-            case .meta: Color(red: 0, green: 1, blue: 0)
             case .following: Color(red: 1, green: 0, blue: 1)
             case .titleBox: Color(red: 0, green: 0, blue: 1)
             }
@@ -462,7 +300,6 @@ struct ItemListHeaderLayoutTests {
         func matches(_ pixel: RGB8) -> Bool {
             switch self {
             case .controls: pixel.red >= 128 && pixel.green < 60 && pixel.blue < 60
-            case .meta: pixel.green >= 128 && pixel.red < 60 && pixel.blue < 60
             case .following: pixel.red >= 128 && pixel.blue >= 128 && pixel.green < 60
             case .titleBox: pixel.blue >= 128 && pixel.red < 60 && pixel.green < 60
             }

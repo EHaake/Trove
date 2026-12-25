@@ -15,6 +15,7 @@ import Testing
 struct WishlistPurchaseWiringTests {
     private nonisolated static let sheet = "Trove/Views/Wishlist/PurchaseFormView.swift"
     private nonisolated static let list = "Trove/Views/Wishlist/WishlistView.swift"
+    private nonisolated static let rows = "Trove/Views/Wishlist/WishlistRows.swift"
     private nonisolated static let detail = "Trove/Views/Wishlist/WishlistDetailView.swift"
     private nonisolated static let plan = "Trove/Views/Wishlist/SellPlanView.swift"
     private nonisolated static let plans = "Trove/Views/Plans/PlansView.swift"
@@ -265,9 +266,13 @@ struct WishlistPurchaseWiringTests {
     /// twin, since `014` settled this shape on the Items list.
     ///
     /// Mutations: swap the Buy and Copy buttons → red; the middle button
-    /// writing `itemBeingEdited` → red.
+    /// calling `edit` → red; `buy` writing `itemBeingEdited` → red.
     @Test func theWishlistRowsLeadingSwipeOffersEditThenBuyThenCopy() throws {
-        let code = try SourceScan.production(Self.list)
+        let given = try #require(SourceScan.closureBodies(after: "private var rows: some View", in: SourceScan.production(Self.list)).first)
+        #expect(given.contains("edit: { itemBeingEdited = $0 }"), "Edit doesn't open the form sheet: \(given)")
+        #expect(given.contains("buy: { itemBeingBought = $0 }"), "Buy doesn't stage the row for the purchase sheet: \(given)")
+        #expect(given.contains("copy: { viewModel.duplicate(id: $0.id) }"), "Copy doesn't duplicate: \(given)")
+        let code = try SourceScan.production(Self.rows)
 
         let trailing = SourceScan.closureBodies(after: ".swipeActions(edge: .trailing)", in: code)
         try #require(trailing.count == 1, "the wishlist rows carry \(trailing.count) trailing swipe blocks, expected exactly 1")
@@ -294,14 +299,14 @@ struct WishlistPurchaseWiringTests {
             buttons[0].contains("Text(\"Edit\")"),
             "the button nearest the edge isn't Edit — a full swipe would stop editing (criterion 1): \(buttons[0])"
         )
-        #expect(buttons[0].contains("itemBeingEdited = item"), "the first button doesn't open the form sheet: \(buttons[0])")
+        #expect(buttons[0].contains("edit(item)"), "the first button doesn't open the form sheet: \(buttons[0])")
 
         #expect(
             buttons[1].contains("Text(PurchaseCopy.swipeBuy)"),
             "the middle button doesn't read the swipe's own word: \(buttons[1])"
         )
         #expect(
-            buttons[1].contains("itemBeingBought = item"),
+            buttons[1].contains("buy(item)"),
             "the middle button doesn't stage the row for the purchase sheet: \(buttons[1])"
         )
         #expect(
@@ -319,7 +324,7 @@ struct WishlistPurchaseWiringTests {
         )
 
         #expect(buttons[2].contains("Text(\"Copy\")"), "the last button isn't Copy: \(buttons[2])")
-        #expect(buttons[2].contains("viewModel.duplicate"), "the last button doesn't duplicate: \(buttons[2])")
+        #expect(buttons[2].contains("copy(item)"), "the last button doesn't duplicate: \(buttons[2])")
     }
 
     /// G15's other half: the purchase sheet is hosted here, once, over the

@@ -163,15 +163,15 @@ struct ProvenanceWiringTests {
     /// between the chips and it — so a field moved up the form fails here as
     /// one moved below the photos does.
     ///
-    /// Mutations: move the field below `PhotoPickerField` → red, on both
-    /// expectations; drop it from the body → the anchor `#require` fails.
+    /// Mutations: move the field below `photosField` → red, on both
+    /// expectations; drop it from the fields → the anchor `#require` fails.
     @Test func theWishlistFormsLookingForFieldSitsDirectlyAfterDesireAndBeforeThePhotos() throws {
         let code = try SourceScan.production(Self.wishlistForm)
 
-        let bodies = SourceScan.closureBodies(after: "var body: some View", in: code)
+        let bodies = SourceScan.closureBodies(after: "private var fields: some View", in: code)
         try #require(
             bodies.count == 1,
-            "\(Self.wishlistForm) declares `body` \(bodies.count) times, expected exactly 1"
+            "\(Self.wishlistForm) declares `fields` \(bodies.count) times, expected exactly 1"
         )
         let body = try #require(bodies.first)
 
@@ -187,8 +187,8 @@ struct ProvenanceWiringTests {
             "the Looking for field isn't directly after `desireField` — what precedes it is:\n\(previous.suffix(120))"
         )
         #expect(
-            around[1].contains("PhotoPickerField("),
-            "the Looking for field isn't before `PhotoPickerField(` — what follows it is:\n\(around[1].prefix(200))"
+            around[1].contains("photosField"),
+            "the Looking for field isn't before `photosField` — what follows it is:\n\(around[1].prefix(200))"
         )
     }
 

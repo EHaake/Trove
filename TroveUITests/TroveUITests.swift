@@ -3011,23 +3011,26 @@ final class TroveUITests: XCTestCase {
         }
     }
 
-    /// `025` Q11, G19: scrolled to its end, each side's last row is wholly above
-    /// the + button, which floats where the row's money is.
+    /// `025` Q11, G19: scrolled to its end, each side's last row, and the
+    /// Wishlist's, is wholly above the + button, which floats where the row's
+    /// money is.
     ///
-    /// Its mutation: the list without its bottom content margin → red, the
-    /// Owned side at both sizes.
+    /// Its mutation: `TabList` without its bottom content margin → red, the
+    /// Owned side and the Wishlist at both sizes.
     @MainActor
     func testTheLastRowScrollsClearOfTheAddButton() {
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         for (name, size) in [("default", []), ("largest", largest)] {
             let app = XCUIApplication()
-            app.launchArguments = ["-uiTesting", "-seedLook"] + size
+            // Together they have more wishes than a phone shows.
+            app.launchArguments = ["-uiTesting", "-seedLook", "-seedPlans"] + size
             app.launch()
             app.buttons["Items"].tap()
-            let add = app.buttons["Add item"]
-            XCTAssertTrue(add.waitForExistence(timeout: 5))
 
-            for (side, last) in [("Owned", "Leica Noctilux"), ("Sold", "Canon EOS R6")] {
+            for (side, last) in [("Owned", "Leica Noctilux"), ("Sold", "Canon EOS R6"), ("Wishlist", "Fuji X100V")] {
+                if side == "Wishlist" { app.buttons["Wishlist"].tap() }
+                let add = app.buttons[side == "Wishlist" ? "Add wanted item" : "Add item"]
+                XCTAssertTrue(add.waitForExistence(timeout: 5))
                 if side == "Sold" {
                     let toggle = element(in: app, identifiedBy: "items.sideSwitch")
                     // The header scrolls with the rows at the largest size.
@@ -3203,7 +3206,7 @@ final class TroveUITests: XCTestCase {
 
         bar.buttons["Wishlist"].tap()
         XCTAssertTrue(app.buttons["Add wanted item"].waitForExistence(timeout: 5))
-        app.collectionViews.firstMatch.cells.firstMatch.staticTexts.firstMatch.tap()
+        app.collectionViews.firstMatch.cells.element(boundBy: 1).staticTexts.firstMatch.tap()
         XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 5))
         assertEndsAboveTheBar("a wanted item's page")
     }
@@ -3245,8 +3248,7 @@ final class TroveUITests: XCTestCase {
     }
 
     /// Launches with enough in every tab, and text large enough, that all four
-    /// scroll. At the largest size of all a swipe in the middle of the Wishlist
-    /// moves nothing: its header is pinned until `025` T016.
+    /// scroll.
     @MainActor
     private func launchFourLongTabs() -> XCUIApplication {
         let app = XCUIApplication()

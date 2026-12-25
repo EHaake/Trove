@@ -39,7 +39,7 @@ struct FieldStyle: ViewModifier {
             }
             content.restingText(value, hint: hint, isMoney: symbol != nil, focus: focus)
         }
-        .fieldLine(isFocused: focus.wrappedValue, isInvalid: isInvalid, fillsHeight: symbol != nil)
+        .fieldLine(isFocused: focus.wrappedValue, isInvalid: isInvalid)
         .focusOnTap(focus)
     }
 }
@@ -53,8 +53,7 @@ extension View {
     /// - Parameters:
     ///   - value: what the field holds, as the field writes it.
     ///   - hint: what an empty field says, the same words as its `prompt:`.
-    ///     It leaves with the first key. An amount goes in a `MoneyField`: what
-    ///     it can't read never reaches `value`, so this can't tell it from empty.
+    ///     It leaves with the first key.
     func fieldStyle(
         _ value: String,
         hint: String,
@@ -67,9 +66,8 @@ extension View {
 
 /// An amount to type in, after its currency's sign.
 ///
-/// Text that isn't an amount, "abc" say, is kept by an `entry` and leaves an
-/// `amount` nil, so while the field is focused only the system knows whether it
-/// is empty. Then the hint is the system's to draw, and our words are hidden.
+/// While the field is focused the hint is the system's to draw, and our words
+/// are hidden.
 struct MoneyField: View {
     /// What VoiceOver calls it: a name printed above the field isn't joined to
     /// it, and without this it is called by its hint.
@@ -82,16 +80,6 @@ struct MoneyField: View {
 
     @FocusState private var isFocused: Bool
     @Environment(\.theme) private var theme
-
-    /// `amount` loses the text it can't read. `025` T016 moves the wishlist's
-    /// form, the last that has one, to `entry`.
-    init(label: String, amount: Binding<Decimal?>, currencyCode: String, hint: String = "0", isInvalid: Bool = false) {
-        self.init(
-            label: label,
-            entry: Binding { amount.wrappedValue.map(MoneyEntry.amount) } set: { amount.wrappedValue = $0?.amount },
-            currencyCode: currencyCode, hint: hint, isInvalid: isInvalid
-        )
-    }
 
     /// - Parameter currencyCode: the record's, whose sign stands before the field
     ///   and may be typed or pasted into it.
@@ -138,15 +126,13 @@ extension View {
 
     /// The rule under a field, and the room around its words.
     ///
-    /// - Parameter fillsHeight: for two fields side by side, whose rules have
-    ///   to be level when one is taller.
+    /// - Parameter minHeight: of a field on its own.
     func fieldLine(
         isFocused: Bool = false,
         isInvalid: Bool = false,
-        minHeight: CGFloat = FieldLine.minHeight,
-        fillsHeight: Bool = false
+        minHeight: CGFloat = FieldLine.minHeight
     ) -> some View {
-        modifier(FieldLine(isFocused: isFocused, isInvalid: isInvalid, minHeight: minHeight, fillsHeight: fillsHeight))
+        modifier(FieldLine(isFocused: isFocused, isInvalid: isInvalid, minHeight: minHeight))
     }
 
     /// Focuses the field from a tap beside it: on its other lines, or on the
@@ -229,24 +215,19 @@ struct FieldLine: ViewModifier {
     let isFocused: Bool
     let isInvalid: Bool
     let minHeight: CGFloat
-    let fillsHeight: Bool
 
     @Environment(\.theme) private var theme
     @Environment(\.fieldArrangement) private var arrangement
     @Environment(\.fieldRefusal) private var refusal
 
     func body(content: Content) -> some View {
-        let fillsHeight = fillsHeight && arrangement == .stacked
         let state = FieldState(isFocused: isFocused, isInvalid: isInvalid, isMarked: refusal.isMarked)
 
         content
             .padding(padding)
-            .frame(
-                maxWidth: .infinity, minHeight: leastHeight, maxHeight: fillsHeight ? .infinity : nil,
-                alignment: arrangement == .prose ? .topLeading : .leading
-            )
+            .frame(maxWidth: .infinity, minHeight: leastHeight, alignment: arrangement == .prose ? .topLeading : .leading)
             // A pinned header short of room would press its words out of it.
-            .fixedSize(horizontal: false, vertical: !fillsHeight)
+            .fixedSize(horizontal: false, vertical: true)
             .overlay(alignment: .bottom) {
                 // Beside its name the rule starts under the name, so the row
                 // draws it.
@@ -261,7 +242,7 @@ struct FieldLine: ViewModifier {
     /// height, so a second line adds its own and leaves the first where it was.
     private var padding: EdgeInsets {
         switch arrangement {
-        case .stacked: EdgeInsets(top: (minHeight - 22) / 2, leading: 0, bottom: (minHeight - 22) / 2, trailing: 0)
+        case .alone: EdgeInsets(top: (minHeight - 22) / 2, leading: 0, bottom: (minHeight - 22) / 2, trailing: 0)
         // Money is the taller of the two kinds, at 26.
         case .beside: EdgeInsets(top: 11, leading: 0, bottom: 11, trailing: 0)
         case .prose: EdgeInsets(top: 1, leading: 0, bottom: 9, trailing: 0)
@@ -270,7 +251,7 @@ struct FieldLine: ViewModifier {
 
     private var leastHeight: CGFloat {
         switch arrangement {
-        case .stacked: minHeight
+        case .alone: minHeight
         case .beside: 48
         // Three lines, and the rule 8 under them.
         case .prose: 75
@@ -437,9 +418,8 @@ private struct NoteInView: ViewModifier {
 
 /// Where a form puts a field's name (`025` plan §14 D8).
 enum FieldArrangement {
-    /// Small caps over the field: the forms not converted yet. `025` T016
-    /// deletes it.
-    case stacked
+    /// No name: the search field, which isn't in a form.
+    case alone
     /// At the left of the field, over a rule that stops short of the end.
     case beside
     /// Small caps over a few lines of prose.
@@ -447,15 +427,15 @@ enum FieldArrangement {
 
     /// What is typed, and what stands for it at rest.
     func font(in theme: Theme) -> Font {
-        self == .stacked ? theme.typography.input : theme.typography.body
+        self == .alone ? theme.typography.input : theme.typography.body
     }
 }
 
 extension EnvironmentValues {
-    @Entry var fieldArrangement = FieldArrangement.stacked
+    @Entry var fieldArrangement = FieldArrangement.alone
 }
 
-/// A field with its name, over it or beside it as the form asks.
+/// A field with its name beside it, or over it when it is prose.
 struct LabelledField<Content: View>: View {
     let label: String
     let isLast: Bool
@@ -528,12 +508,11 @@ struct FieldDate: View {
             Text(date, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits))
                 .font(arrangement.font(in: theme))
                 .foregroundStyle(theme.colors.ink)
-                .frame(maxWidth: arrangement == .stacked ? .infinity : nil, alignment: .leading)
             Image(systemName: "calendar")
                 .font(.system(size: iconSize))
                 .foregroundStyle(theme.colors.label)
         }
-        .fieldLine(fillsHeight: true)
+        .fieldLine()
         .contentShape(Rectangle())
     }
 }
@@ -541,7 +520,7 @@ struct FieldDate: View {
 #Preview {
     @Previewable @State var name = "Fender American Vintage II 1975 Telecaster Deluxe HH"
     @Previewable @State var note = ""
-    @Previewable @State var price: Decimal? = 1450
+    @Previewable @State var price: MoneyEntry? = .amount(1450)
 
     ZStack {
         Theme.dark.colors.page.ignoresSafeArea()
@@ -551,13 +530,15 @@ struct FieldDate: View {
                     .fieldStyle(name, hint: "Leica M6")
             }
             LabelledField("Price paid") {
-                MoneyField(label: "Price paid", amount: $price, currencyCode: "USD")
+                MoneyField(label: "Price paid", entry: $price, currencyCode: "USD")
             }
             LabelledField("Note") {
                 TextField("Note", text: $note, prompt: FieldStyle.prompt("Anything worth remembering", .dark))
                     .fieldStyle(note, hint: "Anything worth remembering", isInvalid: true)
             }
+            .environment(\.fieldArrangement, .prose)
         }
+        .environment(\.fieldArrangement, .beside)
         .padding(Theme.dark.metrics.gutter)
     }
     .environment(\.theme, .dark)

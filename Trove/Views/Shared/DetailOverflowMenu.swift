@@ -14,8 +14,8 @@ import SwiftUI
 /// signal a menu row has, so it isn't decorative.
 ///
 /// **A system menu, like every menu in the app** (`018` criterion 10): it
-/// lives in the navigation bar beside the system back chevron, drawn in the
-/// system's circle. Until `018` it was the app's one system menu (013
+/// lives in the navigation bar beside the system back chevron, as dots with
+/// no glass around them (`025` plan §14 D4). Until `018` it was the app's one system menu (013
 /// Amendment A, Decision 17: bespoke inside the page, system in the bars);
 /// `018` reversed that rule and made the header's "…" and Sort By system
 /// menus too (`OverflowMenu`, `SortMenu`). `MenuPolicyTests` pins that
@@ -60,9 +60,6 @@ struct DetailOverflowMenu: View {
     /// The row between Edit and Delete, or nothing.
     var middle: Row?
     let delete: () -> Void
-    /// Dots on the page, with no glass around them (`025` plan §14 D4). The
-    /// wishlist's page keeps the system's circle until `025` T016.
-    var isPlain = false
 
     /// The shape both detail screens used through `005`: Edit, then Delete.
     init(noun: String, edit: @escaping () -> Void, delete: @escaping () -> Void) {
@@ -74,16 +71,15 @@ struct DetailOverflowMenu: View {
         )
     }
 
-    init(noun: String, edit: Row, middle: Row?, isPlain: Bool = false, delete: @escaping () -> Void) {
+    init(noun: String, edit: Row, middle: Row?, delete: @escaping () -> Void) {
         self.noun = noun
         self.edit = edit
         self.middle = middle
-        self.isPlain = isPlain
         self.delete = delete
     }
 
     @Environment(\.theme) private var theme
-    /// `OverflowMenu`'s, for the plain dots.
+    /// `OverflowMenu`'s.
     @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 15.5
 
     var body: some View {
@@ -94,26 +90,16 @@ struct DetailOverflowMenu: View {
             }
             Button("Delete", systemImage: "trash", role: .destructive, action: delete)
         } label: {
-            if isPlain {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: glyphSize))
-                    // The bar would draw it a size larger.
-                    .imageScale(.medium)
-                    .foregroundStyle(theme.colors.ink)
-                    // The system keeps its bar's items further from the edge
-                    // than the gutter the last dot lines up with.
-                    .offset(x: 8)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            } else {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(theme.colors.textBody)
-                    // A square frame, so the circle the system draws around it in
-                    // the nav bar is a circle rather than an oval.
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
-            }
+            Image(systemName: "ellipsis")
+                .font(.system(size: glyphSize))
+                // The bar would draw it a size larger.
+                .imageScale(.medium)
+                .foregroundStyle(theme.colors.ink)
+                // The system keeps its bar's items further from the edge
+                // than the gutter the last dot lines up with.
+                .offset(x: 8)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel("More actions for this \(noun)")
     }

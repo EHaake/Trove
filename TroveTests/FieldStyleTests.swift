@@ -13,6 +13,7 @@ import UIKit
 struct FieldStyleTests {
     @Observable final class Form {
         var name = UITestSeed.lookLongName
+        /// The system's own amount field's.
         var price: Decimal?
         var entry: MoneyEntry?
         var priceHint = "0"
@@ -27,7 +28,7 @@ struct FieldStyleTests {
                 TextField("Name", text: $form.name, prompt: FieldStyle.prompt("Leica M6", .light))
                     .fieldStyle(form.name, hint: "Leica M6")
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { form.height = $0 }
-                MoneyField(label: "Price paid", amount: $form.price, currencyCode: "USD", hint: form.priceHint)
+                MoneyField(label: "Price paid", entry: $form.entry, currencyCode: "USD", hint: form.priceHint)
             }
         }
     }
@@ -103,8 +104,8 @@ struct FieldStyleTests {
     /// Its mutations: the drawn words hidden only once there is an amount →
     /// red, the two pastes; the hint drawn for as long as the field is focused →
     /// red, all three.
-    @Test(arguments: [("€1,200", nil), ("abc", nil), ("1", 1)] as [(String, Decimal?)])
-    func theHintIsNeverDrawnOverWhatIsInAMoneyField(typed: String, amount: Decimal?) async throws {
+    @Test(arguments: [("€1,200", .unreadable("€1,200")), ("abc", .unreadable("abc")), ("1", .amount(1))] as [(String, MoneyEntry)])
+    func theHintIsNeverDrawnOverWhatIsInAMoneyField(typed: String, entry: MoneyEntry) async throws {
         func start(hint: String) async throws -> (atRest: [RGB8], inUse: [RGB8]) {
             let form = Form()
             form.priceHint = hint
@@ -115,7 +116,7 @@ struct FieldStyleTests {
             try await window.settle()
             price.insertText(typed)
             try await window.settle()
-            try #require(form.price == amount)
+            try #require(form.entry == entry)
             try #require(price.text == typed)
             return (atRest, try self.start(of: price))
         }
@@ -275,7 +276,7 @@ struct FieldStyleTests {
     ///
     /// Its mutations: focus winning over the mark → red; the mark not read by
     /// the field → red.
-    @Test(arguments: [ContrastTests.Palette.light, .dark], [FieldArrangement.stacked, .beside])
+    @Test(arguments: [ContrastTests.Palette.light, .dark], [FieldArrangement.prose, .beside])
     func aRefusedFieldIsRedWhileItIsFocused(palette: ContrastTests.Palette, arrangement: FieldArrangement) throws {
         let theme: Theme = palette == .light ? .light : .dark
         for (isMarked, expected) in [(true, theme.colors.red), (false, theme.colors.brass)] {
@@ -293,12 +294,12 @@ struct FieldStyleTests {
         }
     }
 
-    enum Note: CaseIterable { case notes, conditionNotes, sale }
+    enum Note: CaseIterable { case notes, conditionNotes, sale, wish }
 
     /// G47: a note with blank lines is the same after a Save, and keeps them
     /// when a word is typed into it.
     ///
-    /// Its mutation: any one of the three a one-line field again → red, that
+    /// Its mutation: any one of the four a one-line field again → red, that
     /// one, typed in.
     @Test(arguments: Note.allCases, ["", " more"])
     func aNoteKeepsItsBlankLines(note: Note, typed: String) async throws {
@@ -309,14 +310,16 @@ struct FieldStyleTests {
             conditionNotes: note == .conditionNotes ? text : nil, notes: note == .notes ? text : nil
         )
         container.mainContext.insert(item)
+        let wish = WishlistItem(name: "Leica M6", categoryPath: "Photography/Cameras", estimatedCostCents: 222_200, notes: text)
+        container.mainContext.insert(wish)
         let sale = SaleFormViewModel(
             mode: .edit, prefill: Sale(date: .now, priceCents: 100, location: nil, note: text), currentValueCents: nil
         )
         let host = try ScreenHost(over: container, inSheet: true) {
-            if note == .sale {
-                SaleFormView(viewModel: sale, confirm: { _ in nil }, cancel: {})
-            } else {
-                NavigationStack { ItemFormView(modelContext: container.mainContext, editing: item) }
+            switch note {
+            case .sale: SaleFormView(viewModel: sale, confirm: { _ in nil }, cancel: {})
+            case .wish: NavigationStack { WishlistFormView(modelContext: container.mainContext, editing: wish) }
+            default: NavigationStack { ItemFormView(modelContext: container.mainContext, editing: item) }
             }
         }
         defer { host.close() }
@@ -332,6 +335,7 @@ struct FieldStyleTests {
         case .notes: item.notes
         case .conditionNotes: item.conditionNotes
         case .sale: sale.sale()?.note
+        case .wish: wish.notes
         }
         #expect(saved == text + typed)
     }
@@ -356,7 +360,7 @@ struct FieldStyleTests {
     /// Its mutations: the empty field's baseline kept → red, beside its name;
     /// the two laid on one baseline → red; the lines' height on the resting
     /// words alone → red, the prose.
-    @Test(arguments: [FieldArrangement.stacked, .beside, .prose], [DynamicTypeSize.large, .accessibility5])
+    @Test(arguments: [FieldArrangement.beside, .prose], [DynamicTypeSize.large, .accessibility5])
     func aGrowingFieldIsTypedInWhereItsWordsAre(arrangement: FieldArrangement, size: DynamicTypeSize) async throws {
         let frame = CGRect(x: 0, y: 0, width: 375, height: size == .large ? 200 : 500), colors = ThemeColors.light
         func open(_ text: String) async throws -> (window: HostedWindow, view: UITextView) {

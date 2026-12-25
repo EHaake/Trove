@@ -108,7 +108,7 @@ struct ControlSizeTests {
                 case .overflow: OverflowMenu { Button("Settings") {} }
                 case .itemPage:
                     DetailOverflowMenu(
-                        noun: "item", edit: .init(title: "Edit", systemImage: "pencil") {}, middle: nil, isPlain: true, delete: {}
+                        noun: "item", edit: .init(title: "Edit", systemImage: "pencil") {}, middle: nil, delete: {}
                     )
                 }
             },

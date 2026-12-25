@@ -35,10 +35,10 @@ struct MarketVocabularyTests {
 
     /// The two forms carrying the Year field (T009a). Kept apart from
     /// `viewFiles` on purpose — see `bothFormsReadTheYearFieldsCopyFromMarketCopy`.
-    /// The item form's message is its view model's, which has it spoken too.
+    /// Each one's message is its view model's, which has it spoken too.
     private static let yearFieldFiles = [
         (label: "Trove/Views/Items/ItemFormView.swift", message: "Trove/ViewModels/ItemFormViewModel.swift"),
-        (label: "Trove/Views/Wishlist/WishlistFormView.swift", message: "Trove/Views/Wishlist/WishlistFormView.swift"),
+        (label: "Trove/Views/Wishlist/WishlistFormView.swift", message: "Trove/ViewModels/WishlistFormViewModel.swift"),
     ]
 
     /// "your value" covers "Your value" and "Set your value"; "as my value"

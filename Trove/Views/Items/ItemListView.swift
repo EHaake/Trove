@@ -42,14 +42,7 @@ struct ItemListView: View {
     /// Whether a request from another tab still has to take the list to its top.
     @State private var returnsToTop = false
 
-    private static let headerID = "header"
-
     @State private var scroll = HeaderScroll()
-
-    /// What the empty state needs to stand in the middle of the room under the
-    /// header.
-    @State private var listHeight: CGFloat = 0
-    @State private var headerHeight: CGFloat = 0
 
     /// The un-valued chip's scroll id. Not a category path, so it can't
     /// collide with one — no real path is empty *and* prefixed like this.
@@ -94,17 +87,16 @@ struct ItemListView: View {
         ZStack {
             theme.colors.page.ignoresSafeArea()
 
-            // One list holds the header with the rows, or with the empty state,
-            // so the search field is the same view, and keeps the keyboard,
-            // when a search stops matching. Only the bar stays put (025 plan
-            // §14 D5).
             ScrollViewReader { proxy in
-                list {
-                    bareRow(headerBlock)
-                        .id(Self.headerID)
+                TabList("Items", tab: .items, scroll: scroll) {
+                    metaLine
+                } controls: {
+                    controls
+                } empty: {
                     if let reason = viewModel.emptyReason {
-                        bareRow(centered(emptyState(reason)))
+                        emptyState(reason)
                     }
+                } rows: {
                     rows
                 }
                 // Both, as for the chips: a request can land before the list
@@ -112,12 +104,11 @@ struct ItemListView: View {
                 .onAppear { returnToTop(using: proxy) }
                 .onChange(of: returnsToTop) { returnToTop(using: proxy) }
             }
-            .returnsToTop(on: .items, to: Self.headerID)
             .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
         .tabBarFade()
         // Floats over the rows on purpose: they pass under its glass as they
-        // scroll, and end clear of it (`roomForAddButton`).
+        // scroll, and end clear of it (`TabList`).
         .overlay(alignment: .bottomTrailing) {
             AddButton(label: "Add item") { isAddingItem = true }
                 .padding(.trailing, theme.metrics.gutter)
@@ -320,59 +311,9 @@ struct ItemListView: View {
         }
     }
 
-    /// A `List` for its swipe actions and its drag reordering, with everything
-    /// it draws itself switched off.
-    private func list(@ViewBuilder content: () -> some View) -> some View {
-        List { content() }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            // An empty state brings a part of it as its own foot.
-            .contentMargins(
-                .bottom, viewModel.emptyReason == nil ? roomForAddButton : roomForAddButton - theme.metrics.emptyStateFoot,
-                for: .scrollContent
-            )
-            // The bar is solid, and has its own hairline.
-            .scrollEdgeEffectHidden(true, for: .top)
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
-                scroll.distance = distance
-            }
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { listHeight = $0 }
-            // No `\.editMode` here, deliberately. An interim build wired it to
-            // `canReorder`, which put drag handles on every row and silenced the
-            // swipe actions whenever Custom was active — spec.md's reorder flow
-            // records why that left: Custom only *allows* the long-press drag.
-            // VoiceOver reorders through the rows' named actions instead.
-    }
-
-    /// What the list ends with, so the last row can scroll clear of the +
-    /// button. `001` had no margin here, on purpose, when the button hid the
-    /// keep dial. Now a row's money sits there (025 Q11). It is the button, its
-    /// distance from the tab bar, and a little air.
-    private var roomForAddButton: CGFloat { AddButton.size + theme.metrics.addButtonBottom + 12 }
-
-    /// The header or the empty state as a row of the list: edge to edge, and
-    /// nothing of the list's own.
-    private func bareRow(_ content: some View) -> some View {
-        content
-            .listRowBackground(theme.colors.page)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets())
-    }
-
-    /// In the middle of what the header leaves, up to the tab bar or the
-    /// keyboard, and as tall as it is where that is too little. The space above
-    /// matches the list's own under it.
-    private func centered(_ emptyState: some View) -> some View {
-        let margin = roomForAddButton - theme.metrics.emptyStateFoot
-        return emptyState
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, margin)
-            .frame(minHeight: max(0, listHeight - headerHeight - margin))
-    }
-
     private func returnToTop(using proxy: ScrollViewProxy) {
         guard returnsToTop else { return }
-        proxy.scrollTo(Self.headerID, anchor: .top)
+        proxy.scrollTo(TabListHeader.id, anchor: .top)
         returnsToTop = false
     }
 
@@ -416,43 +357,30 @@ struct ItemListView: View {
         }
     }
 
-    /// Everything over the rows, which scrolls with them. The tabs are outside
+    /// What stands between the title and the rows. The tabs are outside
     /// the narrowing gate, so an empty side keeps the way back. Never bound to
     /// `side`: a tap asks `show(_:)`, and each side keeps its own search, chip
     /// and sort (014 plan Q3).
-    private var headerBlock: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                metaLine
-                    .frame(minHeight: 14)
-                    .padding(.top, 4)
-                PageTitle("Items")
-                    .padding(.top, 8)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.headerID)).maxY } action: {
-                        scroll.titleBottom = $0
-                    }
-                SideTabs(side: viewModel.side, select: { viewModel.show($0) })
-                    .padding(.top, 18)
-            }
+    @ViewBuilder
+    private var controls: some View {
+        SideTabs(side: viewModel.side, select: { viewModel.show($0) })
+            .padding(.top, 18)
             .padding(.horizontal, theme.metrics.gutter)
 
-            // Controls for narrowing a list need a list to narrow, on either
-            // side (014 plan Q10): over nothing, a search field and a lone "All"
-            // chip looked like something lost.
-            if viewModel.offersNarrowingControls {
-                SearchField(placeholder: "Search name or serial", text: $viewModel.searchText)
-                    .padding(.horizontal, theme.metrics.gutter)
-                    .padding(.top, 14)
+        // Controls for narrowing a list need a list to narrow, on either
+        // side (014 plan Q10): over nothing, a search field and a lone "All"
+        // chip looked like something lost.
+        if viewModel.offersNarrowingControls {
+            SearchField(placeholder: "Search name or serial", text: $viewModel.searchText)
+                .padding(.horizontal, theme.metrics.gutter)
+                .padding(.top, 14)
 
-                // Full-bleed so chips scroll off the edge rather than
-                // stopping at the gutter; the gutter moves inside.
-                categoryChips
-                    .padding(.top, 14)
-                    .padding(.bottom, 10)
-            }
+            // Full-bleed so chips scroll off the edge rather than
+            // stopping at the gutter; the gutter moves inside.
+            categoryChips
+                .padding(.top, 14)
+                .padding(.bottom, 10)
         }
-        .coordinateSpace(.named(Self.headerID))
-        .onGeometryChange(for: CGFloat.self, of: \.size.height) { headerHeight = $0 }
     }
 
     /// The line over the title: the Owned side's running total, or the Sold

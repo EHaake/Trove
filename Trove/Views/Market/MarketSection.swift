@@ -225,11 +225,8 @@ struct MarketSection: View {
                 }
                 Text(MarketCopy.refresh)
             }
-            // Hugs its words beside the adopt button, and fills a row of its
-            // own.
-            .frame(maxWidth: showsAdopt && !typeSize.isAccessibilitySize ? nil : .infinity)
         }
-        .buttonStyle(TroveButtonStyle(.outline))
+        .buttonStyle(TroveButtonStyle(.small(solid: false)))
         .disabled(!canRefresh)
         .accessibilityHint(refreshHint)
         .accessibilityIdentifier("market.refresh")
@@ -238,13 +235,10 @@ struct MarketSection: View {
     /// The only filled button in the section: it is the only one that
     /// writes the person's own number (`tokens.md`'s button rule).
     private var adoptButton: some View {
-        Button(action: actions.adopt) {
-            Text(isWanted ? MarketCopy.useAsEstimatedCost : MarketCopy.useAsMyValue)
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(TroveButtonStyle(.solid))
-        .disabled(!canAdopt)
-        .accessibilityIdentifier("market.adopt")
+        Button(isWanted ? MarketCopy.useAsEstimatedCost : MarketCopy.useAsMyValue, action: actions.adopt)
+            .buttonStyle(TroveButtonStyle(.small(solid: true)))
+            .disabled(!canAdopt)
+            .accessibilityIdentifier("market.adopt")
     }
 
     /// Two plain text buttons, not a menu: two items don't earn a menu, and

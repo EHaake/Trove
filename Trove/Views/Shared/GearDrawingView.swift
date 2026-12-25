@@ -11,12 +11,21 @@ struct GearDrawingView: View {
     let size: CGFloat
     /// A sold thing's drawing is fainter; its ground isn't.
     var isSold = false
+    /// A wanted thing's stands on the page, in an outline with these corners,
+    /// and is a little fainter.
+    var wantedRadius: CGFloat?
 
     @Environment(\.theme) private var theme
 
     var body: some View {
-        theme.colors.tile
+        (wantedRadius == nil ? theme.colors.tile : theme.colors.page)
             .overlay { lines.frame(width: size, height: size * 3 / 4) }
+            .overlay {
+                if let wantedRadius {
+                    RoundedRectangle(cornerRadius: wantedRadius)
+                        .strokeBorder(theme.colors.rule, lineWidth: theme.metrics.hairline)
+                }
+            }
             .accessibilityHidden(true)
     }
 
@@ -25,7 +34,7 @@ struct GearDrawingView: View {
     /// opacity, black at 12% is the theme's color at 12% and the white shape is
     /// clear, so one asset serves both modes.
     private var lines: some View {
-        theme.colors.drawing.opacity(isSold ? 0.6 : 1).mask {
+        theme.colors.drawing.opacity(isSold ? 0.6 : wantedRadius == nil ? 1 : 0.72).mask {
             Image("Gear/\(drawing.rawValue)-\(size < 90 ? "small" : "large")")
                 .resizable()
                 .scaledToFit()

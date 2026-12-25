@@ -1,79 +1,48 @@
 import SwiftData
 import SwiftUI
 
-/// Add or edit a wishlist item, following
-/// `design/screens/Trove Wishlist Form.png`: what you want, its category, what
-/// you think it'll cost, photos, and notes.
-///
-/// Shorter than the item form and with no disclosure — there are only five
-/// fields, and none of them is optional enough to hide. Design drew this
-/// screen without a photo field; spec.md has since brought wishlist photos
-/// into scope, and they use the same `PhotoPickerField` the item form does
-/// rather than a second, wishlist-shaped one.
+/// Add or edit a wishlist item: what you want, its category, what you think
+/// it'll cost, how much you want it, photos and notes. In the item form's
+/// arrangement (`025` plan §14 D8), with no disclosure: there are few fields,
+/// and none is optional enough to hide.
 struct WishlistFormView: View {
     @State private var viewModel: WishlistFormViewModel
+    @State private var scroll = HeaderScroll()
+    @FocusState private var isTypingNotes: Bool
+    /// What the entry was called when the form opened.
+    private let savedName: String?
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.storageMode) private var storageMode
 
-    init(modelContext: ModelContext, editing item: WishlistItem? = nil) {
+    /// - Parameter saveContext: the view model's, for a test whose store refuses.
+    init(
+        modelContext: ModelContext, editing item: WishlistItem? = nil,
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
+    ) {
         _viewModel = State(
-            initialValue: WishlistFormViewModel(modelContext: modelContext, editing: item)
+            initialValue: WishlistFormViewModel(modelContext: modelContext, editing: item, saveContext: saveContext)
         )
+        savedName = item?.name
     }
 
     private var title: String { viewModel.isEditing ? "Edit wanted item" : "Add wanted item" }
 
+    private var isLargest: Bool { typeSize.isAccessibilitySize }
+
     var body: some View {
-        ZStack {
-            theme.colors.background.ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
-                        nameField
-                        CategoryPickerField(
-                            suggestions: viewModel.categorySuggestions,
-                            categoryPath: $viewModel.categoryPath,
-                            isInvalid: viewModel.validationErrors.contains(.categoryMissing)
-                        )
-                        costField
-                        desireField
-                        lookingForField
-                        // After the required trio, before notes — the same
-                        // order the item form uses among its optional fields,
-                        // since the two sit one tab apart.
-                        PhotoPickerField(
-                            photos: $viewModel.photos,
-                            drawing: .matching(categoryPath: viewModel.categoryPath, name: viewModel.name)
-                        )
-                        if viewModel.canFindPhoto {
-                            findPhotoAction
-                        }
-                        yearField
-                        notesField
-                    }
-                    .padding(.horizontal, theme.metrics.screenGutter)
-                    .padding(.top, theme.metrics.sectionGap)
-                    .padding(.bottom, theme.metrics.sectionGap)
-                }
-
-                saveBar
-            }
+        FormLayout(refusal: viewModel.refusal, scroll: scroll, foot: 0) {
+            ItemFormHeader(title: title, name: savedName, scroll: scroll) { dismiss() }
+        } fields: {
+            fields
+        } save: {
+            saveButton
+        } caption: {
+            SaveCaption(text: saveCaption, isRejected: viewModel.refusalSentence != nil)
         }
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-                    .foregroundStyle(theme.colors.textBody)
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Save", action: save)
-                    .foregroundStyle(theme.colors.accentBrass)
-            }
-        }
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .onAppear(perform: viewModel.loadCategorySuggestions)
         // 005 (plan §6): the stock-photo sheet, two phases — the one-time
         // notice in front of the picker, or the picker itself. Mirrors the item
@@ -107,17 +76,31 @@ struct WishlistFormView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// Find a photo… — outlined, because it fetches, as the item form's action
-    /// is (plan §6). Shown only while `canFindPhoto` (no owned photo yet).
-    private var findPhotoAction: some View {
-        Button(action: viewModel.findPhoto) {
-            Text(StockPhotoCopy.findAPhoto).frame(maxWidth: .infinity)
+    // MARK: - Fields
+
+    private var fields: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            nameField
+            CategoryPickerField(
+                suggestions: viewModel.categorySuggestions,
+                categoryPath: $viewModel.categoryPath,
+                isInvalid: viewModel.validationErrors.contains(.categoryMissing)
+            )
+            .refusable(refusal(of: .category), id: WishlistFormViewModel.Field.category)
+            costField
+            VStack(alignment: .leading, spacing: Self.sectionGap) {
+                desireField
+                lookingForField
+                photosField
+            }
+            .padding(.top, Self.sectionGap)
+            yearField.padding(.top, 10)
+            notesField.padding(.top, Self.sectionGap)
         }
-        .buttonStyle(TroveButtonStyle(.outline))
-        .accessibilityIdentifier("stockphoto.find")
     }
 
-    // MARK: - Fields
+    /// Above a label that stands over its field.
+    private static let sectionGap: CGFloat = 24
 
     /// Design labels this "WHAT DO YOU WANT" rather than "Name" — the one
     /// place the wishlist form deliberately doesn't mirror the item form,
@@ -136,6 +119,7 @@ struct WishlistFormView: View {
                 isInvalid: viewModel.validationErrors.contains(.nameMissing)
             )
         }
+        .refusable(refusal(of: .name), id: WishlistFormViewModel.Field.name)
     }
 
     /// The cost, with the quick-picks beneath.
@@ -143,11 +127,11 @@ struct WishlistFormView: View {
         VStack(alignment: .leading, spacing: 14) {
             LabelledField("Estimated cost") {
                 MoneyField(
-                    label: "Estimated cost", amount: $viewModel.estimatedCost, currencyCode: viewModel.currencyCode,
-                    isInvalid: viewModel.validationErrors.contains(.costMissing)
-                        || viewModel.validationErrors.contains(.costNegative)
+                    label: "Estimated cost", entry: $viewModel.estimatedCostEntry, currencyCode: viewModel.currencyCode,
+                    isInvalid: !viewModel.validationErrors.isDisjoint(with: [.costMissing, .costNegative, .costUnreadable])
                 )
             }
+            .refusable(refusal(of: .cost), id: WishlistFormViewModel.Field.cost)
 
             presets
         }
@@ -167,8 +151,8 @@ struct WishlistFormView: View {
     }
 
     private var desireField: some View {
-        VStack(alignment: .leading, spacing: theme.metrics.fieldGap) {
-            Text("How much do you want it").monoLabel()
+        VStack(alignment: .leading, spacing: 10) {
+            Text("How much do you want it").eyebrow()
             DesireToOwnChips(value: $viewModel.desireToOwn)
         }
     }
@@ -185,11 +169,28 @@ struct WishlistFormView: View {
         )
     }
 
+    /// The strip of tiles, and Find a photo… right under it while there is no
+    /// photo of the person's own, as on the item form.
+    private var photosField: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            PhotoPickerField(
+                photos: $viewModel.photos,
+                drawing: .matching(categoryPath: viewModel.categoryPath, name: viewModel.name)
+            )
+            if viewModel.canFindPhoto {
+                Button(StockPhotoCopy.findAPhoto, action: viewModel.findPhoto)
+                    .buttonStyle(TroveButtonStyle(.text))
+                    .accessibilityIdentifier("stockphoto.find")
+            }
+        }
+    }
+
     /// 002 Amendment A: optional, four digits, no prompt — the spec gives this
     /// field a label and nothing else, so an invented sample year would read
     /// as a default. The empty prompt costs the field its implicit
     /// accessibility label, hence the explicit one (the same trap `nameField`
-    /// documents).
+    /// documents). It keeps its rule at rest, though nothing follows it in its
+    /// group: with no prompt, nothing else shows an empty field.
     private var yearField: some View {
         LabelledField(MarketCopy.yearLabel) {
             TextField(MarketCopy.yearLabel, text: $viewModel.yearText, prompt: FieldStyle.prompt("", theme))
@@ -200,65 +201,48 @@ struct WishlistFormView: View {
                     isInvalid: viewModel.validationErrors.contains(.yearInvalid)
                 )
         }
+        .refusable(refusal(of: .year), id: WishlistFormViewModel.Field.year)
     }
 
-    /// The one field that grows as it is typed into, and has no other limit.
+    /// The one field that grows as it is typed into.
     private var notesField: some View {
         LabelledField("Notes") {
             TextField(
                 "Notes", text: $viewModel.notes,
                 prompt: FieldStyle.prompt("Version, seller, condition you'd accept.", theme), axis: .vertical
             )
-            .lineLimit(4...)
             .accessibilityLabel("Notes")
-            .fieldStyle(viewModel.notes, hint: "Version, seller, condition you'd accept.")
+            .fieldStyle(viewModel.notes, hint: "Version, seller, condition you'd accept.", focus: $isTypingNotes)
         }
+        .staysInView(whileFocused: isTypingNotes, id: "notes")
+        .environment(\.fieldArrangement, .prose)
     }
 
     // MARK: - Save
 
-    private var saveBar: some View {
-        VStack(spacing: 10) {
-            Divider().overlay(theme.colors.divider)
-
-            Button(action: save) {
-                Text(viewModel.isEditing ? "Save changes" : "Save to wishlist")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(TroveButtonStyle(.solid))
-            .padding(.horizontal, theme.metrics.screenGutter)
-
-            SaveCaption(text: saveCaption, isRejected: validationSummary != nil)
+    /// VoiceOver hears what it saves.
+    private var saveButton: some View {
+        Button(action: save) {
+            Text("Save").frame(maxWidth: .infinity)
         }
-        .padding(.top, 10)
-        .background(theme.colors.background)
+        .buttonStyle(TroveButtonStyle(.solid))
+        .accessibilityLabel(viewModel.isEditing ? "Save changes" : "Save to wishlist")
     }
 
     /// Design's caption here reads "APPEARS IN SELL PLANS RIGHT AWAY", which
     /// describes the wrong direction — a wishlist item *has* a sell plan, it
     /// doesn't appear in other items'. This says what's true instead.
     private var saveCaption: String {
-        validationSummary ?? SaveCaption.text(for: storageMode, noun: "wishlist")
+        viewModel.refusalSentence ?? SaveCaption.text(for: storageMode, noun: "wishlist")
     }
 
-    private var validationSummary: String? {
-        let errors = viewModel.validationErrors
-        guard !errors.isEmpty else { return nil }
-
-        var missing: [String] = []
-        if errors.contains(.nameMissing) { missing.append("a name") }
-        if errors.contains(.categoryMissing) { missing.append("category") }
-        if errors.contains(.costMissing) { missing.append("an estimated cost") }
-        if errors.contains(.costNegative) { missing.append("a cost of zero or more") }
-
-        // The year's message is a whole sentence from MarketCopy rather than
-        // one more item for the "Needs" list, so it's appended to the caption
-        // instead of folded into it — the item form does the same.
-        let needs = missing.isEmpty ? nil : "Needs \(missing.formatted(.list(type: .and)))"
-        let year = errors.contains(.yearInvalid)
-            ? MarketCopy.yearValidationError(nextYear: viewModel.maximumYear)
-            : nil
-        return [needs, year].compactMap { $0 }.joined(separator: " ")
+    /// As in the item form: at the accessibility sizes the sentence stands under
+    /// the field.
+    private func refusal(of field: WishlistFormViewModel.Field) -> FieldRefusal {
+        FieldRefusal(
+            isMarked: viewModel.refusedFields.contains(field),
+            sentence: isLargest && viewModel.refusal?.first == field ? viewModel.refusalSentence : nil
+        )
     }
 
     private func save() {

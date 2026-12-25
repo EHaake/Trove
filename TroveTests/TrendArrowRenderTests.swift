@@ -70,23 +70,14 @@ struct TrendArrowWiringTests {
     }
 
     @Test func theWantedRowDrawsOneArrowAfterTheCost() throws {
-        let code = try SourceScan.production("Trove/Views/Wishlist/WishlistView.swift")
+        let code = try SourceScan.production("Trove/Views/Wishlist/WishlistRow.swift")
         let arrows = code.ranges(of: "TrendArrow(trend:")
         try #require(arrows.count == 1, "the wanted row draws \(arrows.count) arrows — Decision 8 gives it one mark and no other")
 
         let cost = try #require(
-            code.range(of: "Text(item.estimatedCostCents"),
+            code.range(of: ".accessibilityLabel(\"Estimated cost"),
             "the cost the arrow sits beside is gone"
         )
         #expect(arrows[0].lowerBound > cost.upperBound, "the arrow reads before the cost, whose own label should come first")
-    }
-
-    /// The Items list's is read from its rows, in `ItemListScreenTests`.
-    @Test func theWishlistHandsItsRowsTheViewModelsTrend() throws {
-        let code = try SourceScan.production("Trove/Views/Wishlist/WishlistView.swift")
-        #expect(
-            code.contains("trend: viewModel.trend(for:"),
-            "the row is built without a trend, so every arrow would be the parameter's nil default"
-        )
     }
 }

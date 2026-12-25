@@ -20,7 +20,6 @@ struct ItemFormView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.storageMode) private var storageMode
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// - Parameter saveContext: the view model's, for a test whose store refuses.
     init(
@@ -33,51 +32,18 @@ struct ItemFormView: View {
 
     private var title: String { viewModel.isEditing ? "Edit item" : "Add item" }
 
-    /// At the accessibility sizes only the button is pinned. The header and the
-    /// sentence about saving scroll with the form.
     private var isLargest: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if !isLargest {
-                header
-            }
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        if isLargest {
-                            header
-                        }
-                        fields
-                            // Not around the photo sheet, whose search field stands alone.
-                            .environment(\.fieldArrangement, .beside)
-                            .padding(EdgeInsets(
-                                top: 4, leading: theme.metrics.gutter, bottom: 8, trailing: theme.metrics.gutter
-                            ))
-                        // For a refused field it stands under that instead.
-                        if isLargest, viewModel.refusal?.first == nil {
-                            caption.padding(.top, 24).id(FieldRefusal.sentenceID)
-                        }
-                    }
-                }
-                .keepsNotesInView()
-                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
-                    scroll.distance = distance
-                }
-                .onChange(of: viewModel.refusal) { _, refusal in
-                    guard let refusal else { return }
-                    withAnimation(theme.metrics.motion(reduceMotion: reduceMotion)) {
-                        if isLargest {
-                            proxy.scrollTo(FieldRefusal.sentenceID, anchor: .bottom)
-                        } else if let first = refusal.first {
-                            proxy.scrollTo(first)
-                        }
-                    }
-                }
-            }
-            saveBar
+        FormLayout(refusal: viewModel.refusal, scroll: scroll, foot: 0) {
+            ItemFormHeader(title: title, name: savedName, scroll: scroll) { dismiss() }
+        } fields: {
+            fields
+        } save: {
+            saveButton
+        } caption: {
+            SaveCaption(text: saveCaption, isRejected: viewModel.refusalSentence != nil)
         }
-        .background(theme.colors.raise, ignoresSafeAreaEdges: .all)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .onAppear(perform: viewModel.loadCategorySuggestions)
         // 005 (plan §6): the stock-photo sheet, two phases — the one-time
@@ -112,11 +78,7 @@ struct ItemFormView: View {
         .presentationDetents([.medium, .large])
     }
 
-    // MARK: - Header and photos
-
-    private var header: some View {
-        ItemFormHeader(title: title, name: savedName, scroll: scroll) { dismiss() }
-    }
+    // MARK: - Photos
 
     /// The strip of tiles, and Find a photo… right under it while there is no
     /// photo of the person's own (`005` plan §6).
@@ -336,25 +298,12 @@ struct ItemFormView: View {
 
     /// The one button, on every size of phone and text. VoiceOver hears what it
     /// saves.
-    private var saveBar: some View {
-        VStack(spacing: 10) {
-            Button(action: save) {
-                Text("Save").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(TroveButtonStyle(.solid))
-            .accessibilityLabel(viewModel.isEditing ? "Save changes" : "Save item")
-            .padding(.horizontal, theme.metrics.gutter)
-
-            if !isLargest {
-                caption
-            }
+    private var saveButton: some View {
+        Button(action: save) {
+            Text("Save").frame(maxWidth: .infinity)
         }
-        .padding(.top, 14)
-        .padding(.bottom, isLargest ? 10 : 0)
-    }
-
-    private var caption: some View {
-        SaveCaption(text: saveCaption, isRejected: viewModel.refusalSentence != nil)
+        .buttonStyle(TroveButtonStyle(.solid))
+        .accessibilityLabel(viewModel.isEditing ? "Save changes" : "Save item")
     }
 
     /// Design's caption says where the item goes. When something's missing, or

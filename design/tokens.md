@@ -200,6 +200,7 @@ There are no cards. `RuledRow` draws every list row.
 | At the accessibility sizes | the number takes its own line above the name, and the thumbnail sits above the name too |
 | VoiceOver | the number is hidden, because it says nothing about the item |
 | Text | the name (`rowTitle`); 1 under it one line in `italic`, "Cameras, Keep 4": the last part of the category and the rating; the figure (`rowFigure`); under it, in `rowItalic`, the signed difference in the item's currency, "+$900 vs paid", or "No change" when it rounds to nothing (`ValueCopy`), and the trend arrow |
+| A wanted item's row | the same, with "Cameras, Next" for its line: how soon it's wanted. The figure is the estimated cost, with the trend arrow alone under it. The notes are on its page |
 | Color | the name and the figure in `ink`, everything under them `muted`. A row draws no green and no red: the sign and the words say which. A gain or a loss has its color on the item's page, a sold page, the Sold totals and the Overview |
 
 **Room under the last row.** On Items and the Wishlist the scroll content
@@ -212,8 +213,7 @@ settles.
 solid 23 below it, and solid to the screen's bottom. It goes on every scrolling
 screen above the tab bar and on no sheet, under the + button. It catches no tap,
 VoiceOver doesn't find it, and the keyboard doesn't lift it. What scrolls ends
-at least 48 above the bar. On the Items list and the item's page now; the other
-screens take it in Phase 4.
+at least 48 above the bar. Plans and the Sell Plan take it in `025` T017.
 
 **When text no longer fits.** `StackingRow` turns a side-by-side pair into
 a stack at the accessibility sizes: list rows, the figure pair, detail
@@ -274,36 +274,35 @@ another currency's is refused, and so is a figure with another country's
 separators. Search takes the line alone, with its icon, in
 `input`.
 
-**In the item form, the sale sheet and the purchase sheet** (`025`; the
-wishlist's form follows in T016) the name stands at the left of the field:
+**In a form** (`025`: the item's, the wishlist's, the sale and the purchase
+sheet) the name stands at the left of the field:
 
 | Property | Value |
 |---|---|
 | Name | `body` in `muted`, in a column `112` wide, with `16` after it |
 | Value | `body`, wrapping past the rule's end; money in `moneyInput` |
 | Row | `48` tall at least, both on one baseline, one row straight under the other |
-| Rule | from the gutter, 62% of the row. A group's last row has none at rest, and still turns `brass` or `red` |
+| Rule | from the gutter, 62% of the row. A group's last row has none at rest, and still turns `brass` or `red`. The wishlist form's Year, alone and with no hint, keeps its own |
 | At the accessibility sizes | the name goes over the value |
 | Category | its chips under the row, `14` below the rule |
 | Date | the date, then its calendar `8` after it. The whole field opens the picker |
-| Bought, Notes | an `eyebrow` label over the field, `10` apart and `24` under what comes before. Keep and Condition start `24` down too, with *Ratings*' header |
+| Estimated cost | its quick picks under the row, `14` below the rule |
+| Bought, Looking for, How much do you want it, Notes | an `eyebrow` label over the field, `10` apart and `24` under what comes before. Keep and Condition start `24` down too, with *Ratings*' header |
 | Notes | `body` in lines `1.45` of the type apart, three lines tall at least, over a rule across the whole width, `8` under them |
-
-**On the wishlist's form, not yet converted**, the name is an `eyebrow` over a
-line of `input` text, with the rule across the whole field.
 
 Each field stays the system's one-line `TextField`, except Notes, Condition
 notes, a sale's note and the wishlist's Notes, which grow downwards and where
-Return adds a line. In the item form and the sale sheet a growing note stays
-clear of the form's foot: a new line moves what is above the cursor. When a field isn't focused,
-its whole value is shown as wrapping text in the same place, and an empty
+Return adds a line. A growing note stays clear of the form's foot: a new
+line moves what is above the cursor. When a field isn't focused, its whole value is shown as wrapping text in the same place, and an empty
 field shows its whole hint the same way, so neither is cut off. A tap
 anywhere on that text focuses the field, and the height doesn't jump. A
 money value stays on one line and shrinks.
 
 ### A form's header and its Save (`025`)
 
-The item form, the sale sheet and the purchase sheet have no navigation bar.
+`FormLayout`: the item form, the wishlist's, the sale sheet and the purchase
+sheet have no navigation bar. The wishlist's reads "Add wanted item" or "Edit
+wanted item", and its Save is spoken "Save to wishlist" or "Save changes".
 Where the two sheets differ from the table: the sale's title says what the sheet
 does and there is no name under it; the purchase has no title, only Cancel; the
 one button is the sheet's own "Mark as sold", "Save" or "Mark as bought", with
@@ -324,8 +323,8 @@ height, so that the condition shows.
 
 | Piece | Look |
 |---|---|
-| Photo frame | 236 tall (200 on a sold item's page), radius 12; a thumbnail 56 × 42 with radius 8; no outline and no shadow |
-| No photo | the gear drawing, in `drawing` on `tile`. A photo that won't decode shows it too |
+| Photo frame | 236 tall (200 on a sold item's page, 214 on a wanted one's), radius 12; a thumbnail 56 × 42 with radius 8; no outline and no shadow |
+| No photo | the gear drawing, in `drawing` on `tile`; a wanted item's on the page itself, in a `rule` outline. A photo that won't decode shows it too |
 | Bar | 5 tall, radius 3; `soft` track, `brass` fill |
 | `SOLD` tag | `tint` with `onTint`, in both places it is drawn |
 | Checkbox | 24, `brass` with a check when chosen, so it doesn't rest on color |
@@ -337,24 +336,26 @@ general category such as Cameras or Guitars leaves which one to the name.
 
 | Property | Value |
 |---|---|
-| Size | fills a thumbnail; `286` wide in the photo frame, `240` in a sold item's |
+| Size | fills a thumbnail; `286` wide in the photo frame, `240` in a sold item's, `256` in a wanted one's |
 | Shape | 4:3, centered on its ground. Two weights of line: small under 90 pt wide, large above |
 | Shading | `drawing` at part strength over `tile`, as the original has it |
 | On a sold item | the drawing at 0.6 on a full-strength ground. A photo is never dimmed |
+| On a wanted item | the drawing at 0.72 on `page`, in a 1 pt `rule` outline with the frame's corners, in its row and on its page. In its form it is on a tile, as an item's is |
 | VoiceOver | hidden, an empty photo frame included |
 | Files | `Assets.xcassets/Gear`, written by `scripts/gear-drawings.sh` from `design/elements/025-new-look/illustrations/`. The originals are never edited |
 
 A drawing is chosen as a view draws. It is never stored or exported.
 
 **Photos in a form** (`PhotoPickerField`) lead the item form when editing, and
-stay under More details when adding, so that adding is quick.
+stay under More details when adding, so that adding is quick. In the wishlist's
+form they come after Looking for.
 
 | Property | Value |
 |---|---|
 | Tiles | `118 × 88.5`, radius 8, `10` apart, so the second starts where the values do. One row that scrolls sideways to the screen's edges, with the gutter inside it, as the category chips do. The gear drawing when there is no photo |
 | Add photo | the last tile: an outline, SF `camera` in a `22` line at 72%, `3`, then "Add photo" in `buttonSmall`, both `brass`. It is at least a tile's size and grows with its words |
 | Taking one off | an × on the tile's corner, `18` drawn and `44` to a tap. Taking a photo off a form doesn't ask: nothing is deleted until Save |
-| Find a photo… | a `.text` button at the gutter, `4` under the tiles, while there is no photo of the person's own. The wishlist's form keeps its outline until `025` T016 |
+| Find a photo… | a `.text` button at the gutter, `4` under the tiles, while there is no photo of the person's own |
 
 ### Ratings
 
@@ -443,7 +444,7 @@ system draws the menu, so what is recorded here is only what stays Trove's.
 |---|---|
 | Opens | the system menu; Trove supplies only its "Sort by" header, its rows and the one subtitle |
 | Surface | none: no glass, no fill, no outline |
-| Label | the current option's name in `body`, in `ink`, then SF `chevron.down` at `10` medium, `6` after it. Both grow with the text |
+| Label | the current option's name in `body`, in `ink`, then SF `chevron.down` at `10` medium, `6` after it. Both grow with the text. The word stays on one line and may shrink a little: "Alphabetical" at the largest size on a small phone |
 | Tap area | from `12` before the word to the end of the chevron, `44` tall at least |
 | Short label (Plans) | on Plans' Active side the label reads **Wishlist** under the "Wishlist order" sort, the menu row keeping "Wishlist order", so the title keeps its room (`018` Decision 23) |
 
@@ -467,7 +468,8 @@ draws the menu, its group breaks, its disabled rows and its submenus.
 
 ### List header (`018`, `025`)
 
-On the Items list, from the top (`HeaderBar`, then the first row of the list):
+On the Items list and the Wishlist, from the top (`HeaderBar`, then `TabList`,
+whose first row is the header):
 
 | Property | Value |
 |---|---|
@@ -475,19 +477,18 @@ On the Items list, from the top (`HeaderBar`, then the first row of the list):
 | Bar edges | what is drawn lines up with the gutter: the sort word starts at `26`, and the last dot of the "…" ends within 3 of the other gutter. Both touch areas start `14` from the edges |
 | Once scrolled | a 1 pt `rule` across the whole width under the bar, and, once the page's title is wholly under it, that title in `barTitle`, centered on the bar. Both fade over the app's one motion |
 | Small title | on one line, down to `0.8` of its size; left out where even that has no room between the controls. Hidden from VoiceOver |
-| Under the bar | `4`, the meta line in `eyebrow`, `8`, `PageTitle`, `18`, the *Side tabs*, `14`, search, `14`, the category chips, `10`, the rows. All of it scrolls with them |
+| Under the bar | `4`, the meta line in `eyebrow`, `8`, `PageTitle`, `18`, the *Side tabs*, `14`, search, `14`, the category chips, `10`, the rows. All of it scrolls with them. The Wishlist has no tabs: `14`, then search |
 | Empty state | a row of the same list, centered in what the header leaves; never less tall than its content |
 
-The Wishlist and Plans keep `018`'s header until `025` T016 and T017:
+Plans keeps `018`'s header until `025` T017:
 
 | Property | Value |
 |---|---|
 | Title | `titleLong` on one line, shrinking to fit the width the controls leave (`minimumScaleFactor` `0.7`) rather than ending in "…". |
 | Title row | `TitleRowLayout`: the title at the leading edge, the controls at their ideal width, the title's line box centered on the controls' middle. The row is the controls' height, the title overhanging it equally, so a bigger title moves nothing under it; with no controls, the row is the title's own line box (Decision 23) |
 | When it doesn't fit | if the controls plus the title at its smallest scale are too wide, the title goes above and the controls below, wrapped |
-| Control row | **Sort By · "…"**: Sort By only while there are rows, the "…" always. On Plans the *Side tabs* stand `16` under the title row |
-| Meta line | the Wishlist's (Plans has none): one line, centered between the title row and what follows — `(6 + gap) / 2` above and below it (`MetaLineSpacing.split`), where `gap` is what the screen leaves under the header (Decision 22) |
-| At the accessibility sizes | the header scrolls with what is under it, on the Wishlist, Plans and the Sell Plan. At every other size it stays pinned |
+| Control row | **Sort By · "…"**: Sort By only while there are rows, the "…" always. The *Side tabs* stand `16` under the title row |
+| At the accessibility sizes | the header scrolls with what is under it, on Plans and the Sell Plan. At every other size it stays pinned |
 
 ### Add button (`018`)
 
@@ -606,15 +607,19 @@ was: *Mark as sold*, below.
 There is no "Add to a sell plan" row: a plan belongs to a wishlist item,
 and owned items are picked into it from there.
 
-### Wishlist detail (`010` refresh, 2026-08-29)
+### Wishlist detail (`010`, redrawn by `025`)
+
+The item page's arrangement, from its bar to its end: category, title, photo,
+Estimated cost, How much you want it, Details, Market, Notes, the Sell Plan
+button. Only what differs is here.
 
 | Property | Value |
 |---|---|
-| Eyebrow and title | `eyebrow` ("Wanted · …"), `titleLong`, `22` under the photo, until `025` T016 |
-| Estimated cost | the page's main figure, `figure` in `ink`, with "Your estimate · Added …" in italic beneath |
-| How much it's wanted | the three chips |
-| Details and Notes | as the item page's; rows Category and Added only. The cost is already the page's main figure and isn't repeated |
-| Sell Plan button | "Find items to sell", with "Browse your lowest desire-to-keep items" beneath — accurate today, since `SellPlanViewModel` ranks lowest first. The whole shape is the button |
+| Photo | `214` tall. With none, the drawing `256` wide in a `rule` outline (*The gear drawings*) |
+| Estimated cost | where Your value is on an item: the figure in `total` and `ink`, `8`, and "Your estimate · Added …" in `italic` and `muted`, all one element to VoiceOver |
+| How much you want it | the three chips |
+| Details | Added and Looking for. The category is over the title, and the cost isn't repeated |
+| Sell Plan button | "Create a sell plan" or "View your sell plan" over a supporting line in `muted`, `.outline`, as wide as the page. The whole shape is the button |
 
 ### Market section, candidate picker, dashboard variant (`002`)
 
@@ -622,9 +627,8 @@ Every string is a `MarketCopy` string. `design/elements/002-market-values/`
 has the original drawings: their arrangement stands, their colors and type
 don't. The dashboard's line is under *Overview*, above.
 
-**The Market section** (both detail screens; on an item after Details and
-before Notes, on a wanted item after Notes and before the Sell Plan
-button). A section like the others, headed "Market".
+**The Market section** (both detail screens, after Details and before
+Notes). A section like the others, headed "Market".
 
 | Property | Value |
 |---|---|
@@ -635,10 +639,9 @@ button). A section like the others, headed "Market".
 | Reading row | the spread at the left, its age at the right; a withheld or stale reading puts its sentence on the left. A withheld sentence takes its own line with the age beneath |
 | Link | "View on Reverb" with `arrow.up.right`, a text button in `brass`, `44` tall to a tap; visually distinct from the buttons that act in place |
 | Failure line | `red`, with its sentence, between the link and the actions; the reading beneath unchanged |
-| Button rule | `.solid` = writes the person's data (the adopt action only, "Use as my value" or "Use as estimated cost"); `.outline` = fetches (Refresh, and Find on Reverb…, which is `.small`: the others follow in `025` Phase 4); `.text` = manages the match, `red` for Remove match. One exception, on the item's page: Find a photo… fetches and is a text button, because it belongs to the picture above it |
+| Button rule | Solid = writes the person's data (the adopt action only, "Use as my value" or "Use as estimated cost"); outlined = fetches (Refresh and Find on Reverb…), both `.small`; `.text` = manages the match, `red` for Remove match. One exception, on both pages: Find a photo… fetches and is a text button, because it belongs to the picture above it |
 | At the accessibility sizes | everything side by side stacks: the median and its count (without the dot), the spread and its age, Refresh and the solid button, Change match… and Remove match |
-| Solid button | fills the row; disabled while a refresh is running |
-| Outline button | hugs its label, and fills the row when no solid button sits beside it |
+| Refresh and the solid button | side by side, `8` apart, each hugging its words; the solid one disabled while a refresh is running |
 | Refresh within the hour | disabled; the age line above says why, and VoiceOver gets `MarketCopy.refreshWithinHourHint` |
 | Refreshing | a small spinner before the label |
 
@@ -694,7 +697,7 @@ the trend is flat or not yet known.
 | Flat or unknown | draws nothing, takes no width |
 | Accessibility label | "trending up" / "trending down" — `MarketCopy.trendUp` / `.trendDown`, joined into the row's combined label |
 | Placement, owned row | last on the line with the signed difference |
-| Placement, wanted row | after the estimated cost, so the cost's own label reads first |
+| Placement, wanted row | alone under the estimated cost, so the costs keep one right edge and the cost's own label reads first |
 
 It is `muted` like the line it stands in. Only rows draw it, and a row takes
 no gain or loss color: the shape says which way, and the label says it aloud.

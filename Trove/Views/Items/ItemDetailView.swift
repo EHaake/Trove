@@ -16,9 +16,6 @@ struct ItemDetailView: View {
     @State private var matchDetent: PresentationDetent = .medium
     @State private var scroll = HeaderScroll()
 
-    /// The page's content, which the title's place is measured from.
-    private static let pageID = "page"
-
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
@@ -139,7 +136,6 @@ struct ItemDetailView: View {
             noun: "item",
             edit: viewModel.isSold ? editSaleRow : editItemRow,
             middle: viewModel.isSold ? returnRow : markAsSoldRow,
-            isPlain: true,
             delete: { isConfirmingDelete = true }
         )
     }
@@ -336,7 +332,7 @@ struct ItemDetailView: View {
             }
             .padding(.horizontal, theme.metrics.gutter)
             .padding(.bottom, TabBarFade.contentEnd)
-            .coordinateSpace(.named(Self.pageID))
+            .coordinateSpace(.named(DetailTitle.page))
         }
         .scrollEdgeEffectHidden(true, for: .top)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, distance in
@@ -354,18 +350,7 @@ struct ItemDetailView: View {
     }
 
     private func titleBlock(for item: Item) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(item.categorySegments.joined(separator: " · "))
-                .eyebrow()
-                .frame(minHeight: 14)
-                // As far from the clock as on the Items list, whose bar is 6
-                // lower than the system's.
-                .padding(.top, -2)
-            PageTitle(item.name)
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.pageID)).maxY } action: {
-                    scroll.titleBottom = $0
-                }
-        }
+        DetailTitle(category: item.categorySegments, name: item.name, scroll: scroll)
     }
 
     // MARK: - Value

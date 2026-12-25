@@ -3,8 +3,8 @@ import SwiftData
 import Testing
 @testable import Trove
 
-/// `025` plan §14 D11, D13 and D15 in the sale and the purchase sheet, and what
-/// every form does when the store refuses. The item form's fields are
+/// `025` plan §14 D11, D13 and D15 in the sale and the purchase sheet and the
+/// wishlist's form, and what every form does when the store refuses. The item form's fields are
 /// `ItemFormViewModelRefusedFieldsTests`'.
 @Suite("Refused saves in the forms")
 struct SaveRefusalsTests {
@@ -106,6 +106,112 @@ struct SaveRefusalsTests {
         form.currentValueEntry = try pasted(" 1,300 $ ")
         #expect(form.save())
         #expect(item.purchasePriceCents == 120_000 && item.currentValueCents == 130_000)
+    }
+
+    /// G57 for the wishlist's form, whose cost is required, with its other
+    /// fields in the form's order.
+    ///
+    /// Its mutations: the unreadable case not refused → red; the mark kept
+    /// through a change, of any field → red; nothing announced → red.
+    @Test func aWishsCostIsReadOrRefused() throws {
+        let context = try makeInMemoryContext()
+        let form = WishlistFormViewModel(modelContext: context, announcer: announcer)
+        #expect(!form.save())
+        #expect(form.refusalSentence == "Needs a name, category, and an estimated cost" && form.refusal?.first == .name)
+        form.name = "Leica M6"
+        #expect(form.refusedFields == [.category, .cost])
+        form.categoryPath = "Photography/Cameras"
+        #expect(form.refusedFields == [.cost])
+
+        form.estimatedCostEntry = try pasted("€1,200")
+        #expect(form.refusedFields.isEmpty)
+        #expect(!form.save())
+        #expect(form.refusalSentence == "Needs a cost in numbers only" && form.refusedFields == [.cost] && form.refusal?.first == .cost)
+        #expect(form.estimatedCostEntry == .unreadable("€1,200") && form.estimatedCost == nil, "the text is gone")
+
+        form.estimatedCost = -1
+        form.yearText = "12"
+        #expect(!form.save())
+        let year = MarketCopy.yearValidationError(nextYear: form.maximumYear)
+        #expect(form.refusalSentence == "Needs a cost of zero or more \(year)" && form.refusedFields == [.cost, .year])
+        form.yearText = "1986"
+        #expect(form.refusedFields == [.cost])
+        #expect(try context.fetchCount(FetchDescriptor<WishlistItem>()) == 0)
+
+        form.estimatedCostEntry = try pasted("$1,200")
+        #expect(form.save())
+        #expect(try context.fetch(FetchDescriptor<WishlistItem>()).map(\.estimatedCostCents) == [120_000])
+        #expect(form.refusal == nil && form.refusalSentence == nil && form.refusedFields.isEmpty)
+        #expect(announcer.sentences == [
+            "Needs a name, category, and an estimated cost", "Needs a cost in numbers only", "Needs a cost of zero or more \(year)",
+        ])
+    }
+
+    /// When the store refuses, the wishlist's form says so, and "Nothing was
+    /// changed" is true: nothing stays to be saved later, a new entry is stored
+    /// once by the next Save, and an edited one is as it was.
+    ///
+    /// Its mutations: no `rollback()` → red, both; the store's words not handed
+    /// on → red, both.
+    @Test(arguments: [false, true])
+    func aWishTheStoreRefusesLeavesNothing(isEditing: Bool) throws {
+        struct Refused: LocalizedError { var errorDescription: String? { "The store refused" } }
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let photo = Photo(imageData: Data([1]))
+        let wanted = WishlistItem(name: "Vox AC15", categoryPath: "Music/Amps", estimatedCostCents: 105_000, photos: [photo])
+        if isEditing {
+            context.insert(wanted)
+            try context.save()
+        }
+        var refuses = true
+        let form = WishlistFormViewModel(modelContext: context, editing: isEditing ? wanted : nil, announcer: announcer, saveContext: {
+            if refuses {
+                refuses = false
+                throw Refused()
+            }
+            try $0.save()
+        })
+        form.name = "Vox AC30"
+        form.categoryPath = "Music/Amps"
+        form.estimatedCost = 1_200
+        form.photos = [Photo(imageData: Data([2]))]
+
+        #expect(!form.save())
+        #expect(form.refusalSentence == "Couldn't save. Nothing was changed. The store refused" && form.refusal?.first == nil && form.refusal != nil)
+        #expect(announcer.sentences == ["Couldn't save. Nothing was changed. The store refused"])
+        #expect(!context.hasChanges && form.name == "Vox AC30")
+        // Saved, so anything the rollback missed would reach the store.
+        try context.save()
+        let between = try ModelContext(container).fetch(FetchDescriptor<WishlistItem>())
+        #expect(between.map(\.name) == (isEditing ? ["Vox AC15"] : []))
+        #expect(between.flatMap { $0.photos ?? [] }.map(\.imageData) == (isEditing ? [Data([1])] : []))
+
+        #expect(form.save())
+        let after = ModelContext(container)
+        let stored = try after.fetch(FetchDescriptor<WishlistItem>())
+        #expect(stored.map(\.name) == ["Vox AC30"] && stored.first?.photos?.map(\.imageData) == [Data([2])])
+        #expect(try after.fetchCount(FetchDescriptor<Photo>()) == 1)
+    }
+
+    /// The store returns photos in no particular order, and `save()` numbers
+    /// them in the order the form holds.
+    ///
+    /// Its mutation: the form filled with the photos as they come → red.
+    @Test func aWishsPhotosStayInOrder() throws {
+        let container = try makeInMemoryContainer()
+        let setup = ModelContext(container)
+        setup.insert(WishlistItem(
+            name: "Vox AC15", categoryPath: "Music/Amps", estimatedCostCents: 1,
+            photos: (0..<8).reversed().map { Photo(imageData: Data([UInt8($0)]), sortOrder: $0) }
+        ))
+        try setup.save()
+        let context = ModelContext(container)
+        let form = WishlistFormViewModel(modelContext: context, editing: try #require(try context.fetch(FetchDescriptor<WishlistItem>()).first))
+        form.name = "Vox AC30"
+        #expect(form.save())
+        let stored = try #require(try ModelContext(container).fetch(FetchDescriptor<WishlistItem>()).first)
+        #expect(PhotoSelection.inDisplayOrder(stored.photos ?? []).map(\.imageData) == (0..<8).map { Data([UInt8($0)]) })
     }
 
     /// The store's words are said and shown, no field is blamed for them, and

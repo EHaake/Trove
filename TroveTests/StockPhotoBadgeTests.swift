@@ -122,7 +122,7 @@ struct StockPhotoBadgeTests {
 @Suite("Row stock a11y wiring")
 struct RowStockA11yTests {
     private static let itemRow = "Trove/Views/Items/ItemRow.swift"
-    private static let wishlistView = "Trove/Views/Wishlist/WishlistView.swift"
+    private static let wishlistRow = "Trove/Views/Wishlist/WishlistRow.swift"
 
     /// `ItemRow` announces the stock thumbnail via the shared predicate and the
     /// copy string, never a typed-in literal.
@@ -136,9 +136,9 @@ struct RowStockA11yTests {
                 "ItemRow types its stock a11y wording inline")
     }
 
-    /// `WishlistRow` (inside `WishlistView`) does the same.
+    /// `WishlistRow` does the same.
     @Test func wishlistRowAnnouncesTheStockThumbnailFromTheSharedSources() throws {
-        let code = try SourceScan.production(Self.wishlistView)
+        let code = try SourceScan.production(Self.wishlistRow)
         #expect(code.contains("PhotoSelection.leadsWithStock"),
                 "WishlistRow doesn't gate its stock a11y value on the shared predicate")
         #expect(code.contains("StockPhotoCopy.badgeAccessibilityLabel"),

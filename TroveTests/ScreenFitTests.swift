@@ -147,7 +147,9 @@ enum HostedScreen: CaseIterable {
     case itemPage, itemPageUnvalued, itemPagePaidNothing, itemPageSold, itemPageWithAskingPrice, itemPageRefreshDue, itemPageStockPhoto, itemPageLongName
     case itemForm, itemFormLongName, itemFormNew, itemFormRejected
     case saleSheet, saleSheetEmpty, saleSheetRejected, purchaseSheet, purchaseSheetEmpty, purchaseSheetRejected
-    case wishlist, wishlistByHowSoon, wishlistEmpty, wantedPage, wantedForm
+    case wishlist, wishlistByHowSoon, wishlistEmpty, wishlistNoMatch, wishlistWithAskingPrice
+    case wantedPage, wantedPageWithAskingPrice
+    case wantedForm, wantedFormNew, wantedFormRejected
     case plans, plansEmpty, sellPlan, sellPlanCompleted, sellPlanWithAskingPrices, sellPlanOfKeepers
     case settings, importReview
     case marketNotice, marketSearch, marketSearchEmpty, marketSearchFailed, marketFetching, marketValue
@@ -176,7 +178,7 @@ enum HostedScreen: CaseIterable {
         case .itemsNoneSold: ["Items", "0 SOLD · $0", SaleCopy.nothingSoldHeadline, SaleCopy.nothingSoldDetail]
         case .itemsAllSold: ["Items", SaleCopy.everythingSoldHeadline, SaleCopy.everythingSoldDetail]
         case .itemsSyncing: ["Items", "Catching up with iCloud"]
-        case .itemPage: ["PHOTOGRAPHY · CAMERAS · MEDIUM FORMAT", "Hasselblad 500C/M", "YOUR VALUE", "$3,850", "+$900 since you paid $2,950", "KEEP", "Never selling", "1", "5", "Never offered up. This one stays.",
+        case .itemPage: ["PHOTOGRAPHY\u{00A0}· CAMERAS\u{00A0}· MEDIUM FORMAT", "Hasselblad 500C/M", "YOUR VALUE", "$3,850", "+$900 since you paid $2,950", "KEEP", "Never selling", "1", "5", "Never offered up. This one stays.",
                           "UP 1 348 221", "A camera fair, from its second owner"]
         case .itemPageUnvalued: ["Olympus OM-1", "Find a photo…", "YOUR VALUE", "Not yet valued", "You paid $180", "On the fence", "Won't appear in a sell plan until it has a value."]
         case .itemPagePaidNothing: ["Kodak Retina IIIc", "YOUR VALUE", "$300", "You paid nothing for it"]
@@ -186,7 +188,7 @@ enum HostedScreen: CaseIterable {
         // The arrow after the credit's source is a character of its own.
         case .itemPageStockPhoto: ["Leica Noctilux-M 50mm f/0.95 ASPH.", "STOCK PHOTO", "Photo: An Example Photographer ·\u{00A0}CC\u{00A0}BY\u{00A0}4.0", "Wikimedia Commons\u{FFFC}",
                                    "Find a photo…", "$12,400", "+$1,500 since you paid $10,900", "Find on Reverb…"]
-        case .itemPageLongName: [longName, "MUSIC · GUITARS · ELECTRIC", "$1,650", "Very Good"]
+        case .itemPageLongName: [longName, "MUSIC\u{00A0}· GUITARS\u{00A0}· ELECTRIC", "$1,650", "Very Good"]
         case .itemForm:
             ["Edit item", "Name", "Hasselblad 500C/M", "Add photo", "Price paid", "2,950", "KEEP", "Never selling", "1", "5", "Current value", "3,850",
              "CONDITION", "Good", "6", "NOTES", "A camera fair, from its second owner", "Save"]
@@ -208,14 +210,28 @@ enum HostedScreen: CaseIterable {
              "BOUGHT", "Used", "CONDITION", "Excellent", "1", "6", "Mark as bought"]
         case .purchaseSheetEmpty: ["Purchase price", "0", "Bought from", PurchaseCopy.boughtFromPlaceholder, "CONDITION", "Mark as bought"]
         case .purchaseSheetRejected: ["Purchase price", "€3,100", "NEEDS A PRICE IN NUMBERS ONLY", "CONDITION", "Mark as bought"]
-        case .wishlist: ["Wishlist", "Search wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120",
-             "Photography · Cameras · Next", "Photography · Lenses · Soon", "Music · Amps · Someday"]
+        case .wishlist:
+            ["3 WANTED · $6,159", "Wishlist", "Search wishlist", "Leica M6", "$3,100", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "$2,299", "Roland JC-120",
+             "Cameras, Next", "Lenses, Soon", "Amps, Someday", "01", "03"]
         case .wishlistByHowSoon: ["Wishlist", "How soon", "Leica M6", "Nikon NIKKOR Z 70-200mm f/2.8 VR S", "Roland JC-120"]
         case .wishlistEmpty: ["Wishlist", "Nothing on the list yet", "Add something you want"]
-        case .wantedPage: ["Leica M6", "$3,100", "HOW MUCH YOU WANT IT", "Someday", "Soon", "Next", "View your sell plan", "3 items set aside"]
+        case .wishlistNoMatch: ["Wishlist", "All", "No matches for \u{201C}nikon d\u{201D}", "Clear search"]
+        case .wishlistWithAskingPrice: ["1 WANTED · $2,400", "Summicron 35mm f/2", "Lenses, Soon", "$2,400"]
+        case .wantedPage:
+            ["PHOTOGRAPHY\u{00A0}· CAMERAS", "Leica M6", "ESTIMATED COST", "$3,100", "Your estimate · Added Apr 8, 2026", "HOW MUCH YOU WANT IT",
+             "Someday", "Soon", "Next", "Looking for", "Used", "Find on Reverb…", "NOTES",
+             "A 0.72 finder, and a service record if there is one. No engraving.", "View your sell plan", "3 items set aside"]
+        case .wantedPageWithAskingPrice:
+            ["Summicron 35mm f/2", "Find a photo…", "$2,400", "$2,150", "12 listed", "Refresh", "Use as estimated cost", "Change match…", "Remove match", "Create a sell plan"]
         case .wantedForm:
-            ["WHAT DO YOU WANT", "Leica M6", "ESTIMATED COST", "3,100", "HOW MUCH DO YOU WANT IT", "Someday", "Soon", "Next", "NOTES",
-             "A 0.72 finder, and a service record if there is one. No engraving.", "Save changes"]
+            ["Edit wanted item", "What do you want", "Leica M6", "Estimated cost", "3,100", "$2,500", "HOW MUCH DO YOU WANT IT", "Someday", "Soon", "Next",
+             "LOOKING FOR", "PHOTOS", "Add photo", "Year", "1986", "NOTES", "A 0.72 finder, and a service record if there is one. No engraving.", "Save"]
+        case .wantedFormNew:
+            ["Add wanted item", "What do you want", "Summicron 35mm f/2", "Photography/Cameras", "Estimated cost", "0", "Find a photo…",
+             "Version, seller, condition you'd accept.", "Save"]
+        case .wantedFormRejected:
+            ["Summicron 35mm f/2", "Photography/Cameras", "-1", "12",
+             "Needs a name, category, and a cost of zero or more \(MarketCopy.yearValidationError(nextYear: Calendar.current.component(.year, from: .now) + 1))".uppercased()]
         case .plans: ["Plans", "Leica M6", "3 items set aside"]
         case .plansEmpty: ["Plans", "Nothing on your wishlist"]
         case .sellPlan:
@@ -271,11 +287,6 @@ enum HostedScreen: CaseIterable {
         let category = "a row holds its category to one line"
 
         return switch self {
-        case .wishlist, .wishlistByHowSoon:
-            [KnownIssue(name, ["Nikon NIKKOR Z 70-200mm f/2.8 VR S"], at: all),
-             KnownIssue(name, ["Leica M6", "Roland JC-120"], at: largest),
-             KnownIssue("a row holds its notes to one line", ["A 0.72 finder, and a service record if there is one. No engraving."], at: all),
-             KnownIssue("a row holds its cost to one line, beside the name", ["$2,299", "$3,100"], at: largest)]
         case .plans:
             [KnownIssue(category, ["PHOTOGRAPHY · CAMERAS"], at: largest)]
         case .sellPlan:
@@ -324,8 +335,9 @@ extension HostedScreen {
             context.insert(Item(name: "Contax T2", purchasePriceCents: 80_000, currentValueCents: 120_000, desireToKeep: 5))
             context.insert(WishlistItem(name: "Leica M6", estimatedCostCents: 310_000))
             try context.save()
-        case .overviewWithAskingPrices, .itemsWithAskingPrices, .itemsAllValued, .itemPageWithAskingPrice, .sellPlanWithAskingPrices:
+        case .overviewWithAskingPrices, .itemsWithAskingPrices, .itemsAllValued, .itemPageWithAskingPrice, .sellPlanWithAskingPrices, .wishlistWithAskingPrice, .wantedPageWithAskingPrice:
             try UITestSeed.sellPlan(into: context, now: .now)
+            if self == .wishlistWithAskingPrice || self == .wantedPageWithAskingPrice { try Self.recordAnAskingPrice(in: context) }
         // Past the thirty days a figure is shown for.
         case .itemPageRefreshDue: try UITestSeed.sellPlan(into: context, now: .now - 40 * 24 * 60 * 60)
         // With a total too long for its line at the largest size.
@@ -435,10 +447,29 @@ extension HostedScreen {
             _ = try await host.texts(awaiting: ["Custom"])
             try await host.choose("How soon")
             return host
+        case .wishlistNoMatch:
+            let host = try page(WishlistView(modelContext: context))
+            _ = try await host.texts(awaiting: ["Wishlist"])
+            try await host.type("nikon d")
+            host.textField?.resignFirstResponder()
+            return host
         case .wantedPage: return try page(WishlistDetailView(modelContext: context, itemID: wanted("Leica M6").id))
+        case .wishlistWithAskingPrice: return try page(WishlistView(modelContext: context))
+        case .wantedPageWithAskingPrice:
+            return try page(WishlistDetailView(modelContext: context, itemID: wanted("Summicron 35mm f/2").id))
         case .wantedForm:
             let edited = try wanted("Leica M6")
             return try sheet(NavigationStack { WishlistFormView(modelContext: context, editing: edited) })
+        case .wantedFormNew:
+            return try sheet(NavigationStack { WishlistFormView(modelContext: context) })
+        case .wantedFormRejected:
+            let edited = WishlistItem(name: "", estimatedCostCents: -100, year: 12)
+            context.insert(edited)
+            let host = try sheet(NavigationStack { WishlistFormView(modelContext: context, editing: edited) })
+            _ = try await host.texts(awaiting: ["Save"])
+            let save = try #require(await host.elements().first { $0.accessibilityLabel == "Save changes" })
+            #expect(save.accessibilityActivate())
+            return host
 
         case .plans, .plansEmpty: return try page(PlansView(modelContext: context))
         case .sellPlan, .sellPlanOfKeepers: return try sellPlan("Leica M6")
@@ -476,6 +507,24 @@ extension HostedScreen {
                 viewModel: PhotoFetchViewModel(seed: "Leica M6", service: service), store: { _ in }, cancel: {}
             ))
         }
+    }
+
+    /// The seed's one wanted item, matched: $2,000 on Reverb a fortnight ago and
+    /// $2,150 now.
+    private static func recordAnAskingPrice(in context: ModelContext) throws {
+        let wanted = try #require(try context.fetch(FetchDescriptor<WishlistItem>()).first)
+        let product = MarketProduct(
+            id: 1, slug: "summicron", title: "Leica Summicron-M 35mm f/2 ASPH.", usedLowCents: 180_000, usedTotal: 24, listingsURL: URL(filePath: "/dev/null")
+        )
+        wanted.reverbProductID = product.id
+        for (cents, daysAgo) in [(200_000, 14), (215_000, 0)] {
+            let reading = MarketReading.figure(MarketFigure(
+                medianCents: cents, lowCents: cents * 4 / 5, highCents: cents * 6 / 5, p10Cents: cents * 9 / 10, p90Cents: cents * 11 / 10,
+                count: 12, fetchedAt: .now - Double(daysAgo) * 24 * 60 * 60, isTruncated: false, yearScope: .any
+            ))
+            try MarketLocalStore.record(reading, product: product, for: MarketSubjectKey(subjectID: wanted.id, kind: .wanted), in: context)
+        }
+        try context.save()
     }
 
     private static let review = ImportReview(

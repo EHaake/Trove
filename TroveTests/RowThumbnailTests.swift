@@ -81,6 +81,30 @@ struct RowThumbnailTests {
         #expect(shown == (0, 200, 0), "the photo is dimmed to \(shown)")
     }
 
+    /// A wanted thing's drawing is at 0.72 on the page itself, in an outline with
+    /// the tile's corners. A photo of it has no outline.
+    ///
+    /// Its mutations: `isWanted` not passed on → red; no outline → red; the
+    /// lines at full strength → red; the outline round the photo too → red.
+    @Test(arguments: [false, true])
+    func aWantedDrawingStandsInAnOutline(isDark: Bool) throws {
+        let theme: Theme = isDark ? .dark : .light
+        let drawing = try Drawing(RowThumbnail(photos: [], drawing: .case, isWanted: true), theme, .large)
+        // Between the outline and the lines.
+        #expect(Perceptual.distance(drawing.pixel(atX: 28, y: 3), theme.colors.page) < 0.004, "it has a ground of its own")
+        for (x, y) in [(28.0, 0.5), (28, 41.5), (0.5, 21), (55.5, 21)] {
+            #expect(Perceptual.distance(drawing.pixel(atX: x, y: y), theme.colors.rule) < 0.02, "no outline at \(x), \(y)")
+        }
+        #expect(Perceptual.distance(drawing.pixel(atX: 0.5, y: 0.5), theme.colors.rule) > 0.02, "the corner isn't round")
+        let line = drawing.pixel(atX: 35, y: 21)
+        let faint = GearDrawingAssetTests.blend(theme.colors.drawing, [0.72], over: theme.colors.page)
+        #expect(GearDrawingAssetTests.difference(line, faint) <= 2, "the line is \(line), not \(faint)")
+
+        let photo = Photo(imageData: try makePNGData(red: 0, green: 200, blue: 0))
+        let shown = try Drawing(RowThumbnail(photos: [photo], drawing: .case, isWanted: true), theme, .large)
+        #expect(shown.pixel(atX: 28, y: 0.5) == shown.pixel(atX: 28, y: 21), "the photo has an outline")
+    }
+
     // MARK: - Which photo shows
 
     /// The thumbnail is the photo the user put first, not whichever the
@@ -163,8 +187,7 @@ struct RowThumbnailTests {
             case .sold: drawn = try render(SoldItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323))
             case .wish: drawn = try render(WishlistRow(item: WishlistItem(name: name, categoryPath: path)).frame(width: 323))
             }
-            // A wish still stands on a card, inside its padding.
-            return try #require(drawn.cropping(to: CGRect(x: row == .wish ? 12 : 0, y: 12, width: 56, height: 42)))
+            return try #require(drawn.cropping(to: CGRect(x: 0, y: 12, width: 56, height: 42)))
         }
         let lens = try tile("Photography/Lenses", "Summicron")
         let slr = try tile("Photography/Cameras", "Nikon F3")
