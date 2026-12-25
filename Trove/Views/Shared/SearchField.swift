@@ -16,13 +16,20 @@ struct SearchField: View {
     @Binding var text: String
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var isFocused: Bool
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 15
 
     var body: some View {
-        // On the text's own line, so the marks stay beside the first one when
-        // a long query wraps.
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        // At the accessibility sizes the marks go over the text: between them it
+        // has no room for a word like "Telecaster". Else they stand on its
+        // first line, also when a long query wraps.
+        let isStacked = typeSize.isAccessibilitySize
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+
+        layout {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: iconSize, weight: .medium))
                 .foregroundStyle(theme.colors.label)
@@ -41,27 +48,33 @@ struct SearchField: View {
                 .accessibilityLabel(placeholder)
                 .restingText(text, hint: placeholder, focus: $isFocused)
 
-            // Not in the mock, which only ever drew the empty state. Getting
-            // back to the full list otherwise means holding backspace.
-            if !text.isEmpty {
-                Button {
-                    text = ""
-                    isFocused = false
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: iconSize))
-                        .foregroundStyle(theme.colors.label)
-                        .frame(width: TroveButtonStyle.tapHeight, height: TroveButtonStyle.tapHeight, alignment: .trailing)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+            if !text.isEmpty, !isStacked {
                 // The area takes no height from the line.
-                .padding(.vertical, -TroveButtonStyle.tapHeight / 2)
-                .accessibilityLabel("Clear search")
+                clearButton.padding(.vertical, -TroveButtonStyle.tapHeight / 2)
             }
+        }
+        .overlay(alignment: .topTrailing) {
+            if !text.isEmpty, isStacked { clearButton }
         }
         .fieldLine(isFocused: isFocused, minHeight: 40)
         .focusOnTap($isFocused)
+    }
+
+    /// Not in the mock, which only ever drew the empty state. Getting back to
+    /// the full list otherwise means holding backspace.
+    private var clearButton: some View {
+        Button {
+            text = ""
+            isFocused = false
+        } label: {
+            Image(systemName: "xmark.circle.fill")
+                .font(.system(size: iconSize))
+                .foregroundStyle(theme.colors.label)
+                .frame(width: TroveButtonStyle.tapHeight, height: TroveButtonStyle.tapHeight, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Clear search")
     }
 }
 

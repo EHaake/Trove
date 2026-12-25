@@ -447,6 +447,19 @@ struct FieldStyleTests {
         #expect(last.box(of: colors.rule, in: foot) == nil, "a last row has a rule at rest")
     }
 
+    /// Beside the glass and the clear button a word like this broke in two at the
+    /// largest size (`025` T020). At the usual one the marks stay on its line.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+    func aLongWordInTheSearchStaysWhole(size: DynamicTypeSize) async throws {
+        let host = try ScreenHost(over: makeInMemoryContainer()) {
+            SearchField(placeholder: "Search name or serial", text: .constant("Telecaster")).padding(.horizontal, 26)
+        }
+        defer { host.close() }
+        host.set(size)
+        let drawn = try await host.texts(awaiting: ["Telecaster"]).filter { $0.string == "Telecaster" }
+        #expect(drawn.map(\.lineCount) == [1])
+    }
+
     /// A category reads back as a path, whose arrow is smaller than its words.
     /// Its mutation: `WrapLayout`'s `explicitAlignment` removed → red.
     @Test func aPathStandsOnItsNamesLine() throws {

@@ -167,7 +167,7 @@ enum HostedScreen: CaseIterable {
                           "UP 1 348 221", "A camera fair, from its second owner"]
         case .itemPageUnvalued: ["Olympus OM-1", "Find a photo…", "YOUR VALUE", "Not yet valued", "You paid $180", "On the fence", "Won't appear in a sell plan until it has a value."]
         case .itemPagePaidNothing: ["Kodak Retina IIIc", "YOUR VALUE", "$300", "You paid nothing for it"]
-        case .itemPageSold: ["Fender Blues Junior IV", "SOLD FOR", "SOLD", "$600", "Gain $150 vs paid", "Apr 28, 2026 · Reverb", "Worth now", "Not yet valued", "Paid", "$450", "KEEP", "Leaning sell", "2", "Sold with the cover and the footswitch."]
+        case .itemPageSold: ["Fender Blues Junior IV", "SOLD FOR", "SOLD", "$600", "Gain $150 vs paid", "Apr 28, 2026\u{00A0}· Reverb", "Worth now", "Not yet valued", "Paid", "$450", "KEEP", "Leaning sell", "2", "Sold with the cover and the footswitch."]
         case .itemPageWithAskingPrice: ["Telecaster", "$600", "−\u{2060}$300 since you paid $900", "$1,400", "12 listed", "$1,120–$1,680", "View on Reverb", "Use as my value", "Change match…", "Remove match"]
         case .itemPageRefreshDue: ["Telecaster", "A refresh is due.", "as of 40 days ago", "View on Reverb", "Refresh", "Change match…", "Remove match"]
         // The arrow after the credit's source is a character of its own.
@@ -244,7 +244,7 @@ enum HostedScreen: CaseIterable {
         case .marketSearchFailed: ["Find on Reverb", "Cancel", MarketCopy.rateLimited, "Try again"]
         case .marketFetching: ["Find on Reverb", longName, "Fetching asking prices…"]
         case .marketValue:
-            ["Set your value", "On Reverb · \(longName) · 1975", "$12,400", "34 listed", "$10,100–$14,850", "$10,800", "median", "$13,900",
+            ["Set your value", "On Reverb\u{00A0}· \(longName)\u{00A0}· 1975", "$12,400", "34 listed", "$10,100–$14,850", "$10,800", "median", "$13,900",
              MarketCopy.valueGuidance, "Use $12,400 as my value", "Not now"]
         case .photoNotice: ["Choose a photo", StockPhotoCopy.noticeBody, "Continue", "Not now", "See the privacy policy"]
         case .photoSearch: ["Choose a photo", "Cancel", "Leica M6", "An Example Photographer", "CC BY-SA 4.0"]

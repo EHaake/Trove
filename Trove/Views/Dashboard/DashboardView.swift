@@ -63,6 +63,9 @@ struct DashboardView: View {
                     if viewModel.isEmpty {
                         emptyState
                             .fixedSize(horizontal: false, vertical: true)
+                            // Where it fills the page, nothing else keeps its
+                            // mark off the title.
+                            .padding(.top, typeSize.isAccessibilitySize ? 30 : 0)
                             .frame(maxHeight: .infinity)
                     } else {
                         VStack(alignment: .leading, spacing: theme.metrics.sectionGap) {
@@ -366,7 +369,7 @@ struct DashboardView: View {
                 }
                 .foregroundStyle(theme.colors.brass)
 
-                Text("They're left out of every figure above.")
+                Text(ValueCopy.leftOut(count: viewModel.unvaluedCount))
                     .font(theme.typography.italic)
                     .foregroundStyle(theme.colors.muted)
                     .fixedSize(horizontal: false, vertical: true)

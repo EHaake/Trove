@@ -17,6 +17,11 @@ nonisolated struct ValueCopy: Equatable, Sendable {
     static let notYetValued = "Not yet valued"
     private static let noChange = "No change"
 
+    /// What the Overview says under how many items have no value yet.
+    static func leftOut(count: Int) -> String {
+        "\(count == 1 ? "It's" : "They're") left out of every figure above."
+    }
+
     /// The same difference in a list's row, against what was paid.
     static func rowDifference(deltaCents: Int, currencyCode: String) -> String {
         change(deltaCents, currencyCode: currencyCode).map { "\($0) vs paid" } ?? noChange

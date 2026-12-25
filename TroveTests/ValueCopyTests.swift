@@ -56,6 +56,11 @@ struct ValueCopyTests {
         #expect(ValueCopy.rowDifference(deltaCents: deltaCents, currencyCode: currency) == words)
     }
 
+    @Test func theOverviewSaysWhatItsFiguresLeaveOut() {
+        #expect(ValueCopy.leftOut(count: 1) == "It's left out of every figure above.")
+        #expect(ValueCopy.leftOut(count: 2) == "They're left out of every figure above.")
+    }
+
     @Test func theFixedWords() {
         #expect(ValueCopy.label == "Your value")
         #expect(ValueCopy.notYetValued == "Not yet valued")

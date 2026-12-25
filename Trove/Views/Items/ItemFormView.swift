@@ -13,6 +13,7 @@ struct ItemFormView: View {
     @State private var scroll = HeaderScroll()
     @FocusState private var isTypingNotes: Bool
     @FocusState private var isTypingConditionNotes: Bool
+    @ScaledMetric(relativeTo: .subheadline) private var detailsMarkSize: CGFloat = 15
     /// What the item was called when the form opened.
     private let savedName: String?
 
@@ -214,7 +215,7 @@ struct ItemFormView: View {
                     }
                     Spacer()
                     Image(systemName: viewModel.showsMoreDetails ? "minus" : "plus")
-                        .font(.system(size: 15, weight: .regular))
+                        .font(.system(size: detailsMarkSize, weight: .regular))
                         .foregroundStyle(theme.colors.brass)
                 }
                 .padding(.vertical, 14)

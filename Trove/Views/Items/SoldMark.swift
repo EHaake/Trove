@@ -26,8 +26,9 @@ struct SoldMark: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(SaleCopy.pageOutcome(deltaCents: outcome.deltaCents, currencyCode: currencyCode))
                         .foregroundStyle(theme.colors.color(for: GainOrLoss(deltaCents: outcome.deltaCents)))
-                    Text(SaleCopy.saleLine(sale))
+                    Text(SaleCopy.saleLine(sale).holdingDots)
                         .foregroundStyle(theme.colors.muted)
+                        .accessibilityLabel(SaleCopy.saleLine(sale))
                 }
                 .font(theme.typography.italic)
 

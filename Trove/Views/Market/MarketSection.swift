@@ -109,7 +109,7 @@ struct MarketSection: View {
     /// this condition" already; stacking both would say it twice.
     private func sourceBlock(_ display: MarketMatchDisplay) -> some View {
         VStack(alignment: .leading, spacing: Self.tightGap) {
-            MarketQuietLine(text: MarketCopy.sourceLine(title: display.title, year: year))
+            MarketQuietLine(text: MarketCopy.sourceLine(title: display.title, year: year).holdingDots)
             if case .current(let figure) = display.reading,
                figure.isAllYearsFallback,
                let narrowedYear = figure.yearFilter ?? year {

@@ -49,7 +49,7 @@ struct MarketValueStepView: View {
     var body: some View {
         SheetStep(
             title: MarketCopy.valueStepTitle(wanted: isWanted),
-            subject: MarketCopy.sourceLine(title: productTitle, year: year)
+            subject: MarketCopy.sourceLine(title: productTitle, year: year).holdingDots
         ) {
             VStack(alignment: .leading, spacing: 0) {
                 // Side by side, so that at the usual sizes the whole step

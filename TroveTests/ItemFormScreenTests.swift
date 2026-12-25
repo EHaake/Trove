@@ -179,7 +179,14 @@ struct ItemFormScreenTests {
         let texts = try await host.texts(awaiting: ["NEEDS NAME"]).map(\.string)
         #expect(texts.contains("NEEDS NAME") && !texts.contains("name"))
         let header = try #require(await host.elements().first { $0.accessibilityLabel == "Edit item" }).accessibilityFrame.maxY
-        let end = try name()
+        // The scroll is animated: read it once it has stopped.
+        var end = try name()
+        for _ in 0..<40 {
+            try await Task.sleep(for: .milliseconds(100))
+            let next = try name()
+            if next == end { break }
+            end = next
+        }
         #expect(end.minY > header && end.minY < header + 40, "Name is at \(end), and the header ends at \(header)")
     }
 

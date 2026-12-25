@@ -139,7 +139,7 @@ struct OverviewScreenTests {
         let spoken = await root.elements().compactMap(\.accessibilityLabel)
         #expect(Array(spoken.drop { $0 != "Trove" }.prefix(8)) == [
             "Trove", "Current value, $21,680, 87% of items have a value", "Spent, $19,748", "Gain, +$1,932",
-            "1 item not yet valued, They're left out of every figure above.",
+            "1 item not yet valued, It's left out of every figure above.",
             "Sold, 2 items · $2,050, −\u{2060}$899 vs paid", "Sell plans, 1 active sell plan", "By category",
         ], "VoiceOver finds \(spoken)")
 

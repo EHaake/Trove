@@ -1,5 +1,10 @@
 import SwiftUI
 
+extension String {
+    /// Keeps each dot with the word before it, so no line starts with one.
+    var holdingDots: String { replacingOccurrences(of: " · ", with: "\u{00A0}· ") }
+}
+
 /// The top of an item's page and of a wanted item's: the whole category in
 /// small caps over the name (`025` plan §14 D7).
 ///
