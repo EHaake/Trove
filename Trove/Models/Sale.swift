@@ -14,12 +14,9 @@ nonisolated struct Sale: Sendable, Equatable {
 }
 
 /// Gain or loss against what was paid — the one arithmetic this spec adds.
+/// Which of the two it is, or neither, is `GainOrLoss`'s to say.
 nonisolated struct SaleOutcome: Sendable, Equatable {
     let deltaCents: Int
-
-    /// Breaking even is not a loss. The colour comes from `GainOrLoss` itself,
-    /// which also tells breaking even from a gain.
-    var isLoss: Bool { GainOrLoss(deltaCents: deltaCents) == .loss }
 
     init(salePriceCents: Int, purchasePriceCents: Int) {
         self.deltaCents = salePriceCents - purchasePriceCents
@@ -34,14 +31,6 @@ nonisolated struct SaleTotals: Sendable, Equatable {
     let count: Int
     let proceedsCents: Int
     let realisedDeltaCents: Int
-
-    /// `SaleOutcome.isLoss` over a *sum* of sales, on the same boundary.
-    var isLoss: Bool { GainOrLoss(deltaCents: realisedDeltaCents) == .loss }
-
-    /// The same for the realised sum alone, without the whole ledger.
-    static func isLoss(realisedDeltaCents: Int) -> Bool {
-        SaleTotals(count: 0, proceedsCents: 0, realisedDeltaCents: realisedDeltaCents).isLoss
-    }
 }
 
 extension SaleOutcome {

@@ -15,13 +15,13 @@ import UIKit
 @MainActor
 struct ControlSizeTests {
     enum Control: CaseIterable {
-        case solid, outline, danger, smallSolid, smallOutline, text, disabled
+        case solid, outline, smallSolid, smallOutline, text, disabled
         case chip, chosenChip, categoryChip
 
         /// At the default text size.
         var height: CGFloat {
             switch self {
-            case .solid, .outline, .danger, .disabled: 48
+            case .solid, .outline, .disabled: 48
             case .smallSolid, .smallOutline: 36
             case .text: 44
             case .chip, .chosenChip, .categoryChip: 38
@@ -32,7 +32,6 @@ struct ControlSizeTests {
             switch self {
             case .solid: button(.solid)
             case .outline: button(.outline)
-            case .danger: button(.danger)
             case .smallSolid: button(.small(solid: true))
             case .smallOutline: button(.small(solid: false))
             case .text: button(.text)
@@ -53,14 +52,13 @@ struct ControlSizeTests {
             case .solid, .smallSolid: colors.brass
             case .disabled: colors.soft
             case .chosenChip: colors.tint
-            case .outline, .danger, .smallOutline, .text, .chip, .categoryChip: nil
+            case .outline, .smallOutline, .text, .chip, .categoryChip: nil
             }
         }
 
         func outline(in colors: ThemeColors) -> Color? {
             switch self {
             case .outline, .smallOutline, .chip, .categoryChip: colors.rule
-            case .danger: colors.red
             case .solid, .smallSolid, .text, .disabled, .chosenChip: nil
             }
         }
@@ -195,8 +193,7 @@ struct ControlSizeTests {
     }
 
     /// Its mutations: a disabled button drawn as an enabled one → red; the
-    /// chosen chip on `soft` → red; `.danger`'s outline in `rule` → red;
-    /// `.solid` on `ink` → red.
+    /// chosen chip on `soft` → red; `.solid` on `ink` → red.
     @Test(arguments: Control.allCases, [ContrastTests.Palette.light, .dark])
     func eachKindIsDrawnOnItsOwnGround(control: Control, palette: ContrastTests.Palette) throws {
         let theme: Theme = palette == .light ? .light : .dark

@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Testing
+import UIKit
 @testable import Trove
 
 /// Pins every dark color to the exact value in `design/tokens.md`'s "Colors"
@@ -148,15 +149,14 @@ struct ThemeCompositionTests {
     }
 
     /// The sizes in `design/tokens.md`'s "Typography" table that `025` §14
-    /// moved, and which one the screens not yet converted keep.
+    /// moved.
     ///
-    /// Its mutations: `title` at 46 → red; `listTitle` back on `title` → red.
+    /// Its mutation: `title` at 46 → red.
     @Test func titleRolesMatchTheTokenTable() {
         let type = ThemeTypography.standard
         #expect(type.title == ThemeTypography.font(.serifDisplay, size: 47, relativeTo: .largeTitle))
         #expect(type.titleLong == ThemeTypography.font(.serifDisplay, size: 36, relativeTo: .largeTitle))
         #expect(type.barTitle == ThemeTypography.font(.serifRegular, size: 18, relativeTo: .subheadline))
-        #expect(type.listTitle == type.titleLong)
     }
 
     /// `025` plan §2: one curve for every animation, and none under Reduce
@@ -167,6 +167,26 @@ struct ThemeCompositionTests {
     @Test func motionStopsUnderReduceMotion() {
         #expect(ThemeMetrics.standard.motion(reduceMotion: false) != nil)
         #expect(ThemeMetrics.standard.motion(reduceMotion: true) == nil)
+    }
+
+    /// The launch screen is drawn before Trove runs, from a color of its own in
+    /// the asset catalog. It is `page`, or the app would open with a flash.
+    ///
+    /// Its mutations: a digit of either color in `LaunchBackground` → red, that
+    /// mode; the plist naming another color → red, both.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func theLaunchScreenIsThePage(mode: UIUserInterfaceStyle) throws {
+        let screen = try #require(Bundle.main.object(forInfoDictionaryKey: "UILaunchScreen") as? [String: Any])
+        let name = try #require(screen["UIColorName"] as? String)
+        let traits = UITraitCollection(userInterfaceStyle: mode)
+        let launch = try #require(UIColor(named: name, in: .main, compatibleWith: traits)).resolvedColor(with: traits)
+        let page = (mode == .light ? Theme.light : .dark).colors.page
+
+        func channels(_ color: Color) -> [Int] {
+            let resolved = color.resolve(in: EnvironmentValues())
+            return [resolved.red, resolved.green, resolved.blue, resolved.opacity].map { Int(($0 * 255).rounded()) }
+        }
+        #expect(channels(Color(uiColor: launch)) == channels(page))
     }
 
     /// The claim would be vacuous if the two themes' colours were also equal —

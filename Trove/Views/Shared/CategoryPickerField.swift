@@ -203,9 +203,9 @@ private struct CategoryPickerFieldPreview: View {
 
     var body: some View {
         ZStack {
-            Theme.dark.colors.background.ignoresSafeArea()
+            Theme.dark.colors.page.ignoresSafeArea()
             CategoryPickerField(suggestions: Self.samplePaths, categoryPath: $path)
-                .padding(Theme.dark.metrics.screenGutter)
+                .padding(Theme.dark.metrics.gutter)
         }
         .environment(\.theme, .dark)
         .onAppear { path = initialPath }

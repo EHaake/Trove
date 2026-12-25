@@ -213,16 +213,16 @@ struct WishlistPurchaseWiringTests {
     /// shape for the same reason.
     ///
     /// The quiet leg is T011b's, the person's decision at the Phase 2 pause
-    /// overturning plan §7's `.monoLabel(color:)`: that modifier uppercases
+    /// overturning plan §7's small caps: `eyebrow(color:)` uppercases
     /// and letterspaces, which drew the line in the identical treatment as the
     /// PURCHASE PRICE label above it. Sentence case is the rule now, and
-    /// `monoLabel` is the one way to lose it — so the leg names it, alongside
+    /// `eyebrow` is the one way to lose it — so the leg names it, alongside
     /// the house pairing for quiet supporting prose that replaced it. Case is
     /// applied by a modifier, not by the string, so `PurchaseCopy`'s own tests
     /// cannot see this; only the body can.
     ///
     /// Mutations: rewrite as `Text(viewModel.comparisonLine ?? "")` → red;
-    /// colour it with any accent → red; put `.monoLabel(color:)` back → red.
+    /// colour it with any accent → red; put `.eyebrow()` on it → red.
     @Test func theComparisonLineIsConditionalOnTheOptionalAndCarriesNoAccent() throws {
         let code = try SourceScan.production(Self.sheet)
 
@@ -235,11 +235,11 @@ struct WishlistPurchaseWiringTests {
             "the comparison line isn't conditional on the optional, so equal figures would still place a line (criterion 6):\n\(comparison)"
         )
         #expect(
-            !comparison.contains("accent"),
+            !["green", "red", "brass"].contains { comparison.contains("colors.\($0)") },
             "the comparison line wears an accent colour — it is an observation, not a verdict on gain or loss (plan \u{00A7}7):\n\(comparison)"
         )
         #expect(
-            !comparison.contains("monoLabel"),
+            !comparison.contains(".eyebrow("),
             "the comparison line wears the all-caps letterspaced label treatment, so it reads as a second PURCHASE PRICE label rather than an observation (T011b):\n\(comparison)"
         )
         #expect(

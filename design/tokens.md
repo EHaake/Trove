@@ -142,8 +142,7 @@ never subset or renamed inside.
   `heading` and `stat` −0.012 em and 1.15; `rowFigure` −0.012 em and 1.2.
   The letters stand in the middle of the line, as a browser sets them.
   `total` and the titles start 2 left of the gutter, so the letters line up
-  with what is under them. A screen not yet converted still takes the bare
-  font.
+  with what is under them.
 - **A page title picks its size by measuring** (`PageTitle`): `title` on up
   to two lines, else `titleLong` on as many as it needs. A word is never
   broken at 47.
@@ -168,7 +167,7 @@ never subset or renamed inside.
 | Section gap | 38, with 8 above a section's rule and 14 under it |
 | Row rule | stops 100 short of the trailing edge |
 | Detail rule | 62% of the width |
-| Rule and outline weight | 1; `.danger`'s outline 1.5 |
+| Rule and outline weight | 1 |
 | Button height | 48, radius 24 |
 | Small button height | 36, radius 18 |
 | Chip height | 38, radius 19 |
@@ -244,13 +243,12 @@ wrap, the row lines them up on their rules (`.statRule`).
 
 ### Buttons
 
-`TroveButtonStyle` has five kinds. No view spells out its own.
+`TroveButtonStyle` has four kinds. No view spells out its own.
 
 | Kind | Look | For |
 |---|---|---|
 | `.solid` | `brass` fill, `onBrass` text | the main action |
 | `.outline` | 1 pt `rule` outline | other actions |
-| `.danger` | 1.5 pt `red` outline, `red` text | a destructive action |
 | `.small(solid:)` | either of the first two at 36 tall, `buttonSmall` | an action inside a section or beside its rule, or in a row. Buttons that fill the width, sheet feet and empty states stay 48 |
 | `.text` | no shape, `brass` | links and quiet actions |
 
@@ -405,7 +403,7 @@ rust until `025`.
 
 | Drawn by | How it gets red |
 |---|---|
-| The app: toolbar buttons, swipe actions, rows, `.danger` buttons | Colored on the control itself: `redFill` behind a swipe's white label, `red` where red is the word or the outline. The role alone draws **brass** here, because `ContentView`'s brass `.tint` cascades over the role's red. |
+| The app: toolbar buttons, swipe actions, rows | Colored on the control itself: `redFill` behind a swipe's white label, `red` where red is the word or the outline. The role alone draws **brass** here, because `ContentView`'s brass `.tint` cascades over the role's red. |
 | The system: alert buttons, the detail "…" menu's Delete | The role alone. The system draws its own red, and nothing is added. |
 
 Guarded by `DestructiveColourPolicyTests`.

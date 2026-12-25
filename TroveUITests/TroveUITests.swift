@@ -1447,7 +1447,7 @@ final class TroveUITests: XCTestCase {
 
         // The card, composed by `DashboardViewModel` out of `SaleCopy` — the
         // count and the proceeds, then the realised line. Read off the
-        // combined label, which is the announcement as well as the plate.
+        // combined label, which is the announcement as well as what is drawn.
         let card = app.buttons["dashboard.soldCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 5), "the seeded collection has two sales, so the Sold card must show")
         XCTAssertTrue(card.label.contains("2 items \u{00B7} $1,800"), "the Sold card reads \"\(card.label)\"")
@@ -1481,7 +1481,7 @@ final class TroveUITests: XCTestCase {
         XCTAssertTrue(bluesJunior.label.contains("Loss $150"), "the Blues Junior's row reads \"\(bluesJunior.label)\"")
 
         // The summary under the title, which is the card's own sum — matched
-        // case-insensitively because `monoLabel` raises this line on screen.
+        // case-insensitively because `eyebrow` raises this line on screen.
         let summary = app.staticTexts
             .matching(NSPredicate(format: "label CONTAINS[c] %@", "2 sold \u{00B7} $1,800 \u{00B7} +$200 vs paid"))
             .firstMatch
@@ -2020,7 +2020,7 @@ final class TroveUITests: XCTestCase {
         app.buttons["sale.sheet.confirm"].tap()
 
         // Everything above the candidates header is the figures card.
-        // Matched case-insensitively, as every `monoLabel` line here is: the
+        // Matched case-insensitively, as every small-caps line here is: the
         // accessibility label comes back raised on some snapshots and in the
         // source's own case on others, and which one is nothing this test is
         // about.
@@ -2036,7 +2036,7 @@ final class TroveUITests: XCTestCase {
         )
         // One element, one label: the header, the money and the count in the
         // order the cell stacks them. Matched case-insensitively, as every
-        // `monoLabel` line here is.
+        // small-caps line here is.
         let announced = soldFigure.label.lowercased()
         for text in ["sold", "$640", "1 item"] {
             XCTAssertTrue(
@@ -2073,7 +2073,7 @@ final class TroveUITests: XCTestCase {
     /// Hit-testing is only visible here: the unit suite can't see which view
     /// a tap lands on. The card is tapped in its bottom padding band, which is
     /// empty whatever the row says: the point is read off the *strip's* frame
-    /// — its horizontal middle, half of `cardPadding` (16 pt, `ThemeMetrics`)
+    /// — its horizontal middle, 8 pt
     /// above its top edge, which is where the card ends. Not off the card
     /// button's own frame: that one follows the fix under test (without the
     /// content shape it shrinks to what the card draws, measured 348 pt wide
@@ -2494,9 +2494,9 @@ final class TroveUITests: XCTestCase {
     /// `precededBy` is for the Sell Plan's own Sold section, whose row draws
     /// the mark *before* the name (spec Decision 14), so its combined label
     /// opens "Sold, Blues Junior, …" where the Items tab's opens with the
-    /// name. Matched case-insensitively because that mark is a `monoLabel`,
+    /// name. Matched case-insensitively because that mark is in small caps,
     /// which comes back raised on some snapshots and in the source's own case
-    /// on others — the same reason every other `monoLabel` line here is.
+    /// on others — the same reason every other small-caps line here is.
     @MainActor
     private func soldRow(in app: XCUIApplication, named name: String, precededBy mark: String? = nil) -> XCUIElement {
         let opening = mark.map { "\($0), \(name)," } ?? "\(name),"
@@ -2504,7 +2504,7 @@ final class TroveUITests: XCTestCase {
     }
 
     /// The Sold side's summary line, matched on the words it must contain —
-    /// case-insensitively, because `monoLabel` raises this line on screen and
+    /// case-insensitively, because `eyebrow` raises this line on screen and
     /// which case comes back is nothing these tests are about.
     @MainActor
     private func summaryLine(in app: XCUIApplication, reading text: String) -> XCUIElement {

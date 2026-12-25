@@ -1266,7 +1266,7 @@ once, and the screens not converted only have to work and pass.
   `SearchField` breaks a long word beside its clear button at the largest size; an "On
   Reverb" line can end in a dot when it wraps.
 
-- [ ] **T019 — The PDF, and everything old leaves.**
+- [x] **T019 — The PDF, and everything old leaves.**
   **Run as two halves (2026-12-24)**: T019a, the PDF alone, beside T016, since it shares no
   file with a screen; T019, everything else below, after T017.
   **T019a done (2026-12-24)**: G17 holds all 211 recorded lines of the invented example. Inter is
@@ -1301,6 +1301,14 @@ once, and the screens not converted only have to work and pass.
   **Verify:** `scripts/verify.sh` green; mutations recorded; `grep -rnE
   "Archivo|Plex|accent(Brass|Moss)|textPrimary|monoLabel|extrudedPlate|surfaceInset" Trove
   Config` empty; then `scripts/verify.sh ui`.
+  **Done**: Every old alias, the six old font files and their plist lines,
+  `ExtrudedPlate.swift`, `FontFamily`, the `.danger` button and the test-only `isLoss`
+  are gone; the app is about 1.2 MB smaller and ships seven faces. `.small` stays,
+  with callers. `theLaunchScreenIsThePage` is new, and `noTextColorIsAFill` sees a
+  color under an `if`. `SaleOutcomeTests`, which §12 lists as untouched, lost its
+  `isLoss` checks, as Phase 3's note asked; `GainOrLossTests` holds the zero boundary.
+  2,274 tests pass; every mutation red. The full UI suite runs once T020 is in, on the
+  combined commit. Close-out: the README names an old typeface.
 
   **Phase 4 closes here — review, then run on.**
 
@@ -1513,3 +1521,4 @@ here too.
 | T019a decision (`skeptical-reviewer`) | top | 62,847 (4 tool uses, 1 min) | Track Inter by −2.5% in the PDF alone |
 | T016 (`sdd-implementer`) | implementation | 185,167 (211 tool uses, 127 min) | Green; no fix needed |
 | T017 (`sdd-implementer`) | implementation | 348,662 (153 tool uses, 105 min) | Green; no fix needed |
+| T019 (`sdd-implementer`) | implementation | 211,996 (39 tool uses, 20 min) | Green; no fix needed |

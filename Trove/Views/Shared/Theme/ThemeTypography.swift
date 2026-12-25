@@ -13,8 +13,7 @@ nonisolated enum FontFace: String, CaseIterable, Sendable {
     case sansRegular = "Inter-Regular"
     case sansMedium = "Inter-Medium"
     case sansSemiBold = "Inter-SemiBold"
-    /// `barTitle` on screen, and the PDF, which takes the new faces at `025`
-    /// T019.
+    /// `barTitle` on screen, and the PDF's text.
     case serifRegular = "SourceSerif4-Regular"
     case serifItalic = "SourceSerif4-It"
     case serifSubhead = "SourceSerif4Subhead-Regular"
@@ -180,59 +179,5 @@ extension View {
     /// height, as `eyebrow(color:)` is for small caps.
     func serif(_ role: SerifRole) -> some View {
         modifier(SerifStyle(role: role))
-    }
-}
-
-// MARK: - Interim aliases (025)
-
-/// The old names, until `025` T019 deletes them. New code never names one.
-extension ThemeTypography {
-    /// Not `title` until a category's path can wrap, or a long one breaks inside
-    /// a word.
-    var screenTitle: Font { heading }
-    var listTitle: Font { titleLong }
-    var heroFigureDashboard: Font { total }
-    var heroFigureSymbol: Font { figure }
-    var wordmark: Font { heading }
-    var heroFigure: Font { figure }
-    var heroFigureSecondary: Font { stat }
-    var formInput: Font { input }
-    var emptyStateTitle: Font { heading }
-    var buttonProminent: Font { button }
-    var buttonCompact: Font { textButton }
-    var secondary: Font { note }
-    var monoValue: Font { rowFigure }
-    var monoMeta: Font { rowItalic }
-    var monoLabel: Font { eyebrow }
-}
-
-/// The three old families, which only the PDF still draws with. `025` T019
-/// moves it to `FontFace` and deletes this with the files.
-///
-/// `nonisolated` because `PDFComposer` resolves these names off the main
-/// actor.
-nonisolated enum FontFamily: Sendable {
-    case display
-    case body
-    case mono
-
-    /// The actual face for a weight, rather than one face with `.weight()`
-    /// applied on top, which would draw an approximation.
-    func postScriptName(for weight: Font.Weight) -> String {
-        switch self {
-        case .display:
-            "Archivo-SemiBold"
-        case .body:
-            switch weight {
-            case .semibold: "IBMPlexSans-SemiBold"
-            case .medium: "IBMPlexSans-Medium"
-            default: "IBMPlexSans-Regular"
-            }
-        case .mono:
-            switch weight {
-            case .medium: "IBMPlexMono-Medium"
-            default: "IBMPlexMono-Regular"
-            }
-        }
     }
 }

@@ -91,9 +91,6 @@ struct ContrastTests {
     /// Text is measured on `page` and `raise` everywhere, so a view that put
     /// some on another ground would draw a pair the list above doesn't have.
     /// Which token a view body names is a fact nothing but the source shows.
-    ///
-    /// The interim aliases (`surfaceInset`, `accentBrassTint`) are the screens
-    /// not yet converted; `025` T019 deletes them.
     @Test func onlyTheirOwnersDrawTheGrounds() throws {
         let owners: [String: [String: Int]] = [
             "Trove/Views/Items/OwnedRows.swift": ["redFill": 1, "brassFill": 1, "neutralFill": 2],
@@ -135,35 +132,47 @@ struct ContrastTests {
 
     /// A text color used as a fill is dark in light mode, and the list below
     /// can't see it: the `SOLD` tag was one until `025` T008a (criterion 2).
-    /// Counted wherever `ink` or `muted`, by either name, is a fill, a
-    /// background, a tint, or a view of its own.
+    /// Counted wherever `ink` or `muted` is a fill, a background, a tint, or a
+    /// view of its own.
     ///
     /// Its mutations: `.background(theme.colors.ink)`,
-    /// `Capsule().fill(theme.colors.textPrimary)`,
-    /// `.background { theme.colors.muted }` and
-    /// `theme.colors.textBody.frame(height: 4)` in `SettingsView` → red, with
-    /// all four counted; `.solid`
-    /// or the `SOLD` tag on `ink` → red.
+    /// `Capsule().fill(theme.colors.ink)`, `.background { theme.colors.muted }`
+    /// and `theme.colors.muted.frame(height: 4)` in `SettingsView` → red, with
+    /// all four counted; `.solid` or the `SOLD` tag on `ink` → red. (T019): in
+    /// a `.background { }`, `if true { theme.colors.ink }` and
+    /// `true ? theme.colors.ink : .clear` → red, each.
     @Test func noTextColorIsAFill() throws {
         let exemptions = [
             // The dots over a photo, at 45%.
             "Trove/Views/Shared/PhotoCarousel.swift": 1,
         ]
-        let color = #"colors\.(?:ink|muted|textPrimary|textBody|textLabelSecondary)\b"#
+        let color = #"colors\.(?:ink|muted)\b"#
         let faded = #"(?:\.opacity\([^()]*\))?"#
         let shapes = [
             // Inside the call's own parentheses, past any balanced pair.
             #"\.(?:fill|background|tint)\((?:[^()]|\([^()]*\))*?"# + color,
-            #"\.background\s*\{\s*(?:theme\.)?"# + color + faded + #"\s*\}"#,
             color + faded + #"\s*\.(?:frame|ignoresSafeArea|clipShape|mask)\b"#,
         ]
         let patterns = try shapes.map { try Regex($0).wordBoundaryKind(.simple) }
+        let background = try Regex(#"\.background(?:\([^()]*\))?\s*\{"#)
+        let call = try Regex(#"\([^()]*\)"#)
+        let bare = try Regex(color).wordBoundaryKind(.simple)
+        /// Colors standing as views in a `.background { }`, under an `if` too:
+        /// what is left of it once every call has lost its arguments.
+        func bareColors(in code: String) -> Int {
+            code.matches(of: background).reduce(0) { count, match in
+                let rest = String(code[match.range.lowerBound...])
+                var body = SourceScan.closureBodies(after: ".background", in: rest).first ?? ""
+                while body.contains(call) { body = body.replacing(call, with: "") }
+                return count + body.matches(of: bare).count
+            }
+        }
 
         var found: [String: Int] = [:]
         for file in try SourceScan.swiftFiles(under: "Trove", minimum: 100)
         where !file.contains("/Views/Shared/Theme/") {
             let code = try SourceScan.production(file)
-            let count = patterns.map { code.matches(of: $0).count }.reduce(0, +)
+            let count = patterns.map { code.matches(of: $0).count }.reduce(bareColors(in: code), +)
             if count > 0 { found[file] = count }
         }
         #expect(found == exemptions, "a text color is drawn as a fill")
@@ -191,7 +200,7 @@ struct ContrastTests {
     }
 
     /// The category bar's neighbours, the tail's `label` included, are at least
-    /// as far apart as the dial's and gauge's steps had to be.
+    /// 0.06 apart.
     @Test(arguments: Palette.allCases)
     func neighbouringSwatchesAreTellableApart(palette: Palette) {
         let bar = palette.colors.categorySwatches + [palette.colors.label]

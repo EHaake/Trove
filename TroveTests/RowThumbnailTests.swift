@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 /// Guards the two claims `RowThumbnail` makes that a reader would otherwise
 /// have to take on trust — plan.md states both as prose.
 ///
-/// Same instinct as the CloudKit schema test and the desire dial's colour
+/// Same instinct as the CloudKit schema test and the palette's contrast
 /// guards: "every row keeps the same left edge whether or not it has a photo"
 /// is a visual claim, and a visual claim is still a claim. Rendering the view
 /// and measuring it is the check; reading the source and agreeing with it

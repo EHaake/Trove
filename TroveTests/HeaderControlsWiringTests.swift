@@ -230,7 +230,7 @@ struct HeaderControlsWiringTests {
     /// button as a placeholder).
     ///
     /// Mutations (T008): `.buttonStyle(.glassProminent)` removed → red (the
-    /// glass leg); `.background(Circle().fill(theme.colors.accentBrass))`
+    /// glass leg); `.background(Circle().fill(theme.colors.brass))`
     /// put back on the glyph → red (the no-disc leg). (`025` T008a): the
     /// plus's `.foregroundStyle(theme.colors.onBrass)` removed → red.
     @Test func theAddButtonIsABrassProminentGlassCircleWithNoDrawnDisc() throws {

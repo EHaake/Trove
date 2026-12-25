@@ -179,7 +179,7 @@ struct SellPlanMarketLinesRenderTests {
     // MARK: - Instruments
 
     private func pixels(of view: some View) throws -> Bitmap {
-        let image = try #require(renderBitmap(view.background(colors.surface)), "ImageRenderer produced nothing to sample.")
+        let image = try #require(renderBitmap(view.background(colors.raise)), "ImageRenderer produced nothing to sample.")
         return try #require(Bitmap(image), "Couldn't read the rendered pixels.")
     }
 

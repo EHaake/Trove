@@ -41,7 +41,7 @@ struct SoldItemRowTests {
     }
 
     /// The one outcome with no figure in it — breaking even is not a loss
-    /// (`SaleOutcome.isLoss`'s `< 0` boundary), and the row says so in words.
+    /// (`GainOrLoss`'s boundary), and the row says so in words.
     @Test func aRowOverEqualFiguresReadsAtCost() throws {
         let row = SoldItemRow(item: sold(paid: 66_000, price: 66_000))
 

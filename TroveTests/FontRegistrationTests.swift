@@ -12,18 +12,6 @@ import Testing
 struct FontRegistrationTests {
     private nonisolated static let faceNames = FontFace.allCases.map(\.rawValue)
 
-    /// The six old files, which ship until the PDF takes the new faces. `025`
-    /// T019 deletes this list with them, and `theBundleShipsOnlyTheFacesTheAppUses`
-    /// then says "those seven, and no other".
-    private static let facesOnlyThePDFUses: Set<String> = [
-        FontFamily.display.postScriptName(for: .semibold),
-        FontFamily.body.postScriptName(for: .regular),
-        FontFamily.body.postScriptName(for: .medium),
-        FontFamily.body.postScriptName(for: .semibold),
-        FontFamily.mono.postScriptName(for: .regular),
-        FontFamily.mono.postScriptName(for: .medium),
-    ]
-
     @Test(arguments: faceNames)
     func everyFaceIsRegistered(name: String) {
         let registered = CTFontManagerCopyAvailablePostScriptNames() as? [String] ?? []
@@ -37,13 +25,13 @@ struct FontRegistrationTests {
         )
     }
 
-    /// G5's other half: every file the app lists holds a face it draws with.
+    /// G5's other half: those seven faces, and no other.
     /// Read from the files themselves, so a wrong name in the code and a stray
     /// file in the list both show.
     ///
     /// Its mutations: a name misspelled in `FontFace` → red; a face taken out
-    /// of `FontFace`, so its file ships unused → red. A Plex file left in the
-    /// list can't show until T019 deletes `facesOnlyThePDFUses`.
+    /// of `FontFace`, so its file ships unused → red. (`025` T019): a Plex file
+    /// back in the folder and the list → red.
     @Test func theBundleShipsOnlyTheFacesTheAppUses() throws {
         let files = try #require(Bundle.main.object(forInfoDictionaryKey: "UIAppFonts") as? [String])
         let shipped = try files.map { file in
@@ -53,7 +41,7 @@ struct FontRegistrationTests {
             return try #require(CTFontDescriptorCopyAttribute(descriptor, kCTFontNameAttribute) as? String)
         }
 
-        let expected = Set(Self.faceNames).union(Self.facesOnlyThePDFUses)
+        let expected = Set(Self.faceNames)
         #expect(
             Set(shipped) == expected,
             "shipped and unused: \(Set(shipped).subtracting(expected).sorted()); used and not shipped: \(expected.subtracting(shipped).sorted())"

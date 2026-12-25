@@ -57,7 +57,7 @@ struct ContentView: View {
                 .ignoresSafeArea(edges: .bottom)
         }
         // The app's own brass, where a control would be the system's blue.
-        .tint(theme.colors.accentBrass)
+        .tint(theme.colors.brass)
         .environment(router)
     }
 }

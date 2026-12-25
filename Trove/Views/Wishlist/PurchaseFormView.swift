@@ -156,7 +156,7 @@ struct PurchaseFormView: View {
     /// over versus under.
     ///
     /// Sentence case (T011b, the person's decision at the Phase 2 pause,
-    /// overturning plan §7's `.monoLabel`). `monoLabel` uppercases and
+    /// overturning plan §7's small caps). `eyebrow` uppercases and
     /// letterspaces, which drew this line in the identical treatment as the
     /// PURCHASE PRICE label directly above it — a second field label rather
     /// than the observation the spec asks for. The pairing here is the house

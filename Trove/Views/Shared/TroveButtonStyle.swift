@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Every button Trove draws, in five kinds (`design/tokens.md`, "Buttons").
+/// Every button Trove draws, in four kinds (`design/tokens.md`, "Buttons").
 /// The caller's label is its words alone. A label that should fill the row
 /// takes `.frame(maxWidth: .infinity)` itself.
 struct TroveButtonStyle: ButtonStyle {
@@ -9,8 +9,6 @@ struct TroveButtonStyle: ButtonStyle {
         case solid
         /// Any other action.
         case outline
-        /// A destructive action.
-        case danger
         /// An action beside a section or in a row.
         case small(solid: Bool)
         /// A quiet action: no shape.
@@ -56,7 +54,7 @@ private struct TroveButtonBody: View {
 
     private var font: Font {
         switch kind {
-        case .solid, .outline, .danger: theme.typography.button
+        case .solid, .outline: theme.typography.button
         case .small: theme.typography.buttonSmall
         case .text: theme.typography.textButton
         }
@@ -64,7 +62,7 @@ private struct TroveButtonBody: View {
 
     private var height: CGFloat {
         switch kind {
-        case .solid, .outline, .danger: theme.metrics.buttonHeight
+        case .solid, .outline: theme.metrics.buttonHeight
         case .small: theme.metrics.smallButtonHeight
         case .text: TroveButtonStyle.tapHeight
         }
@@ -73,7 +71,7 @@ private struct TroveButtonBody: View {
     /// The vertical part only shows once the words are taller than the button.
     private var padding: EdgeInsets {
         switch kind {
-        case .solid, .outline, .danger: EdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20)
+        case .solid, .outline: EdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20)
         case .small: EdgeInsets(top: 8, leading: 15, bottom: 8, trailing: 15)
         case .text: EdgeInsets()
         }
@@ -84,7 +82,6 @@ private struct TroveButtonBody: View {
         return switch kind {
         case .solid, .small(solid: true): theme.colors.onBrass
         case .outline, .small(solid: false): theme.colors.ink
-        case .danger: theme.colors.red
         case .text: theme.colors.brass
         }
     }
@@ -105,8 +102,6 @@ private struct TroveButtonBody: View {
             shape.fill(theme.colors.brass)
         case .outline, .small(solid: false):
             shape.strokeBorder(theme.colors.rule, lineWidth: theme.metrics.hairline)
-        case .danger:
-            shape.strokeBorder(theme.colors.red, lineWidth: theme.metrics.dangerOutline)
         }
     }
 }
@@ -160,7 +155,6 @@ private struct PressFeedback: ViewModifier {
         VStack(spacing: 14) {
             Button("Save item") {}.buttonStyle(TroveButtonStyle(.solid))
             Button("Find a photo…") {}.buttonStyle(TroveButtonStyle(.outline))
-            Button("Delete") {}.buttonStyle(TroveButtonStyle(.danger))
             Button("Refresh") {}.buttonStyle(TroveButtonStyle(.small(solid: true)))
             Button("Refresh") {}.buttonStyle(TroveButtonStyle(.small(solid: false)))
             Button("Change match…") {}.buttonStyle(TroveButtonStyle(.text))

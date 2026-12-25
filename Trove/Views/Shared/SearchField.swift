@@ -60,7 +60,7 @@ struct SearchField: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        .fieldLine(isFocused: isFocused, minHeight: theme.metrics.searchFieldHeight)
+        .fieldLine(isFocused: isFocused, minHeight: 40)
         .focusOnTap($isFocused)
     }
 }
@@ -70,12 +70,12 @@ struct SearchField: View {
     @Previewable @State var typed = "leica"
 
     return ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         VStack(spacing: 16) {
             SearchField(placeholder: "Search name or serial", text: $empty)
             SearchField(placeholder: "Search name or serial", text: $typed)
         }
-        .padding(Theme.dark.metrics.screenGutter)
+        .padding(Theme.dark.metrics.gutter)
     }
     .environment(\.theme, .dark)
 }

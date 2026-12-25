@@ -65,9 +65,4 @@ extension View {
     func eyebrow(color: Color? = nil) -> some View {
         modifier(EyebrowStyle(color: color))
     }
-
-    /// The old name, until `025` T019.
-    func monoLabel(color: Color? = nil) -> some View {
-        eyebrow(color: color)
-    }
 }

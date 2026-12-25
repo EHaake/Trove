@@ -299,7 +299,7 @@ struct SoldStateWiringTests {
             scanned.append(path)
 
             #expect(code.contains("theme.colors.color("), "\(path) shows an outcome without asking the one colour rule")
-            for token in ["theme.colors.red", "theme.colors.green", "theme.colors.accentMossText"] {
+            for token in ["theme.colors.red", "theme.colors.green"] {
                 // `redFill`, the Delete swipe's ground, isn't the text's red.
                 #expect(
                     code.replacingOccurrences(of: "theme.colors.redFill", with: "").contains(token) == false,

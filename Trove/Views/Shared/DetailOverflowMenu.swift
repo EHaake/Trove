@@ -108,7 +108,7 @@ struct DetailOverflowMenu: View {
 #Preview {
     NavigationStack {
         ZStack {
-            Theme.dark.colors.background.ignoresSafeArea()
+            Theme.dark.colors.page.ignoresSafeArea()
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

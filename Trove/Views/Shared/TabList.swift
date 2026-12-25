@@ -75,10 +75,9 @@ struct TabList<Meta: View, Controls: View, Empty: View, Rows: View>: View {
     }
 
     /// What the list ends with, so the last row can scroll clear of the +
-    /// button. `001` had no margin here, on purpose, when the button hid the
-    /// keep dial. Now a row's money sits there (025 Q11). It is the button, its
-    /// distance from the tab bar, and a little air. On a tab without the button
-    /// it is what clears the fade.
+    /// button and its money be read (`025` Q11). It is the button, its distance
+    /// from the tab bar, and a little air. On a tab without the button it is
+    /// what clears the fade.
     private var foot: CGFloat {
         hasAddButton ? AddButton.size + theme.metrics.addButtonBottom + 12 : TabBarFade.contentEnd
     }

@@ -7,15 +7,15 @@ import Testing
 /// system scheme, and only `.system` follows it (guard G1).
 @Suite("Appearance choice")
 struct AppearanceChoiceTests {
-    /// Which palette a resolved theme carries, read off `background` — the two
-    /// palettes differ there (0xEC… light, 0x17… dark), so it tells them apart
+    /// Which palette a resolved theme carries, read off `page` — the two
+    /// palettes differ there (0xFA… light, 0x25… dark), so it tells them apart
     /// without `Theme` needing to be `Equatable`.
     private func isLightPalette(_ theme: Theme) -> Bool {
-        theme.colors.background == ThemeColors.light.background
+        theme.colors.page == ThemeColors.light.page
     }
 
     private func isDarkPalette(_ theme: Theme) -> Bool {
-        theme.colors.background == ThemeColors.dark.background
+        theme.colors.page == ThemeColors.dark.page
     }
 
     @Test func preferredColorSchemeMapsEachCase() {

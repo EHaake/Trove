@@ -379,9 +379,8 @@ func setValueHistory(_ entries: [ValueEntry], of item: Item) throws {
 /// The perceptual colour model the design-correctness tests measure against.
 ///
 /// Oklab: a space built so equal steps look like equal steps, which HSV hue
-/// degrees emphatically are not — the reason "the hues are evenly spaced" was a
-/// misleading way to check the dial's ramp in the first place. ΔE here is plain
-/// Euclidean distance in (L, a, b).
+/// degrees emphatically are not. ΔE here is plain Euclidean distance in
+/// (L, a, b).
 ///
 /// Shared rather than duplicated per suite: `ContrastTests` checks palette
 /// tokens and the render suites check sampled pixels, and two copies of this
@@ -645,7 +644,7 @@ enum SourceScan {
     /// to "the text a person can read on screen".
     ///
     /// Scanning whole source for a forbidden *word* catches identifiers that
-    /// merely contain it — `sectionGap` and `listRowGap` both contain "gap",
+    /// merely contain it — `sectionGap` and `rowGap` both contain "gap",
     /// which is why the Sell Plan's framing guard originally scanned only the
     /// view model and left the copy unguarded. Literals are the right unit.
     static func stringLiterals(in source: String) -> [String] {

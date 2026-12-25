@@ -156,7 +156,7 @@ struct SaleCopyTests {
 
     /// The word and the colour must not disagree. `rowOutcome` and
     /// `pageOutcome` re-derive the loss boundary with their own
-    /// `deltaCents < 0`, while the colour comes from `SaleOutcome.isLoss`
+    /// `deltaCents < 0`, while the colour comes from `GainOrLoss`
     /// (breaking even is not a loss) — so the two are compared directly at
     /// the boundary and either side of it.
     @Test func theOutcomeWordAgreesWithTheColourRuleAtTheBoundary() {
@@ -167,9 +167,10 @@ struct SaleCopyTests {
                 salePriceCents: purchase + delta,
                 purchasePriceCents: purchase
             )
+            let isLoss = GainOrLoss(deltaCents: outcome.deltaCents) == .loss
 
-            #expect(SaleCopy.rowOutcome(deltaCents: delta).hasPrefix("Loss") == outcome.isLoss)
-            #expect(SaleCopy.pageOutcome(deltaCents: delta).hasPrefix("Loss") == outcome.isLoss)
+            #expect(SaleCopy.rowOutcome(deltaCents: delta).hasPrefix("Loss") == isLoss)
+            #expect(SaleCopy.pageOutcome(deltaCents: delta).hasPrefix("Loss") == isLoss)
         }
     }
 

@@ -21,9 +21,9 @@ struct EmptyStateView: View {
     /// The glyph above the headline.
     enum Mark {
         case system(String)
-        /// One of the tab icons in `Assets.xcassets`, used when the point is
-        /// "this screen is empty" rather than "this filter found nothing" —
-        /// the screen's own mark says which screen you're on.
+        /// A screen's own mark, one of the `Tab…` pictures in
+        /// `Assets.xcassets`, used when the point is "this screen is empty"
+        /// rather than "this filter found nothing".
         case asset(String)
 
         /// The mark all four "catching up with iCloud" states share.
@@ -120,7 +120,7 @@ struct EmptyStateView: View {
 
 #Preview("Nothing added") {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         EmptyStateView(
             mark: .asset("TabItems"),
             headline: "No gear yet",
@@ -133,7 +133,7 @@ struct EmptyStateView: View {
 
 #Preview("Search found nothing") {
     ZStack {
-        Theme.dark.colors.background.ignoresSafeArea()
+        Theme.dark.colors.page.ignoresSafeArea()
         EmptyStateView(
             mark: .system("magnifyingglass"),
             headline: "No matches for \u{201C}nikon\u{201D}",

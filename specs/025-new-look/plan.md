@@ -328,8 +328,8 @@ until T017.)
 
 ## 4. Buttons, chips, fields, states
 
-`TroveButtonStyle` has five kinds: `.solid` (brass), `.outline` (1 pt rule), `.danger`
-(1.5 pt red outline, red text), `.small(solid:)`, `.text`. Five replaces the capsule, the
+`TroveButtonStyle` has four kinds: `.solid` (brass), `.outline` (1 pt rule),
+`.small(solid:)`, `.text` (`.danger` had no caller and went in T019). Four replaces the capsule, the
 filled and the outlined treatments now spelled in `EmptyStateView`, `MarketButtons`,
 `WishlistDetailView` and the forms. Each sets a hit area of at least 44 pt covering its
 whole shape, so a 36 pt button or 38 pt chip extends 4 or 3 pt above and below. A disabled

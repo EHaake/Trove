@@ -128,34 +128,3 @@ extension ThemeColors {
         categorySwatches: [Color(hex: "#86581A"), Color(hex: "#B98B4C"), Color(hex: "#DDC08E")]
     )
 }
-
-// MARK: - Interim aliases (025)
-
-/// The names the screens not yet converted still use, each drawing a new
-/// color. `025` T019 deletes this extension, so the compiler proves no use is
-/// left. New code never names one.
-extension ThemeColors {
-    var background: Color { page }
-    var surface: Color { raise }
-    var surfaceInset: Color { soft }
-    var divider: Color { rule }
-
-    var textPrimary: Color { ink }
-    var textBody: Color { muted }
-    var textLabelSecondary: Color { muted }
-    var textLabel: Color { label }
-    var textMonoMeta: Color { label }
-    var textQuiet: Color { label }
-    var textDisabled: Color { label }
-    var textInactive: Color { label }
-
-    var accentBrass: Color { brass }
-    var accentBrassDim: Color { rule }
-    var accentBrassTint: Color { tint }
-
-    var accentMoss: Color { green }
-    var accentMossText: Color { green }
-
-    var categoryNeutral: Color { label }
-    var plateEdgeShadow: Color { .clear }
-}
