@@ -83,6 +83,28 @@ the rule, `DestructiveColourPolicyTests` the guard.
 - **Framework**: Swift Testing (`import Testing`, `@Test`, `#expect`), not
   XCTest, except for UI automation tests which still require `XCTest`'s
   `XCUIApplication`.
+- **What runs when** (amended 2026-12-24, at the person's instruction, so
+  that a spec iterates faster; it overrides anything below that asks for
+  more per task).
+  - **Per task**: build, and run only the test suites for what the task
+    touched, selected by suite with the count checked. Tests are still
+    written with each task. Visual work is checked by normal tests and by
+    pictures beside the design. No mutation runs.
+  - **Once per spec, the end-of-spec run**, just before the pre-merge
+    sweep: the full unit suite, the full UI suite, and one mutation pass
+    (a mutation is a deliberate break that a guard should turn red).
+  - **The mutation pass covers only** guards on money and arithmetic,
+    saved data (saving, deleting, undoing, migration), import and export,
+    and syncing. Visual, layout, wording and color guards aren't mutated.
+    It is batched: incremental builds, only the guarding suite for each
+    break, and several independent breaks in one build where none can hide
+    another.
+  - **A task that writes such a guard adds a line to `tasks.md`'s
+    "To break at the end" list**: the guard, and what to break.
+  - **Unchanged**: no test is weakened or skipped to go green, crash
+    reports are checked after every run, reviews stay where they are, and
+    whatever the end-of-spec run finds is fixed before the merge is
+    offered.
 - Every view model gets unit tests covering its intent methods and state
   transitions, using fakes/mocks for injected dependencies — no networking
   or disk I/O in unit tests. This rule is scoped to view-model tests
@@ -129,9 +151,10 @@ the rule, `DestructiveColourPolicyTests` the guard.
   stayed green), and a test asserting an invariant that a
   `precondition` in the code under test already guaranteed — it could
   only ever fail by trapping first, so it was deleted (`002`, T021's
-  review). For any test guarding a rule that matters, break the rule
-  deliberately and confirm the test goes red — and when one turns out
-  to be false-passing, audit for the same *shape* elsewhere rather than
+  review). So the guards on money, saved data, import and export, and
+  syncing are broken on purpose and seen to go red, in the end-of-spec
+  run ("What runs when"). For any other test, ask while writing it what
+  would turn it red. When one turns out to be false-passing, audit for the same *shape* elsewhere rather than
   fixing the single instance. If a test can't be made to fail, delete
   it or restructure what it tests; leaving it reads as coverage that
   isn't there. One mechanical rule from the same family: when a
@@ -231,7 +254,8 @@ the rule, `DestructiveColourPolicyTests` the guard.
   did, in one relaunch (it never fired). A `.task` inside sheet content
   is a mechanism to instrument once on the device before the tests are
   trusted to speak for it.
-- A task is not "done" until its tests exist and `xcodebuild test` passes.
+- A task is not "done" until its tests exist and the suites for what it
+  touched pass; a spec is not done until its end-of-spec run is green.
   Claude Code should run the test command itself and show the result, not
   assert completion from reading the code.
 
@@ -466,8 +490,9 @@ infer the end of a temporary change and revert it unasked.
   `plan.md` and `tasks.md`.** The close-out drafts the `ROADMAP.md`
   and `DECISIONS.md` text into a file on the branch, to be applied to
   `main` after the merge, updates the README if user-facing behavior
-  changed, and runs `scripts/verify.sh all`. Only then is the sweep
-  dispatched, so it verifies the close-out instead of pre-dating it.
+  changed. The end-of-spec run ("What runs when", under Testing) comes
+  next, dispatched on its own or run by the orchestrator. Only then is the
+  sweep dispatched, so it verifies the close-out instead of pre-dating it.
   The skill measured why the bundle matters: on the same model, a
   close-out allowed full reads that hunted its own evidence for 23
   criteria took 111 turns and $12.38; one handed the bundle and told
@@ -600,17 +625,19 @@ errors, test failures, the count lines, and the last 40 lines with the
 per-test and CloudKit chatter filtered out. It fails on its own if no
 test-count line appears, since a bad `-only-testing:` selector runs
 zero tests and still reports success. `scripts/verify.sh ui` runs the
-UI suite instead and `scripts/verify.sh all` runs both — the UI suite
-is for phase ends and the close-out task (which runs it from the
-evidence bundle it is handed, per the model policy's close-out rule,
-not from a full read of the spec documents), the unit suite for every
-task. Raw
-build logs are the largest single thing an agent can put in its
+UI suite instead and `scripts/verify.sh all` runs both. **A task runs
+only the suites it touched**, by naming them or their files:
+
+    scripts/verify.sh MoneyEntryTests SaleCopyTests
+
+A UI test is named with its target and class,
+`TroveUITests/TroveUITests/testName`. The full suites run once, in the
+end-of-spec run (amended 2026-12-24; see "What runs when"). Raw build logs are the largest single thing an agent can put in its
 context; every verification — implementer, reviewer re-run,
 orchestrator check — uses this command and nothing more verbose.
 
-After any implementation task, Claude Code must run that command and
-report its actual output, not a paraphrase.
+After any implementation task, Claude Code must run that command on the
+task's suites and report its actual output, not a paraphrase.
 
 A task is not complete until that output is green. Do not weaken, skip,
 or delete a test to make it pass — if a test seems wrong, flag it and
