@@ -260,7 +260,7 @@ struct CollectionScreenTests {
         defer { host.close() }
         _ = try await host.texts(awaiting: ["Show it"])
         try await Self.tap("Show it", on: host)
-        #expect(router.collectionPath == [.piece(item.id)])
+        #expect(router.collectionPath == [.piece(item.id, row: item.persistentModelID)])
     }
 
     /// A period's word redraws the chart's label and value.

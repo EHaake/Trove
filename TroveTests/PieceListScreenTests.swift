@@ -149,6 +149,59 @@ struct PieceListScreenTests {
         #expect(try store.names() == ["Contax T2", "Leica M6"])
     }
 
+    /// A piece's own page and a wish's say it as the lists do.
+    @Test(arguments: [false, true])
+    func aPagesRefusedDeleteSaysSo(isWish: Bool) async throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let item = Item(name: "Vox AC15", purchasePriceCents: 80_000), wish = WishlistItem(name: "Vox AC15")
+        context.insert(item)
+        context.insert(wish)
+        try context.save()
+        let refuse: (ModelContext) throws -> Void = { _ in throw Refused() }
+        let host = try ScreenHost(over: container, height: 812) {
+            NavigationStack {
+                if isWish {
+                    WishlistDetailView(modelContext: context, itemID: wish.id, saveContext: refuse)
+                } else {
+                    ItemDetailView(modelContext: context, itemID: item.id, saveContext: refuse)
+                }
+            }
+        }
+        defer { host.close() }
+        _ = try await host.texts(awaiting: ["Vox AC15"])
+        try await host.choose("Delete")
+        try await waitFor("Delete Vox AC15?", on: host)
+        try await tapAlert("Delete", on: host)
+        try await waitFor("Couldn't delete Vox AC15", on: host)
+        try await waitFor("Nothing was changed. The store refused.", on: host)
+        try await tapAlert("OK", on: host)
+        let texts = try await host.texts().map(\.string)
+        #expect(texts.contains("Vox AC15"), "the page stays: \(texts)")
+    }
+
+    /// Deleted elsewhere while its sheet is up, a piece takes the sheet with it.
+    ///
+    /// Its mutation: without the `onChange` → red, an empty sheet stays.
+    @Test(arguments: [("Edit", "Edit item"), ("Sell", "Sold at")])
+    func aSheetClosesWhenItsPieceIsDeleted(action: String, words: String) async throws {
+        let store = try unvalued()
+        let host = try open(.unvalued, over: store)
+        defer { host.close() }
+        try await act(action, on: "Vox AC15", of: host)
+        try await waitFor(words, on: host)
+        store.context.delete(try #require(try store.context.fetch(FetchDescriptor<Item>()).first { $0.name == "Vox AC15" }))
+        try store.context.save()
+        var isUp = true
+        for _ in 0..<50 where isUp {
+            isUp = host.hasSheet
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(!isUp)
+        let texts = try await host.texts(awaiting: ["1 PIECE"]).map(\.string)
+        #expect(texts.contains("1 PIECE") && !texts.contains("Vox AC15"), "drawn are \(texts)")
+    }
+
     /// The last one valued leaves a list that says so.
     ///
     /// Its mutation: without the `onChange` of the library's changes → red.

@@ -66,7 +66,7 @@ final class CategoryViewModel {
 
     /// The piece furthest from what was paid for it, one way.
     struct Mover: Equatable {
-        let itemID: UUID
+        let route: AppRouter.CollectionRoute
         let name: String
         let percent: CollectionCopy.Difference
     }
@@ -248,7 +248,7 @@ final class CategoryViewModel {
         guard let first = shares.max(by: { isFurther($1.share, $0.share) }),
               isFurther(first.share, 0), let percent = CollectionCopy.percent(first.share)
         else { return nil }
-        return Mover(itemID: first.piece.itemID, name: first.piece.name, percent: percent)
+        return Mover(route: first.piece.route, name: first.piece.name, percent: percent)
     }
 
     // MARK: - Sections

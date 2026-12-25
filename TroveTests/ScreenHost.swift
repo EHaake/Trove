@@ -196,6 +196,9 @@ final class ScreenHost {
         return shown as? UIAlertController
     }
 
+    /// Whether anything is shown over the screen.
+    var hasSheet: Bool { window.rootViewController?.presentedViewController != nil }
+
     var textField: UITextField? { Self.textField(in: window) }
 
     /// Every one-line field, in the screen's order.

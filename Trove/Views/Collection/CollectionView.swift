@@ -69,8 +69,8 @@ struct CollectionView: View {
             switch route {
             case .category(let key):
                 CategoryView(key: key, library: library, choices: choices, modelContext: modelContext)
-            case .piece(let id):
-                ItemDetailView(modelContext: modelContext, itemID: id)
+            case .piece(let id, let row):
+                ItemDetailView(modelContext: modelContext, itemID: id, row: row)
             case .wish(let id):
                 WishlistDetailView(modelContext: modelContext, itemID: id)
             case .unvalued:
@@ -160,10 +160,7 @@ struct CollectionView: View {
             .accessibilityElement(children: .combine)
         } aside: {
             Button(CollectionCopy.showUnvalued(unvalued.count)) {
-                switch unvalued.destination {
-                case .piece(let id): router.collectionPath.append(.piece(id))
-                case .list: router.collectionPath.append(.unvalued)
-                }
+                router.collectionPath.append(unvalued.route)
             }
             .buttonStyle(TroveButtonStyle(.small(solid: true)))
         }

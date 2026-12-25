@@ -52,6 +52,18 @@ final class PieceActionsViewModel {
     /// The row behind a sheet. Nil once it is deleted.
     func item(_ row: PersistentIdentifier) -> Item? { library.item(row) }
 
+    /// The piece was deleted, on another device, while its sheet was up.
+    var hasSheetOfDeletedRow: Bool {
+        [editing, selling].contains { row in row.map { library.item($0) == nil } ?? false }
+    }
+
+    /// The sheet is empty by then.
+    func closeSheetOfDeletedRow() {
+        guard hasSheetOfDeletedRow else { return }
+        editing = nil
+        selling = nil
+    }
+
     // MARK: - Delete
 
     /// Deletes nothing: the alert says what goes first.

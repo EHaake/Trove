@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftData
 
 /// Which tab is showing, and what each tab has open.
 ///
@@ -21,7 +22,9 @@ final class AppRouter {
     enum CollectionRoute: Hashable {
         /// By `CategoryPlace.categoryKey`.
         case category(String)
-        case piece(UUID)
+        /// With its row wherever there is one, as two pieces can share an id. What
+        /// knows only the id leaves it out.
+        case piece(UUID, row: PersistentIdentifier? = nil)
         case wish(UUID)
         /// Every owned piece with no value.
         case unvalued
@@ -110,4 +113,8 @@ final class AppRouter {
         selectedTab = .plans
         plansPath = [id]
     }
+}
+
+extension CollectionLibrary.Piece {
+    var route: AppRouter.CollectionRoute { .piece(itemID, row: id) }
 }

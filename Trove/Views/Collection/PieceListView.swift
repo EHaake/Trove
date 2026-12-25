@@ -83,7 +83,7 @@ struct PieceListView: View {
 
     @ViewBuilder
     private func rows(_ pieces: [CollectionLibrary.Piece]) -> some View {
-        let open = { (piece: CollectionLibrary.Piece) in router.collectionPath.append(.piece(piece.itemID)) }
+        let open = { (piece: CollectionLibrary.Piece) in router.collectionPath.append(piece.route) }
         switch kind {
         case .unvalued:
             PieceRows(
@@ -228,6 +228,7 @@ private struct PieceActions: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .onChange(of: actions.hasSheetOfDeletedRow) { actions.closeSheetOfDeletedRow() }
             .sheet(item: $actions.editing) { row in
                 if let item = actions.item(row) {
                     NavigationStack {

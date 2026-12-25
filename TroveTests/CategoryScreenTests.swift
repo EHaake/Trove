@@ -142,11 +142,14 @@ struct CategoryScreenTests {
     @Test func eachPlaceLeadsOn() async throws {
         let container = try example()
         let context = container.mainContext
-        func item(_ name: String) throws -> UUID { try #require(try context.fetch(FetchDescriptor<Item>()).first { $0.name == name }).id }
+        func item(_ name: String) throws -> AppRouter.CollectionRoute {
+            let item = try #require(try context.fetch(FetchDescriptor<Item>()).first { $0.name == name })
+            return .piece(item.id, row: item.persistentModelID)
+        }
         let wish = try #require(try context.fetch(FetchDescriptor<WishlistItem>()).first { $0.name == "Coles 4038" }).id
         for (label, route) in try [
-            ("Coles 4038", AppRouter.CollectionRoute.wish(wish)), ("Up the most", .piece(item("Royer R-121"))),
-            ("Down the most", .piece(item("Rode NT1 5th Generation"))),
+            ("Coles 4038", AppRouter.CollectionRoute.wish(wish)), ("Up the most", item("Royer R-121")),
+            ("Down the most", item("Rode NT1 5th Generation")),
         ] {
             let router = AppRouter()
             let host = try open("microphones", over: container, router: router, height: 9_000)
@@ -182,8 +185,8 @@ struct CategoryScreenTests {
         let square = try await element("Shure SM57, ", on: host)
         #expect(square.accessibilityTraits.contains(.button) && square.accessibilityFrame.height > 150, "a square is \(square.accessibilityFrame)")
         #expect(square.accessibilityActivate())
-        let id = try #require(try container.mainContext.fetch(FetchDescriptor<Item>()).first { $0.name == "Shure SM57" }).id
-        #expect(router.collectionPath == [.piece(id)])
+        let item = try #require(try container.mainContext.fetch(FetchDescriptor<Item>()).first { $0.name == "Shure SM57" })
+        #expect(router.collectionPath == [.piece(item.id, row: item.persistentModelID)])
         #expect(choices.layout(in: "microphones") == .squares)
     }
 

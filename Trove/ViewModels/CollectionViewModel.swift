@@ -27,14 +27,9 @@ final class CollectionViewModel {
 
     /// The pieces with no value, and what shows them.
     struct Unvalued: Equatable {
-        enum Destination: Equatable {
-            /// The only one there is.
-            case piece(UUID)
-            case list
-        }
-
         let count: Int
-        let destination: Destination
+        /// The only one there is, or their list.
+        let route: AppRouter.CollectionRoute
     }
 
     struct Category: Identifiable, Equatable {
@@ -110,7 +105,7 @@ final class CollectionViewModel {
     private func unvalued(_ count: Int) -> Unvalued? {
         guard count > 0 else { return nil }
         let only = count == 1 ? library.owned.first { $0.valueCents == nil } : nil
-        return Unvalued(count: count, destination: only.map { .piece($0.itemID) } ?? .list)
+        return Unvalued(count: count, route: only?.route ?? .unvalued)
     }
 
     private func category(_ category: CollectionLibrary.CategoryFigures) -> Category {

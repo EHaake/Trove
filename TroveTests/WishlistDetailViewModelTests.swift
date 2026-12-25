@@ -225,6 +225,36 @@ struct WishlistDetailViewModelTests {
         #expect(survivors.first?.name == "Vox AC15 Custom")
     }
 
+    /// The page says why, goes on with the same entry, and leaves nothing for a
+    /// later save to carry out. That its links are kept is `WishlistRollbackTests`'.
+    @Test func aRefusedDeleteIsUndoneAndSaysSo() throws {
+        struct Refused: LocalizedError { var errorDescription: String? { "The store refused." } }
+        let container = try makeInMemoryContainer()
+        let setup = ModelContext(container)
+        let made = insert(into: setup)
+        made.photos = [Photo(imageData: Data([0x01]))]
+        try setup.save()
+
+        let context = ModelContext(container)
+        var refuses = true
+        let viewModel = WishlistDetailViewModel(modelContext: context, itemID: made.id, saveContext: { context in
+            if refuses { throw Refused() }
+            try context.save()
+        })
+        viewModel.load()
+        #expect(!viewModel.delete())
+
+        #expect(viewModel.deleteFailureMessage == "Nothing was changed. The store refused.")
+        #expect(viewModel.item?.id == made.id && viewModel.photos.count == 1)
+        #expect(!context.hasChanges)
+        try context.save()
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<WishlistItem>()) == 1)
+
+        refuses = false
+        #expect(viewModel.delete() && viewModel.deleteFailureMessage == nil)
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<WishlistItem>()) == 0)
+    }
+
     @Test func deleteDoesNothingWhenNothingIsLoaded() throws {
         let context = try makeInMemoryContext()
         _ = insert(into: context)

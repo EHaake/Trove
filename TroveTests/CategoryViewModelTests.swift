@@ -151,7 +151,7 @@ struct CategoryViewModelTests {
         let lens = piece("Least", paid: 100, value: 57)
         let overview = try #require(try page().overview)
         #expect(overview.up?.name == "Most" && overview.up?.percent == .init(text: "+40%", kind: .gain))
-        #expect(overview.down == .init(itemID: lens.id, name: "Least", percent: .init(text: "\u{2212}\u{2060}43%", kind: .loss)))
+        #expect(overview.down == .init(route: .piece(lens.id, row: lens.persistentModelID), name: "Least", percent: .init(text: "\u{2212}\u{2060}43%", kind: .loss)))
     }
 
     /// Its mutations: the smallest gain called a loss → red; a piece worth what

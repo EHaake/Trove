@@ -23,7 +23,8 @@ import SwiftData
 @Observable
 final class WishlistDetailViewModel {
     private(set) var item: WishlistItem?
-    private(set) var deleteFailureMessage: String?
+    /// Why a delete was refused, for the page's alert, which writes nil when it goes.
+    var deleteFailureMessage: String?
 
     /// A refused purchase (015 plan Q10), which the purchase sheet shows. Its
     /// own property rather than a share of `deleteFailureMessage`, which
@@ -55,14 +56,18 @@ final class WishlistDetailViewModel {
     private let photoService: any StockPhotoService
     private let noticeStore: any PhotoNoticeStore
     private let now: () -> Date
+    private let saveContext: (ModelContext) throws -> Void
 
+    /// `saveContext` makes the delete's save, and is there for the tests, as the
+    /// wishlist form's is.
     init(
         modelContext: ModelContext,
         itemID: UUID,
         marketService: (any MarketService)? = nil,
         photoService: (any StockPhotoService)? = nil,
         noticeStore: (any PhotoNoticeStore)? = nil,
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
     ) {
         self.modelContext = modelContext
         self.itemID = itemID
@@ -70,6 +75,7 @@ final class WishlistDetailViewModel {
         self.photoService = photoService ?? WikimediaPhotoService()
         self.noticeStore = noticeStore ?? UserDefaultsPhotoNoticeStore()
         self.now = now
+        self.saveContext = saveContext
     }
 
     func load() {
@@ -102,11 +108,14 @@ final class WishlistDetailViewModel {
         modelContext.delete(item)
         do {
             try MarketLocalStore.clear(subjectID: item.id, in: modelContext)
-            try modelContext.save()
+            try saveContext(modelContext)
             self.item = nil
             return true
         } catch {
-            deleteFailureMessage = error.localizedDescription
+            // Left pending, the next save would carry the delete out.
+            modelContext.rollback()
+            load()
+            deleteFailureMessage = CollectionCopy.nothingChanged(error.localizedDescription)
             return false
         }
     }

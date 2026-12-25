@@ -326,7 +326,11 @@ struct PieceActionsViewModelTests {
         }
         #expect(!setup.context.hasChanges)
         #expect(try setup.stored() == before)
-        #expect(setup.library.item(row)?.name == "Blues Junior")
+        // The lists go on using this same object.
+        let live = try #require(setup.library.item(row))
+        #expect(live.name == "Blues Junior" && live.boughtFromWishlistItem?.name == "Bought from")
+        #expect(live.plannedForWishlistItems?.map(\.name) == ["Leica M6"])
+        #expect(live.photos?.map(\.imageData) == [Data([0xAB, 0xCD])] && live.valueHistory?.count == 2)
         setup.library.load()
         #expect(setup.library.owned.map(\.name) == names && setup.library.sold.isEmpty)
         // Whatever was left pending would go with the next save.
@@ -360,5 +364,27 @@ struct PieceActionsViewModelTests {
         #expect(actions.item(row) == nil && actions.makeSaleFormViewModel(for: row) == nil)
         #expect(setup.saves == 1)
         #expect(try setup.stored() == after)
+    }
+
+    /// Only the sheet of the piece that is gone closes.
+    @Test func aSheetClosesWithItsPiece() throws {
+        let setup = try Setup { context in
+            try insert("Blues Junior", into: context)
+            try insert("Vox AC15", into: context)
+        }
+        let actions = setup.actions(now: noon)
+        let row = try setup.row("Blues Junior"), other = try setup.row("Vox AC15")
+        actions.delete(other)
+
+        for sheet in [\PieceActionsViewModel.editing, \.selling] {
+            actions[keyPath: sheet] = row
+            actions.closeSheetOfDeletedRow()
+            #expect(!actions.hasSheetOfDeletedRow && actions[keyPath: sheet] == row)
+
+            actions[keyPath: sheet] = other
+            #expect(actions.hasSheetOfDeletedRow)
+            actions.closeSheetOfDeletedRow()
+            #expect(actions[keyPath: sheet] == nil && !actions.hasSheetOfDeletedRow)
+        }
     }
 }

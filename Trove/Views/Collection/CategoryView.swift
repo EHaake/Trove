@@ -107,7 +107,7 @@ struct CategoryView: View {
                     overview: overview, wish: viewModel.wish, choosePeriod: viewModel.choose,
                     showSales: { viewModel.show(.sold) }, showType: viewModel.showPieces,
                     openWish: { router.collectionPath.append(.wish($0)) },
-                    openPiece: { router.collectionPath.append(.piece($0)) }
+                    openPiece: { router.collectionPath.append($0) }
                 )
             } else if !page.hasFailed {
                 nothingHere(page.name)
@@ -136,7 +136,7 @@ struct CategoryView: View {
     }
 
     private func open(_ piece: CollectionLibrary.Piece) {
-        router.collectionPath.append(.piece(piece.itemID))
+        router.collectionPath.append(piece.route)
     }
 
     private func madeOnSales(_ sold: CategoryViewModel.Sold) -> some View {

@@ -276,7 +276,7 @@ struct ItemListView: View {
     /// Pushed through the router's bound path, not view-local state, so a tap on
     /// the tab can clear it.
     private func openPage(of item: Item) {
-        router.collectionPath.append(.piece(item.id))
+        router.collectionPath.append(.piece(item.id, row: item.persistentModelID))
     }
 
     // MARK: - Header

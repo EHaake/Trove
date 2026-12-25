@@ -116,7 +116,7 @@ struct CollectionViewModelTests {
         #expect(page.paid == "$130,356")
         #expect(page.gain == .init(text: "\u{2212}\u{2060}$13,091", kind: .loss))
         #expect(page.sales == .init(text: "\u{2212}\u{2060}$3,263", kind: .loss))
-        #expect(page.unvalued == .init(count: 6, destination: .list))
+        #expect(page.unvalued == .init(count: 6, route: .unvalued))
         #expect(page.categories.map(\.name).first == "Photo" && page.categories.count == 7)
         #expect(!page.isEmpty)
     }
@@ -147,12 +147,12 @@ struct CollectionViewModelTests {
         // Sold ones are past valuing.
         piece("Amp", "Music/Amps", sold: (10, 100), into: context)
         let viewModel = try loaded()
-        #expect(viewModel.page?.unvalued == .init(count: 1, destination: .piece(camera.id)))
+        #expect(viewModel.page?.unvalued == .init(count: 1, route: .piece(camera.id, row: camera.persistentModelID)))
 
         piece("Tripod", into: context)
         try context.save()
         viewModel.load()
-        #expect(viewModel.page?.unvalued == .init(count: 2, destination: .list))
+        #expect(viewModel.page?.unvalued == .init(count: 2, route: .unvalued))
     }
 
     @Test func withEveryPieceValuedThereIsNothingToKeepCurrent() throws {

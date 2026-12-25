@@ -11,7 +11,7 @@ struct CategoryOverview: View {
     let showSales: () -> Void
     let showType: (String) -> Void
     let openWish: (UUID) -> Void
-    let openPiece: (UUID) -> Void
+    let openPiece: (AppRouter.CollectionRoute) -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -132,7 +132,7 @@ struct CategoryOverview: View {
     }
 
     private func mover(_ label: String, _ mover: CategoryViewModel.Mover) -> some View {
-        Button { openPiece(mover.itemID) } label: {
+        Button { openPiece(mover.route) } label: {
             StatColumn(label: label) {
                 VStack(alignment: .leading, spacing: 1) {
                     RowName(mover.name)

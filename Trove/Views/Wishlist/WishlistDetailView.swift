@@ -27,10 +27,14 @@ struct WishlistDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(SyncMonitor.self) private var syncMonitor
 
-    init(modelContext: ModelContext, itemID: UUID) {
-        _viewModel = State(
-            initialValue: WishlistDetailViewModel(modelContext: modelContext, itemID: itemID)
-        )
+    /// - Parameter saveContext: the view model's own, for a test whose store refuses.
+    init(
+        modelContext: ModelContext, itemID: UUID,
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
+    ) {
+        _viewModel = State(initialValue: WishlistDetailViewModel(
+            modelContext: modelContext, itemID: itemID, saveContext: saveContext
+        ))
     }
 
     var body: some View {
@@ -136,6 +140,7 @@ struct WishlistDetailView: View {
         } message: {
             Text(WishlistDeleteCopy.message)
         }
+        .refusedDeleteAlert(of: viewModel.item?.name, reason: $viewModel.deleteFailureMessage)
         .tabDestination(item: $sellPlanRoute) { route in
             SellPlanView(
                 modelContext: modelContext,

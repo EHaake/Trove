@@ -104,6 +104,21 @@ struct DetailOverflowMenu: View {
     }
 }
 
+extension View {
+    /// Says that a page's Delete was refused, once its question has gone.
+    func refusedDeleteAlert(of name: String?, reason: Binding<String?>) -> some View {
+        alert(
+            CollectionCopy.notDeleted(name ?? "it"),
+            isPresented: Binding(get: { reason.wrappedValue != nil }, set: { if !$0 { reason.wrappedValue = nil } }),
+            presenting: reason.wrappedValue
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { reason in
+            Text(reason)
+        }
+    }
+}
+
 #Preview {
     NavigationStack {
         ZStack {

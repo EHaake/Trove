@@ -47,7 +47,7 @@ struct ItemListSidesWiringTests {
         let given = try body(of: "private var soldRows: some View")
         #expect(given.contains("items: viewModel.soldItems"), "the Sold rows are built from something other than `soldItems`")
         #expect(given.contains("openPage: openPage(of:)"), "a sold row doesn't open its item's page")
-        #expect(try body(of: "private func openPage(of item: Item)").contains("router.collectionPath.append(.piece(item.id))"))
+        #expect(try body(of: "private func openPage(of item: Item)").contains("router.collectionPath.append(.piece(item.id, row: item.persistentModelID))"))
         let sold = try body(of: "var body: some View", in: Self.soldRows)
         #expect(sold.contains("SoldItemRow("), "the Sold side doesn't compose SoldItemRow")
         #expect(sold.contains(".onTapGesture { openPage(item) }"), "a sold row doesn't open its item's page")
