@@ -26,13 +26,11 @@ nonisolated struct Day: Comparable, Hashable, Sendable {
         number = Int((seconds / Self.length).rounded(.down))
     }
 
-    /// The same day of the month, or its last when the month is too short.
-    func subtracting(months: Int, calendar: Calendar) -> Day? {
-        // Days here have no time zone, so the caller's must not move them.
-        var calendar = calendar
-        calendar.timeZone = .gmt
+    /// The same day of the month, or its last when the month is too short. Always
+    /// by the Gregorian calendar, as a phone set to another has other months.
+    func subtracting(months: Int) -> Day? {
         let date = Date(timeIntervalSinceReferenceDate: Double(number) * Self.length)
-        return calendar.date(byAdding: .month, value: -months, to: date).map { Day($0, timeZone: .gmt) }
+        return Self.calendar.date(byAdding: .month, value: -months, to: date).map { Day($0, timeZone: .gmt) }
     }
 
     static func < (lhs: Day, rhs: Day) -> Bool { lhs.number < rhs.number }
@@ -114,6 +112,9 @@ nonisolated struct PieceWorth: Sendable, Equatable {
         }
         // Nothing to clear yet, as in `Item.valueEntries`.
         marks = Array(marks.drop { $0.cents == nil })
+        // Never valued while it was owned. An import dates its value the day of the
+        // import, and an old sale would slope towards it.
+        if let sale, let first = marks.first, first.day > sale.day { marks = [] }
 
         guard sale != nil || !marks.isEmpty else { return nil }
         self.boughtOn = boughtOn

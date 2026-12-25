@@ -70,8 +70,8 @@ Records and the Log in stage 8. Nothing on screen points to them until then.
   values set since. The latest value holds until today.
 - A sold piece keeps its latest value until the day it sold. On that day it moves to its
   sale price and drops out, so selling never changes the line before that day. The one
-  exception is a piece that never had a value: once sold, it counts at what was paid from
-  its purchase until then.
+  exception is a piece with no value by the day it sold: once sold, it counts at what was
+  paid from its purchase until then.
 - **The change in value leaves out buying and selling**: it is the difference over the
   period, minus what was bought, plus what was sold. A sale above or below the latest value
   counts that difference, on the day of the sale.
@@ -171,7 +171,7 @@ until stage 6. An order dragged by hand stays stored but no longer shows.
 - [ ] 4. The chart ends at the total, and matches figures worked out by hand for a
   collection with buys, sales, value changes, a cleared value and a piece with no value.
 - [ ] 5. Buying, or selling at the current value, never changes "in value", and selling
-  a piece that has had a value never changes the line before the sale.
+  a piece that had a value by then never changes the line before the sale.
 - [ ] 6. Changing the period redraws the line, the change and the count of buys and sales
   together, and the choice survives a relaunch.
 - [ ] 7. Every piece and every sale can be reached from exactly one category, whatever its

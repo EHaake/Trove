@@ -45,7 +45,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Trove/Models/{PieceWorth,ValueLine}.swift` (new), `TroveTests/ValueLineTests.swift` (new).
   **Verify:** `scripts/verify.sh ValueLineTests` green, re-run by the orchestrator.
 
-- [ ] **T002a — A value set after the sale, and three missing tests** (T002's review). A sold piece whose first value was set
+- [x] **T002a — A value set after the sale, and three missing tests** (T002's review). A sold piece whose first value was set
   after the day it sold counts as never valued: at what was paid until then. An import dates its value the day of the import, so an old
   sale would otherwise slope towards it. Tests: that; the same day's sale and purchase, equal and unequal amounts; New York's purchase just after midnight in
   winter and summer; a piece bought for $0. `ChartPeriod.start` gets a Gregorian calendar whatever the phone's.
@@ -62,7 +62,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Trove/App/{CollectionLibrary,BrowseChoices}.swift`, `Trove/Models/CollectionCopy.swift` (new), `Models/Sale.swift`, callers, tests.
   **Verify:** `scripts/verify.sh CollectionLibraryTests BrowseChoicesTests SoldSortOrderTests SellPlanViewModelTests SettingsViewModelTests` green, and `CollectionLibraryTests` green on the oldest iOS; both versions in the Done note.
 
-- [ ] **T004 — The example collection.**
+- [x] **T004 — The example collection.**
   Per plan §12: `-seedCollection` and `-seedCollectionLarge`, each with its own guard.
   Pattern: `UITestSeed.look` and `shouldSeedLook`; `TroveApp.init`.
   Tests: `UITestSeedTests`: both refuse a stored collection with every flag set; 90 owned, 12 sold, 6 without a value, seven categories, 5 wishes,
@@ -327,4 +327,5 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | T001 (`sdd-implementer`) | `opus` | 101,289 | Stopped on one value: the prototype's slate and green tiles are 0.0192 apart, under the plan's 0.02. The orchestrator kept the approved colors and set the floor at 0.019 |
 | T002 (`sdd-implementer`) | `opus` | 120,380 | Done. "The last point left as swept" left the break list: rounding already gives the total, so nothing could go red |
 | T002 review (`skeptical-reviewer`) | `opus` | 94,424 | Signed off; three missing tests and an imported sale's value, now T002a |
-| T003 (`sdd-implementer`) | `opus` | (in the session's log) | Done. `didSave` arrives, on iOS 27.0 alone. After an import the library asks for the remaining identifiers, since a row deleted by another context still says it is alive |
+| T003 (`sdd-implementer`) | `opus` | 220,425 | Done. `didSave` arrives, on iOS 27.0 alone. After an import the library asks for the remaining identifiers, since a row deleted by another context still says it is alive |
+| T002a and T004 (`sdd-implementer`) | `opus` | 186,641 | Done. One run hung on a loop in the large seed, fixed. Criterion 5 names a piece with no value *by the day it sold* |

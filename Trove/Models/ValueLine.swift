@@ -5,7 +5,7 @@ nonisolated enum ChartPeriod: String, CaseIterable, Sendable {
     case month = "1M", halfYear = "6M", year = "1Y", threeYears = "3Y", all = "All"
 
     /// The day it starts, or nil for All, which starts with the first purchase.
-    func start(before today: Day, calendar: Calendar) -> Day? {
+    func start(before today: Day) -> Day? {
         let months: Int? = switch self {
         case .month: 1
         case .halfYear: 6
@@ -13,7 +13,7 @@ nonisolated enum ChartPeriod: String, CaseIterable, Sendable {
         case .threeYears: 36
         case .all: nil
         }
-        return months.flatMap { today.subtracting(months: $0, calendar: calendar) }
+        return months.flatMap { today.subtracting(months: $0) }
     }
 }
 
@@ -37,8 +37,8 @@ nonisolated struct ValueLine: Sendable, Equatable {
     let sales: Int
 
     /// Nil when no piece has ever been on the line.
-    init?(_ pieces: [PieceWorth], period: ChartPeriod, today: Day, calendar: Calendar) {
-        self.init(pieces, from: period.start(before: today, calendar: calendar), today: today)
+    init?(_ pieces: [PieceWorth], period: ChartPeriod, today: Day) {
+        self.init(pieces, from: period.start(before: today), today: today)
     }
 
     /// - Parameter from: nil for the first purchase. What happened on this day is

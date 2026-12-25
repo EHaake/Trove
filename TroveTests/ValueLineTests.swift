@@ -38,12 +38,6 @@ private func points(_ dollars: [(Int, Int)]) -> [ValueLine.Point] {
     dollars.map { .init(day: day($0.0), cents: $0.1 * 100) }
 }
 
-private func gregorian(_ timeZone: TimeZone = .gmt) -> Calendar {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = timeZone
-    return calendar
-}
-
 /// `026` plan §3 (G4): the example worked out by hand.
 @Suite("Value line, the worked example")
 struct ValueLineExampleTests {
@@ -201,6 +195,50 @@ struct PieceWorthTests {
         #expect(line.sales == 1)
     }
 
+    /// As an import leaves it: its value dated the day of the import.
+    @Test func aValueSetAfterTheSaleIsNotOnTheLine() throws {
+        let sold = try #require(worth(bought: -20, paid: 500, [(60, 900)], sold: (30, 450)))
+        #expect(sold.marks.isEmpty)
+        let line = try #require(line([sold]))
+        #expect(line.points == points([(0, 500), (30, 500), (30, 0), (100, 0)]))
+        #expect(line.changeCents == -5_000)
+        #expect(line.buys == 0)
+        #expect(line.sales == 1)
+
+        // Set on the day it sold, it was valued while owned.
+        #expect(worth(bought: -20, paid: 500, [(30, 900)], sold: (30, 450))?.marks == marks([(30, 900)]))
+    }
+
+    @Test(arguments: [(100, 0), (130, 3_000), (80, -2_000)])
+    func aPieceSoldTheDayItWasBought(price: Int, change: Int) throws {
+        for values in [[], [(40, 100)]] as [[(Int, Int?)]] {
+            let piece = worth(bought: 40, paid: 100, values, sold: (40, price))
+            let line = try #require(line([piece, worth(bought: -30, paid: 70, [(-30, 70)])]))
+            // Owned at the end of no day, so it is no point on the line.
+            #expect(line.points.allSatisfy { $0.cents == 7_000 })
+            #expect(line.changeCents == change)
+            #expect(line.buys == 1)
+            #expect(line.sales == 1)
+        }
+    }
+
+    @Test func aPieceThatCostNothing() throws {
+        let gift = worth(bought: 20, paid: 0, [(60, 300)])
+        let alone = try #require(line([gift]))
+        #expect(alone.points == points([(20, 0), (60, 300), (100, 300)]))
+        #expect(alone.changeCents == 30_000)
+        #expect(alone.buys == 1)
+
+        let beside = try #require(line([gift, worth(bought: -30, paid: 70, [(-30, 70)])]))
+        #expect(beside.points == points([(0, 70), (20, 70), (60, 370), (100, 370)]))
+        #expect(beside.changeCents == 30_000)
+
+        #expect(worth(bought: 20, paid: 0) == nil)
+        let sold = try #require(line([worth(bought: 20, paid: 0, sold: (60, 50))]))
+        #expect(sold.points.allSatisfy { $0.cents == 0 })
+        #expect(sold.changeCents == 5_000)
+    }
+
     /// Cleared before it was bought, by a purchase date edited later.
     @Test func aPieceClearedBeforeItsPurchaseWasNeverValued() {
         #expect(worth(bought: 20, paid: 500, [(5, 400), (10, nil)]) == nil)
@@ -285,11 +323,8 @@ struct ValueLinePeriodTests {
     ])
     func thePeriodsStart(today: String, period: ChartPeriod, expected: String) throws {
         let today = try #require(Day(today))
-        for zone in ["Asia/Tokyo", "Pacific/Honolulu", "America/New_York"] {
-            let calendar = gregorian(try #require(TimeZone(identifier: zone)))
-            #expect(period.start(before: today, calendar: calendar) == Day(expected))
-        }
-        #expect(ChartPeriod.all.start(before: today, calendar: gregorian()) == nil)
+        #expect(period.start(before: today) == Day(expected))
+        #expect(ChartPeriod.all.start(before: today) == nil)
     }
 
     @Test func theStartDayOnASlope() throws {
@@ -329,17 +364,17 @@ struct ValueLinePeriodTests {
             worth(bought: 10, paid: 500, [(50, 600)]),
             worth(bought: 30, paid: 200, [(30, 200)], sold: (60, 250)),
         ].compactMap(\.self)
-        let all = try #require(ValueLine(pieces, period: .all, today: today, calendar: gregorian()))
+        let all = try #require(ValueLine(pieces, period: .all, today: today))
         #expect(all.start == day(10))
         #expect(all.points.first == points([(10, 500)]).first)
         #expect(all.buys == 2)
         #expect(all.sales == 1)
         #expect(all.changeCents == 15_000)
         for period in [ChartPeriod.halfYear, .year, .threeYears] {
-            #expect(ValueLine(pieces, period: period, today: today, calendar: gregorian()) == all)
+            #expect(ValueLine(pieces, period: period, today: today) == all)
         }
         // From 2026-11-22, day 70: only the total is left.
-        let month = try #require(ValueLine(pieces, period: .month, today: today, calendar: gregorian()))
+        let month = try #require(ValueLine(pieces, period: .month, today: today))
         #expect(month.points == points([(70, 600), (100, 600)]))
         #expect(month.changeCents == 0)
         #expect(month.buys == 0)
@@ -362,7 +397,7 @@ struct ValueLinePeriodTests {
         #expect(line([]) == nil)
         #expect(line([worth(bought: 10, paid: 500)]) == nil)
         for period in ChartPeriod.allCases {
-            #expect(ValueLine([], period: period, today: today, calendar: gregorian()) == nil)
+            #expect(ValueLine([], period: period, today: today) == nil)
         }
     }
 
@@ -393,6 +428,21 @@ struct DayTests {
             let date = midnight.addingTimeInterval(seconds)
             #expect(Day(date, timeZone: timeZone) == Day(expected))
             #expect(ExportSchema.day(from: date, timeZone: timeZone) == expected)
+        }
+    }
+
+    /// Midnight in New York is 5 hours behind in winter and 4 in summer.
+    @Test(arguments: [
+        ("2026-01-15T05:00:00Z", "2026-01-14", "2026-01-15"),
+        ("2026-07-15T04:00:00Z", "2026-07-14", "2026-07-15"),
+    ])
+    func aPurchaseJustAfterMidnightInWinterAndSummer(midnight: String, before: String, after: String) throws {
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        let midnight = try Date(midnight, strategy: .iso8601)
+        for (seconds, expected) in [(-60.0, before), (60, after), (86_340, after)] {
+            let date = midnight.addingTimeInterval(seconds)
+            #expect(Day(date, timeZone: newYork) == Day(expected))
+            #expect(ExportSchema.day(from: date, timeZone: newYork) == expected)
         }
     }
 }
@@ -438,7 +488,7 @@ struct ValueLineInventedTests {
     private func line(_ items: [ItemFacts], _ period: ChartPeriod) -> ValueLine? {
         ValueLine(
             items.compactMap { PieceWorth($0, today: today) },
-            period: period, today: today, calendar: gregorian())
+            period: period, today: today)
     }
 
     /// The height just before anything that happens on `day`.
@@ -470,7 +520,7 @@ struct ValueLineInventedTests {
             guard let first = pieces.map(\.boughtOn).min() else { continue }
             for period in Self.periods {
                 guard let line = line(items, period) else { continue }
-                var from = period.start(before: today, calendar: gregorian())
+                var from = period.start(before: today)
                 if let day = from, day < first { from = nil }
                 let bought = pieces.filter { from.map($0.boughtOn.isAfter) ?? true }
                 let sold = pieces.compactMap(\.sale).filter { from.map($0.day.isAfter) ?? true }
@@ -498,7 +548,8 @@ struct ValueLineInventedTests {
         }
     }
 
-    /// Back-dated sales included: the day is anywhere since the purchase.
+    /// Back-dated sales included: the day is anywhere since the first value. Sold
+    /// before that, the piece counts as never valued.
     @Test func aSaleMovesNoEarlierPoint() throws {
         var generator = SeededGenerator(state: 28)
         var compared = 0
@@ -507,7 +558,8 @@ struct ValueLineInventedTests {
             else { continue }
             let item = items[index]
             let latest = item.history.last { $0.cents != nil }?.cents
-            let soldOn = Day(number: .random(in: item.boughtOn.number...today.number, using: &generator))
+            let earliest = item.history.first?.day ?? item.boughtOn
+            let soldOn = Day(number: .random(in: earliest.number...today.number, using: &generator))
             var after = items
             after[index] = ItemFacts(
                 boughtOn: item.boughtOn, paidCents: item.paidCents, valueCents: item.valueCents,

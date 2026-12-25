@@ -169,7 +169,7 @@ nonisolated struct ValueLine: Sendable, Equatable {
     let start: Day, end: Day
     let points: [Point]               // day, cents; two points on a day the total jumps
     let endCents: Int, changeCents: Int, buys: Int, sales: Int
-    init?(_ pieces: [PieceWorth], period: ChartPeriod, today: Day, calendar: Calendar)
+    init?(_ pieces: [PieceWorth], period: ChartPeriod, today: Day)   // Gregorian, whatever the phone uses
 }
 ```
 
@@ -186,7 +186,7 @@ day; never valued, at what was paid (spec). Tidying, each a test:
   today, so the line ends at the total;
 - a sale **cuts** the piece's line at the sale day, wherever the line stands then. Later marks are not
   dropped before the cut: a sale recorded today for last month, on a line still climbing to a newer
-  value, would otherwise flatten days already drawn (criterion 5). The change is the same either way.
+  value, would otherwise flatten days already drawn (criterion 5). See "Valued after it sold" for a first value. The change is the same either way.
 
 **The spec's one exception**: a piece that never had a value isn't on the line while owned. Once sold it
 is, at what was paid, from its purchase to the sale, so that sale does raise earlier points by that much.
@@ -503,10 +503,10 @@ allowed ones: a fact about views no other test reaches.
 ## 12. Example collection
 
 `-seedCollection`, its own argument, gated on the in-memory store. Ninety owned pieces and twelve
-sold in the seven categories of criterion 10, two or three types each, one path three parts long and one spelled in lower case; six without a value, one of them cleared; bought over
+sold in the seven categories of criterion 10, two or three types each, many paths three parts long and one spelled in lower case; six without a value, one of them cleared; bought over
 nine years, with two to six values each; five wishes, two with active plans, and one completed. Real product names, invented figures, a table in
 `UITestSeedCollection.swift`. Written through `Item`, `setCurrentValue(_:at:)` in date order, `ItemSaleStore` and
-`SellPlanStore`. Six pictures from `UITestSeedPicture`. `-seedCollectionLarge` repeats it to 500 with
+`SellPlanStore`. Six pictures from `UITestSeedPicture`, over four pieces. `-seedCollectionLarge` repeats it to 500 with
 renamed copies and the large photos of §4.
 
 ## 13. Tests
@@ -537,7 +537,7 @@ Untouched, those that stay on Wishlist or Plans.
 | G2 | Eight distinct tints, the same after values, order or dates change; first names never move, Photography only when Photo joins it; one tint however "é" is typed | `CategoryTintTests`, 200 shuffles, hash literals typed |
 | G3 | Line on tile at least 4.5 in both modes, on `page` too; lines 0.06 apart, tiles 0.019 (Oklab; the prototype's slate and green are 0.0192) | `ContrastTests` |
 | G4 | The worked example, every day and figure | `ValueLineTests` |
-| G5 | Buying, or selling at the current value, leaves the change alone; no sale moves an earlier point, back-dated ones included, except of a piece never valued, which adds exactly what was paid from its purchase; the last point is the total; change is the formula | `ValueLineTests`, invented collections from a fixed seed |
+| G5 | Buying, or selling at the current value, leaves the change alone; no sale moves an earlier point, back-dated ones included, except of a piece with no value by the day it sold, which adds exactly what was paid from its purchase; the last point is the total; change is the formula | `ValueLineTests`, invented collections from a fixed seed |
 | G6 | Total, paid, gain, sales are the old view model's | `CollectionLibraryTests`, compared with `DashboardViewModel` while both exist, then literals |
 | G7 | Period changes line, change and counts together; choices survive a new store over the same defaults | `CollectionViewModelTests`, `BrowseChoicesTests`, keys typed |
 | G8 | Sections add up to the category in all three orders | `CategoryViewModelTests` |
