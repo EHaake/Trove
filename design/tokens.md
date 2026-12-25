@@ -42,8 +42,9 @@ in both.
 - **Un-valued isn't red.** The un-valued chip and the Overview's callout
   take `brass`; nothing is lost or deleted.
 - **The swipe fills are the same in both modes** because the system draws
-  their labels white. White on Dusk's `brass` or `red` is only about
-  2.3 to 1; on these three fills it is 6.1 to 6.3.
+  their icons white. White on Dusk's `brass` or `red` is only about
+  2.3 to 1; on these three fills it is 6.1 to 6.3. The word under each
+  circle is the system's too, in a gray the app can't set: 3.34 to 1 in light.
 - **No dark fill in light mode.** No fill there has a relative luminance
   under 0.10. `ink` is about 0.01; `brass` and `redFill` are about 0.12.
 - **`onSoft` has `muted`'s value under its own name**, so a test measures
@@ -403,7 +404,7 @@ rust until `025`.
 
 | Drawn by | How it gets red |
 |---|---|
-| The app: toolbar buttons, swipe actions, rows | Colored on the control itself: `redFill` behind a swipe's white label, `red` where red is the word or the outline. The role alone draws **brass** here, because `ContentView`'s brass `.tint` cascades over the role's red. |
+| The app: toolbar buttons, swipe actions, rows | Colored on the control itself: `redFill` behind a swipe's white icon, `red` where red is the word or the outline. The role alone draws **brass** here, because `ContentView`'s brass `.tint` cascades over the role's red. |
 | The system: alert buttons, the detail "…" menu's Delete | The role alone. The system draws its own red, and nothing is added. |
 
 Guarded by `DestructiveColourPolicyTests`.
@@ -535,7 +536,7 @@ replaced `018`'s glass side toggle.
 | Edit and Copy background | `neutralFill` |
 | Sell (`014`) and Buy (`015`) background | `brassFill`. The two lists' middle action is the same color because it is the same *kind* of action — a sheet follows it, and the sheet is the confirmation |
 | Delete background | `redFill` |
-| Label | white, drawn by the system |
+| Icon and label | the system's: a white icon on the fill, and a gray word under it |
 | Sell glyph (`014`) | `ActionSell` — a price-tag outline in `action-edit.svg`'s house style (24 viewBox, 1.5 stroke, template, vector preserved); the "…" menu row wears SF `tag`, so the swipe wears the same sign |
 | Buy glyph (`015`) | `ActionBuy` — a bag outline in `action-sell.svg`'s house style (24 viewBox, 1.5 stroke, `#000`, template, vector preserved); the wanted page's "…" menu row wears SF `bag`, so the swipe wears the same sign. The button's visible word is **Buy** and its spoken name is **Mark as bought…** |
 | Icon box | `20`, `1.5` stroke — matches the four tab marks |

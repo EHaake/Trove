@@ -30,8 +30,16 @@ full unit suite, the full UI suite and one batched mutation pass over money, sav
 import/export and syncing guards. For this spec it covers only those with no mutation recorded.
 
 **To break at the end** (guard — what to break):
-- none added since the rule. Before the run, the Done notes are searched for a money or data
-  guard with no recorded mutation, and what turns up is listed here.
+- found by T022 in the tests' comments and the Done notes (some may have been run unnamed):
+- Build A: `MoneyEntryTests.aBlankFieldIsEmpty`, `.anAmountIsWrittenAsThePlainFigure`,
+  `.theComparisonIsInTheEntrysCurrency`; `SaveRefusalsTests.anItemsPricesArePasted`;
+  `SaleOutcomeTests.theOutcomeIsThePriceLessWhatWasPaid`;
+  `ExportSchemaTests.itemEntrySkipsEmptyRowsAndSpeaksScreenLanguage`;
+  `SellPlanRecordTests.markSoldOnACompletedPlanWritesNothing`; `AppearanceStoreTests.choosingSavesTheSameWord`
+- Build B: `theComparisonIsInTheEntrysCurrency`'s last check;
+  `ExportSchemaTests.soldEntryLeadsWithTheSaleThenTheOwnedGrid`, the date's typeface
+- Build C: `SaleCopyTests.theOutcomeWordAgreesWithTheColourRuleAtTheBoundary`; and on screen
+  `TextSizeUITests.testTheLongestNamesFormSavesUnchanged`
 
 House rules carried over: one commit per completed task, referencing its ID; every guard
 is **mutation-verified** before it lands, and the Done note records what was broken and
@@ -1420,6 +1428,11 @@ once, and the screens not converted only have to work and pass.
   Known limit unless it is cheap.
   **Verify:** the three lists in the Done note; `git worktree list` shows none from this
   pass; the full set of screenshots, light and dark, ready for the person.
+  **(b) done (2026-12-25)**, on iPhone 18 Pro, the largest size on "Trove SE" having been read in
+  T020: an item's page, Items, the Overview and a half-typed form all follow a live change and
+  back; a dragged row stays and the numbers follow; the swipe trays' words are whole; at xxxLarge
+  rows scroll under every header. The + button can cover the end of a row until it is scrolled,
+  at any size. A long Wishlist or Plans list at xxxLarge wasn't tried.
   **(c) done (2026-12-24)**, on "Trove Look 2": an item added on `main`'s build in Light kept its
   grade, keep rating and appearance under this build; Automatic follows the phone; the launch
   shows no other color and the + button doesn't jump; the PDFs at the default and largest size
@@ -1579,4 +1592,7 @@ here too.
 | T019b (`sdd-implementer`) | implementation | 306,983+ (47+ tool uses, 51 min) | Green; every finding was real |
 | Phase 4 re-review (`skeptical-reviewer`) | implementation | 127,778 (23 tool uses, 1 min) | Signed off. Notes for the small-fix round before close-out: "Its item may have been bought" is ambiguous; the comment on `aSaleOfAnItemThatIsGoneSaysSo` overclaims; a sync check for an item deleted elsewhere while its sale sheet is open |
 | T021c (`general-purpose`) | implementation | 259,162 (176 tool uses, 19 min) | Pass; two faults found in merged code |
-| T020 | sdd-implementer | opus/high | 290,834 tokens, 275 tool uses, 317 min | none |
+| T020 (`sdd-implementer`) | implementation | 290,834 (275 tool uses, 317 min) | Green on both phones; two merge conflicts, both small |
+| T021b, first try (`general-purpose`) | implementation | 85,443 (6 tool uses) | No access to Trove Look from an agent; run again on iPhone 18 Pro |
+| T021b (`general-purpose`) | implementation | 156,448 (92 tool uses, 5 min) | Pass |
+| T022 documents (`sdd-implementer`) | implementation | 364,674 (45 tool uses, 7 min) | Done; also listed the guards with no recorded mutation |

@@ -1135,3 +1135,81 @@ don't move, and the first row is the side's own). **Everything else in §12's un
 - `ScreenHost` can't drag; G33 and the feel of the scrolled header are the UI suite's and T013h's.
 - The unit tests compare sizes with numbers copied from `style.css`. Whether a screen looks like
   the prototype is T013h's comparison, the reviewer's in T013i, and the person's.
+
+## As built (close-out, T022, 2026-12-25)
+
+The sections above were corrected as the work went, so they describe most of what was built.
+This one has what they don't say, or say differently.
+
+### Where it differs from the sections above
+
+- **The Overview's title is "Trove" at 47 pt**, a `PageTitle` in mixed case like the other
+  titles. Q3 has it in `heading`, tracked, in capitals.
+- **`HeaderBar` is 48 high**, as the prototype draws it. D5 says 44. The item page keeps the
+  system's bar, which is 54, so its "…" and small title sit 2 lower and its line 6 lower than
+  the prototype's.
+- **The item page's back button keeps its glass circle**: D4's third step. Hiding the button, or
+  the bar, lost both ways of dragging back.
+- **All three lists scroll their header away and pin their controls**, through `TabList`. That
+  replaces what Q6 and §3 say about Plans and the Wishlist.
+- **The sort's word may shrink to 0.7** on every screen. "Alphabetical" broke inside the word on a
+  small iPhone at the largest size.
+- **The purchase sheet has Cancel and no title**, which is `015`'s decision, and opens at full
+  height so that the condition numerals show.
+- **A refused purchase is shown in its sheet.** The alert that followed the closed sheet is gone.
+  All four forms share `SaveRefusals` and `FormLayout`.
+- **A typed amount stops short of 1,000,000,000,000** (`MoneyEntryFormat.limit`). D15 sets no
+  limit, and a larger one could overflow a sum. An import has no such limit yet.
+- **The value step scrolls**, and a scroll begun on the slider changed the amount. So a drag has to
+  go 15 pt before the knob moves, and then the knob hops to the finger. A tap still sets it.
+- **Two faults of the wish form are fixed on the way**: a refused save left its edit pending, and
+  a new wish could then be stored twice; and saving an edited wish could change its photos' order.
+- **G24 has no test for a row.** A row is one spoken element, so an image in it can't show up there.
+- **G19 says little about the Sold side at the default size**: its example rows don't fill the screen.
+- **`SaleOutcomeTests` was edited**, though §12 says otherwise. `isLoss` went with its last caller,
+  and `GainOrLossTests` holds the boundary at zero.
+- **T014's note is out of date**: it says that only source scans cover a sale the store refuses.
+  Since T019b `ItemDetailViewModelTests.aRefusedSaveRollsBackAndReReadsWhatIsStored` refuses the
+  save for real, for all five ways to change a sale. The four purchase hosts still have only
+  scans, and `SaleRollbackTests` for what is stored.
+- **T014a's note says that nothing guards the tab words' touch height.** Since T020
+  `testATabAnswersFromTheTopOfTheBarToItsEnd` does.
+
+### What was measured
+
+- **Inter sets 6.2% wider than the old text face** in the PDF, which moved rows to other pages. The
+  tracking of −2.5% puts all 211 lines of the example back (§9).
+- **Scrolling 240 rows with drawings**, 60 Hz, Release build: 0.3 to 0.7% of frames dropped, against
+  0.1 to 0.3% with plain color. No picture of a drawing is kept.
+- **The mask draws the 42 drawings as a browser does**: at most 0.24% of pixels differ.
+- **The seven typefaces** are 2.3 MB. The app is about 1.2 MB smaller for losing the old six.
+- **The hosted screens** took the unit suite from 25 to 53 seconds when they came in (T005, 33
+  screens; there are 64 now). `TextSizeUITests` takes about 27 minutes on each phone.
+
+### What a test can't tell you here
+
+- **A list row must never read the view model**, or a dragged row can be drawn out of order. No
+  drag test turns red when one does. `OwnedRows` and `WishlistRows` are given plain rows and
+  closures, and that is the guard. The Overview reads its rows before the `ForEach`, unguarded.
+- **The weakest excuses in `TextSizeUITests`** are for findings on an element the audit can't
+  name. They are excused by screen, some by analogy with another screen.
+- **Xcode's contrast audit can hang** at some scroll positions. The suite tries again 40 pt further
+  up. If the log says "timed out", restart that simulator before believing anything else in it.
+- **The simulator's software keyboard drops its connection** once in a full run, and the focused
+  field loses the focus. A test about focus gives its field an `inputView`.
+- **A test that swaps a field while it has the focus hangs** and doesn't fail. Give a mutation
+  script a time limit.
+
+### What is untested
+
+§11 and §14's limits, and these:
+
+- **VoiceOver by ear**: the ratings, the tab words ("tab, 2 of 4"), and whether a list says "row 3
+  of 12" by itself.
+- **A sale confirmed after its item was deleted on another device**, while the sheet is open and the
+  page hasn't noticed (`specs/SYNC-CHECKS.md` 3.18).
+- **Setting a value from real Reverb prices.** Reverb's address for a product has changed, in code
+  merged before this spec, so the step was seen with example prices only (`specs/ROADMAP.md`).
+- **Return to top without motion.** It follows Reduce Motion, which a hosted view can't set.
+- **A fast scroll on a 120 Hz phone, and iOS 26.** No run on iOS 26 is recorded.
+- **A delete alert left open while the phone turns dark** keeps the light brass on its Keep button.
