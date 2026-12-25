@@ -4,7 +4,7 @@ import UIKit
 @testable import Trove
 
 /// `025` G23: each drawing in the asset catalog is its original with four
-/// texts replaced, and draws as the prototype's does: a part-strength area is
+/// texts replaced, and in the medium ones the weight of its lines. It draws as the prototype's does: a part-strength area is
 /// the plain blend of its color over the tile, and the shape behind a lens
 /// hides what is under it.
 @Suite("Gear drawing assets", .serialized)
@@ -13,9 +13,9 @@ struct GearDrawingAssetTests {
 
     /// Its mutations: one opacity edited in an asset → red; `head`'s white
     /// shape missing → red.
-    @Test(arguments: ["small", "large"])
+    @Test(arguments: ["small", "medium", "large"])
     func everyAssetIsItsOriginalTransformed(size: String) throws {
-        let originals = Self.root.appending(path: "design/elements/025-new-look/illustrations/\(size)")
+        let originals = Self.root.appending(path: "design/elements/025-new-look/illustrations/\(size == "medium" ? "large" : size)")
         let names = try FileManager.default.contentsOfDirectory(atPath: originals.path())
             .filter { $0.hasSuffix(".svg") }.map { String($0.dropLast(4)) }
         #expect(Set(names) == Set(GearDrawing.allCases.map(\.rawValue)) && names.count == 21)
@@ -31,6 +31,7 @@ struct GearDrawingAssetTests {
                 .replacing("currentColor", with: "#000")
                 .replacing(##"style="fill: var(--tile, #F3E6D0)""##, with: ##"fill="#fff""##)
                 .replacing("stroke-opacity=", with: ##"stroke="#000" stroke-opacity="##)
+                .replacing(##"stroke-width="1.05""##, with: size == "medium" ? ##"stroke-width="1.5""## : ##"stroke-width="1.05""##)
             #expect(drawn == original, "\(asset) isn't its original")
             #expect(UIImage(named: "Gear/\(asset)") != nil, "\(asset) isn't in the catalog")
         }
@@ -108,6 +109,25 @@ struct GearDrawingAssetTests {
                 }
             }
         }
+    }
+
+    /// How thick the lines come out, from what one covers on its way across: 1.5
+    /// at a square's 160, and the other two sets' own at a row's and a page's.
+    ///
+    /// Its mutation: a square from either other set → red.
+    @Test(arguments: [(56.0, 0.665), (160, 1.5), (286, 1.877)])
+    func theLinesHaveTheirWeight(size: Double, weight: Double) throws {
+        let view = GearDrawingView(drawing: .case, categoryPath: "Photography", size: size).frame(width: size, height: size * 3 / 4)
+        let picture = try Drawing(view, .light, .large)
+        let line = try #require(ThemeColors.light.tints[.brass]).line.resolve(in: .init())
+        // The case's lid, with the same ground on both sides.
+        func level(_ y: Double) -> Double { Double(picture.pixel(atX: 100 * size / 160, y: y * size / 160).blue) }
+        let ground = level(56), full = Double((line.blue * 255).rounded())
+        let step = 0.01
+        var covered = 0.0
+        for y in stride(from: 56, to: 64, by: step) { covered += (ground - level(y)) / (ground - full) * step }
+        let drawn = covered * size / 160
+        #expect(abs(drawn - weight) < 0.12, "a line is \(drawn) thick, not \(weight)")
     }
 
     /// A color laid over an opaque one at each strength in turn, on the encoded

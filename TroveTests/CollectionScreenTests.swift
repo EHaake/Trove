@@ -89,6 +89,10 @@ struct CollectionScreenTests {
         let stats = try rule(from: period + 80, to: period + 100)
         #expect(abs(stats - period - 90.5) < 1.2, "the stats' rules are \(stats - period) under the period's")
 
+        // Settings is two sliders, with its box's middle 36 from the edge.
+        let glyph = try #require(picture.box(of: Self.colors.ink, in: CGRect(x: 332, y: top, width: 44, height: 48)))
+        #expect(abs(glyph.width - 16.2) < 1 && abs(glyph.height - 13.1) < 1 && abs(glyph.midX - 354) < 0.6, "the glyph is \(glyph)")
+
         // The area's color, straight under the line's start.
         let area = picture.pixel(atX: 32, y: top + total + 230)
         #expect(area != picture.pixel(atX: 10, y: top + total + 230) && area == picture.pixel(atX: 32, y: top + total + 236.5))

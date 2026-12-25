@@ -180,7 +180,7 @@ struct SaleRows: View {
     var body: some View {
         ForEach(sales) { sale in
             if let item = item(sale.id) {
-                SoldItemRow(item: item, isLast: sale.id == sales.last?.id)
+                SoldItemRow(item: item, isLast: sale.id == sales.last?.id, isAmongSales: true)
                     .listRowBackground(theme.colors.page)
                     .listRowSeparator(.hidden)
                     .listRowInsets(theme.metrics.ruledRowInsets)

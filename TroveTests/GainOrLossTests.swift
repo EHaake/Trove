@@ -4,7 +4,7 @@ import Testing
 @testable import Trove
 
 /// A gain, a loss, or neither, and the color each place draws it in (`025`
-/// T013a). A row draws it in none.
+/// T013a). A row draws it in none, but among sales alone.
 @Suite("Gain, loss or neither", .serialized)
 struct GainOrLossTests {
     /// Its mutations: `==` 0 read as a gain, or as a loss → red.
@@ -15,7 +15,7 @@ struct GainOrLossTests {
 
     /// Every place that colors a difference.
     enum Place: CaseIterable {
-        case itemPage, soldMark, collectionChange, collectionGain, collectionSales, collectionCategory, categorySales
+        case itemPage, soldMark, collectionChange, collectionGain, collectionSales, collectionCategory, categorySales, saleRow
 
         /// What VoiceOver calls the element it is in. Collection says one more
         /// than once.
@@ -27,6 +27,7 @@ struct GainOrLossTests {
             case .collectionSales: "From sales, "
             case .collectionCategory: "Photography, "
             case .categorySales: "Made on sales, "
+            case .saleRow: "Contax T2, "
             }
         }
 
@@ -38,6 +39,8 @@ struct GainOrLossTests {
             case .collectionCategory: CGRect(x: 290, y: frame.minY + 50, width: 60, height: 24)
             // The figure, between the rule and the line under it.
             case .categorySales: CGRect(x: frame.minX, y: frame.minY + 30, width: frame.width, height: 64)
+            // Under the price.
+            case .saleRow: CGRect(x: 280, y: frame.midY, width: 70, height: frame.maxY - frame.midY - 4)
             default: frame
             }
         }
@@ -102,7 +105,7 @@ struct GainOrLossTests {
         switch place {
         case .itemPage, .collectionChange, .collectionGain, .collectionCategory:
             item.setCurrentValue(worth, at: item.updatedAt)
-        case .soldMark, .collectionSales, .categorySales:
+        case .soldMark, .collectionSales, .categorySales, .saleRow:
             item.sale = Sale(date: Date(timeIntervalSince1970: 1_780_000_000), priceCents: worth, location: nil, note: nil)
         }
         try context.save()
@@ -117,6 +120,8 @@ struct GainOrLossTests {
                         key: "photography", library: CollectionLibrary(modelContext: context), choices: ScreenHost.freshChoices(),
                         modelContext: context
                     )
+                } else if place == .saleRow {
+                    PieceListView(.sales, library: CollectionLibrary(modelContext: context), modelContext: context)
                 } else {
                     CollectionView(
                         library: CollectionLibrary(modelContext: context), choices: ScreenHost.freshChoices(),
@@ -148,6 +153,7 @@ struct GainOrLossTests {
         case .collectionChange: "\(deltaCents == 0 ? "No change" : "\(sign)$\(amount)") in value over the past 3 years"
         case .collectionGain, .collectionSales, .categorySales: "\(sign)$\(amount)"
         case .collectionCategory: deltaCents == 0 ? "No change" : "\(sign)$\(amount)"
+        case .saleRow: deltaCents == 0 ? "At cost" : "\(sign)$\(amount)"
         case .soldMark: deltaCents > 0 ? "Gain $200 vs paid" : deltaCents < 0 ? "Loss $200 vs paid" : "At cost"
         }
     }

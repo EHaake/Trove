@@ -148,7 +148,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   to copy a `Photo` that can't leave them out; the Wishlist's copy stays on `ROADMAP.md`. It keeps `year` and `reverbProductID` too (T010's review; `002` Q4), and no market rows. `ItemListSidesWiringTests` still looks for `isAddingItem = true`, which T006a moved.
   **Verify:** `scripts/verify.sh PieceActionsViewModelTests ItemListSidesWiringTests` green.
 
-- [ ] **T010b — What T010's review found around it.**
+- [x] **T010b — What T010's review found around it.**
   (1) A refused delete on a piece's or a wish's own page is undone and says so (`ROADMAP.md` "Refused saves", 3): left pending, a Copy or Sell in the new lists would carry it out. (2) `.piece` in
   `CollectionRoute` opens the row that was tapped, not the first with its `id`, so of two pieces sharing one the right one is opened and deleted. (3) An edit or sale sheet closes when its row is gone.
   (4) Tests: the new delete's path in `ValueRecordingTests.RefusedPath`; after a refused delete the live object keeps its links.
@@ -171,7 +171,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Views/Collection/{PieceSections,PieceSquare}.swift` (new), `CategoryView.swift`, `CategoryViewModel.swift`, tests.
   **Verify:** `scripts/verify.sh CategoryViewModelTests BrowseChoicesTests ScreenFitTests` green.
 
-- [ ] **T012a — What the pictures showed** (compared 2026-12-25, before T014).
+- [x] **T012a — What the pictures showed** (compared 2026-12-25, before T014).
   (1) A medium set of drawings for a square, whose lines come out 1.5 pt at 160 wide as the prototype's do: large gives 1.05 and small 1.9. From `scripts/gear-drawings.sh`. (2) Sale rows, in Sold and in "Sales": the outcome signed and in color,
   short, spoken in words; pictures not faded. The old list and search keep theirs. (3) The Settings glyph is the prototype's two sliders. (4) `design/tokens.md` has the new type roles, small and even tabs, and the glyphs.
   **Verify:** `scripts/verify.sh GearDrawingAssetTests SoldItemRowTests PieceListScreenTests CategoryScreenTests GainOrLossTests HeaderControlsWiringTests CollectionScreenTests ContrastTests` green.
@@ -361,3 +361,4 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | T010 (`sdd-implementer`) | `opus` | 414,385 | Done. Found in the running app: a destructive swipe hides the row even when nothing is deleted |
 | T010 review (`skeptical-reviewer`) | `opus` | (in the session's log) | One blocking: the copy lost its year and Reverb match, now in T010a. The rest is T010b |
 | T010a, T011 and T012 (`sdd-implementer`) | `opus` | 449,373 | Done, compared with the prototype while building; three differences became T012a. `.wish` is already in `CollectionRoute` for T016 |
+| T010b and T012a (`sdd-implementer`) | `opus` | (in the session's log) | Done. `.wish` still carries only an id; T016 gives it the row as `.piece` has. `DECISIONS.md` (016) still calls the page's refused delete open: close-out |

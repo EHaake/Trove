@@ -48,6 +48,20 @@ struct SoldItemRowTests {
         #expect(row.outcomeText == "At cost")
     }
 
+    /// Among sales alone it is short and signed, in the item's currency. One that
+    /// rounds to nothing is no gain and no loss.
+    ///
+    /// Its mutation: "+$0" for one of 40 cents → red.
+    @Test(arguments: [
+        (85_000, "USD", "+$350", GainOrLoss.gain), (135_000, "EUR", "\u{2212}\u{2060}€150", GainOrLoss.loss),
+        (120_000, "USD", "At cost", GainOrLoss.neither), (119_960, "USD", "At cost", GainOrLoss.neither),
+    ])
+    func amongSalesTheOutcomeIsSigned(paid: Int, currency: String, text: String, kind: GainOrLoss) {
+        let item = sold(paid: paid, price: 120_000)
+        item.currencyCode = currency
+        #expect(SoldItemRow(item: item, isAmongSales: true).signedOutcome == .init(text: text, kind: kind))
+    }
+
     /// The sale's month and place, and not the purchase's, years before. Without
     /// a place the month stands alone.
     ///

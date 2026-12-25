@@ -365,7 +365,7 @@ Subhead 22 like title3, `lead` It 17 like body, line height 1.45, `smallFigure` 
 `ValueSection.swift`. What stands beside a section's rule moves nothing below it (`DetailSection`).
 
 **Header bar** (Collection): two 44 pt buttons at the right, Settings then Search, 22 pt glyphs,
-`slider.horizontal.3` and `magnifyingglass`, ending 14 from the edge.
+the prototype's own two sliders and `magnifyingglass`, ending 14 from the edge.
 
 **Title** (Collection): the eyebrow "90 pieces in 7 categories", 8, "Collection" (`PageTitle`). It counts what is
 owned and the categories holding it; "1 piece in 1 category", "0 pieces". Both scroll with the page, as on the other tabs.

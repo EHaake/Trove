@@ -10,7 +10,8 @@ import SwiftUI
 ///
 /// The words are `SaleCopy`'s — `rowOutcome` is the string the sold page shows
 /// too, so a row and the page cannot drift (Decision 11). They carry the meaning
-/// on their own: a row takes no gain or loss color (`025` plan §14 D6).
+/// on their own: a row takes no gain or loss color (`025` plan §14 D6), but
+/// among sales alone, where it is short and VoiceOver still says the words.
 ///
 /// One element to VoiceOver (criterion 16): name, sale, price and outcome
 /// arrive as one announcement rather than four stops.
@@ -20,6 +21,9 @@ struct SoldItemRow: View {
     /// Its place in the list as shown, or nil in a list without numbers.
     var number: Int?
     var isLast = false
+    /// In a list of nothing but sales: the outcome is signed and in its color,
+    /// and the picture isn't faded, which would say nothing there.
+    var isAmongSales = false
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -48,6 +52,15 @@ struct SoldItemRow: View {
         return SaleCopy.rowOutcome(deltaCents: outcome.deltaCents, currencyCode: item.currencyCode)
     }
 
+    /// "+$350", among sales.
+    var signedOutcome: CollectionCopy.Difference? {
+        guard let outcome else { return nil }
+        guard let change = ValueCopy.change(outcome.deltaCents, currencyCode: item.currencyCode) else {
+            return CollectionCopy.Difference(text: SaleCopy.atCost, kind: .neither)
+        }
+        return CollectionCopy.Difference(text: change, kind: GainOrLoss(deltaCents: outcome.deltaCents))
+    }
+
     var body: some View {
         RuledRow(number: number, isLast: isLast) {
             StackingRow(spacing: theme.metrics.rowGap) {
@@ -55,7 +68,7 @@ struct SoldItemRow: View {
                     photos: item.photos ?? [],
                     drawing: .matching(categoryPath: item.categoryPath, name: item.name),
                     categoryPath: item.categoryPath,
-                    isSold: true
+                    isSold: !isAmongSales
                 )
 
                 VStack(alignment: .leading, spacing: 1) {
@@ -92,7 +105,13 @@ struct SoldItemRow: View {
                     .minimumScaleFactor(0.5)
             }
 
-            if let outcomeText {
+            if isAmongSales, let signedOutcome {
+                Text(signedOutcome.text)
+                    .font(theme.typography.rowItalic)
+                    .foregroundStyle(theme.colors.color(for: signedOutcome.kind))
+                    .oneLine()
+                    .accessibilityLabel(outcomeText ?? "")
+            } else if let outcomeText {
                 // The money comes before the name. The words don't: at the
                 // largest ordinary size their one line left the name too little
                 // for "Sennheiser", which broke inside the word.

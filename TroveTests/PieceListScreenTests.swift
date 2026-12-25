@@ -69,6 +69,11 @@ struct PieceListScreenTests {
             let rows = await host.elements().filter { $0.accessibilityCustomActions?.isEmpty == false }
             #expect(rows.map { $0.accessibilityLabel?.prefix { $0 != "," }.description } == names)
             for row in rows { #expect(row.accessibilityCustomActions?.map(\.name).sorted() == actions) }
+            guard kind == .sales else { continue }
+            // Its color and its sign say it to the eye, and words to the ear.
+            #expect(rows.allSatisfy { $0.accessibilityLabel?.hasSuffix(", $900, Gain $100 vs paid") == true }, "\(rows.map(\.accessibilityLabel))")
+            let drawn = try await host.texts().map(\.string)
+            #expect(drawn.filter { $0 == "+$100" }.count == 2 && !drawn.contains { $0.contains("vs paid") }, "drawn are \(drawn)")
         }
     }
 

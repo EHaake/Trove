@@ -42,13 +42,22 @@ struct GearDrawingView: View {
         }
     }
 
+    /// The smaller it is, the heavier its lines, or they would come out too thin.
+    private var weight: String {
+        switch size {
+        case ..<90: "small"
+        case ..<200: "medium"
+        default: "large"
+        }
+    }
+
     /// The assets are black lines, part-strength shading and, behind a lens, a
     /// white shape that hides the lines under it. Turned over and read as
     /// opacity, black at 12% is the tint's line at 12% and the white shape is
     /// clear, so one asset serves both modes.
     private func lines(in color: Color) -> some View {
         color.opacity(isSold ? 0.6 : wantedRadius == nil ? 1 : 0.72).mask {
-            Image("Gear/\(drawing.rawValue)-\(size < 90 ? "small" : "large")")
+            Image("Gear/\(drawing.rawValue)-\(weight)")
                 .resizable()
                 .scaledToFit()
                 .background(ThemeColors.maskWhite)

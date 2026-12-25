@@ -131,6 +131,9 @@ struct RowThumbnailTests {
         switch row {
         case .item: (picture, strength) = (try Drawing(ItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323), theme, .large), 1)
         case .sold: (picture, strength) = (try Drawing(SoldItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323), theme, .large), 0.6)
+        case .sale:
+            let row = SoldItemRow(item: Item(name: name, categoryPath: path), isAmongSales: true)
+            (picture, strength) = (try Drawing(row.frame(width: 323), theme, .large), 1)
         case .wish: (picture, strength) = (try Drawing(WishlistRow(item: WishlistItem(name: name, categoryPath: path)).frame(width: 323), theme, .large), 0.72)
         }
 
@@ -247,7 +250,8 @@ struct RowThumbnailTests {
 
     // MARK: - The rows
 
-    enum Row: CaseIterable { case item, sold, wish }
+    /// `sale` is a sold row among sales alone, which isn't faded.
+    enum Row: CaseIterable { case item, sold, sale, wish }
 
     /// Each row chooses its drawing from its own category and its own name: a
     /// lens and two kinds of camera, told apart by the category and then by the
@@ -261,7 +265,7 @@ struct RowThumbnailTests {
             let drawn: CGImage
             switch row {
             case .item: drawn = try render(ItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323))
-            case .sold: drawn = try render(SoldItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323))
+            case .sold, .sale: drawn = try render(SoldItemRow(item: Item(name: name, categoryPath: path), isAmongSales: row == .sale).frame(width: 323))
             case .wish: drawn = try render(WishlistRow(item: WishlistItem(name: name, categoryPath: path)).frame(width: 323))
             }
             return try #require(drawn.cropping(to: CGRect(x: 0, y: 12, width: 56, height: 42)))

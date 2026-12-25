@@ -157,8 +157,8 @@ enum HostedScreen: CaseIterable {
             ["6 PIECES", "No value yet", "Boss CE-2W Chorus", "Pedals, Keep\u{00A0}3", "Not yet valued", "Peak Design Everyday Backpack 20L", "ThinkPad X1 Carbon Gen 11", "01", "06"]
         case .unvaluedListDone: ["0 PIECES", "No value yet", "Everything has a value", CollectionCopy.allValuedDetail]
         case .salesList:
-            ["12 SALES", "Sales", "Gibson ES-335", "$3,050", "Sold May 2026, Reverb", "Gain $550 vs paid", "Sold Feb 2026, Audiogon",
-             "MacBook Pro 16-inch Intel", "Loss $1,349 vs paid", "Canon EOS 5D Mark IV", "Sold Feb 2020, eBay"]
+            ["12 SALES", "Sales", "Gibson ES-335", "$3,050", "Sold May 2026, Reverb", "+$550", "Sold Feb 2026, Audiogon",
+             "MacBook Pro 16-inch Intel", "\u{2212}\u{2060}$1,349", "Canon EOS 5D Mark IV", "Sold Feb 2020, eBay"]
         case .salesListEmpty: ["0 SALES", "Sales", SaleCopy.nothingSoldHeadline, SaleCopy.nothingSoldDetail]
         case .category:
             ["8 PIECES", "Microphones", "Overview", "Pieces", "Sold", "VALUE", "$6,680", "3Y", "Paid", "$7,975", "\u{2212}\u{2060}$1,295", "From sales", "\u{2212}\u{2060}$69",
@@ -170,7 +170,7 @@ enum HostedScreen: CaseIterable {
         case .categorySquares:
             ["8 PIECES", "Condenser", "Type, 4 pieces", "Neumann U 87 Ai", "Condenser, Keep\u{00A0}5", "$2,725", "Dynamic", "Shure SM57", "$65"]
         case .categorySold:
-            ["8 PIECES", "MADE ON SALES", "\u{2212}\u{2060}$69", "On 1 sale for $110", "Rode NT1-A", "Sold Jun 2023, Craigslist", "$110", "Loss $69 vs paid"]
+            ["8 PIECES", "MADE ON SALES", "\u{2212}\u{2060}$69", "On 1 sale for $110", "Rode NT1-A", "Sold Jun 2023, Craigslist", "$110"]
         case .categoryUnvalued: ["1 PIECE", "Photography", "Cameras", "Type, 1 piece", "No value yet", "Contax T2", "Not yet valued"]
         case .categoryNoneSold: ["1 PIECE", "Photography", CollectionCopy.nothingSold]
         case .categoryEmptied: ["0 PIECES", "Photography", "Overview", "Nothing in Photography yet.", "Add a piece"]

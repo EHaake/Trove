@@ -21,7 +21,7 @@ struct CollectionView: View {
 
     /// Draws the glyph 22 pt wide. The slowest curve, as for the "…", so it stays
     /// inside the 44 pt at the largest size.
-    @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 18
+    @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 22
 
     @Environment(\.theme) private var theme
     @Environment(\.modelContext) private var modelContext
@@ -174,14 +174,30 @@ struct CollectionView: View {
 
     private var settingsButton: some View {
         Button { isShowingSettings = true } label: {
-            Image(systemName: "slider.horizontal.3")
-                .font(.system(size: glyphSize))
+            SettingsGlyph()
+                .stroke(style: StrokeStyle(lineWidth: glyphSize * 1.7 / 24, lineCap: .round, lineJoin: .round))
+                .frame(width: glyphSize, height: glyphSize)
                 .foregroundStyle(theme.colors.ink)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Settings")
+    }
+}
+
+/// The prototype's two sliders, on its box of 24. The system's has three.
+private nonisolated struct SettingsGlyph: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for (y, knob, lines) in [(8.0, 15.2, [(4.0, 13.0), (17.5, 20)]), (16, 8.8, [(4, 6.5), (11, 20)])] {
+            for (start, end) in lines {
+                path.move(to: CGPoint(x: start, y: y))
+                path.addLine(to: CGPoint(x: end, y: y))
+            }
+            path.addEllipse(in: CGRect(x: knob - 2.3, y: y - 2.3, width: 4.6, height: 4.6))
+        }
+        return path.applying(CGAffineTransform(scaleX: rect.width / 24, y: rect.height / 24))
     }
 }
 

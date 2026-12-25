@@ -136,17 +136,23 @@ never subset or renamed inside.
 | `barTitle` | Regular | 18 | subheadline | the small title of a scrolled header |
 | `figure` | Display | 36 | largeTitle | a figure in a pair, on a Sell Plan |
 | `heading` | Subhead | 25 | title | a heading, and a category's name on the Overview |
+| `sectionHeading` | Subhead | 22 | title | the name of a section of rows that closes, on a category's page |
 | `numeral` | Subhead | 27 | title | the rating numerals |
 | `stat` | Subhead | 23 | title2 | a figure in a pair |
 | `rowFigure` | Subhead | 19 | title3 | a row's money |
+| `smallFigure` | Subhead | 18 | title3 | money beside a bar, or under a square |
 | `moneyInput` | Subhead | 19 | title3 | a money field |
+| `searchInput` | Subhead | 22 | title3 | the search page's field |
 | `italic` | It | 14.5 | subheadline | supporting lines, the one under a row's name included |
+| `lead` | It | 17 | body | the sentence on a page with nothing else to show yet, its lines 1.45 apart |
 | `rowItalic` | It | 13 | footnote | the line under a row's money |
 | `rowTitle` | Inter Medium | 15 | subheadline | names in rows |
 | `button` | Inter Medium | 15 | subheadline | buttons |
 | `textButton` | Inter Medium | 14.5 | subheadline | text buttons, links |
 | `buttonSmall` | Inter Medium | 13.5 | footnote | small buttons |
 | `body` | Inter Regular | 15 | subheadline | body text |
+| `bodySmall` | Inter Regular | 13.5 | footnote | small words to choose from, and a category's types |
+| `axis` | Inter Regular | 12 | caption | the dates under a chart |
 | `chip` | Inter Regular | 14 | subheadline | chips |
 | `chipChosen` | Inter Medium | 14 | subheadline | a chosen chip |
 | `note` | Inter Regular | 14.5 | subheadline | notes |
@@ -163,15 +169,16 @@ never subset or renamed inside.
 - **Serif titles and figures carry their own tracking and line height**,
   through `.serif(_:)`, as shares of the type: `total` −0.03 em and 1;
   `title` and `titleLong` −0.022 em and 1.02; `figure`,
-  `heading` and `stat` −0.012 em and 1.15; `rowFigure` −0.012 em and 1.2.
+  `heading`, `sectionHeading` and `stat` −0.012 em and 1.15; `rowFigure` −0.012 em
+  and 1.2; `smallFigure` −0.012 em and 1.35.
   The letters stand in the middle of the line, as a browser sets them.
   `total` and the titles start 2 left of the gutter, so the letters line up
   with what is under them.
 - **A page title picks its size by measuring** (`PageTitle`): `title` on up
   to two lines, else `titleLong` on as many as it needs. A word is never
   broken at 47.
-- **Money stays on one line.** `total`, `figure`, `stat` and `rowFigure`
-  have `minimumScaleFactor(0.5)`, so a figure shrinks before it could be
+- **Money stays on one line.** `total`, `figure`, `stat`, `rowFigure` and
+  `smallFigure` have `minimumScaleFactor(0.5)`, so a figure shrinks before it could be
   shortened.
 - **Names wrap without a limit**, at every size. In a row their lines stand 19
   apart, with a line spacing of 0.9 (`RowName`), and a short part with a slash
@@ -225,7 +232,8 @@ There are no cards. `RuledRow` draws every list row.
 | VoiceOver | the number is hidden, because it says nothing about the item |
 | Text | the name (`rowTitle`); 1 under it one line in `italic`, "Cameras, Keep 4": the last part of the category and the rating; the figure (`rowFigure`); under it, in `rowItalic`, the signed difference in the item's currency, "+$900 vs paid", or "No change" when it rounds to nothing (`ValueCopy`), and the trend arrow |
 | A wanted item's row | the same, with "Cameras, Next" for its line: how soon it's wanted. The figure is the estimated cost, with the trend arrow alone under it. The notes are on its page |
-| Color | the name and the figure in `ink`, everything under them `muted`. A row draws no green and no red: the sign and the words say which. A gain or a loss has its color on the item's page, a sold page, the Sold totals and the Overview |
+| Color | the name and the figure in `ink`, everything under them `muted`. A row draws no green and no red: the sign and the words say which. A gain or a loss has its color on the item's page, a sold page, the Sold totals and the Overview. The one exception is a list of nothing but sales, below |
+| A sale among sales | on a category's Sold and in "Sales", without numbers: under the price only the signed difference, "+$350", in `green` or `red`, or "At cost" in `muted`. VoiceOver says it in words, "Gain $350 vs paid". The drawing isn't faded. The Items list's Sold side and search keep the words, in `muted` |
 
 **The fade above the tab bar** (`tabBarFade()`, `025`). What scrolls fades to
 `page` before it reaches the bar: nothing 45 above the bar's top, evenly more to
@@ -356,12 +364,12 @@ general category such as Cameras or Guitars leaves which one to the name.
 | Property | Value |
 |---|---|
 | Size | fills a thumbnail; `286` wide in the photo frame, `240` in a sold item's, `256` in a wanted one's |
-| Shape | 4:3, centered on its ground. Two weights of line: small under 90 pt wide, large above |
+| Shape | 4:3, centered on its ground. Three weights of line, on a width of 160: small, `1.9`, under 90 pt wide; medium, `1.5`, under 200, for a square; large, `1.05`, above |
 | Shading | the tint's line at part strength over its tile, as the original has it |
-| On a sold item | the drawing at 0.6 on a full-strength ground. A photo is never dimmed |
+| On a sold item | the drawing at 0.6 on a full-strength ground, but at full strength among sales alone. A photo is never dimmed |
 | On a wanted item | the drawing at 0.72 on `page`, in its category's line, in a 1 pt `rule` outline with the frame's corners, in its row and on its page. In its form it is on a tile, as an item's is |
 | VoiceOver | hidden, an empty photo frame included |
-| Files | `Assets.xcassets/Gear`, written by `scripts/gear-drawings.sh` from `design/elements/025-new-look/illustrations/`. The originals are never edited |
+| Files | `Assets.xcassets/Gear`, written by `scripts/gear-drawings.sh` from `design/elements/025-new-look/illustrations/`. The originals are never edited. Medium is large with heavier lines |
 
 A drawing is chosen as a view draws. It is never stored or exported.
 
@@ -530,8 +538,9 @@ It lies over the system's `TabView`, whose own bar is hidden.
 
 ### Side tabs (`025`)
 
-`SideTabs`: Owned and Sold on Items, Active and Completed on Plans. They
-replaced `018`'s glass side toggle.
+`SideTabs`: Owned and Sold on Items, Active and Completed on Plans, Overview,
+Pieces and Sold on a category's page. They replaced `018`'s glass side toggle.
+Two smaller kinds since `026` choose how something is shown.
 
 | Property | Value |
 |---|---|
@@ -542,6 +551,23 @@ replaced `018`'s glass side toggle.
 | When both don't fit | one above the other |
 | Motion | the brass line grows from its middle, on the app's one motion |
 | VoiceOver | a pair named "Owned or sold" ("Active or completed" on Plans), each word a button, the one showing selected |
+| Small (`026`) | Type, Keep and Value on Pieces: `40` high, the chosen word in `buttonSmall`, the others in `bodySmall`. Their rule stops `10` short of the list and squares buttons |
+| Small and even (`026`) | the chart's period, 1M to All: as small, but each has an equal part of the width, and the `brass` line is `56%` of its part, in its middle. When they don't fit side by side they stand one above the other, as wide as their words |
+
+### Drawn glyphs (`026`)
+
+Three are the prototype's own, drawn as lines on a box of 24, `1.7` thick with
+round ends, because SF's differ: its Settings has three sliders, and its list's
+lines stand closer. Each grows as `largeTitle` does and stands in a button of
+44 × 44 to the finger.
+
+| Glyph | Box | Look |
+|---|---|---|
+| Settings | `22` | two sliders in `ink`, their middle 36 from the screen's edge in the bar |
+| List and Squares | `21` | three lines, and four squares; the chosen one `brass`, the other `label` |
+
+A section's chevron is SF `chevron.down`, `12` medium in `label`, turned to the
+right when the section is closed.
 
 ### Swipe-action rows (specific)
 
