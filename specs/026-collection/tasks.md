@@ -176,6 +176,11 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   short, spoken in words; pictures not faded. The old list and search keep theirs. (3) The Settings glyph is the prototype's two sliders. (4) `design/tokens.md` has the new type roles, small and even tabs, and the glyphs.
   **Verify:** `scripts/verify.sh GearDrawingAssetTests SoldItemRowTests PieceListScreenTests CategoryScreenTests GainOrLossTests HeaderControlsWiringTests CollectionScreenTests ContrastTests` green.
 
+- [ ] **T012b — + from an open page shows the new one** (Phase 2 review). `showPiece` and `showPlan` can swap one value for another of the same case at the same depth; the old page may stay, and Edit or Delete there act on
+  the old piece. Prove it first: + from an open piece; + in Photo saved as Music, then Back; + from an open plan. The fix is `.id(value)` in `tabDestination(for:)`.
+  Also: the period words are spoken as "1 month" to "3 years", and rows are announced as buttons, as squares are.
+  **Verify:** `scripts/verify.sh CollectionScreenTests PlansAndSellPlanScreenTests WordTabBarTests AppRouterTests` green, with the three cases in them.
+
 - [ ] **T013 — The way through, in the running app.**
   New `CollectionUITests`, over `-seedCollection`, default and largest size on the small phone (G14): the bar on every page; the last content of Collection, a category's three tabs and both lists scrolls clear of bar and +; a period
   tapped changes the chart's spoken words; a type opens in Pieces; Delete by swipe asks, after "Keep" the row is still there (a swipe with a destructive role takes it away; no unit test sees that), and deletes; a row opens its piece; + in Photo pre-fills it, saves and opens the piece, and Back is Photo; + on Plans opens a plan; Settings, export, import and
@@ -238,7 +243,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
 - [ ] **T020 — First launch, still syncing, and a failed read.**
   Per plan §10.
   Pattern: `EmptyStateView`; `StillSyncingTests`.
-  Tests: `CollectionViewModelTests`: which of the four states. `StillSyncingTests`, `EmptyStateTests` re-pointed. `ScreenFitTests`: at 375 × 667 and the largest size. `CollectionUITests`: an empty app, Add a piece, and the page fills; (G16) Delete everything over the example collection, then Back, and it is the first launch, from Wishlist's Settings too.
+  Tests: `CollectionViewModelTests`: which of the four states; `Page` gains `hasFailed`, since a failed read now looks like an empty collection. `StillSyncingTests`, `EmptyStateTests` re-pointed. `ScreenFitTests`: at 375 × 667 and the largest size. `CollectionUITests`: an empty app, Add a piece, and the page fills; (G16) Delete everything over the example collection, then Back, and it is the first launch, from Wishlist's Settings too.
   Files: `Views/Collection/FirstLaunchView.swift` (new), `CollectionView.swift`, `CollectionViewModel.swift`, tests.
   **Verify:** `scripts/verify.sh CollectionViewModelTests StillSyncingTests EmptyStateTests ScreenFitTests TroveUITests/CollectionUITests` green.
 
@@ -362,3 +367,5 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | T010 review (`skeptical-reviewer`) | `opus` | (in the session's log) | One blocking: the copy lost its year and Reverb match, now in T010a. The rest is T010b |
 | T010a, T011 and T012 (`sdd-implementer`) | `opus` | 449,373 | Done, compared with the prototype while building; three differences became T012a. `.wish` is already in `CollectionRoute` for T016 |
 | T010b and T012a (`sdd-implementer`) | `opus` | (in the session's log) | Done. `.wish` still carries only an id; T016 gives it the row as `.piece` has. `DECISIONS.md` (016) still calls the page's refused delete open: close-out |
+| Phase 2 review, logic (`skeptical-reviewer`) | `opus` | (in the session's log) | One blocking, T012b |
+| Phase 2 review, views (`skeptical-reviewer`) | `opus` | (in the session's log) | Signed off; spoken words, rows as buttons and two taps join T012b and T013 |

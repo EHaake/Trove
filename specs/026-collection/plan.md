@@ -31,8 +31,8 @@ their tints, and the value line), and new pages. **No model, relationship or sto
 - **R5 — No category** is a category of its own, named "No category". A piece whose path has one
   part is under "No type".
 - **R6 — Rows keep today's words** ("Sony E, Keep 3", "+$900 vs paid"). The age of a value belongs
-  to the value check, stage 5. Row differences stay muted, `025`'s rule, though the prototype colors
-  them on the Sold tab.
+  to the value check, stage 5. Differences on owned pieces' rows stay muted, `025`'s rule; a sale's is
+  signed and in color, as the prototype's (§6, *Sold*).
 - **R7 — Settings from Wishlist's and Plans' "…"** is the same page, pushed on that tab's own stack,
   so Back returns there.
 - **R8 — One piece without a value** opens its page directly, as today; two or more open a list.
@@ -320,7 +320,7 @@ puts a 12-megapixel photo on 60 pieces; if they miss the bar, T025 adds a downsa
 ```swift
 enum Tab: CaseIterable { case collection, wishlist, plans }
 enum CollectionRoute: Hashable {
-    case category(String), piece(UUID), wish(UUID), unvalued, sales, settings, search(category: String?)
+    case category(String), piece(UUID, row: PersistentIdentifier?), wish(UUID), unvalued, sales, settings, search(category: String?)
     case oldItems                                   // temporary, Phases 2 and 3 (Q6)
 }
 enum WishlistRoute: Hashable { case wish(UUID), settings }
@@ -334,7 +334,8 @@ func showPlan(_ id: UUID)
 ```
 
 `tapTab` keeps its rules. The requests (`itemsRequest`, `wantsAddItemForm`, `wantsActivePlans`) and `DashboardScope` go
-with the Overview: a route says the same thing. Every push still goes through `tabDestination`. The two
+with the Overview: a route says the same thing. Every push still goes through `tabDestination`. It gives each destination
+the identity of its value (T012b): the path can swap one piece for another at the same depth, and the old page would stay. The two
 `settings` routes on Wishlist and Plans arrive in T017.
 
 **The bar** (criterion 1). `WordTabBar` draws `HStack(spacing: 10)`: the words' capsule, then a 56 pt
@@ -558,8 +559,7 @@ Untouched, those that stay on Wishlist or Plans.
 
 - **VoiceOver by ear**, and touch and hold on a real phone: the person's.
 - **Deleted on another device while open**: the page waits for the import count, as today.
-- **A refused delete on the piece's own page** stays silent and pending; that page isn't rebuilt here
-  (`ROADMAP.md`, "Refused saves", 3). Reordering Items, that list's other silent save, goes.
+- **A refused delete on a piece's or a wish's own page** is undone and says so (T010b). Reordering Items, that list's other silent save, goes.
 - **Amounts in several currencies** are summed as if one, as today.
 - **iCloud**: two steps go to `specs/SYNC-CHECKS.md`; no manual pass.
 
