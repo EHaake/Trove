@@ -1347,7 +1347,7 @@ once, and the screens not converted only have to work and pass.
 
 ## Phase 5 — Text size, the device pass and close-out · walkthrough: none — checks and documents; the person tries the whole app before the merge
 
-- [ ] **T020 — Every screen at the largest text size.**
+- [x] **T020 — Every screen at the largest text size.**
   Per plan §6; criteria 8, 9, 14. New `TextSizeUITests`: with `-seedLook` at the largest
   size, reach each tab, an item, a sold item, each form (saving one new item), a sell plan
   (marking one item), Settings and the import review; at each, the last control can be
@@ -1378,6 +1378,17 @@ once, and the screens not converted only have to work and pass.
   **Verify** (changed 2026-12-24): the suites it touched green; `TextSizeUITests` green on the
   usual simulator and on "Trove SE", both counts recorded; no mutations; `grep -rn "withKnownIssue" TroveTests/ScreenFitTests.swift`
   empty.
+  **Done**: Fourteen audits pass on Trove Look and Trove SE, about 27 minutes a phone,
+  in light and dark. Fixed: a searched word broke beside the clear button; two lines
+  started with a dot; the signs beside More details didn't grow; 'It's' for one
+  unvalued item; the empty Overview's mark. Excused by element: the tab words and the
+  system bar's own text (one size on purpose), small caps (they grow less,
+  TypeGrowthTests), resting fields (whole in ScreenFitTests), text partly under a bar.
+  Weakest excuses: findings on an element the audit can't name, by screen, some by
+  analogy. Xcode's contrast audit can loop at some scroll positions; the suite retries
+  40 pt higher, and a log saying 'timed out' means restart that simulator first. The
+  Save scroll test read the form before its scroll had stopped; it now waits. No
+  mutations (the new rule).
 
 - [ ] **T021 — Device passes. [three dispatches, `general-purpose` agents with simulator tools]**
   Per plan §3, §6, §8–§10; criteria 1, 2, 5, 8–11, 13. Each dispatch gets only its own
@@ -1568,3 +1579,4 @@ here too.
 | T019b (`sdd-implementer`) | implementation | 306,983+ (47+ tool uses, 51 min) | Green; every finding was real |
 | Phase 4 re-review (`skeptical-reviewer`) | implementation | 127,778 (23 tool uses, 1 min) | Signed off. Notes for the small-fix round before close-out: "Its item may have been bought" is ambiguous; the comment on `aSaleOfAnItemThatIsGoneSaysSo` overclaims; a sync check for an item deleted elsewhere while its sale sheet is open |
 | T021c (`general-purpose`) | implementation | 259,162 (176 tool uses, 19 min) | Pass; two faults found in merged code |
+| T020 | sdd-implementer | opus/high | 290,834 tokens, 275 tool uses, 317 min | none |
