@@ -1596,3 +1596,4 @@ here too.
 | T021b, first try (`general-purpose`) | implementation | 85,443 (6 tool uses) | No access to Trove Look from an agent; run again on iPhone 18 Pro |
 | T021b (`general-purpose`) | implementation | 156,448 (92 tool uses, 5 min) | Pass |
 | T022 documents (`sdd-implementer`) | implementation | 364,674 (45 tool uses, 7 min) | Done; also listed the guards with no recorded mutation |
+| Picture sheets (`general-purpose`) | implementation | 285,777 (145 tool uses, 11 min) | 21 sheets, 19 to 39; nothing wrong for its mode |
