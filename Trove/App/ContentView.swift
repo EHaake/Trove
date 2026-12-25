@@ -1,17 +1,9 @@
 import SwiftData
 import SwiftUI
 
-/// The app's root: four tabs, each its own `NavigationStack`.
-///
-/// The fourth, Plans, is `009-sell-plan-list`'s: every sell plan in one
-/// place, Active and Completed, where before a plan was only reachable from
-/// the wishlist item it funds. It pushes `SellPlanView` on its own stack
-/// (`plansPath`) so the dashboard can land on it the way it lands on Items.
-///
-/// Separate stacks matter: the dashboard drills into scoped copies of itself
-/// and the item list pushes item detail, and neither should end up on the
-/// other's stack. `AppRouter` is what lets the dashboard's two actions land in
-/// the Items tab without either screen reaching into the other.
+/// The app's root: three tabs, each its own `NavigationStack`, so none ends up on
+/// another's. `AppRouter` holds their paths, which is how one tab opens a page on
+/// another.
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.theme) private var theme
@@ -25,15 +17,11 @@ struct ContentView: View {
         // The system's bar is hidden on every tab, and `WordTabBar` lies where it
         // was. The tabs carry no label: nothing would draw it.
         TabView(selection: $router.selectedTab) {
-            Tab(value: AppRouter.Tab.overview) {
-                NavigationStack(path: $router.overviewPath) {
-                    DashboardView(modelContext: modelContext, syncMonitor: syncMonitor).roomForTabBar()
-                }
-                .toolbarVisibility(.hidden, for: .tabBar)
-            }
-            Tab(value: AppRouter.Tab.items) {
-                NavigationStack(path: $router.itemsPath) {
-                    ItemListView(modelContext: modelContext, syncMonitor: syncMonitor).roomForTabBar()
+            Tab(value: AppRouter.Tab.collection) {
+                NavigationStack(path: $router.collectionPath) {
+                    if let library {
+                        CollectionView(library: library, syncMonitor: syncMonitor).roomForTabBar()
+                    }
                 }
                 .toolbarVisibility(.hidden, for: .tabBar)
             }

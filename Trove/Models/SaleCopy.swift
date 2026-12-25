@@ -125,7 +125,7 @@ nonisolated enum SaleCopy {
     private static let currencyCode = "USD"
 
     /// The Dashboard card's figures — "3 items · $2,400". Pluralised the way
-    /// `DashboardView.headerMeta` and `ItemListView.summaryLine` pluralise.
+    /// `ItemListView.summaryLine` pluralises.
     static func dashboardSummary(_ totals: SaleTotals) -> String {
         let count = "\(totals.count) \(totals.count == 1 ? "item" : "items")"
         let proceeds = totals.proceedsCents.formattedAsWholeCurrency(currencyCode: currencyCode)

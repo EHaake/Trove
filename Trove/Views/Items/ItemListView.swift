@@ -32,21 +32,7 @@ struct ItemListView: View {
     /// flow, never a second way to record a sale.
     @State private var itemBeingSold: Item?
 
-    /// The chip the next layout pass should bring into view.
-    ///
-    /// Set only when a filter arrives from another tab, never when the user
-    /// taps a chip themselves — their finger already put it where they can see
-    /// it, and sliding it out from under them would be motion for nothing.
-    @State private var chipToReveal: String?
-
-    /// Whether a request from another tab still has to take the list to its top.
-    @State private var returnsToTop = false
-
     @State private var scroll = HeaderScroll()
-
-    /// The un-valued chip's scroll id. Not a category path, so it can't
-    /// collide with one — no real path is empty *and* prefixed like this.
-    private static let unvaluedChipID = "\u{0}unvalued"
 
     /// Whether 012's file picker is up. View state, not view-model state:
     /// the picker is pure navigation — the view model's flow starts when a
@@ -59,6 +45,8 @@ struct ItemListView: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.isPresented) private var isPushed
+    @Environment(\.dismiss) private var dismiss
     @Environment(AppRouter.self) private var router
     @Environment(\.storageMode) private var storageMode
     @Environment(\.storageFallbackReason) private var storageFallbackReason
@@ -87,22 +75,16 @@ struct ItemListView: View {
         ZStack {
             theme.colors.page.ignoresSafeArea()
 
-            ScrollViewReader { proxy in
-                TabList("Items", tab: .items, scroll: scroll) {
-                    metaLine
-                } controls: {
-                    controls
-                } empty: {
-                    if let reason = viewModel.emptyReason {
-                        emptyState(reason)
-                    }
-                } rows: {
-                    rows
+            TabList("Items", tab: .collection, scroll: scroll) {
+                metaLine
+            } controls: {
+                controls
+            } empty: {
+                if let reason = viewModel.emptyReason {
+                    emptyState(reason)
                 }
-                // Both, as for the chips: a request can land before the list
-                // is there.
-                .onAppear { returnToTop(using: proxy) }
-                .onChange(of: returnsToTop) { returnToTop(using: proxy) }
+            } rows: {
+                rows
             }
             .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
@@ -116,17 +98,6 @@ struct ItemListView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
-        // The one destination for this stack, and deliberately the only
-        // push mechanism: row taps and the router (the dashboard's un-valued
-        // callout) both go through the bound `itemsPath`. T039's review
-        // caught the split that existed before — row taps pushed through a
-        // separate `navigationDestination(item:)` binding the router
-        // couldn't see, so `popToItemsRoot()` left a tapped-open detail
-        // sitting on top of the narrowed list the dashboard had asked for.
-        // One path, one destination, and the router's pop clears everything.
-        .tabDestination(for: UUID.self) { itemID in
-            ItemDetailView(modelContext: modelContext, itemID: itemID)
-        }
         // Owned here rather than by a parent so dismissing the form can
         // refetch — a new item has to appear without the user leaving and
         // coming back.
@@ -179,21 +150,7 @@ struct ItemListView: View {
         }
         // Values can change on the detail screen — an edit, or the rating — so
         // the list refetches whenever it comes back into view.
-        // Applied here rather than written into the view model by the router:
-        // navigation asks, the screen decides how to show it.
-        .onAppear {
-            apply(router.itemsRequest)
-            applyAddItemRequest()
-            viewModel.load()
-        }
-        .onChange(of: router.itemsRequest) { _, request in
-            guard request != nil else { return }
-            apply(request)
-            viewModel.load()
-        }
-        // The dashboard's first-run empty state asks for the form; this tab is
-        // where it lives.
-        .onChange(of: router.wantsAddItemForm) { applyAddItemRequest() }
+        .onAppear(perform: viewModel.load)
         // Per keystroke. A refetch-and-filter over a personal inventory is
         // cheap enough that debouncing would only add latency to typing;
         // revisit if the store ever holds thousands of items.
@@ -311,12 +268,6 @@ struct ItemListView: View {
         }
     }
 
-    private func returnToTop(using proxy: ScrollViewProxy) {
-        guard returnsToTop else { return }
-        proxy.scrollTo(TabListHeader.id, anchor: .top)
-        returnsToTop = false
-    }
-
     private var ownedRows: some View {
         OwnedRows(
             rows: viewModel.items.map { (item: $0, trend: viewModel.trend(for: $0.id)) },
@@ -336,19 +287,25 @@ struct ItemListView: View {
         SoldRows(items: viewModel.soldItems, openPage: openPage(of:), askToDelete: { pendingDeletion = $0 })
     }
 
-    /// Pushed through the router's bound path, not view-local state, so a
-    /// cross-tab pop (`popToItemsRoot`) can actually clear it.
+    /// Pushed through the router's bound path, not view-local state, so a tap on
+    /// the tab can clear it.
     private func openPage(of item: Item) {
-        router.itemsPath.append(item.id)
+        router.collectionPath.append(.piece(item.id))
     }
 
     // MARK: - Header
 
     /// The pinned bar. The "…" shows over an empty list too: Import and
     /// Settings are for a fresh install as well (012 criterion 1). Sort hides
-    /// with the search field and the chips.
+    /// with the search field and the chips. Back is its own, since this screen
+    /// hides the system's bar.
     private var bar: some View {
         HeaderBar(title: "Items", scroll: scroll) {
+            if isPushed {
+                CancelButton(label: "Back") { dismiss() }
+                    // Clear of the sort control, whose area starts before it.
+                    .padding(.trailing, 20)
+            }
             if viewModel.offersNarrowingControls {
                 sortControl
             }
@@ -512,115 +469,18 @@ struct ItemListView: View {
 
     // MARK: - Filter
 
-    /// Takes a request from another tab and turns it into this screen's own
-    /// filter state, then clears it so a later re-appearance doesn't re-narrow
-    /// a list the user has since changed.
-    private func apply(_ request: AppRouter.ItemsRequest?) {
-        guard let request else { return }
-
-        // Whichever narrowing was asked for replaces the others, rather than
-        // stacking on top of whatever happened to be set — arriving from the
-        // dashboard should show what the dashboard pointed at, not that
-        // intersected with a filter left over from last time.
-        // Both narrowing requests name the Owned side first: a request that
-        // arrived while the Sold side was showing has to land on the side that
-        // can show it, and since 014 `show(_:)` clears nothing, so each case
-        // clears what it is replacing itself — inside the case, after the
-        // crossing, so a request for the Owned side can't reach across and
-        // wipe the query the Sold side is holding (014 plan Q3, replacing
-        // 006 Q15). Nothing runs before the switch for the same reason.
-        switch request {
-        case .category(let path):
-            viewModel.show(.owned)
-            viewModel.searchText = ""
-            viewModel.categoryFilter = path
-            viewModel.showsOnlyUnvalued = false
-            chipToReveal = path
-        case .unvalued:
-            viewModel.show(.owned)
-            viewModel.searchText = ""
-            viewModel.categoryFilter = ""
-            viewModel.showsOnlyUnvalued = true
-            chipToReveal = Self.unvaluedChipID
-        // The Dashboard's Sold card, and the whole of what it asks for: the
-        // side carries no narrowing to set, so `show(.sold)` is the message.
-        // Written last so nothing follows it inside the case.
-        case .sold:
-            viewModel.show(.sold)
-        }
-        returnsToTop = true
-        router.clearItemsRequest()
-    }
-
-    /// The same `ScrollViewReader` treatment `CategoryPickerField` already
-    /// uses, for the same reason: a single scrolling row hides any chip far
-    /// enough along it, and alphabetically the interesting one usually is.
-    ///
-    /// Arriving from a dashboard drill-in was the case that made it necessary.
-    /// The filter applied correctly and the chip lit up brass, both off the
-    /// right edge — so the list looked narrowed for no reason a user could
-    /// see. Same principle the un-valued chip is built on: a filter you can't
-    /// see is worse than one you can't set. Found at T044.
     private var categoryChips: some View {
-        ScrollViewReader { proxy in
-            ChipScroll(inset: theme.metrics.gutter) {
-                if viewModel.showsOnlyUnvalued {
-                    unvaluedChip.id(Self.unvaluedChipID)
-                }
-                chip(label: "All", path: "").id("")
-                ForEach(viewModel.categoryOptions, id: \.self) { path in
-                    chip(label: viewModel.categoryLabels[path] ?? path, path: path)
-                        .id(path)
-                }
+        ChipScroll(inset: theme.metrics.gutter) {
+            chip(label: "All", path: "")
+            ForEach(viewModel.categoryOptions, id: \.self) { path in
+                chip(label: viewModel.categoryLabels[path] ?? path, path: path)
             }
-            // Both hooks, because the request can land either before this row
-            // exists (arriving on a tab that hasn't been shown yet) or while
-            // it's already on screen. Whichever fires second finds the pending
-            // chip already cleared.
-            .onAppear { reveal(using: proxy) }
-            .onChange(of: chipToReveal) { reveal(using: proxy) }
         }
-    }
-
-    private func applyAddItemRequest() {
-        guard router.wantsAddItemForm else { return }
-        isAddingItem = true
-        router.clearAddItemRequest()
-    }
-
-    private func reveal(using proxy: ScrollViewProxy) {
-        guard let chipToReveal else { return }
-        proxy.scrollTo(chipToReveal, anchor: .center)
-        self.chipToReveal = nil
-    }
-
-    /// The un-valued filter's own chip. It has no off-switch anywhere else —
-    /// it arrives from the dashboard rather than from a control on this screen
-    /// — and a filter the user can't see or clear is worse than one they can't
-    /// set. Shown only while it's on, and tapping it clears it. Brass rather
-    /// than red, because nothing is lost (`025` Q8).
-    private var unvaluedChip: some View {
-        ChoiceChip(isSelected: false) {
-            viewModel.showsOnlyUnvalued = false
-            viewModel.load()
-        } content: {
-            HStack(spacing: 6) {
-                Text("Not yet valued")
-                Image(systemName: "xmark").imageScale(.small)
-            }
-            .foregroundStyle(theme.colors.brass)
-        }
-        .accessibilityLabel("Clear the not-yet-valued filter")
     }
 
     private func chip(label: String, path: String) -> some View {
-        let isSelected = viewModel.categoryFilter == path && !viewModel.showsOnlyUnvalued
-
-        return CategoryChip(path: label, isSelected: isSelected) {
+        CategoryChip(path: label, isSelected: viewModel.categoryFilter == path) {
             viewModel.categoryFilter = path
-            // Picking any category chip — "All" included — steps out of the
-            // un-valued view, so "All" always means all.
-            viewModel.showsOnlyUnvalued = false
             viewModel.load()
         }
     }

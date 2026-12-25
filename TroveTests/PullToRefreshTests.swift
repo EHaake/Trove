@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Trove
 
-/// T056. The three tab roots each answer a pull with their own `load()`.
+/// T056. Three screens each answer a pull with their own `load()`.
 ///
 /// Checked per screen and inside the modifier's own closure, not by asking
 /// whether the file mentions `.refreshable` somewhere. That distinction isn't
@@ -19,23 +19,23 @@ import Testing
 /// view model.
 @Suite("Pull to refresh")
 struct PullToRefreshTests {
-    private nonisolated static let tabRoots = [
-        "Trove/Views/Items/ItemListView.swift",
-        "Trove/Views/Wishlist/WishlistView.swift",
-        "Trove/Views/Dashboard/DashboardView.swift",
+    private nonisolated static let screens = [
+        ("Trove/Views/Items/ItemListView.swift", "viewModel.load()"),
+        ("Trove/Views/Wishlist/WishlistView.swift", "viewModel.load()"),
+        ("Trove/Views/Collection/CollectionView.swift", "library.load()"),
     ]
 
-    @Test(arguments: tabRoots)
-    func eachTabRootRefreshesItself(path: String) throws {
+    @Test(arguments: screens)
+    func eachScreenRefreshesItself(path: String, load: String) throws {
         let bodies = SourceScan.closureBodies(after: ".refreshable", in: try SourceScan.production(path))
 
         #expect(bodies.count == 1, "\(path) has \(bodies.count) .refreshable modifiers, expected exactly 1")
         for body in bodies {
             #expect(
-                body.contains("viewModel.load()"),
+                body.contains(load),
                 """
-                \(path) pulls to refresh but doesn't call its own view model's \
-                load(), so the gesture animates and fetches nothing: \
+                \(path) pulls to refresh but doesn't call \(load), \
+                so the gesture animates and fetches nothing: \
                 .refreshable {\(body)}
                 """
             )

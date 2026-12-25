@@ -118,13 +118,11 @@ struct PageTitleTests {
         #expect(spoken == ["Hasselblad 500C/M"], "VoiceOver finds \(spoken)")
     }
 
-    /// Each kind of page has its title as one heading, and says it once. That
-    /// the bar's small one stays silent once it shows is `OverviewScreenTests`'.
+    /// Each kind of page has its title as one heading, and says it once.
     ///
-    /// Its mutations: the trait off `PageTitle` → red, all; the Overview's title
-    /// as an element of its own again → red, both of its pages.
+    /// Its mutation: the trait off `PageTitle` → red, all.
     @Test(arguments: [
-        (HostedScreen.overview, "Trove"), (.overviewOfACategory, "Photography, Cameras, Medium format"), (.items, "Items"),
+        (HostedScreen.items, "Items"),
         (.itemPage, "Hasselblad 500C/M"), (.sellPlan, "Leica M6"), (.settings, "Settings"), (.importReview, "Import this file?"),
     ])
     func aPagesTitleIsItsOneHeading(screen: HostedScreen, title: String) async throws {

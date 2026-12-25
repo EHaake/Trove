@@ -6,6 +6,8 @@ import Foundation
 /// Strings only. This is a `Trove/Models/` file, so it imports no SwiftUI and
 /// names no color.
 nonisolated enum CollectionCopy {
+    static let title = "Collection"
+
     /// For pieces whose path is empty. A category someone named this is another one.
     static let noCategory = "No category"
     /// For pieces whose path stops at the category.

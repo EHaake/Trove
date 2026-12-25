@@ -15,24 +15,20 @@ struct GainOrLossTests {
 
     /// Every place that colors a difference.
     enum Place: CaseIterable {
-        case itemPage, soldMark, soldTotals, overviewGain, overviewSoldCard
-
-        /// How far down the screen the difference can be. Below the Sold side's
-        /// totals its rows say the same thing again.
-        var end: CGFloat { self == .soldTotals ? 220 : 812 }
+        case itemPage, soldMark
     }
 
     /// The color as drawn: where a gain draws green, a loss draws red and a zero
     /// draws `muted`, and none of them another's color or a figure's.
     ///
-    /// Its mutations: a zero mapped to green, or to `ink` → red, all five; each place back on
+    /// Its mutations: a zero mapped to green, or to `ink` → red, both; each place back on
     /// its own `< 0 ? red : green` → red, that one.
     @Test(arguments: Place.allCases, [UIUserInterfaceStyle.light, .dark])
     func eachPlaceDrawsAZeroInNeitherColor(place: Place, mode: UIUserInterfaceStyle) async throws {
         let colors = mode == .light ? ThemeColors.light : .dark
         let gain = try await picture(of: place, deltaCents: 20_000, mode)
         let part = try #require(
-            gain.box(of: colors.green, in: CGRect(x: 0, y: 0, width: ScreenHost.width, height: place.end)),
+            gain.box(of: colors.green, in: CGRect(x: 0, y: 0, width: ScreenHost.width, height: 812)),
             "a gain isn't green"
         ).insetBy(dx: -1, dy: -1)
 
@@ -76,25 +72,15 @@ struct GainOrLossTests {
         let item = Item(name: "Contax T2", categoryPath: "Photography/Cameras", purchasePriceCents: worth - deltaCents)
         context.insert(item)
         switch place {
-        case .itemPage, .overviewGain:
+        case .itemPage:
             item.setCurrentValue(worth, at: item.updatedAt)
-        case .soldMark, .soldTotals, .overviewSoldCard:
+        case .soldMark:
             item.sale = Sale(date: Date(timeIntervalSince1970: 1_780_000_000), priceCents: worth, location: nil, note: nil)
         }
-        // Owned and not valued, so the Overview has a page to draw the card on.
-        if place == .overviewSoldCard { context.insert(Item(name: "Rega Planar 3", purchasePriceCents: 45_000)) }
         try context.save()
 
-        let router = AppRouter()
-        if place == .soldTotals { router.showSoldItems() }
-        let host = try ScreenHost(over: container, router: router, height: 812) {
-            NavigationStack {
-                switch place {
-                case .itemPage, .soldMark: ItemDetailView(modelContext: context, itemID: item.id)
-                case .soldTotals: ItemListView(modelContext: context)
-                case .overviewGain, .overviewSoldCard: DashboardView(modelContext: context)
-                }
-            }
+        let host = try ScreenHost(over: container, height: 812) {
+            NavigationStack { ItemDetailView(modelContext: context, itemID: item.id) }
         }
         defer { host.close() }
         host.set(.large, mode)
@@ -111,9 +97,6 @@ struct GainOrLossTests {
         case .itemPage:
             deltaCents == 0 ? "No change since you paid $1,200" : "\(sign)$\(amount) since you paid $\(deltaCents > 0 ? "1,000" : "1,400")"
         case .soldMark: deltaCents > 0 ? "Gain $200 vs paid" : deltaCents < 0 ? "Loss $200 vs paid" : "At cost"
-        case .soldTotals: "1 SOLD · $1,200 · \(sign)$\(amount) VS PAID"
-        case .overviewGain: "\(sign)$\(amount)"
-        case .overviewSoldCard: "\(sign)$\(amount) vs paid"
         }
     }
 }

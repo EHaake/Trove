@@ -82,7 +82,7 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: those views and their callers, `Trove/App/ContentView.swift`, tests.
   **Verify:** `scripts/verify.sh GearDrawingAssetTests RowThumbnailTests PhotoCarouselTests PhotoPickerFieldTests ContrastTests ThemeTests` green.
 
-- [ ] **T006 — Three tabs; the Overview goes.**
+- [x] **T006 — Three tabs; the Overview goes.**
   Per plan §5: the new `Tab`, `CollectionRoute`, `collectionPath`, `showPiece`, `showPlan`; the old paths, requests and `DashboardScope` go. A plain `CollectionView`: header, title, pull to refresh, the sheet of
   Settings, and the text button "All items (temporary)". **Deleted**: `DashboardView`, `SoldCard`, `PlansCard`, `OnwardArrow`. `DashboardViewModel` and its suite stay (T022), `ValueRuler` too (T008). **Temporary**: `.oldItems` pushes
   `ItemListView`, which opens pieces through `collectionPath`, loses its requests, and gets a text "Back" in its header, since it hides the system's bar. The two lists keep their floating + until T006a. `PlansView` loses `wantsActivePlans`.
@@ -96,6 +96,11 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `Trove/App/{ContentView,WordTabBar}.swift`, `ViewModels/AppRouter.swift`, `Views/Dashboard/*` but `ValueRuler.swift`, `Views/Items/ItemListView.swift`, `Views/Plans/PlansView.swift`, `Views/Collection/CollectionView.swift` (new), and those suites.
   **Verify:** `grep -rnE "DashboardView\b|DashboardScope\b|SoldCard\(|PlansCard\(|OnwardArrow|itemsRequest|wantsAddItemForm|wantsActivePlans|overviewPath|itemsPath|showActivePlans|showSoldItems|showUnvaluedItems|showItems\(|showItem\(|startAddingItem" Trove TroveTests --include=*.swift` finds comments at most; `scripts/verify.sh AppRouterTests
   WordTabBarTests OverviewScreenTests MarketWiringTests ScreenFitTests GainOrLossTests PageTitleTests HeaderControlsWiringTests MenuPolicyTests ContrastTests SettingsWiringTests PullToRefreshTests StillSyncingTests TabBarFadeTests ItemListSidesWiringTests SoldStateWiringTests PlansAndSellPlanScreenTests DashboardViewModelTests` green.
+  **Done, and what later tasks owe.** T009 writes again: what stays true of `DashboardWiringTests`; `OverviewScreenTests`' page as the prototype's, the scrolled title bar, a long figure on one line, the largest size, each part spoken as
+  one, no value claims none; `ScreenFitTests.overview`; `GainOrLossTests.overviewGain` and `overviewSoldCard`; `PageTitleTests`' root page. T010 and T012: `itemsSold`, `itemsNoneInCategory`, `itemsAllValued`, `itemsNoneSold`, `soldTotals`. T011:
+  `overviewOfACategory` (two suites). T020: `anEmptyCollectionShowsOnlyThatItIsEmpty`, `overviewEmpty`. Gone: `theArrowStandsOnTheRule`, `aRequestFromAnotherTabShowsTheTopOfTheList`, the Overview's menu tests, the request tests on Items' sides.
+  `CollectionRoute` has `category`, `piece` and `oldItems`; T010, T011, T016 and T017 each add their own in `AppRouter.swift`. `.category` shows the old list until T011. T022 also deletes `SaleCopy.cardHeader`, `SellPlanCopy.cardHeader` and `cardHint`,
+  `ValueCopy.leftOut`, `categorySwatches` and the `TabDashboard` image.
 
 - [ ] **T006a — + beside the bar.**
   Per plan §5 (*The bar*, *Sheets*). `AddButton` becomes the solid circle in `WordTabBar` and leaves both lists, `hasAddButton` with it; `adding`, `add()` and the forms' sheets in `ContentView`; the form's `startingIn:` and `onSaved:`; `loadIfStale()` and the lists' reload when `adding`
@@ -123,7 +128,8 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
 
 - [ ] **T009 — The Collection page.**
   Per plan §6; §4 for loading. `CollectionViewModel`. The eyebrow "90 pieces in 7 categories". Header with Settings; Search joins in T016. The temporary button of T006 moves to the foot. "Show them" and "From sales" go to T010's lists; until then `.oldItems`.
-  Pattern: `DashboardView` for scrolling, title and refresh (`git show main:Trove/Views/Dashboard/DashboardView.swift`; T006 deleted it).
+  While showing, the page loads again when `library.changes` moves.
+  Pattern: the plain `CollectionView` on `TabList` from T006; `git show main:Trove/Views/Dashboard/DashboardView.swift` for the deleted tests' subject.
   Tests: new `CollectionViewModelTests` (G7): line, change and counts move together; one un-valued piece names itself; nothing valued; nothing owned but sales. `ScreenFitTests`: over the
   example collection, un-valued only, all sold. A category row's words and its one spoken element. The cases T006 listed as this task's, in `ScreenFitTests`, `GainOrLossTests` and `PageTitleTests`. The eyebrow for 0, 1 and many.
   Files: `Trove/ViewModels/CollectionViewModel.swift` (new), `Views/Collection/CollectionView.swift`, `CollectionCopy.swift`, tests.
@@ -333,3 +339,4 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | T002a and T004 (`sdd-implementer`) | `opus` | 186,641 | Done. One run hung on a loop in the large seed, fixed. Criterion 5 names a piece with no value *by the day it sold* |
 | Phase 1 review (`skeptical-reviewer`) | `opus` | (T001, T002a, T003, T004) | Signed off. Two small fixes go into T006. Open for the sweep: `didSave` is unchecked on iOS 26. For T025: every save, a market refresh included, makes the library read again |
 | T005 (`sdd-implementer`) | `opus` | (in the session's log) | Done. Three crash reports at launch came from swapping the change out in an incremental build, not from any version of the code |
+| T006 (`sdd-implementer`) | `opus` | 338,886 | Done |

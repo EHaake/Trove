@@ -42,14 +42,9 @@ struct MenuPolicyTests {
     /// boundary, so `DetailOverflowMenu(` and `SortMenu(` never count.
     private let systemMenu = #"(?:^|[^A-Za-z0-9_])Menu\s*[({]"#
 
-    /// Each tab root's sort or order control, by name (plan §7): Sort By on
-    /// the three lists, the Overview's "BY VALUE" order control.
-    private let orderingControls: [String: String] = [
-        "ItemListView": "sortControl",
-        "WishlistView": "sortControl",
-        "PlansView": "sortControl",
-        "DashboardView": "orderControl",
-    ]
+    /// The screens with a "…" and a sort control: the lists. Collection has one
+    /// order and no menu.
+    private let lists = ["ItemListView", "WishlistView", "PlansView"]
 
     /// Every screen: the views, and the app folder that composes them
     /// (`ContentView` is a screen too).
@@ -66,12 +61,8 @@ struct MenuPolicyTests {
         return matches[0]
     }
 
-    /// G12a. The tab roots are derived from `ContentView`'s `Tab(` closures
-    /// (`SettingsWiringTests.everyTabsRootReachesSettings`' derivation), as
-    /// many as `AppRouter.Tab.allCases`. Each root's `overflowControl`
-    /// composes `OverflowMenu(`; its sort or order control, required by name
-    /// and declared exactly once, composes `SortMenu(` — or, on the Overview,
-    /// a system `Menu` directly. `SortMenu`, `OverflowMenu` and
+    /// G12a. Each list's `overflowControl` composes `OverflowMenu(`, and its
+    /// `sortControl` `SortMenu(`. `SortMenu`, `OverflowMenu` and
     /// `DetailOverflowMenu` each compose one. The side tabs are `Button`s
     /// and compose no `Menu`.
     ///
@@ -80,42 +71,24 @@ struct MenuPolicyTests {
     /// `.overlay` of hand-drawn rows → red.
     @Test func everyMenuControlOpensASystemMenu() throws {
         let menu = try Regex(systemMenu)
-        let content = try SourceScan.production("Trove/App/ContentView.swift")
-        let tabs = SourceScan.closureBodies(after: "Tab(", in: content)
-        let rootCall = try Regex(#"(?:^|[^A-Za-z0-9_.])([A-Z][A-Za-z0-9_]*View)\("#, as: (Substring, Substring).self)
-        let roots = tabs.compactMap { tab in tab.firstMatch(of: rootCall).map { String($0.output.1) } }
-        try #require(
-            roots.count == AppRouter.Tab.allCases.count,
-            "found \(roots.count) tab roots in ContentView (\(roots)), expected \(AppRouter.Tab.allCases.count)"
-        )
-
         let files = try SourceScan.swiftFiles(under: "Trove/Views", minimum: 40)
-        for root in roots {
-            let path = try file(declaring: root, in: files)
+        for list in lists {
+            let path = try file(declaring: list, in: files)
             let code = try SourceScan.production(path)
 
             let overflows = SourceScan.closureBodies(after: "private var overflowControl: some View", in: code)
-            try #require(overflows.count == 1, "\(root) declares \(overflows.count) `overflowControl`s, expected exactly 1")
+            try #require(overflows.count == 1, "\(list) declares \(overflows.count) `overflowControl`s, expected exactly 1")
             #expect(
                 overflows[0].contains("OverflowMenu("),
-                "\(root)'s \"…\" doesn't open the system menu through `OverflowMenu`: \(overflows[0])"
+                "\(list)'s \"…\" doesn't open the system menu through `OverflowMenu`: \(overflows[0])"
             )
 
-            let name = try #require(orderingControls[root], "\(root) is a tab's root with no sort or order control named here")
-            let controls = SourceScan.closureBodies(after: "private var \(name): some View", in: code)
-            try #require(controls.count == 1, "\(root) declares \(controls.count) `\(name)`s, expected exactly 1")
-            let control = controls[0]
-            if name == "sortControl" {
-                #expect(
-                    control.contains("SortMenu("),
-                    "\(root)'s Sort By doesn't open the system menu through `SortMenu` — a sort of its own is back (criterion 10): \(control)"
-                )
-            } else {
-                #expect(
-                    control.contains(menu),
-                    "\(root)'s `\(name)` doesn't compose a system `Menu` — an order control of its own is back (criterion 10): \(control)"
-                )
-            }
+            let controls = SourceScan.closureBodies(after: "private var sortControl: some View", in: code)
+            try #require(controls.count == 1, "\(list) declares \(controls.count) `sortControl`s, expected exactly 1")
+            #expect(
+                controls[0].contains("SortMenu("),
+                "\(list)'s Sort By doesn't open the system menu through `SortMenu` — a sort of its own is back (criterion 10): \(controls[0])"
+            )
         }
 
         for path in [

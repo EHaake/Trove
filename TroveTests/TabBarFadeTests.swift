@@ -69,7 +69,8 @@ struct TabBarFadeTests {
             NavigationStack {
                 Group {
                     switch screen {
-                    case .overview: DashboardView(modelContext: container.mainContext)
+                    case .collection:
+                        CollectionView(library: CollectionLibrary(modelContext: container.mainContext), syncMonitor: .notSyncing)
                     case .items: ItemListView(modelContext: container.mainContext)
                     case .itemPage: ItemDetailView(modelContext: container.mainContext, itemID: item.id)
                     case .wishlist: WishlistView(modelContext: container.mainContext)
@@ -82,7 +83,7 @@ struct TabBarFadeTests {
             }
         } awaiting: {
             switch screen {
-            case .overview: ["Trove", "$21,680"]
+            case .collection: ["Collection", "All items (temporary)"]
             case .items: ["Items", "Contax T2"]
             case .itemPage: ["YOUR VALUE", "$3,850"]
             case .wishlist: ["Wishlist", "Leica M6"]
@@ -93,13 +94,14 @@ struct TabBarFadeTests {
         }
         defer { host.close() }
 
-        let room = try host.scrollRoom()
+        // None on a page that fits.
+        let room = max(0, try host.scrollRoom())
         for distance in [room / 2, room / 2 + 30, room] {
             try host.scroll(to: distance)
             _ = try await host.texts()
             // A list knows its whole height only once every row has been drawn.
             if distance == room {
-                try host.scroll(to: host.scrollRoom())
+                try host.scroll(to: max(0, host.scrollRoom()))
                 _ = try await host.texts()
             }
             let picture = try Drawing(host.picture())
@@ -121,7 +123,7 @@ struct TabBarFadeTests {
         }
     }
 
-    enum Screen: CaseIterable { case overview, items, itemPage, wishlist, wantedPage, plans, sellPlan }
+    enum Screen: CaseIterable { case collection, items, itemPage, wishlist, wantedPage, plans, sellPlan }
 
     private static func screen(
         _ mode: UIUserInterfaceStyle, container: ModelContainer? = nil,

@@ -475,6 +475,26 @@ struct CollectionLibraryLoadingTests {
         #expect(library.total.valueCents == 100)
     }
 
+    /// A refused delete stays pending, and rolling it back sends no save.
+    @Test func aChangeNotSavedYetKeepsItStale() throws {
+        let setup = Setup(try makeInMemoryContainer())
+        let item = piece("A", value: 100, into: setup.context)
+        try setup.context.save()
+        let library = setup.library()
+        item.loadForDeletion()
+        setup.context.delete(item)
+        library.load()
+        #expect(library.owned.isEmpty)
+        #expect(library.total.valueCents == 0)
+
+        setup.context.rollback()
+        library.loadIfStale()
+        #expect(library.owned.map(\.name) == ["A"])
+        #expect(library.total.valueCents == 100)
+        library.loadIfStale()
+        #expect(setup.fetches == 2, "nothing is pending any more")
+    }
+
     // MARK: - Reading
 
     /// Criterion 17, on an item whose history an older version of the app left
@@ -556,8 +576,9 @@ struct CollectionLibraryLoadingTests {
     }
 
     /// Deleted on another device: the row here never says so.
-    @Test func anImportTakesTheCopiesOfWhatItDeleted() async throws {
-        let setup = Setup(try makeInMemoryContainer())
+    @Test(arguments: Store.allCases)
+    func anImportTakesTheCopiesOfWhatItDeleted(store: Store) async throws {
+        let setup = Setup(try store.container())
         let gone = piece("Gone", value: 900, into: setup.context)
         piece("Stays", value: 100, into: setup.context)
         let goneWish = wish("Gone wish", into: setup.context)

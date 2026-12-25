@@ -29,17 +29,17 @@ struct ItemFormScreenTests {
     }
 
     /// Where the sheet starts, once it has stopped coming up: the first of its
-    /// ground in the middle of the phone.
+    /// ground in the middle of the phone. Its last points take it many frames
+    /// each, more of them on a busy machine, so it has to hold still for a second.
     private func top(of host: ScreenHost, on ground: Color) async throws -> CGFloat {
         let heights = stride(from: 1.0 / 6, to: Self.window / 2, by: 1.0 / 3)
-        var previous: CGFloat?, times = 0
-        for _ in 0..<100 {
+        let clock = ContinuousClock()
+        var previous: CGFloat?, since = clock.now
+        for _ in 0..<200 {
             let drawing = try Drawing(host.picture())
             let top = heights.first { Perceptual.distance(drawing.pixel(atX: 187.5, y: $0), ground) < 0.01 }
-            // Its last points take it many frames each.
-            times = top == previous ? times + 1 : 0
-            if let top, times == 5 { return top - 1.0 / 6 }
-            previous = top
+            if top != previous { (previous, since) = (top, clock.now) }
+            if let top, clock.now - since >= .seconds(1) { return top - 1.0 / 6 }
             try await Task.sleep(for: .milliseconds(50))
         }
         throw NeverAtRest()

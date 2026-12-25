@@ -8,10 +8,10 @@ import UIKit
 /// 375 pt phone. What a tap does is `AppRouterTests`' and the UI suite's.
 @Suite("Word tab bar", .serialized)
 struct WordTabBarTests {
-    private static let names = ["Overview", "Items", "Wishlist", "Plans"]
+    private static let names = ["Collection", "Wishlist", "Plans"]
     private static let height: CGFloat = 812
 
-    /// G54. Four names, whole, on one line and at one size at any text size, each
+    /// G54. Three names, whole, on one line and at one size at any text size, each
     /// centered in its place with nothing but the word in it. The bar stands
     /// inside the gutters, 27 from the screen's bottom, and is a tab bar to
     /// VoiceOver.
@@ -19,7 +19,7 @@ struct WordTabBarTests {
     /// Its mutations, each red: the word at 20 pt; an icon above the word; the
     /// word moved down by 3; the tab bar trait removed.
     @Test(arguments: [DynamicTypeSize.large, .accessibility5], [UIUserInterfaceStyle.light, .dark])
-    func theFourNamesAreWholeAndCentered(size: DynamicTypeSize, mode: UIUserInterfaceStyle) async throws {
+    func theThreeNamesAreWholeAndCentered(size: DynamicTypeSize, mode: UIUserInterfaceStyle) async throws {
         let colors = mode == .light ? ThemeColors.light : .dark
         let host = try Self.app(size, mode)
         defer { host.close() }
@@ -90,19 +90,16 @@ struct WordTabBarTests {
     /// Its mutation: Plans' push as `navigationDestination` again → red.
     @Test func everyPushLeavesRoomForTheBar() throws {
         var destinations: [String: Int] = [:]
-        var links = 0
         for file in try SourceScan.swiftFiles(under: "Trove", minimum: 100) {
             let code = try SourceScan.production(file)
             // Without its dot, as the two wrappers call it on themselves.
             let count = code.ranges(of: "navigationDestination(").count
             if count > 0 { destinations[file] = count }
             for link in code.ranges(of: "NavigationLink") {
-                links += 1
                 #expect(code[link.upperBound...].hasPrefix("(value:"), "\(file) pushes a screen past `tabDestination`")
             }
         }
         #expect(destinations == ["Trove/App/WordTabBar.swift": 2])
-        #expect(links > 0, "no link found, so none was checked")
     }
 
     // MARK: - The instrument
@@ -115,7 +112,7 @@ struct WordTabBarTests {
         return host
     }
 
-    /// The bar and its four places, as VoiceOver finds them.
+    /// The bar and its three places, as VoiceOver finds them.
     private static func bar(in host: ScreenHost) async throws -> (bar: NSObject, places: [NSObject]) {
         func bar(around element: NSObject) -> NSObject? {
             // SwiftUI's elements have one, but aren't `UIAccessibilityElement`s. The

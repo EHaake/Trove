@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The app's tab bar: four words, the chosen one on pale brass (`025` plan §14
+/// The app's tab bar: three words, the chosen one on pale brass (`025` plan §14
 /// D14). iOS gives no way to color the chosen shape in the system's bar, so
 /// that one is hidden and this stands in its place.
 struct WordTabBar: View {
@@ -61,8 +61,7 @@ struct WordTabBar: View {
 
     private static func name(of tab: AppRouter.Tab) -> String {
         switch tab {
-        case .overview: "Overview"
-        case .items: "Items"
+        case .collection: CollectionCopy.title
         case .wishlist: "Wishlist"
         case .plans: SellPlanCopy.tab
         }

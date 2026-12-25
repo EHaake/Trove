@@ -292,7 +292,7 @@ have: `didSave` arrives for the main context, in memory and on disk, inside `sav
 the deleted rows have already lost their context. A save with nothing to save sends none. So there is no `markChanged()`.
 Not seen: a save the system makes by itself (autosave), which didn't happen within 4 s in a test, and iOS 26. The monitor's counts
 are heard of a moment later, not inside the change. `ContentView` also calls `loadIfStale()` when `adding`
-returns to nil, so the tints of a new category settle on every tab. A page calls `loadIfStale()` on
+returns to nil, so the tints of a new category settle on every tab. A load that read changes not saved yet leaves it stale. A page calls `loadIfStale()` on
 appear and, only while it is showing, when `changes` moves. A page covered by another waits: changing a rating three pages deep must not
 reload 500 pieces. Pull to refresh calls `load()`.
 

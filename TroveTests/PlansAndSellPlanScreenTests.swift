@@ -49,39 +49,6 @@ struct PlansAndSellPlanScreenTests {
         #expect(label == "Vox AC15, Amps, 1 sold toward it, Covered")
     }
 
-    /// Asked for from another tab, the list is on Active and at its top, wherever
-    /// it was left.
-    ///
-    /// Its mutation: `returnsToTop` never set → red.
-    @Test func aRequestFromAnotherTabShowsTheTopOfTheList() async throws {
-        let container = try makeInMemoryContainer()
-        for number in 1...20 {
-            let wanted = WishlistItem(name: "Mamiya \(number)")
-            container.mainContext.insert(wanted)
-            SellPlanStore.create(for: wanted, at: .now)
-        }
-        let router = AppRouter()
-        let host = try ScreenHost(over: container, router: router, height: 812) {
-            NavigationStack { PlansView(modelContext: container.mainContext) }
-        }
-        defer { host.close() }
-        host.set(.large)
-        _ = try await host.texts(awaiting: ["20 ACTIVE"])
-        let start = try await Self.element("Completed", on: host).accessibilityFrame.minY
-        try host.scroll(to: 200)
-        _ = try await host.texts()
-        let scrolled = await host.elements().first { $0.accessibilityLabel == "Completed" }?.accessibilityFrame.minY
-        try #require(scrolled != start, "the list didn't scroll")
-
-        router.showActivePlans()
-        var top: CGFloat?
-        for _ in 0..<40 where top != start {
-            _ = try await host.texts()
-            top = await host.elements().first { $0.accessibilityLabel == "Completed" }?.accessibilityFrame.minY
-        }
-        #expect(top == start, "the tabs are at \(String(describing: top)), not \(start)")
-    }
-
     /// Scrolled and switched, each side opens at its own first row, right under
     /// tabs that haven't moved.
     ///

@@ -89,7 +89,8 @@ final class CollectionLibrary {
     private var items: [PersistentIdentifier: Item] = [:]
     private var wishItems: [PersistentIdentifier: WishlistItem] = [:]
 
-    /// True until the first load, and after a failed one.
+    /// True until the first load, and after one that failed or that read a change
+    /// not saved yet.
     @ObservationIgnored private var isStale = true
 
     @ObservationIgnored private let modelContext: ModelContext
@@ -147,7 +148,9 @@ final class CollectionLibrary {
             let rows = try fetch(modelContext)
             apply(items: rows.items, wishes: rows.wishes)
             hasFailed = false
-            isStale = false
+            // What was read can include a change nobody has saved, such as a
+            // refused delete, and taking that back sends no save to hear of.
+            isStale = modelContext.hasChanges
         } catch {
             apply(items: [], wishes: [])
             hasFailed = true

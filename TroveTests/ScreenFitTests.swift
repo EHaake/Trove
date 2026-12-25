@@ -85,8 +85,7 @@ struct ScreenHostTests {
 /// Each screen is opened once and its size and mode are changed while it is
 /// open. What `ScreenHost` can't see applies here too.
 ///
-/// Its mutations: `lineLimit(1)` on a name that wraps → red; the Overview's
-/// total without its scale factor → red; a screen drawn over an empty store → red; a sheet's
+/// Its mutations: `lineLimit(1)` on a name that wraps → red; a screen drawn over an empty store → red; a sheet's
 /// content held at the default size → red, every sheet. G20: `lineLimit(1)` on
 /// `FieldStyle`'s resting text → red, the item form with the long name.
 @Suite("Screen fit", .serialized)
@@ -125,9 +124,8 @@ struct ScreenFitTests {
 /// the ones with asking prices (`UITestSeed.sellPlan`) and with plans
 /// (`UITestSeed.plans`), or nothing.
 enum HostedScreen: CaseIterable {
-    case overview, overviewOfACategory, overviewWithAskingPrices, overviewEmpty
-    case items, itemsSold, itemsWithAskingPrices, itemsEmpty
-    case itemsNoMatch, itemsNoneInCategory, itemsAllValued, itemsNoneSold, itemsAllSold, itemsSyncing
+    case collection
+    case items, itemsWithAskingPrices, itemsEmpty, itemsNoMatch, itemsAllSold, itemsSyncing
     case itemPage, itemPageUnvalued, itemPagePaidNothing, itemPageSold, itemPageWithAskingPrice, itemPageRefreshDue, itemPageStockPhoto, itemPageLongName
     case itemForm, itemFormLongName, itemFormNew, itemFormRejected
     case saleSheet, saleSheetEmpty, saleSheetRejected, purchaseSheet, purchaseSheetEmpty, purchaseSheetRejected
@@ -146,21 +144,14 @@ enum HostedScreen: CaseIterable {
     var expected: [String] {
         let longName = UITestSeed.lookLongName
         return switch self {
-        case .overview: ["8 ITEMS · 3 CATEGORIES", "Trove", "$21,680", "$19,748", "+$1,932", "1 item not yet valued", "2 items · $2,050", "−\u{2060}$899 vs paid", "1 active sell plan", "By value", "Photography", "Audio", "03"]
-        case .overviewOfACategory: ["Photography\u{00A0}→ Cameras\u{00A0}→ Medium format", "$1,234,567", "$1,102,950", "+$131,617", "Digital backs"]
-        case .overviewWithAskingPrices: ["Trove", "Market · $2,170 · 3 of 4 items", "Music"]
-        case .overviewEmpty: ["Trove", "Nothing tracked yet", "Add an item"]
+        case .collection: ["Collection", "All items (temporary)"]
         case .items:
             ["Items", "Search name or serial", longName, "Hasselblad 500C/\u{2060}M", "Olympus OM-1", "Sennheiser HD 800 S", "Vox AC15 Custom",
              "Rega Planar 3", "Leica Noctilux-M 50mm f/\u{2060}0.95 ASPH.", "Contax T2", "$12,400", "Not yet valued",
              "Medium format, Keep\u{00A0}5", "Headphones, Keep\u{00A0}1", "+$1,500 vs paid", "−\u{2060}$749 vs paid", "01", "07"]
-        case .itemsSold: ["Items", "Fender Blues Junior IV", "$600", "Sold Apr 28, 2026", "Gain $150 vs paid", "Canon EOS R6", "$1,450", "01", "02"]
         case .itemsWithAskingPrices: ["Items", "Telecaster", "Blues Junior", "Squier Classic Vibe", "NT1-A"]
         case .itemsEmpty: ["Items", "No gear yet", "Add an item"]
         case .itemsNoMatch: ["Items", "All", "No matches for \u{201C}nikon\u{201D}", "Clear search"]
-        case .itemsNoneInCategory: ["Items", "All", "Nothing in this category", "Show all items"]
-        case .itemsAllValued: ["Items", "Not yet valued", "Everything has a value"]
-        case .itemsNoneSold: ["Items", "0 SOLD · $0", SaleCopy.nothingSoldHeadline, SaleCopy.nothingSoldDetail]
         case .itemsAllSold: ["Items", SaleCopy.everythingSoldHeadline, SaleCopy.everythingSoldDetail]
         case .itemsSyncing: ["Items", "Catching up with iCloud"]
         case .itemPage: ["PHOTOGRAPHY\u{00A0}· CAMERAS\u{00A0}· MEDIUM FORMAT", "Hasselblad 500C/M", "YOUR VALUE", "$3,850", "+$900 since you paid $2,950", "KEEP", "Never selling", "1", "5", "Never offered up. This one stays.",
@@ -272,7 +263,7 @@ extension HostedScreen {
         let router = AppRouter()
 
         switch self {
-        case .overviewEmpty, .itemsEmpty, .itemsNoneSold, .itemsSyncing, .wishlistEmpty, .plansEmpty, .plansNoneCompleted: break
+        case .itemsEmpty, .itemsSyncing, .wishlistEmpty, .plansEmpty, .plansNoneCompleted: break
         case .itemsAllSold:
             let item = Item(name: "Fender Blues Junior IV", purchasePriceCents: 45_000)
             context.insert(item)
@@ -302,19 +293,11 @@ extension HostedScreen {
                 )
             }
         case .sellPlanWithSales: try UITestSeed.plans(into: context, now: Self.now)
-        case .overviewWithAskingPrices, .itemsWithAskingPrices, .itemsAllValued, .itemPageWithAskingPrice, .sellPlanWithAskingPrices, .wishlistWithAskingPrice, .wantedPageWithAskingPrice:
+        case .itemsWithAskingPrices, .itemPageWithAskingPrice, .sellPlanWithAskingPrices, .wishlistWithAskingPrice, .wantedPageWithAskingPrice:
             try UITestSeed.sellPlan(into: context, now: .now)
             if self == .wishlistWithAskingPrice || self == .wantedPageWithAskingPrice { try Self.recordAnAskingPrice(in: context) }
         // Past the thirty days a figure is shown for.
         case .itemPageRefreshDue: try UITestSeed.sellPlan(into: context, now: .now - 40 * 24 * 60 * 60)
-        // With a total too long for its line at the largest size.
-        case .overviewOfACategory:
-            try UITestSeed.look(into: context, now: Self.now)
-            context.insert(Item(
-                name: "Phase One IQ4", categoryPath: "Photography/Cameras/Medium format/Digital backs",
-                purchasePriceCents: 110_000_000, currentValueCents: 123_071_700
-            ))
-            try context.save()
         default: try UITestSeed.look(into: context, now: Self.now)
         }
 
@@ -338,20 +321,9 @@ extension HostedScreen {
         }
 
         switch self {
-        case .overview, .overviewWithAskingPrices, .overviewEmpty:
-            return try page(DashboardView(modelContext: context))
-        case .overviewOfACategory:
-            return try page(DashboardView(modelContext: context, scope: "Photography/Cameras/Medium format"))
+        case .collection:
+            return try page(CollectionView(library: CollectionLibrary(modelContext: context), syncMonitor: .notSyncing))
         case .items, .itemsWithAskingPrices, .itemsEmpty, .itemsAllSold:
-            return try page(ItemListView(modelContext: context))
-        case .itemsSold, .itemsNoneSold:
-            router.showSoldItems()
-            return try page(ItemListView(modelContext: context))
-        case .itemsNoneInCategory:
-            router.showItems(inCategory: "Music/Basses")
-            return try page(ItemListView(modelContext: context))
-        case .itemsAllValued:
-            router.showUnvaluedItems()
             return try page(ItemListView(modelContext: context))
         case .itemsNoMatch:
             let host = try page(ItemListView(modelContext: context))
