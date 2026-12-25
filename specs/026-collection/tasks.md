@@ -1,6 +1,6 @@
 # 026 — Collection: Tasks
 
-**Status**: Draft — pending sign-off
+**Status**: Signed off by the `skeptical-reviewer` 2026-12-25, after one re-review and a last fix to T006 by the orchestrator
 
 Drafted against `spec.md` and `plan.md` in this directory, for branch `026-collection`. "Per plan §n" makes that section
 the authority. G-numbers are plan §13's.
@@ -83,10 +83,11 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Pattern: `ContentView`, `WordTabBar` as they are.
   Tests, per plan §13's second and third rows: `AppRouterTests` rewritten: routes, `showPiece` leaves the category behind it, tab taps. `WordTabBarTests`: three names. `DashboardWiringTests` deleted; `OverviewScreenTests` cut to the bar's case; `DashboardMarketWiringTests` out of `MarketWiringTests`;
   the overview cases out of `ScreenFitTests` (four), `GainOrLossTests` (two), `PageTitleTests` (two), `HeaderControlsWiringTests`, `MenuPolicyTests`' table, `ContrastTests` only if a path moved; `SettingsWiringTests`, `PullToRefreshTests`, `StillSyncingTests`' two handoffs, `TabBarFadeTests`, `ItemListSidesWiringTests` name the
-  new screen or path; `SoldStateWiringTests`' list loses the card. The Done note lists each deleted case as gone or as T009's.
+  new screen or path; `SoldStateWiringTests`' list loses the card; `PlansAndSellPlanScreenTests` loses its `showActivePlans()` step. The Items cases that only a request could open — sold, one category and un-valued in
+  `ScreenFitTests`, `.soldTotals` in `GainOrLossTests` — are deleted with the requests: that screen is temporary, and T010's and T012's cases replace them. The Done note lists each deleted case as gone or as T009's.
   Files: `Trove/App/{ContentView,WordTabBar}.swift`, `ViewModels/AppRouter.swift`, `Views/Dashboard/*` but `ValueRuler.swift`, `Views/Items/ItemListView.swift`, `Views/Plans/PlansView.swift`, `Views/Collection/CollectionView.swift` (new), and those suites.
-  **Verify:** `grep -rnE "DashboardView\b|DashboardScope|SoldCard\(|PlansCard\(|OnwardArrow|itemsRequest|wantsAddItemForm|wantsActivePlans|overviewPath|itemsPath" Trove TroveTests --include=*.swift` finds comments at most; `scripts/verify.sh AppRouterTests
-  WordTabBarTests OverviewScreenTests MarketWiringTests ScreenFitTests GainOrLossTests PageTitleTests HeaderControlsWiringTests MenuPolicyTests ContrastTests SettingsWiringTests PullToRefreshTests StillSyncingTests TabBarFadeTests ItemListSidesWiringTests SoldStateWiringTests DashboardViewModelTests` green.
+  **Verify:** `grep -rnE "DashboardView\b|DashboardScope\b|SoldCard\(|PlansCard\(|OnwardArrow|itemsRequest|wantsAddItemForm|wantsActivePlans|overviewPath|itemsPath|showActivePlans|showSoldItems|showUnvaluedItems|showItems\(|showItem\(|startAddingItem" Trove TroveTests --include=*.swift` finds comments at most; `scripts/verify.sh AppRouterTests
+  WordTabBarTests OverviewScreenTests MarketWiringTests ScreenFitTests GainOrLossTests PageTitleTests HeaderControlsWiringTests MenuPolicyTests ContrastTests SettingsWiringTests PullToRefreshTests StillSyncingTests TabBarFadeTests ItemListSidesWiringTests SoldStateWiringTests PlansAndSellPlanScreenTests DashboardViewModelTests` green.
 
 - [ ] **T006a — + beside the bar.**
   Per plan §5 (*The bar*, *Sheets*). `AddButton` becomes the solid circle in `WordTabBar` and leaves both lists, `hasAddButton` with it; `adding`, `add()` and the forms' sheets in `ContentView`; the form's `startingIn:` and `onSaved:`; `loadIfStale()` and the lists' reload when `adding`
@@ -315,4 +316,5 @@ Reports to the person are in plain words: what can be tried, what differs from t
 
 | Task / invocation | Tier | Tokens | Outcome / miss reason |
 |---|---|---|---|
-| Plan and tasks draft (`sdd-planner`) | `opus` | 110,747 (113 tool uses, 10 min) | Draft at the implementation tier, no override (trial continuing). 30 tasks, 5 phases, 15 guards, 4 open questions. After the sign-off's findings: 31 tasks (T006 split), 17 guards |
+| Plan and tasks draft (`sdd-planner`) | `opus` | 110,747 (113 tool uses, 10 min) | Draft at the implementation tier, no override (trial continuing). 30 tasks, 5 phases, 15 guards, 4 open questions. After the sign-off's findings: 31 tasks (T006 split), 17 guards; second run 225,142 (83 tool uses) |
+| Sign-off (`skeptical-reviewer`) | `opus` | 210,352, then 268,268 | 3 blocking: T006 couldn't build, the change's sentence against its example, criterion 5. Re-review: two resolved, T006's tests still short of three suites; fixed by the orchestrator under the cap |

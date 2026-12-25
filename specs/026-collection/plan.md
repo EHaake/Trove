@@ -1,6 +1,6 @@
 # 026 — Collection: Plan
 
-**Status**: Draft — pending sign-off
+**Status**: Signed off by the `skeptical-reviewer`, 2026-12-25
 
 Drafted 2026-12-25 against the approved `spec.md` (with its amended "How the chart counts" and
 criterion 5), on branch `026-collection`. "The prototype" is
@@ -279,7 +279,7 @@ copies **at once**, without a fetch and whether or not a page is showing. The fi
 `settledCount` moving, or a new day. **To verify first in T003**: that `didSave` arrives for the main
 context, saved by the app and in memory, on the default simulator **and on the oldest iOS among the allowed
 ones** (`TROVE_DESTINATION`). If it doesn't, the library gets `markChanged()`, called where
-the app already saves and reloads, and the plan is amended. `ContentView` also calls `loadIfStale()` when `adding`
+the app already saves and reloads, which also drops deleted rows at once, and the plan is amended. `ContentView` also calls `loadIfStale()` when `adding`
 returns to nil, so the tints of a new category settle on every tab. A page calls `loadIfStale()` on
 appear and, only while it is showing, when `changes` moves. A page covered by another waits: changing a rating three pages deep must not
 reload 500 pieces. Pull to refresh calls `load()`.
@@ -505,7 +505,7 @@ until T023 and T024 re-point them. `CollectionUITests` (new, T013) covers the pa
 |---|---|
 | `DashboardViewModelTests` | stays until T022, for G6; its figures are literals in `CollectionLibraryTests` by then |
 | `DashboardWiringTests`; `OverviewScreenTests` but for the bar's case; `MarketWiringTests`' `DashboardMarketWiringTests` | deleted in T006. Still true of Collection, so written again there in T009: nothing shares a line it needs at the largest size, each part is spoken as one, no value claims none, From sales only with sales. The bar's case moves to `MeterBar` in T008 |
-| The Overview's lines in `AppRouterTests`, `ContrastTests`, `GainOrLossTests`, `HeaderControlsWiringTests`, `MenuPolicyTests`, `PageTitleTests`, `PullToRefreshTests`, `ScreenFitTests`, `SettingsWiringTests`, `SoldStateWiringTests`, `StillSyncingTests`, `TabBarFadeTests`, `WordTabBarTests` | T006: re-pointed to `CollectionView`, or deleted and written again in T009 |
+| The Overview's lines in `AppRouterTests`, `ContrastTests`, `GainOrLossTests`, `HeaderControlsWiringTests`, `MenuPolicyTests`, `PageTitleTests`, `PlansAndSellPlanScreenTests`, `PullToRefreshTests`, `ScreenFitTests`, `SettingsWiringTests`, `SoldStateWiringTests`, `StillSyncingTests`, `TabBarFadeTests`, `WordTabBarTests` | T006: re-pointed to `CollectionView`, or deleted and written again in T009 |
 | `ItemListViewModelTests`, `ItemReorderTests`, `ItemListSidesWiringTests`, `ItemListScreenTests`, `SoldSortOrderTests` | delete, sell and copy cases move to `PieceActionsViewModelTests`, import to `ImportViewModelTests`, search to `SearchViewModelTests`, newest first to `SaleOrderTests`; sorts, scopes, sides and drags go |
 | `ItemDeletionTests`, `ItemDuplicationTests`, `SaleRollbackTests`, `ValueRecordingTests` | same claims, new type |
 | `AppRouterTests`, `WordTabBarTests`, `HeaderBarTests`, `TabBarFadeTests`, `MenuPolicyTests` (no glass at all), `ContrastTests`, `ThemeTests`, `ScreenFitTests`, `EmptyStateTests`, `StillSyncingTests`, `HeaderControlsWiringTests`, `ExportWiringTests`, `ImportWiringTests` | re-pointed |
