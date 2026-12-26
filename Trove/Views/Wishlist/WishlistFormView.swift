@@ -11,21 +11,26 @@ struct WishlistFormView: View {
     @FocusState private var isTypingNotes: Bool
     /// What the entry was called when the form opened.
     private let savedName: String?
+    private let onSaved: () -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.storageMode) private var storageMode
 
-    /// - Parameter saveContext: the view model's, for a test whose store refuses.
+    /// - Parameters:
+    ///   - saveContext: the view model's, for a test whose store refuses.
+    ///   - onSaved: called just before the form closes on a save.
     init(
         modelContext: ModelContext, editing item: WishlistItem? = nil,
-        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() },
+        onSaved: @escaping () -> Void = {}
     ) {
         _viewModel = State(
             initialValue: WishlistFormViewModel(modelContext: modelContext, editing: item, saveContext: saveContext)
         )
         savedName = item?.name
+        self.onSaved = onSaved
     }
 
     private var title: String { viewModel.isEditing ? "Edit wanted item" : "Add wanted item" }
@@ -175,7 +180,8 @@ struct WishlistFormView: View {
         VStack(alignment: .leading, spacing: 4) {
             PhotoPickerField(
                 photos: $viewModel.photos,
-                drawing: .matching(categoryPath: viewModel.categoryPath, name: viewModel.name)
+                drawing: .matching(categoryPath: viewModel.categoryPath, name: viewModel.name),
+                categoryPath: viewModel.categoryPath
             )
             if viewModel.canFindPhoto {
                 Button(StockPhotoCopy.findAPhoto, action: viewModel.findPhoto)
@@ -246,7 +252,9 @@ struct WishlistFormView: View {
     }
 
     private func save() {
-        if viewModel.save() { dismiss() }
+        guard viewModel.save() else { return }
+        onSaved()
+        dismiss()
     }
 }
 

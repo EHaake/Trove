@@ -1,4 +1,5 @@
 import CoreGraphics
+import SwiftData
 import SwiftUI
 import Testing
 @testable import Trove
@@ -103,6 +104,44 @@ struct RuledRowTests {
             let texts = try await host.texts(awaiting: drawn)
             #expect(texts.map(\.string).filter { $0.allSatisfy(\.isNumber) } == drawn, "\(size)")
             #expect(texts.filter(\.isShortened).isEmpty, "\(size): shortened")
+        }
+    }
+
+    /// The same on every tab, as the text grows on an open page: nothing is
+    /// drawn in the last points before the picture.
+    ///
+    /// Its mutations: the number without its `minimumScaleFactor`, at a width of
+    /// its own → red; its room 5 to the right → red.
+    @Test func onEveryScreenTheNumberStaysClearOfThePicture() async throws {
+        let container = try makeInMemoryContainer(), context = container.mainContext
+        try UITestSeed.collection(into: context, now: .now)
+        let library = CollectionLibrary(modelContext: context), choices = ScreenHost.freshChoices()
+        library.load()
+        // The example has no plan.
+        let wish = try #require(try context.fetch(FetchDescriptor<WishlistItem>()).first)
+        SellPlanStore.create(for: wish, at: .now)
+        try context.save()
+
+        let screens: [(name: String, tab: String?, view: AnyView)] = [
+            ("Collection", nil, AnyView(CollectionView(library: library, choices: choices, syncMonitor: .notSyncing))),
+            ("Pieces", "Pieces", AnyView(CategoryView(key: "microphones", library: library, choices: choices, modelContext: context))),
+            ("Wishlist", nil, AnyView(WishlistView(modelContext: context, syncMonitor: .notSyncing))),
+            ("Plans", nil, AnyView(PlansView(modelContext: context))),
+        ]
+        for (name, tab, view) in screens {
+            let host = try ScreenHost(over: container, height: 1_800, isRecording: false) { NavigationStack { view } }
+            defer { host.close() }
+            host.set(.large)
+            if let tab { try await host.tap(tab) }
+            for size in [DynamicTypeSize.large, .xxxLarge] {
+                host.set(size)
+                _ = await host.elements()
+                // Short of the titles, whose "W" leans out of its own box.
+                let ink = try #require(
+                    Drawing(host.picture()).ink(on: ThemeColors.light.page, from: 0, to: gutter - 3), "\(name) has no numbers"
+                )
+                #expect(ink.minX >= 4.5 && ink.maxX <= 21, "\(name), \(size): the numbers run from \(ink.minX) to \(ink.maxX)")
+            }
         }
     }
 

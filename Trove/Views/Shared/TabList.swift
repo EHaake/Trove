@@ -12,7 +12,6 @@ struct TabList<Meta: View, Controls: View, Empty: View, Rows: View>: View {
     private let tab: AppRouter.Tab
     private let title: String
     private let scroll: HeaderScroll
-    private let hasAddButton: Bool
     private let meta: Meta
     private let controls: Controls
     private let empty: Empty?
@@ -28,7 +27,7 @@ struct TabList<Meta: View, Controls: View, Empty: View, Rows: View>: View {
     /// All of it is built here, in the screen's own body. A closure kept for
     /// later would read the view model from inside the list (`OwnedRows`).
     init(
-        _ title: String, tab: AppRouter.Tab, scroll: HeaderScroll, hasAddButton: Bool = true,
+        _ title: String, tab: AppRouter.Tab, scroll: HeaderScroll,
         @ViewBuilder meta: () -> Meta,
         @ViewBuilder controls: () -> Controls,
         @ViewBuilder empty: () -> Empty?,
@@ -37,7 +36,6 @@ struct TabList<Meta: View, Controls: View, Empty: View, Rows: View>: View {
         self.title = title
         self.tab = tab
         self.scroll = scroll
-        self.hasAddButton = hasAddButton
         self.meta = meta()
         self.controls = controls()
         self.empty = empty()
@@ -74,13 +72,8 @@ struct TabList<Meta: View, Controls: View, Empty: View, Rows: View>: View {
         .returnsToTop(on: tab, to: TabListHeader.id)
     }
 
-    /// What the list ends with, so the last row can scroll clear of the +
-    /// button and its money be read (`025` Q11). It is the button, its distance
-    /// from the tab bar, and a little air. On a tab without the button it is
-    /// what clears the fade.
-    private var foot: CGFloat {
-        hasAddButton ? AddButton.size + theme.metrics.addButtonBottom + 12 : TabBarFade.contentEnd
-    }
+    /// What the list ends with, so the last row can scroll clear of the fade.
+    private let foot = TabBarFade.contentEnd
 
     /// Scrolls with the rows. The controls bring their own margins, since the
     /// chips reach the screen's edges.

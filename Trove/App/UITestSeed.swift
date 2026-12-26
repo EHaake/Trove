@@ -766,6 +766,28 @@ enum UITestSeed {
         try context.save()
     }
 
+    /// The launch arguments of the two example collections in
+    /// `UITestSeedCollection.swift`, spelled exactly once like the others.
+    static let collectionArgument = "-seedCollection"
+    static let largeCollectionArgument = "-seedCollectionLarge"
+
+    /// Whether to seed the ninety-piece collection: the store that was actually
+    /// built is the in-memory one, **and** this seed's own argument is present,
+    /// for the reasons the seeds above give.
+    static func shouldSeedCollection(mode: StorageMode, arguments: [String]) -> Bool {
+        mode == .ephemeral && arguments.contains(collectionArgument)
+    }
+
+    /// The same for the five hundred pieces, which hold the ninety already.
+    static func shouldSeedLargeCollection(mode: StorageMode, arguments: [String]) -> Bool {
+        mode == .ephemeral && arguments.contains(largeCollectionArgument)
+    }
+
+    /// One of the person's own photos.
+    static func photo(_ picture: UITestSeedPicture, sortOrder: Int = 0) throws -> Photo {
+        Photo(imageData: try picture.data(), sortOrder: sortOrder)
+    }
+
     // MARK: - Private
 
     /// Inserts an item and sells it through the app's own writer.
@@ -774,11 +796,6 @@ enum UITestSeed {
     ) throws {
         context.insert(item)
         try ItemSaleStore.markSold(item, sale: sale, toward: plan, at: now, in: context)
-    }
-
-    /// One of the person's own photos.
-    private static func photo(_ picture: UITestSeedPicture, sortOrder: Int = 0) throws -> Photo {
-        Photo(imageData: try picture.data(), sortOrder: sortOrder)
     }
 
     /// `table` as a CSV in the temporary directory, with a last column of the

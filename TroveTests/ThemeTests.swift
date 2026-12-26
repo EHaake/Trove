@@ -13,8 +13,7 @@ import UIKit
 /// literals rather than hex strings so they can be checked against the token
 /// table without re-reading the implementation.
 ///
-/// Mutations (`025` T004a): dark `green` at 76C893 → red; (T013b2): dark
-/// `tile` at 383025 → red.
+/// Mutation (`025` T004a): dark `green` at 76C893 → red.
 @Suite("Theme color tokens")
 struct ThemeColorTokenTests {
     private func rgba(_ color: Color) -> (red: Int, green: Int, blue: Int, opacity: Double) {
@@ -58,9 +57,25 @@ struct ThemeColorTokenTests {
         #expect(rgba(colors.neutralFill) == (0x6A, 0x61, 0x53, 1.0))
     }
 
-    @Test func drawingTokensMatchTheTokenTable() {
-        #expect(rgba(colors.tile) == (0x38, 0x30, 0x24, 1.0))
-        #expect(rgba(colors.drawing) == (0xDD, 0xB8, 0x7A, 1.0))
+    @Test func categoryTintsMatchTheTokenTable() throws {
+        let expected: [CategoryTint: (tile: (Int, Int, Int, Double), line: (Int, Int, Int, Double))] = [
+            .brass: ((0x38, 0x30, 0x24, 1.0), (0xDD, 0xB8, 0x7A, 1.0)),
+            .slate: ((0x2E, 0x33, 0x3A, 1.0), (0xA9, 0xBC, 0xD8, 1.0)),
+            .green: ((0x2D, 0x36, 0x2B, 1.0), (0xA3, 0xCB, 0xA8, 1.0)),
+            .teal: ((0x26, 0x37, 0x37, 1.0), (0x82, 0xC6, 0xC8, 1.0)),
+            .rose: ((0x39, 0x2D, 0x31, 1.0), (0xDB, 0xAE, 0xBD, 1.0)),
+            .plum: ((0x31, 0x2D, 0x39, 1.0), (0xC9, 0xAF, 0xE5, 1.0)),
+            .olive: ((0x39, 0x37, 0x2A, 1.0), (0xCD, 0xD0, 0x96, 1.0)),
+            .clay: ((0x3F, 0x30, 0x2C, 1.0), (0xE0, 0xA6, 0x8E, 1.0)),
+            .neutral: ((0x30, 0x2D, 0x28, 1.0), (0xB8, 0xAE, 0x9D, 1.0)),
+        ]
+        #expect(expected.count == CategoryTint.allCases.count)
+        for tint in CategoryTint.allCases {
+            let actual = try #require(colors.tints[tint])
+            let value = try #require(expected[tint])
+            #expect(rgba(actual.tile) == value.tile, "\(tint) tile")
+            #expect(rgba(actual.line) == value.line, "\(tint) line")
+        }
     }
 
     @Test func categorySwatchesMatchTheTokenTable() throws {
@@ -121,9 +136,25 @@ struct LightThemeColorTokenTests {
         #expect(rgba(colors.neutralFill) == (0x6A, 0x61, 0x53, 1.0))
     }
 
-    @Test func drawingTokensMatchTheTokenTable() {
-        #expect(rgba(colors.tile) == (0xF4, 0xE8, 0xD3, 1.0))
-        #expect(rgba(colors.drawing) == (0x7A, 0x4E, 0x14, 1.0))
+    @Test func categoryTintsMatchTheTokenTable() throws {
+        let expected: [CategoryTint: (tile: (Int, Int, Int, Double), line: (Int, Int, Int, Double))] = [
+            .brass: ((0xF4, 0xE8, 0xD3, 1.0), (0x7A, 0x4E, 0x14, 1.0)),
+            .slate: ((0xE7, 0xE9, 0xEA, 1.0), (0x44, 0x56, 0x6F, 1.0)),
+            .green: ((0xE6, 0xEC, 0xDF, 1.0), (0x3F, 0x62, 0x46, 1.0)),
+            .teal: ((0xD9, 0xEC, 0xE9, 1.0), (0x0C, 0x61, 0x66, 1.0)),
+            .rose: ((0xF3, 0xE3, 0xE6, 1.0), (0x7E, 0x47, 0x5A, 1.0)),
+            .plum: ((0xE9, 0xE4, 0xF2, 1.0), (0x64, 0x4B, 0x76, 1.0)),
+            .olive: ((0xE6, 0xE7, 0xD0, 1.0), (0x5B, 0x58, 0x13, 1.0)),
+            .clay: ((0xF5, 0xE1, 0xD6, 1.0), (0x8E, 0x4E, 0x3D, 1.0)),
+            .neutral: ((0xF4, 0xEE, 0xE4, 1.0), (0x6A, 0x61, 0x53, 1.0)),
+        ]
+        #expect(expected.count == CategoryTint.allCases.count)
+        for tint in CategoryTint.allCases {
+            let actual = try #require(colors.tints[tint])
+            let value = try #require(expected[tint])
+            #expect(rgba(actual.tile) == value.tile, "\(tint) tile")
+            #expect(rgba(actual.line) == value.line, "\(tint) line")
+        }
     }
 
     @Test func categorySwatchesMatchTheTokenTable() throws {

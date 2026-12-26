@@ -124,7 +124,7 @@ final class SyncMonitor {
 
     /// How many times `onSettled` has run — bumped right after each call.
     ///
-    /// The Dashboard and the Plans tab reload on this as well as on
+    /// `CollectionLibrary` and the Plans tab reload on this as well as on
     /// `completedImports`, because a failed setup settles without moving the
     /// import count: without it, the launch tab would keep a stale zero.
     private(set) var settledCount = 0

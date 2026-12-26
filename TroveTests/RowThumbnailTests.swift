@@ -23,8 +23,8 @@ struct RowThumbnailTests {
     @Test func theSlotIsTheSameSizeWithAPhotoAndWithout() throws {
         let photo = Photo(imageData: try makePNGData(red: 0, green: 200, blue: 0))
 
-        let empty = try renderedSize(RowThumbnail(photos: [], drawing: .range))
-        let filled = try renderedSize(RowThumbnail(photos: [photo], drawing: .range))
+        let empty = try renderedSize(RowThumbnail(photos: [], drawing: .range, categoryPath: "Photography"))
+        let filled = try renderedSize(RowThumbnail(photos: [photo], drawing: .range, categoryPath: "Photography"))
 
         #expect(empty == filled)
         #expect(empty == CGSize(width: 56, height: 42))
@@ -36,10 +36,11 @@ struct RowThumbnailTests {
     @Test func anUndecodablePhotoStillOccupiesTheSlot() throws {
         let corrupt = Photo(imageData: Data([0xDE, 0xAD, 0xBE, 0xEF]))
 
-        let slot = try Drawing(RowThumbnail(photos: [corrupt], drawing: .range), .light, .large)
+        let slot = try Drawing(RowThumbnail(photos: [corrupt], drawing: .range, categoryPath: "Photography"), .light, .large)
 
         #expect(slot.size == CGSize(width: 56, height: 42))
-        #expect(slot.box(of: ThemeColors.light.drawing) != nil, "no drawing in its place")
+        let brass = try #require(ThemeColors.light.tints[.brass])
+        #expect(slot.box(of: brass.line) != nil, "no drawing in its place")
     }
 
     /// With no photo, the drawing fills the prototype's 56 × 42 tile: its own
@@ -50,13 +51,14 @@ struct RowThumbnailTests {
     @Test(arguments: [false, true])
     func theEmptySlotIsADrawingOnItsTile(isDark: Bool) throws {
         let theme: Theme = isDark ? .dark : .light
-        let slot = try Drawing(RowThumbnail(photos: [], drawing: .range), theme, .large)
-        let tile = try #require(slot.box(of: theme.colors.tile, within: 0.004), "no tile")
+        let brass = try #require(theme.colors.tints[.brass])
+        let slot = try Drawing(RowThumbnail(photos: [], drawing: .range, categoryPath: "Photography"), theme, .large)
+        let tile = try #require(slot.box(of: brass.tile, within: 0.004), "no tile")
         #expect(tile.size == CGSize(width: 56, height: 42))
         #expect(slot.pixel(atX: 1.2, y: 1.2) != slot.pixel(atX: 28, y: 3), "the corner isn't cut")
         #expect(slot.pixel(atX: 3.5, y: 3.5) == slot.pixel(atX: 28, y: 3), "the corner is cut deeper than 8")
 
-        let lines = try #require(slot.box(of: theme.colors.drawing), "no lines in `drawing`")
+        let lines = try #require(slot.box(of: brass.line), "no lines in the tint")
         for (edge, expected) in [(lines.minX, 6.7), (lines.maxX, 49.3), (lines.minY, 9.8), (lines.maxY, 33.9)] {
             #expect(abs(edge - expected) < 0.7, "the lines stand in \(lines)")
         }
@@ -69,15 +71,16 @@ struct RowThumbnailTests {
     @Test(arguments: [false, true])
     func aSoldDrawingIsFainterAndASoldPhotoIsNot(isDark: Bool) throws {
         let theme: Theme = isDark ? .dark : .light
-        let drawing = try Drawing(RowThumbnail(photos: [], drawing: .case, isSold: true), theme, .large)
-        #expect(drawing.box(of: theme.colors.tile, within: 0.004)?.size == CGSize(width: 56, height: 42))
+        let brass = try #require(theme.colors.tints[.brass])
+        let drawing = try Drawing(RowThumbnail(photos: [], drawing: .case, categoryPath: "Photography", isSold: true), theme, .large)
+        #expect(drawing.box(of: brass.tile, within: 0.004)?.size == CGSize(width: 56, height: 42))
         // The case's lid line, at 60 of 120 down.
         let line = drawing.pixel(atX: 35, y: 21)
-        let faint = GearDrawingAssetTests.blend(theme.colors.drawing, [0.6], over: theme.colors.tile)
+        let faint = GearDrawingAssetTests.blend(brass.line, [0.6], over: brass.tile)
         #expect(GearDrawingAssetTests.difference(line, faint) <= 2, "the line is \(line), not \(faint)")
 
         let photo = Photo(imageData: try makePNGData(red: 0, green: 200, blue: 0))
-        let shown = try centrePixel(of: render(RowThumbnail(photos: [photo], drawing: .case, isSold: true)))
+        let shown = try centrePixel(of: render(RowThumbnail(photos: [photo], drawing: .case, categoryPath: "Photography", isSold: true)))
         #expect(shown == (0, 200, 0), "the photo is dimmed to \(shown)")
     }
 
@@ -89,7 +92,8 @@ struct RowThumbnailTests {
     @Test(arguments: [false, true])
     func aWantedDrawingStandsInAnOutline(isDark: Bool) throws {
         let theme: Theme = isDark ? .dark : .light
-        let drawing = try Drawing(RowThumbnail(photos: [], drawing: .case, isWanted: true), theme, .large)
+        let brass = try #require(theme.colors.tints[.brass])
+        let drawing = try Drawing(RowThumbnail(photos: [], drawing: .case, categoryPath: "Photography", isWanted: true), theme, .large)
         // Between the outline and the lines.
         #expect(Perceptual.distance(drawing.pixel(atX: 28, y: 3), theme.colors.page) < 0.004, "it has a ground of its own")
         for (x, y) in [(28.0, 0.5), (28, 41.5), (0.5, 21), (55.5, 21)] {
@@ -97,12 +101,88 @@ struct RowThumbnailTests {
         }
         #expect(Perceptual.distance(drawing.pixel(atX: 0.5, y: 0.5), theme.colors.rule) > 0.02, "the corner isn't round")
         let line = drawing.pixel(atX: 35, y: 21)
-        let faint = GearDrawingAssetTests.blend(theme.colors.drawing, [0.72], over: theme.colors.page)
+        let faint = GearDrawingAssetTests.blend(brass.line, [0.72], over: theme.colors.page)
         #expect(GearDrawingAssetTests.difference(line, faint) <= 2, "the line is \(line), not \(faint)")
 
         let photo = Photo(imageData: try makePNGData(red: 0, green: 200, blue: 0))
-        let shown = try Drawing(RowThumbnail(photos: [photo], drawing: .case, isWanted: true), theme, .large)
+        let shown = try Drawing(RowThumbnail(photos: [photo], drawing: .case, categoryPath: "Photography", isWanted: true), theme, .large)
         #expect(shown.pixel(atX: 28, y: 0.5) == shown.pixel(atX: 28, y: 21), "the photo has an outline")
+    }
+
+    /// A width of its own keeps the shape. 58.5 tall is half a pixel at 3×, which
+    /// the picture rounds up.
+    @Test func theSlotCanBeWider() throws {
+        let slot = RowThumbnail(photos: [], drawing: .range, categoryPath: "Photography", width: 78)
+        #expect(try Drawing(slot, .light, .large).size == CGSize(width: 78, height: 58.5 + 1.0 / 6))
+    }
+
+    // MARK: - The tint
+
+    /// Music is slate in every row, on its tile, and a wish's line is slate on
+    /// the page.
+    @Test(arguments: Row.allCases, [false, true])
+    func aRowsDrawingHasItsCategorysTint(row: Row, isDark: Bool) throws {
+        let theme: Theme = isDark ? .dark : .light
+        let slate = try #require(theme.colors.tints[.slate])
+        // Shown as a flight case, whose lid line is at (35, 21) of the slot.
+        let (name, path) = ("Case", "Music/Cases")
+        let picture: Drawing
+        let strength: Double
+        switch row {
+        case .item: (picture, strength) = (try Drawing(ItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323), theme, .large), 1)
+        case .sold: (picture, strength) = (try Drawing(SoldItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323), theme, .large), 0.6)
+        case .sale:
+            let row = SoldItemRow(item: Item(name: name, categoryPath: path), isAmongSales: true)
+            (picture, strength) = (try Drawing(row.frame(width: 323), theme, .large), 1)
+        case .wish: (picture, strength) = (try Drawing(WishlistRow(item: WishlistItem(name: name, categoryPath: path)).frame(width: 323), theme, .large), 0.72)
+        }
+
+        let ground = row == .wish ? theme.colors.page : slate.tile
+        // The slot starts under the row's padding.
+        let (tile, line) = (picture.pixel(atX: 28, y: 12 + 3), picture.pixel(atX: 35, y: 12 + 21))
+        #expect(Perceptual.distance(tile, ground) < 0.004, "the ground is \(tile)")
+        let wanted = GearDrawingAssetTests.blend(slate.line, [strength], over: ground)
+        #expect(GearDrawingAssetTests.difference(line, wanted) <= 2, "the line is \(line), not \(wanted)")
+    }
+
+    /// The same photo in two categories is the same picture.
+    @Test func aPhotoHasNoTint() throws {
+        let photo = Photo(imageData: try makePNGData(red: 0, green: 200, blue: 0))
+        let photography = try render(RowThumbnail(photos: [photo], drawing: .range, categoryPath: "Photography"))
+        let music = try render(RowThumbnail(photos: [photo], drawing: .range, categoryPath: "Music"))
+        #expect(try difference(between: photography, and: music) == nil)
+        #expect(try centrePixel(of: music) == (0, 200, 0))
+    }
+
+    /// The app gives its pictures the tints of everything in the store. A wish
+    /// in Photo takes brass, so the piece in Photography has another.
+    @Test func theAppsPicturesHaveTheLibrarysTints() async throws {
+        let tint = CategoryTints(keys: ["photo", "photography"]).tint(for: "photography")
+        try #require(tint != .brass)
+        let container = try makeInMemoryContainer()
+        container.mainContext.insert(Item(name: "Leica M6", categoryPath: "Photography/Cameras"))
+        container.mainContext.insert(WishlistItem(name: "Contax T2", categoryPath: "Photo/Cameras"))
+        let host = try ScreenHost(over: container, height: 812) { ContentView() }
+        defer { host.close() }
+        host.set(.large)
+        // Under its category, on the first page.
+        _ = try await host.texts(awaiting: ["Photography"])
+
+        let slot = CGRect(x: 26, y: 400, width: 56, height: 280)
+        let picture = try Drawing(host.picture())
+        let tile = try #require(ThemeColors.light.tints[tint]).tile
+        #expect(Self.share(of: tile, in: slot, of: picture) > 0.05, "no tile in \(tint)")
+        let brass = try #require(ThemeColors.light.tints[.brass]).tile
+        #expect(Self.share(of: brass, in: slot, of: picture) < 0.01, "a tile in brass")
+    }
+
+    /// How much of a part of a picture is one color.
+    private static func share(of color: Color, in part: CGRect, of picture: Drawing) -> Double {
+        let points = stride(from: part.minY, to: part.maxY, by: 1).flatMap { y in
+            stride(from: part.minX, to: part.maxX, by: 1).map { CGPoint(x: $0, y: y) }
+        }
+        let same = points.filter { Perceptual.distance(picture.pixel(atX: $0.x, y: $0.y), color) < 0.004 }
+        return Double(same.count) / Double(points.count)
     }
 
     // MARK: - Which photo shows
@@ -118,7 +198,7 @@ struct RowThumbnailTests {
         let green = Photo(imageData: try makePNGData(red: 0, green: 200, blue: 0), sortOrder: 0)
         let red = Photo(imageData: try makePNGData(red: 200, green: 0, blue: 0), sortOrder: 1)
 
-        let pixel = try centrePixel(of: try render(RowThumbnail(photos: [red, green], drawing: .range)))
+        let pixel = try centrePixel(of: try render(RowThumbnail(photos: [red, green], drawing: .range, categoryPath: "Photography")))
 
         #expect(pixel.green > 150, "Expected the sortOrder-0 photo; got \(pixel)")
         #expect(pixel.red < 100, "Expected the sortOrder-0 photo; got \(pixel)")
@@ -150,8 +230,8 @@ struct RowThumbnailTests {
         ]
 
         // Over white, or the darkest pixel would be a rounded corner's clear one.
-        let stockImage = try render(RowThumbnail(photos: stockOnly, drawing: .range).background(Color.white))
-        let ownedImage = try render(RowThumbnail(photos: ownedLeading, drawing: .range).background(Color.white))
+        let stockImage = try render(RowThumbnail(photos: stockOnly, drawing: .range, categoryPath: "Photography").background(Color.white))
+        let ownedImage = try render(RowThumbnail(photos: ownedLeading, drawing: .range, categoryPath: "Photography").background(Color.white))
 
         // The darkest pixel of the stock render is the mark's ground.
         let mark = try darkestPixel(of: stockImage)
@@ -170,7 +250,8 @@ struct RowThumbnailTests {
 
     // MARK: - The rows
 
-    enum Row: CaseIterable { case item, sold, wish }
+    /// `sale` is a sold row among sales alone, which isn't faded.
+    enum Row: CaseIterable { case item, sold, sale, wish }
 
     /// Each row chooses its drawing from its own category and its own name: a
     /// lens and two kinds of camera, told apart by the category and then by the
@@ -184,7 +265,7 @@ struct RowThumbnailTests {
             let drawn: CGImage
             switch row {
             case .item: drawn = try render(ItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323))
-            case .sold: drawn = try render(SoldItemRow(item: Item(name: name, categoryPath: path)).frame(width: 323))
+            case .sold, .sale: drawn = try render(SoldItemRow(item: Item(name: name, categoryPath: path), isAmongSales: row == .sale).frame(width: 323))
             case .wish: drawn = try render(WishlistRow(item: WishlistItem(name: name, categoryPath: path)).frame(width: 323))
             }
             return try #require(drawn.cropping(to: CGRect(x: 0, y: 12, width: 56, height: 42)))

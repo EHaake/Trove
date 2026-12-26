@@ -229,7 +229,7 @@ final class SettingsViewModel {
             .sorted(by: ManualOrderHelper.areInCustomOrder)
         let sold = items
             .filter(\.isSold)
-            .sorted(by: ItemListViewModel.areInSoldOrder)
+            .sorted(by: SaleOrder.newestFirst)
         // 015 criterion 13: a bought entry exports in neither format. Its new
         // item is in the owned fetch above, as an ordinary item.
         let wanted = try modelContext.fetch(

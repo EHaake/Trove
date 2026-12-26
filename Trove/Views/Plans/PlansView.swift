@@ -26,9 +26,6 @@ struct PlansView: View {
     /// Amendment A (plan QA3): the "…" opens Settings, as on the other tabs.
     @State private var isShowingSettings = false
 
-    /// Whether a request from another tab still has to take the list to its top.
-    @State private var returnsToTop = false
-
     @State private var scroll = HeaderScroll()
 
     @Environment(\.theme) private var theme
@@ -56,28 +53,23 @@ struct PlansView: View {
         ZStack {
             theme.colors.page.ignoresSafeArea()
 
-            ScrollViewReader { proxy in
-                TabList(SellPlanCopy.tab, tab: .plans, scroll: scroll, hasAddButton: false) {
-                    Text(countLine).eyebrow()
-                } controls: {
-                    // Outside the sort's gate and the empty state, so a side
-                    // with nothing on it keeps the way back. Never bound to
-                    // `side`: a tap asks `show(_:)`, which reloads and clears
-                    // nothing, so each side keeps its own sort.
-                    SideTabs(side: viewModel.side, select: { viewModel.show($0) })
-                        .padding(.horizontal, theme.metrics.gutter)
-                        .padding(.top, 18)
-                        .padding(.bottom, 10)
-                } empty: {
-                    if let reason = viewModel.emptyReason {
-                        emptyState(reason)
-                    }
-                } rows: {
-                    rows
+            TabList(SellPlanCopy.tab, tab: .plans, scroll: scroll) {
+                Text(countLine).eyebrow()
+            } controls: {
+                // Outside the sort's gate and the empty state, so a side
+                // with nothing on it keeps the way back. Never bound to
+                // `side`: a tap asks `show(_:)`, which reloads and clears
+                // nothing, so each side keeps its own sort.
+                SideTabs(side: viewModel.side, select: { viewModel.show($0) })
+                    .padding(.horizontal, theme.metrics.gutter)
+                    .padding(.top, 18)
+                    .padding(.bottom, 10)
+            } empty: {
+                if let reason = viewModel.emptyReason {
+                    emptyState(reason)
                 }
-                // Both: a request can land before the list is there.
-                .onAppear { returnToTop(using: proxy) }
-                .onChange(of: returnsToTop) { returnToTop(using: proxy) }
+            } rows: {
+                rows
             }
             .safeAreaInset(edge: .top, spacing: 0) { bar }
         }
@@ -85,10 +77,9 @@ struct PlansView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
         // The one destination for this stack, and the only push mechanism:
-        // row taps go through the router's bound `plansPath`, so the
-        // Dashboard's `showActivePlans()` pop clears whatever is open —
-        // `ItemListView`'s T039 lesson. The Sell Plan decides for itself
-        // whether it is the live plan or the completed record.
+        // row taps go through the router's bound `plansPath`, so another tab
+        // can open a plan here. The Sell Plan decides for itself whether it is
+        // the live plan or the completed record.
         .tabDestination(for: UUID.self) { wishlistItemID in
             SellPlanView(modelContext: modelContext, wishlistItemID: wishlistItemID, syncMonitor: syncMonitor)
         }
@@ -109,13 +100,10 @@ struct PlansView: View {
         }
         // Values change on the Sell Plan behind a row — a selection, a sale, a
         // purchase, a deleted plan — so the list refetches whenever it comes
-        // back into view. The Dashboard's request is applied first, so the
-        // load reads the side it asked for.
-        .onAppear {
-            applyActivePlansRequest()
-            viewModel.load()
-        }
-        .onChange(of: router.wantsActivePlans) { applyActivePlansRequest() }
+        // back into view.
+        .onAppear(perform: viewModel.load)
+        // The add sheet is `ContentView`'s, so nothing else says it has gone.
+        .onChange(of: router.adding) { if router.adding == nil { viewModel.load() } }
         // An import landing, or the carry-over finishing, changes what this
         // screen should show, and nothing else tells it (plan Q3).
         .onChange(of: viewModel.completedImports) { viewModel.load() }
@@ -145,8 +133,7 @@ struct PlansView: View {
         } message: { row in
             Text(SellPlanCopy.deleteMessage(isCompleted: row.isCompleted))
         }
-        // The Settings sheet, reached from the "…" since Amendment A — the
-        // Dashboard's block. The dismissal runs the same load appear does, so
+        // The Settings sheet, reached from the "…" since Amendment A. The dismissal runs the same load appear does, so
         // a Delete all behind it empties this list at once.
         .sheet(isPresented: $isShowingSettings, onDismiss: viewModel.load) {
             NavigationStack {
@@ -185,7 +172,7 @@ struct PlansView: View {
 
     /// Never busy: nothing runs from this tab. Settings alone (plan QA3):
     /// plans are in no export, so Export and Import stay the lists'. A
-    /// one-row system menu since `018` (plan §2), as on the Dashboard.
+    /// one-row system menu since `018` (plan §2).
     private var overflowControl: some View {
         OverflowMenu(isBusy: false) {
             Button("Settings") { isShowingSettings = true }
@@ -222,25 +209,17 @@ struct PlansView: View {
         PlanRows(
             rows: viewModel.rows,
             side: viewModel.side,
-            // Pushed through the router's bound path, so a cross-tab pop can
-            // clear it — `ItemListView`'s twin.
             openPlan: { router.plansPath.append($0.id) },
             askToDelete: { pendingDeletion = $0 },
             buy: { planBeingBought = $0 }
         )
     }
 
-    private func returnToTop(using proxy: ScrollViewProxy) {
-        guard returnsToTop else { return }
-        proxy.scrollTo(TabListHeader.id, anchor: .top)
-        returnsToTop = false
-    }
-
     // MARK: - Empty
 
     /// The view model's four reasons (plan Q10), each saying what is actually
-    /// missing (criterion 16). No action on any: the Plans tab adds nothing
-    /// itself — a plan starts from a wishlist entry, which the copy names.
+    /// missing (criterion 16). No action on any: the copy says where a plan
+    /// starts, and + is beside the tab bar.
     @ViewBuilder
     private func emptyState(_ reason: PlansViewModel.EmptyReason) -> some View {
         switch reason {
@@ -272,18 +251,6 @@ struct PlansView: View {
                 detail: SellPlanCopy.nothingCompletedDetail
             )
         }
-    }
-
-    // MARK: - Requests
-
-    /// The Dashboard's Plans card asks for the Active side; this screen owns
-    /// the side, so it applies the request and clears it — a later visit then
-    /// keeps whichever side the person has since chosen.
-    private func applyActivePlansRequest() {
-        guard router.wantsActivePlans else { return }
-        viewModel.show(.active)
-        returnsToTop = true
-        router.clearPlansRequest()
     }
 }
 

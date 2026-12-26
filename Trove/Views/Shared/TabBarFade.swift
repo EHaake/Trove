@@ -2,9 +2,9 @@ import SwiftUI
 
 extension View {
     /// Fades what scrolls to the page before it reaches the tab bar (`025` plan
-    /// §14 D10). It goes under the + button, on every scrolling screen above the
-    /// tab bar and on no sheet. What scrolls ends `TabBarFade.contentEnd` above
-    /// the bar at least, clear of it.
+    /// §14 D10), on every scrolling screen above the bar and on no sheet. What
+    /// scrolls ends `TabBarFade.contentEnd` above the bar at least, clear of the
+    /// fade.
     func tabBarFade() -> some View {
         modifier(TabBarFade())
     }

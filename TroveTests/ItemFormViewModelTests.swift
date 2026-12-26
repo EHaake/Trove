@@ -23,6 +23,29 @@ struct ItemFormViewModelCreateTests {
         #expect(items.first?.purchasePriceCents == 129_900)
     }
 
+    /// Added from a category's page, it is saved there unless the person types
+    /// another. An item being edited keeps its own.
+    @Test func aNewItemStartsInTheCategoryItIsAddedFrom() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        context.insert(Item(name: "Contax T2", categoryPath: "Music/Amps"))
+        try context.save()
+
+        let viewModel = ItemFormViewModel(modelContext: context, startingIn: "Music")
+        #expect(viewModel.categoryPath == "Music" && viewModel.savedItem == nil)
+        viewModel.name = "Vox AC15"
+        viewModel.purchasePrice = 900
+        #expect(viewModel.save())
+
+        let stored = try ModelContext(container).fetch(FetchDescriptor<Item>()).filter { $0.name == "Vox AC15" }
+        #expect(stored.map(\.categoryPath) == ["Music"])
+        #expect(viewModel.savedItem?.id == stored.first?.id, "what was saved is what opens next")
+
+        #expect(ItemFormViewModel(modelContext: context).categoryPath.isEmpty)
+        let edited = try #require(try context.fetch(FetchDescriptor<Item>()).first { $0.name == "Contax T2" })
+        #expect(ItemFormViewModel(modelContext: context, editing: edited, startingIn: "Photo").categoryPath == "Music/Amps")
+    }
+
     @Test func appliesModelDefaultsToFieldsLeftAlone() throws {
         let context = try makeInMemoryContext()
         let viewModel = ItemFormViewModel(modelContext: context)

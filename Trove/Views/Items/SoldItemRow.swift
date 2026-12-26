@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One sold item on the Items tab's Sold side: the Owned row's shape, with the
+/// One sold item in a list of sales: the Owned row's shape, with the
 /// sale where the category and the current value would be.
 ///
 /// No keep rating and no trend arrow, deliberately (plan §4): both speak about
@@ -10,16 +10,20 @@ import SwiftUI
 ///
 /// The words are `SaleCopy`'s — `rowOutcome` is the string the sold page shows
 /// too, so a row and the page cannot drift (Decision 11). They carry the meaning
-/// on their own: a row takes no gain or loss color (`025` plan §14 D6).
+/// on their own: a row takes no gain or loss color (`025` plan §14 D6), but
+/// among sales alone, where it is short and VoiceOver still says the words.
 ///
-/// One element to VoiceOver (criterion 16): name, sold date, price and outcome
+/// One element to VoiceOver (criterion 16): name, sale, price and outcome
 /// arrive as one announcement rather than four stops.
 struct SoldItemRow: View {
     let item: Item
 
-    /// Its place in the list as shown.
+    /// Its place in the list as shown, or nil in a list without numbers.
     var number: Int?
     var isLast = false
+    /// In a list of nothing but sales: the outcome is signed and in its color,
+    /// and the picture isn't faded, which would say nothing there.
+    var isAmongSales = false
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -32,15 +36,8 @@ struct SoldItemRow: View {
     // measured for colour but not for words, and "a loss row reads Loss $150"
     // is exactly the claim worth guarding.
 
-    /// "Sold Sep 12, 2026" — the sale's own date, through the `formatted(date: .abbreviated, time: .omitted)` every
-    /// other date in the app goes through, so it follows the device's format.
-    /// The word is `SaleCopy.soldMark` rather than a literal typed here
-    /// (plan Q11): the row's date line and the page's tag say the same thing
-    /// about the same fact.
-    var dateLine: String? {
-        guard let sale else { return nil }
-        return "\(SaleCopy.soldMark) \(sale.date.formatted(date: .abbreviated, time: .omitted))"
-    }
+    /// "Sold Jun 2026, eBay".
+    var saleLine: String? { sale.map(SaleCopy.rowLine) }
 
     /// What it sold for — never what it is worth now, which a sold item no
     /// longer has an opinion about.
@@ -55,20 +52,30 @@ struct SoldItemRow: View {
         return SaleCopy.rowOutcome(deltaCents: outcome.deltaCents, currencyCode: item.currencyCode)
     }
 
+    /// "+$350", among sales.
+    var signedOutcome: CollectionCopy.Difference? {
+        guard let outcome else { return nil }
+        guard let change = ValueCopy.change(outcome.deltaCents, currencyCode: item.currencyCode) else {
+            return CollectionCopy.Difference(text: SaleCopy.atCost, kind: .neither)
+        }
+        return CollectionCopy.Difference(text: change, kind: GainOrLoss(deltaCents: outcome.deltaCents))
+    }
+
     var body: some View {
         RuledRow(number: number, isLast: isLast) {
             StackingRow(spacing: theme.metrics.rowGap) {
                 RowThumbnail(
                     photos: item.photos ?? [],
                     drawing: .matching(categoryPath: item.categoryPath, name: item.name),
-                    isSold: true
+                    categoryPath: item.categoryPath,
+                    isSold: !isAmongSales
                 )
 
                 VStack(alignment: .leading, spacing: 1) {
                     RowName(item.name)
 
-                    if let dateLine {
-                        Text(dateLine)
+                    if let saleLine {
+                        Text(saleLine)
                             .font(theme.typography.italic)
                             .foregroundStyle(theme.colors.muted)
                     }
@@ -98,7 +105,13 @@ struct SoldItemRow: View {
                     .minimumScaleFactor(0.5)
             }
 
-            if let outcomeText {
+            if isAmongSales, let signedOutcome {
+                Text(signedOutcome.text)
+                    .font(theme.typography.rowItalic)
+                    .foregroundStyle(theme.colors.color(for: signedOutcome.kind))
+                    .oneLine()
+                    .accessibilityLabel(outcomeText ?? "")
+            } else if let outcomeText {
                 // The money comes before the name. The words don't: at the
                 // largest ordinary size their one line left the name too little
                 // for "Sennheiser", which broke inside the word.

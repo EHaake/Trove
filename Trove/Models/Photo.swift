@@ -113,4 +113,14 @@ extension Photo {
         photo.attributionSourceURL = attribution.sourceURL.absoluteString
         return photo
     }
+
+    /// A photo of its own for a copied piece, since a photo has one owner. A stock
+    /// photo's credit goes with it: its license asks for that wherever it shows.
+    func copy() -> Photo {
+        let copy = Photo(imageData: imageData, source: source, sortOrder: sortOrder)
+        copy.attributionAuthor = attributionAuthor
+        copy.attributionLicense = attributionLicense
+        copy.attributionSourceURL = attributionSourceURL
+        return copy
+    }
 }

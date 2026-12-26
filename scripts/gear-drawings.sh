@@ -5,8 +5,9 @@
 #
 #   scripts/gear-drawings.sh
 #
-# Two imagesets per drawing, small and large. Each is its original with four
-# texts replaced, so nothing rests on Xcode resolving `currentColor` or a CSS
+# Three imagesets per drawing: small, medium and large. Medium has no original
+# of its own: it is large with lines of 1.5, as the prototype's squares have.
+# Each is its original with four texts replaced, so nothing rests on Xcode resolving `currentColor` or a CSS
 # variable: the lines are black, and the shape behind a lens, which hides the
 # lines under it, is white. A line drawn at part strength names its color
 # again, because iOS draws it at full strength where the color is inherited.
@@ -32,11 +33,14 @@ cat > "$GEAR/Contents.json" <<'JSON'
 }
 JSON
 
-for size in small large; do
-  for original in "$ORIGINALS/$size"/*.svg; do
+for size in small medium large; do
+  for original in "$ORIGINALS/${size/medium/large}"/*.svg; do
     name="${original:t:r}-$size"
     mkdir -p "$GEAR/$name.imageset"
-    sed -e 's/ color="#000"//' \
+    line='stroke-width="1.05"'
+    [[ $size == medium ]] && line='stroke-width="1.5"'
+    sed -e "s/stroke-width=\"1.05\"/$line/" \
+        -e 's/ color="#000"//' \
         -e 's/currentColor/#000/g' \
         -e 's/style="fill: var(--tile, #F3E6D0)"/fill="#fff"/' \
         -e 's/stroke-opacity=/stroke="#000" stroke-opacity=/g' \

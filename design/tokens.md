@@ -34,8 +34,6 @@ in both.
 | `redFill` | `#A3412A` | `#A3412A` | the Delete swipe |
 | `brassFill` | `#86581A` | `#86581A` | the Sell and Buy swipes |
 | `neutralFill` | `#6A6153` | `#6A6153` | the Edit and Copy swipes |
-| `tile` | `#F4E8D3` | `#383024` | a gear drawing's ground |
-| `drawing` | `#7A4E14` | `#DDB87A` | a gear drawing's lines and shading; never text |
 
 - **One red.** A loss, a deletion, a rejected field and something that failed
   share it. The word beside it says which.
@@ -65,6 +63,33 @@ a loss.
 
 Neighbors must stay at least the tested minimum distance apart.
 
+### Category tints
+
+`tints`: the ground and the lines of a gear drawing, by category. Not text
+colors.
+
+| Tint | Light tile | Light line | Dark tile | Dark line | Always |
+|---|---|---|---|---|---|
+| brass | `#F4E8D3` | `#7A4E14` | `#383024` | `#DDB87A` | Photo; Photography while there is no Photo |
+| slate | `#E7E9EA` | `#44566F` | `#2E333A` | `#A9BCD8` | Music |
+| green | `#E6ECDF` | `#3F6246` | `#2D362B` | `#A3CBA8` | Audio |
+| teal | `#D9ECE9` | `#0C6166` | `#263737` | `#82C6C8` | Displays |
+| rose | `#F3E3E6` | `#7E475A` | `#392D31` | `#DBAEBD` | Microphones |
+| plum | `#E9E4F2` | `#644B76` | `#312D39` | `#C9AFE5` | Instruments |
+| olive | `#E6E7D0` | `#5B5813` | `#39372A` | `#CDD096` | PC Components |
+| clay | `#F5E1D6` | `#8E4E3D` | `#3F302C` | `#E0A68E` | Computers |
+| neutral | `#F4EEE4` | `#6A6153` | `#302D28` | `#B8AE9D` | no category |
+
+- **A tint comes from the names in use**, never from a value, a date or an
+  order (`CategoryTints`). Any other category takes a free one, and past
+  eight categories they repeat.
+- **A line has at least 4.5 to 1** on its tile and on `page`, where a wish's
+  drawing sits.
+- **Any two lines are at least 0.06 apart and any two tiles 0.019** (Oklab), just under the
+  prototype's own closest pair, slate and green in light.
+- **None has a stronger color than brass**: no tile or line has more chroma (Oklab)
+  than brass's in the same mode.
+
 ### Contrast
 
 Text has at least **4.5 to 1** with its background, in both modes. Large,
@@ -85,7 +110,7 @@ which own every other ground. So this list is complete:
 
 - `label` never goes on `soft` (4.46 in light) or on `tint`.
 - `red` never goes on `tint` (4.22 in dark).
-- `soft`, `tint`, `tile`, `drawing` and the swipe fills are used only in the
+- `soft`, `tint`, `tints` and the swipe fills are used only in the
   shared files that own them.
 - A placeholder is `label` at full strength. The prototype's 85% falls
   below 4.5.
@@ -113,17 +138,23 @@ never subset or renamed inside.
 | `barTitle` | Regular | 18 | subheadline | the small title of a scrolled header |
 | `figure` | Display | 36 | largeTitle | a figure in a pair, on a Sell Plan |
 | `heading` | Subhead | 25 | title | a heading, and a category's name on the Overview |
+| `sectionHeading` | Subhead | 22 | title | the name of a section of rows that closes, on a category's page |
 | `numeral` | Subhead | 27 | title | the rating numerals |
 | `stat` | Subhead | 23 | title2 | a figure in a pair |
 | `rowFigure` | Subhead | 19 | title3 | a row's money |
+| `smallFigure` | Subhead | 18 | title3 | money beside a bar, or under a square |
 | `moneyInput` | Subhead | 19 | title3 | a money field |
+| `searchInput` | Subhead | 22 | title3 | the search page's field |
 | `italic` | It | 14.5 | subheadline | supporting lines, the one under a row's name included |
+| `lead` | It | 17 | body | the sentence on a page with nothing else to show yet, its lines 1.45 apart |
 | `rowItalic` | It | 13 | footnote | the line under a row's money |
 | `rowTitle` | Inter Medium | 15 | subheadline | names in rows |
 | `button` | Inter Medium | 15 | subheadline | buttons |
 | `textButton` | Inter Medium | 14.5 | subheadline | text buttons, links |
 | `buttonSmall` | Inter Medium | 13.5 | footnote | small buttons |
 | `body` | Inter Regular | 15 | subheadline | body text |
+| `bodySmall` | Inter Regular | 13.5 | footnote | small words to choose from, and a category's types |
+| `axis` | Inter Regular | 12 | caption | the dates under a chart |
 | `chip` | Inter Regular | 14 | subheadline | chips |
 | `chipChosen` | Inter Medium | 14 | subheadline | a chosen chip |
 | `note` | Inter Regular | 14.5 | subheadline | notes |
@@ -140,15 +171,16 @@ never subset or renamed inside.
 - **Serif titles and figures carry their own tracking and line height**,
   through `.serif(_:)`, as shares of the type: `total` −0.03 em and 1;
   `title` and `titleLong` −0.022 em and 1.02; `figure`,
-  `heading` and `stat` −0.012 em and 1.15; `rowFigure` −0.012 em and 1.2.
+  `heading`, `sectionHeading` and `stat` −0.012 em and 1.15; `rowFigure` −0.012 em
+  and 1.2; `smallFigure` −0.012 em and 1.35.
   The letters stand in the middle of the line, as a browser sets them.
   `total` and the titles start 2 left of the gutter, so the letters line up
   with what is under them.
 - **A page title picks its size by measuring** (`PageTitle`): `title` on up
   to two lines, else `titleLong` on as many as it needs. A word is never
   broken at 47.
-- **Money stays on one line.** `total`, `figure`, `stat` and `rowFigure`
-  have `minimumScaleFactor(0.5)`, so a figure shrinks before it could be
+- **Money stays on one line.** `total`, `figure`, `stat`, `rowFigure` and
+  `smallFigure` have `minimumScaleFactor(0.5)`, so a figure shrinks before it could be
   shortened.
 - **Names wrap without a limit**, at every size. In a row their lines stand 19
   apart, with a line spacing of 0.9 (`RowName`), and a short part with a slash
@@ -176,7 +208,6 @@ never subset or renamed inside.
 | Photo | 236 tall, 200 on a sold item's page, radius 12 |
 | Bar | 5 tall, radius 3 |
 | Checkbox | 24 |
-| `addButtonBottom` | 24, the + button above the tab bar; its trailing inset is the gutter |
 | Empty state's foot | 48 |
 
 A size that holds text is a least height, never a fixed one. An icon
@@ -203,17 +234,13 @@ There are no cards. `RuledRow` draws every list row.
 | VoiceOver | the number is hidden, because it says nothing about the item |
 | Text | the name (`rowTitle`); 1 under it one line in `italic`, "Cameras, Keep 4": the last part of the category and the rating; the figure (`rowFigure`); under it, in `rowItalic`, the signed difference in the item's currency, "+$900 vs paid", or "No change" when it rounds to nothing (`ValueCopy`), and the trend arrow |
 | A wanted item's row | the same, with "Cameras, Next" for its line: how soon it's wanted. The figure is the estimated cost, with the trend arrow alone under it. The notes are on its page |
-| Color | the name and the figure in `ink`, everything under them `muted`. A row draws no green and no red: the sign and the words say which. A gain or a loss has its color on the item's page, a sold page, the Sold totals and the Overview |
-
-**Room under the last row.** On Items and the Wishlist the scroll content
-ends with 56 + `addButtonBottom` + 12 under it, so the + button never
-covers the last row's money. The 12 is a starting value that a UI test
-settles. Plans has no + button, so it ends with the 48 below.
+| Color | the name and the figure in `ink`, everything under them `muted`. A row draws no green and no red: the sign and the words say which. A gain or a loss has its color on the item's page, a sold page, the Sold totals and the Overview. The one exception is a list of nothing but sales, below |
+| A sale among sales | on a category's Sold and in "Sales", without numbers: under the price only the signed difference, "+$350", in `green` or `red`, or "At cost" in `muted`. VoiceOver says it in words, "Gain $350 vs paid". The drawing isn't faded. The Items list's Sold side and search keep the words, in `muted` |
 
 **The fade above the tab bar** (`tabBarFade()`, `025`). What scrolls fades to
 `page` before it reaches the bar: nothing 45 above the bar's top, evenly more to
 solid 23 below it, and solid to the screen's bottom. It goes on every scrolling
-screen above the tab bar and on no sheet, under the + button. It catches no tap,
+screen above the tab bar and on no sheet. It catches no tap,
 VoiceOver doesn't find it, and the keyboard doesn't lift it. What scrolls ends
 at least 48 above the bar.
 
@@ -231,7 +258,8 @@ chips keep their sideways scroll.
 between the rule and the content and 38 above the section. A word in
 `italic`, or the `SOLD` tag, can stand at the right: it is centered on the
 rule, which stops 14 short of it. When the two don't fit on one line it goes
-under the label, and the rule takes the full width.
+under the label, and the rule takes the full width. A button beside a rule
+(`.small`) goes under the rule instead, 14 below it.
 
 `DetailRow` puts the label in `muted` at the left and the value in `ink`
 at the right, 11 above and below them and a rule 62% wide
@@ -326,25 +354,26 @@ height, so that the condition shows.
 | Piece | Look |
 |---|---|
 | Photo frame | 236 tall (200 on a sold item's page, 214 on a wanted one's), radius 12; a thumbnail 56 × 42 with radius 8; no outline and no shadow |
-| No photo | the gear drawing, in `drawing` on `tile`; a wanted item's on the page itself, in a `rule` outline. A photo that won't decode shows it too |
+| No photo | the gear drawing, in its category's tint, line on tile; a wanted item's on the page itself, in a `rule` outline. A photo that won't decode shows it too |
 | Bar | 5 tall, radius 3; `soft` track, `brass` fill |
 | `SOLD` tag | `tint` with `onTint`, in both places it is drawn |
 | Checkbox | a 24 pt circle: `brass` with a check in `onBrass` when chosen, so it doesn't rest on color; else a 1.5 outline in `label` |
 | Empty state | its mark, headline, sentence and button as before, in the new type. It scrolls when it doesn't fit |
 
-**The gear drawings.** `GearDrawingView` draws one of 21 (`GearDrawing`),
+**The gear drawings.** `GearDrawingView` draws one of 24 (`GearDrawing`),
 chosen from the category, from its last part outward, and then the name. A
-general category such as Cameras or Guitars leaves which one to the name.
+general category such as Cameras, Guitars, Computers or PC Components leaves
+which one to the name. A PC component with no drawing of its own has the tower.
 
 | Property | Value |
 |---|---|
 | Size | fills a thumbnail; `286` wide in the photo frame, `240` in a sold item's, `256` in a wanted one's |
-| Shape | 4:3, centered on its ground. Two weights of line: small under 90 pt wide, large above |
-| Shading | `drawing` at part strength over `tile`, as the original has it |
-| On a sold item | the drawing at 0.6 on a full-strength ground. A photo is never dimmed |
-| On a wanted item | the drawing at 0.72 on `page`, in a 1 pt `rule` outline with the frame's corners, in its row and on its page. In its form it is on a tile, as an item's is |
+| Shape | 4:3, centered on its ground. Three weights of line, on a width of 160: small, `1.9`, under 90 pt wide; medium, `1.5`, under 200, for a square; large, `1.05`, above |
+| Shading | the tint's line at part strength over its tile, as the original has it |
+| On a sold item | the drawing at 0.6 on a full-strength ground, but at full strength among sales alone. A photo is never dimmed |
+| On a wanted item | the drawing at 0.72 on `page`, in its category's line, in a 1 pt `rule` outline with the frame's corners, in its row and on its page. In its form it is on a tile, as an item's is |
 | VoiceOver | hidden, an empty photo frame included |
-| Files | `Assets.xcassets/Gear`, written by `scripts/gear-drawings.sh` from `design/elements/025-new-look/illustrations/`. The originals are never edited |
+| Files | `Assets.xcassets/Gear`, written by `scripts/gear-drawings.sh` from `design/elements/025-new-look/illustrations/`. The originals are never edited. Medium is large with heavier lines |
 
 A drawing is chosen as a view draws. It is never stored or exported.
 
@@ -428,7 +457,7 @@ Plan row and the Overview's not-yet-valued callout among them.
 
 ## The system's controls
 
-Menus, alerts, the navigation bar and the + button are the system's, colored
+Menus, alerts and the navigation bar are the system's, colored
 by the app's `brass` tint. The rule is in `brief.md`, *System controls, Trove
 content*. Two exceptions, because the chosen part of the system's own can't be
 colored: the appearance choice in Settings is three chips, and the *Tab bar* is
@@ -477,44 +506,45 @@ whose first row is the header):
 |---|---|
 | Bar | the only pinned part, at every text size: `page`, solid up through the clock, `48` tall at least. Sort By at the left while the side has something to narrow, the "…" at the right always |
 | Bar edges | what is drawn lines up with the gutter: the sort word starts at `26`, and the last dot of the "…" ends within 3 of the other gutter. Both touch areas start `14` from the edges |
-| Once scrolled | a 1 pt `rule` across the whole width under the bar, and, once the page's title is wholly under it, that title in `barTitle`, centered on the bar. Both fade over the app's one motion |
+| Once scrolled | a 1 pt `rule` across the whole width under the bar, and, once the page's title is wholly under it, that title in `barTitle`, centered on the bar, no larger than at the text size `xxLarge`, where the system holds its own bars' text. Both fade over the app's one motion |
 | Small title | on one line, down to `0.8` of its size; left out where even that has no room between the controls. Hidden from VoiceOver |
 | Under the bar | `4`, the meta line in `eyebrow`, `8`, `PageTitle`, `18`, the *Side tabs*, `14`, search, `14`, the category chips, `10`, the rows. All of it scrolls with them. The Wishlist has no tabs: `14`, then search. Plans has no search and no chips: the tabs, `10`, the rows |
 | Empty state | a row of the same list, centered in what the header leaves; never less tall than its content |
 
-### Add button (`018`)
+### Add button (`026`)
 
-The add action on Items and the Wishlist. It is the one control that
-floats over scrolling content, where the glass refracts the rows passing
-under it.
+`AddButton`, beside the words of the tab bar on every screen that shows it. It
+replaced `018`'s glass button over the lists.
 
 | Property | Value |
 |---|---|
-| Surface | `.buttonStyle(.glassProminent)`, `.buttonBorderShape(.circle)`, tinted `brass` — the one glass control tinted brass, since the brass fill is what marks it as the screen's one prominent action |
-| Size | **56 × 56 pt** rendered, from a `42 × 42` label frame — the prominent circle adds 7 around its label. `testTheAddButtonKeepsItsSizeAndPlace` holds it on both lists |
-| Glyph | SF `plus`, `22` medium, in `onBrass` |
-| Place | bottom-right, `addButtonBottom` (24) above the tab bar and the gutter (26) from the edge, each screen's own `.overlay(alignment: .bottomTrailing)`; the rows scroll under it |
+| Surface | a solid `brass` circle, `56` across, with a 1 pt `rule` ring around it and the bar's shadow; no glass |
+| Glyph | SF `plus`, `19` medium, in `onBrass`: 15 across. One size at every text size; the large-content viewer shows it bigger |
+| Place | `10` after the words, centered on the screen with them |
+| Pressed | shrinks to `0.94`, or dims under Reduce Motion |
+| Says | "Add a piece", "Add a wish" or "Start a plan", by tab |
 
 ### Tab bar (`025`)
 
-`WordTabBar`: Overview, Items, Wishlist, Plans, in words alone. It lies over the
-system's `TabView`, whose own bar is hidden.
+`WordTabBar`: Collection, Wishlist, Plans, in words alone, and + beside them.
+It lies over the system's `TabView`, whose own bar is hidden.
 
 | Property | Value |
 |---|---|
-| Bar | a capsule `56` high in `raise`, with a 1 pt `rule` outline and a soft shadow; no glass. `27` above the screen's bottom edge, centered, inside the gutters |
+| Bar | a capsule `56` high in `raise`, with a 1 pt `rule` outline and a soft shadow; no glass. `27` above the screen's bottom edge, centered with the + button, `16` at least from the sides |
 | Words | Inter Medium `14.5` in `ink`, each centered in its place. One size at every text size, as in the system's bar; the large-content viewer shows them bigger |
 | Chosen | `onTint` on a `tint` capsule `46` high, `5` inside the bar |
 | Beside each word | `17`, less on a narrow phone. The words never shrink |
 | Tap area | each place is a full rectangle, `46` high, with no gap to the next |
 | Tap | another tab opens as it was left. The current one goes back to its first screen, and there to its top |
 | Room | `83` at the bottom of every screen above it: `roomForTabBar()` on a tab's first screen, `tabDestination` for every push. The keyboard covers the bar |
-| VoiceOver | a tab bar named "Tab Bar", each word a button, the chosen one selected |
+| VoiceOver | a tab bar named "Tab Bar", each word a button, the chosen one selected. The + button is outside it |
 
 ### Side tabs (`025`)
 
-`SideTabs`: Owned and Sold on Items, Active and Completed on Plans. They
-replaced `018`'s glass side toggle.
+`SideTabs`: Owned and Sold on Items, Active and Completed on Plans, Overview,
+Pieces and Sold on a category's page. They replaced `018`'s glass side toggle.
+Two smaller kinds since `026` choose how something is shown.
 
 | Property | Value |
 |---|---|
@@ -525,6 +555,23 @@ replaced `018`'s glass side toggle.
 | When both don't fit | one above the other |
 | Motion | the brass line grows from its middle, on the app's one motion |
 | VoiceOver | a pair named "Owned or sold" ("Active or completed" on Plans), each word a button, the one showing selected |
+| Small (`026`) | Type, Keep and Value on Pieces: `40` high, the chosen word in `buttonSmall`, the others in `bodySmall`. Their rule stops `10` short of the list and squares buttons |
+| Small and even (`026`) | the chart's period, 1M to All: as small, but each has an equal part of the width, and the `brass` line is `56%` of its part, in its middle. When they don't fit side by side they stand one above the other, as wide as their words |
+
+### Drawn glyphs (`026`)
+
+Three are the prototype's own, drawn as lines on a box of 24, `1.7` thick with
+round ends, because SF's differ: its Settings has three sliders, and its list's
+lines stand closer. Each grows as `largeTitle` does and stands in a button of
+44 × 44 to the finger.
+
+| Glyph | Box | Look |
+|---|---|---|
+| Settings | `22` | two sliders in `ink`, their middle 36 from the screen's edge in the bar |
+| List and Squares | `21` | three lines, and four squares; the chosen one `brass`, the other `label` |
+
+A section's chevron is SF `chevron.down`, `12` medium in `label`, turned to the
+right when the section is closed.
 
 ### Swipe-action rows (specific)
 

@@ -18,31 +18,37 @@ enum SaleSheet: String, Identifiable, Equatable, Sendable {
 
 /// A single owned item, and deleting it.
 ///
-/// Holds the item's `id` rather than the `Item` itself and re-fetches on
+/// Holds what names the item rather than the `Item` itself and re-fetches on
 /// `load()`. Once sync is on, an item can disappear out from under this screen
-/// because another device deleted it; looking it up by id means that surfaces
+/// because another device deleted it; looking it up again means that surfaces
 /// as `item == nil`, which the view can handle, instead of a stale reference.
 @Observable
 final class ItemDetailViewModel {
     private(set) var item: Item?
-    private(set) var deleteFailureMessage: String?
+    /// Why a delete was refused, for the page's alert, which writes nil when it goes.
+    var deleteFailureMessage: String?
 
     /// Distinguishes "not loaded yet" from "loaded, and it's gone".
     private(set) var hasLoaded = false
 
     private let modelContext: ModelContext
     private let itemID: UUID
+    private let row: PersistentIdentifier?
     private let marketService: any MarketService
     private let photoService: any StockPhotoService
     private let noticeStore: any PhotoNoticeStore
     private let now: () -> Date
     private let saveContext: (ModelContext) throws -> Void
 
-    /// `saveContext` makes a sale's saves, and is there for the tests, as the
-    /// item form's is.
+    /// - Parameters:
+    ///   - row: which stored item, as two can share an id. Without it the page
+    ///     holds the first that has the id.
+    ///   - saveContext: makes a sale's saves and the delete's, and is there for
+    ///     the tests, as the item form's is.
     init(
         modelContext: ModelContext,
         itemID: UUID,
+        row: PersistentIdentifier? = nil,
         marketService: (any MarketService)? = nil,
         photoService: (any StockPhotoService)? = nil,
         noticeStore: (any PhotoNoticeStore)? = nil,
@@ -51,6 +57,7 @@ final class ItemDetailViewModel {
     ) {
         self.modelContext = modelContext
         self.itemID = itemID
+        self.row = row
         self.marketService = marketService ?? ReverbMarketService()
         self.photoService = photoService ?? WikimediaPhotoService()
         self.noticeStore = noticeStore ?? UserDefaultsPhotoNoticeStore()
@@ -60,7 +67,12 @@ final class ItemDetailViewModel {
 
     func load() {
         let id = itemID
-        var descriptor = FetchDescriptor<Item>(predicate: #Predicate { $0.id == id })
+        var descriptor = if let row {
+            // Deleted, it is gone: another with its id isn't the one opened.
+            FetchDescriptor<Item>(predicate: #Predicate { $0.persistentModelID == row })
+        } else {
+            FetchDescriptor<Item>(predicate: #Predicate { $0.id == id })
+        }
         descriptor.fetchLimit = 1
         item = try? modelContext.fetch(descriptor).first
         hasLoaded = true
@@ -92,11 +104,14 @@ final class ItemDetailViewModel {
         modelContext.delete(item)
         do {
             try MarketLocalStore.clear(subjectID: item.id, in: modelContext)
-            try modelContext.save()
+            try saveContext(modelContext)
             self.item = nil
             return true
         } catch {
-            deleteFailureMessage = error.localizedDescription
+            // Left pending, the next save would carry the delete out.
+            modelContext.rollback()
+            load()
+            deleteFailureMessage = CollectionCopy.nothingChanged(error.localizedDescription)
             return false
         }
     }

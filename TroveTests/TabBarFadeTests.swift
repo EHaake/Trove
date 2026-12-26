@@ -45,11 +45,10 @@ struct TabBarFadeTests {
     }
 
     /// Scrolled to the middle, nothing shows under the bar. At the end the last
-    /// thing is at least 45 above it, where the fade hasn't begun. The + button
-    /// lies over the fade.
+    /// thing is at least 45 above it, where the fade hasn't begun.
     ///
     /// Its mutations, each red: a screen without the fade; a page, or Plans,
-    /// ending at 0 over the bar; the fade over the + button.
+    /// ending at 0 over the bar.
     @Test(arguments: Screen.allCases, [UIUserInterfaceStyle.light, .dark])
     func nothingShowsUnderTheBar(screen: Screen, mode: UIUserInterfaceStyle) async throws {
         let colors = mode == .light ? ThemeColors.light : .dark
@@ -69,7 +68,8 @@ struct TabBarFadeTests {
             NavigationStack {
                 Group {
                     switch screen {
-                    case .overview: DashboardView(modelContext: container.mainContext)
+                    case .collection:
+                        CollectionView(library: CollectionLibrary(modelContext: container.mainContext), choices: ScreenHost.freshChoices(), syncMonitor: .notSyncing)
                     case .items: ItemListView(modelContext: container.mainContext)
                     case .itemPage: ItemDetailView(modelContext: container.mainContext, itemID: item.id)
                     case .wishlist: WishlistView(modelContext: container.mainContext)
@@ -82,7 +82,7 @@ struct TabBarFadeTests {
             }
         } awaiting: {
             switch screen {
-            case .overview: ["Trove", "$21,680"]
+            case .collection: ["Collection", "CATEGORIES"]
             case .items: ["Items", "Contax T2"]
             case .itemPage: ["YOUR VALUE", "$3,850"]
             case .wishlist: ["Wishlist", "Leica M6"]
@@ -93,14 +93,22 @@ struct TabBarFadeTests {
         }
         defer { host.close() }
 
-        let room = try host.scrollRoom()
+        // None on a page that fits.
+        let room = max(0, try host.scrollRoom())
         for distance in [room / 2, room / 2 + 30, room] {
             try host.scroll(to: distance)
             _ = try await host.texts()
-            // A list knows its whole height only once every row has been drawn.
+            // A list knows its whole height only once every row has been drawn,
+            // and each time it is sent to its end it can learn of more.
             if distance == room {
-                try host.scroll(to: host.scrollRoom())
-                _ = try await host.texts()
+                var end = room
+                for _ in 0..<6 {
+                    let next = max(0, try host.scrollRoom())
+                    guard abs(next - end) > 0.5 else { break }
+                    try host.scroll(to: next)
+                    _ = try await host.texts()
+                    end = next
+                }
             }
             let picture = try Drawing(host.picture())
             let columns = Array(stride(from: 0.5, to: ScreenHost.width, by: 1))
@@ -114,14 +122,10 @@ struct TabBarFadeTests {
                 print("Fade, \(screen): the bar's top is at \(edge), the last content ends at \(last)")
                 #expect(edge - last >= 45, "the last content ends \(edge - last) above the bar")
             }
-            if screen == .items || screen == .wishlist {
-                let button = picture.pixel(atX: ScreenHost.width - 26 - 28, y: edge - 28)
-                #expect(Perceptual.distance(button, colors.brass) < 0.05, "the + button is \(button) low down")
-            }
         }
     }
 
-    enum Screen: CaseIterable { case overview, items, itemPage, wishlist, wantedPage, plans, sellPlan }
+    enum Screen: CaseIterable { case collection, items, itemPage, wishlist, wantedPage, plans, sellPlan }
 
     private static func screen(
         _ mode: UIUserInterfaceStyle, container: ModelContainer? = nil,

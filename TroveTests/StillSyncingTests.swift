@@ -234,12 +234,10 @@ struct StillSyncingWiringTests {
     }
 
     private nonisolated static let handoffs = [
-        Handoff(file: "Trove/App/ContentView.swift", callee: "DashboardView"),
-        Handoff(file: "Trove/App/ContentView.swift", callee: "ItemListView"),
+        Handoff(file: "Trove/App/ContentView.swift", callee: "CollectionView"),
+        Handoff(file: "Trove/Views/Collection/CollectionView.swift", callee: "ItemListView"),
         Handoff(file: "Trove/App/ContentView.swift", callee: "WishlistView"),
-        // The scoped dashboard the root one pushes, and the Sell Plan pushed
-        // from wishlist detail — the two easiest to forget.
-        Handoff(file: "Trove/Views/Dashboard/DashboardView.swift", callee: "DashboardView"),
+        // The Sell Plan pushed from wishlist detail, the easiest to forget.
         Handoff(file: "Trove/Views/Wishlist/WishlistDetailView.swift", callee: "SellPlanView"),
     ]
 
@@ -285,7 +283,7 @@ struct StillSyncingWiringTests {
     /// the data lands. The view models fetch on appear and hold an array, so an
     /// import arriving under an open screen changes nothing until something
     /// asks them to look again — and the screen it leaves behind claims the
-    /// collection is empty.
+    /// collection is empty. `CollectionLibrary` hears of an import by itself.
     ///
     /// Comment-stripped and body-checked. The first version was a bare
     /// `contains`, which a commented-out modifier still satisfies — the exact
@@ -294,7 +292,6 @@ struct StillSyncingWiringTests {
     @Test(arguments: [
         "Trove/Views/Items/ItemListView.swift",
         "Trove/Views/Wishlist/WishlistView.swift",
-        "Trove/Views/Dashboard/DashboardView.swift",
         "Trove/Views/Wishlist/SellPlanView.swift",
     ])
     func everyScreenRefetchesWhenAnImportLands(path: String) throws {

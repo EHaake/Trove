@@ -1435,7 +1435,7 @@ final class TroveUITests: XCTestCase {
     /// turns criterion 7's "unmistakable whether it sold at a gain or at a
     /// loss" into an automated check rather than a look at the colour.
     ///
-    /// Its mutation: reversing `ItemListViewModel.areInSoldOrder`'s date
+    /// Its mutation: reversing `SaleOrder.newestFirst`'s date
     /// comparison must turn the order assertion red — the seed's two sales
     /// are nine days apart.
     @MainActor

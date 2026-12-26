@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The app's tab bar: four words, the chosen one on pale brass (`025` plan §14
-/// D14). iOS gives no way to color the chosen shape in the system's bar, so
-/// that one is hidden and this stands in its place.
+/// The app's tab bar: three words, the chosen one on pale brass (`025` plan §14
+/// D14), and + beside them. iOS gives no way to color the chosen shape in the
+/// system's bar, so that one is hidden and this stands in its place.
 struct WordTabBar: View {
     static let height: CGFloat = 56
     /// Above the screen's bottom edge, which puts the bar's top where the
@@ -17,20 +17,25 @@ struct WordTabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // On a narrow phone the words stand closer. They never get smaller.
-        ViewThatFits(in: .horizontal) {
-            words(padding: 17)
-            words(padding: 14)
-            words(padding: 11)
+        HStack(spacing: 10) {
+            // On a narrow phone the words stand closer. They never get smaller.
+            ViewThatFits(in: .horizontal) {
+                words(padding: 17)
+                words(padding: 14)
+                words(padding: 11)
+            }
+            .padding(5)
+            .background(theme.colors.raise, in: .capsule)
+            .overlay { Capsule().strokeBorder(theme.colors.rule, lineWidth: 1) }
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isTabBar)
+            .accessibilityLabel("Tab Bar")
+
+            // Not a tab, so it stands outside that container.
+            AddButton(label: Self.addLabel(on: router.selectedTab), action: router.add)
         }
-        .padding(5)
-        .background(theme.colors.raise, in: .capsule)
-        .overlay { Capsule().strokeBorder(theme.colors.rule, lineWidth: 1) }
         .shadow(color: .black.opacity(colorScheme == .dark ? 0.36 : 0.1), radius: 14, y: 10)
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isTabBar)
-        .accessibilityLabel("Tab Bar")
-        .padding(.horizontal, theme.metrics.gutter)
+        .padding(.horizontal, 16)
     }
 
     private func words(padding: CGFloat) -> some View {
@@ -61,10 +66,17 @@ struct WordTabBar: View {
 
     private static func name(of tab: AppRouter.Tab) -> String {
         switch tab {
-        case .overview: "Overview"
-        case .items: "Items"
+        case .collection: CollectionCopy.title
         case .wishlist: "Wishlist"
         case .plans: SellPlanCopy.tab
+        }
+    }
+
+    private static func addLabel(on tab: AppRouter.Tab) -> String {
+        switch tab {
+        case .collection: CollectionCopy.addPiece
+        case .wishlist: SellPlanCopy.addWish
+        case .plans: SellPlanCopy.startPlan
         }
     }
 }
@@ -76,7 +88,7 @@ extension View {
     /// it from `tabDestination`: an inset around the stack doesn't reach either.
     func roomForTabBar() -> some View {
         // Read as it lays out. Kept in state, it would be wrong for one frame,
-        // and the + button would jump.
+        // and the fade would jump.
         GeometryReader { proxy in
             // None above the keyboard, which covers the bar.
             safeAreaPadding(.bottom, max(0, WordTabBar.room - proxy.safeAreaInsets.bottom))
@@ -85,17 +97,20 @@ extension View {
 
     /// `navigationDestination(for:)`, with room for the bar. Every push inside a
     /// tab goes through this or the one below.
+    ///
+    /// The page takes its value's identity. Without it, a value put in another's
+    /// place, as + does over an open piece, shows the old page.
     func tabDestination<Value: Hashable>(
         for value: Value.Type, @ViewBuilder destination: @escaping (Value) -> some View
     ) -> some View {
-        navigationDestination(for: value) { destination($0).roomForTabBar() }
+        navigationDestination(for: value) { destination($0).roomForTabBar().id($0) }
     }
 
     /// `navigationDestination(item:)`, with room for the bar.
     func tabDestination<Item: Hashable>(
         item: Binding<Item?>, @ViewBuilder destination: @escaping (Item) -> some View
     ) -> some View {
-        navigationDestination(item: item) { destination($0).roomForTabBar() }
+        navigationDestination(item: item) { destination($0).roomForTabBar().id($0) }
     }
 
     /// Scrolls to the view whose id is `top` when `tab` is tapped again at its

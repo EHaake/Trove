@@ -125,7 +125,7 @@ nonisolated enum SaleCopy {
     private static let currencyCode = "USD"
 
     /// The Dashboard card's figures — "3 items · $2,400". Pluralised the way
-    /// `DashboardView.headerMeta` and `ItemListView.summaryLine` pluralise.
+    /// `ItemListView.summaryLine` pluralises.
     static func dashboardSummary(_ totals: SaleTotals) -> String {
         let count = "\(totals.count) \(totals.count == 1 ? "item" : "items")"
         let proceeds = totals.proceedsCents.formattedAsWholeCurrency(currencyCode: currencyCode)
@@ -202,6 +202,14 @@ nonisolated enum SaleCopy {
             parts.append(location)
         }
         return parts.joined(separator: " \(separator) ")
+    }
+
+    /// A sold row's second line: "Sold Jun 2026, eBay", the place left out when
+    /// there isn't one. The day is on the page.
+    static func rowLine(_ sale: Sale) -> String {
+        let month = "\(soldMark) \(sale.date.formatted(.dateTime.month(.abbreviated).year()))"
+        guard let location = sale.location, !location.isEmpty else { return month }
+        return "\(month), \(location)"
     }
 
     /// The Sell Plan's third figure, captioned "2 items" beneath the header.

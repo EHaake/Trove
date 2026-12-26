@@ -124,8 +124,8 @@ extension View {
 
     /// What a finger on a button does: it shrinks a little, or dims under
     /// Reduce Motion.
-    func pressFeedback(_ isPressed: Bool) -> some View {
-        modifier(PressFeedback(isPressed: isPressed))
+    func pressFeedback(_ isPressed: Bool, scale: CGFloat = 0.97) -> some View {
+        modifier(PressFeedback(isPressed: isPressed, scale: scale))
     }
 }
 
@@ -137,13 +137,14 @@ extension TroveButtonStyle {
 
 private struct PressFeedback: ViewModifier {
     let isPressed: Bool
+    let scale: CGFloat
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(isPressed && !reduceMotion ? 0.97 : 1)
+            .scaleEffect(isPressed && !reduceMotion ? scale : 1)
             .opacity(isPressed && reduceMotion ? 0.7 : 1)
             .animation(theme.metrics.motion(reduceMotion: reduceMotion), value: isPressed)
     }

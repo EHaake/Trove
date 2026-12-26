@@ -438,7 +438,7 @@ struct ValueHistoryDeletionTests {
     }
 
     nonisolated enum RefusedPath: CaseIterable {
-        case list, detail, deleteAll
+        case list, detail, pieces, deleteAll
     }
 
     /// 016 criterion 14, through the app's own deletes: each has to load what
@@ -477,6 +477,10 @@ struct ValueHistoryDeletionTests {
                 modelContext: context, itemID: made.id, marketService: MarketServiceSpy())
             viewModel.load()
             viewModel.delete()
+        case .pieces:
+            let library = CollectionLibrary(modelContext: context)
+            library.load()
+            PieceActionsViewModel(library: library, modelContext: context).delete(try #require(library.owned.first).id)
         case .deleteAll:
             let viewModel = SettingsViewModel(modelContext: context)
             viewModel.load()

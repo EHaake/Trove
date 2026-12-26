@@ -2461,7 +2461,7 @@ struct ItemListViewModelSoldSideTests {
     /// fully determined by the data, so two sales on one day can't reshuffle
     /// between visits.
     ///
-    /// Mutation: reverse the date comparison in `areInSoldOrder`
+    /// Mutation: reverse the date comparison in `SaleOrder.newestFirst`
     /// (`left < right`) → the newest sinks to the bottom → red. Reverse the
     /// name comparison → `beta` leads `Alpha` → red.
     @Test func theSoldSideLeadsWithTheMostRecentSaleThenNameThenID() throws {
@@ -3211,7 +3211,7 @@ struct ItemListViewModelSoldExportTests {
     ///
     /// Mutation: write `soldItems` into the file, or sort the sold half with
     /// `isInSoldOrder` (the side's current selection) instead of
-    /// `areInSoldOrder` → the file reads price-ascending → red.
+    /// `SaleOrder.newestFirst` → the file reads price-ascending → red.
     @Test func theCSVsSoldHalfIsDateSoldOrderWhateverTheSideIsShowing() async throws {
         let context = try makeInMemoryContext()
         insertItem("Kept", into: context)

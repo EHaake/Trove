@@ -449,6 +449,7 @@ struct SellPlanView: View {
                 RowThumbnail(
                     photos: item.photos ?? [],
                     drawing: .matching(categoryPath: item.categoryPath, name: item.name),
+                    categoryPath: item.categoryPath,
                     isSold: true
                 )
 
@@ -613,7 +614,8 @@ struct SellPlanRow: View {
                     checkbox
 
                     RowThumbnail(
-                        photos: item.photos ?? [], drawing: .matching(categoryPath: item.categoryPath, name: item.name)
+                        photos: item.photos ?? [], drawing: .matching(categoryPath: item.categoryPath, name: item.name),
+                        categoryPath: item.categoryPath
                     )
                 }
                 .alignmentGuide(.rowNumber) { $0[VerticalAlignment.center] }

@@ -36,7 +36,8 @@ struct ItemListScreenTests {
         let title = try #require(firstColumn(of: colors.ink, in: ((bar + 20) * 3)..<((bar + 74) * 3), atLeast: 1), "no title")
         // More than a pixel of it, because the margin number's soft edges pass
         // through the tile's color.
-        let row = try #require(firstColumn(of: colors.tile, in: ((bar + 252) * 3)..<((bar + 318) * 3), atLeast: 10), "no row")
+        let brass = try #require(colors.tints[.brass])
+        let row = try #require(firstColumn(of: brass.tile, in: ((bar + 252) * 3)..<((bar + 318) * 3), atLeast: 10), "no row")
         print("Items, \(mode == .light ? "light" : "dark") — the title starts at \(title), the row at \(row)")
         #expect(abs(row - ThemeMetrics.standard.gutter) < 0.5, "the row starts at \(row)")
         #expect(title >= row && title - row < 3, "the title starts at \(title), the row at \(row)")
@@ -83,8 +84,7 @@ struct ItemListScreenTests {
         let tabs = try #require(
             drawing.box(of: colors.rule, in: CGRect(x: 150, y: host.safeArea.top + 170, width: 100, height: 30)), "no rule under the tabs"
         )
-        // Left of the + button, which is brass too.
-        let below = CGRect(x: 0, y: tabs.maxY + 1, width: 280, height: 667)
+        let below = CGRect(x: 0, y: tabs.maxY + 1, width: ScreenHost.width, height: 667)
         let mark = try #require(drawing.box(of: colors.label, in: below), "no mark")
         let button = try #require(drawing.box(of: colors.brass, in: below), "no button")
         let above = mark.minY - tabs.maxY

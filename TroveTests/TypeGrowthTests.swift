@@ -92,8 +92,10 @@ struct TypeGrowthTests {
             ("titleLong", .titleLong, type.titleLong, 36, 0.022, 2),
             ("figure", .figure, type.figure, 36, 0.012, 0),
             ("heading", .heading, type.heading, 25, 0.012, 0),
+            ("sectionHeading", .sectionHeading, type.sectionHeading, 22, 0.012, 0),
             ("stat", .stat, type.stat, 23, 0.012, 0),
             ("rowFigure", .rowFigure, type.rowFigure, 19, 0.012, 0),
+            ("smallFigure", .smallFigure, type.smallFigure, 18, 0.012, 0),
         ]
         let sample = "Hasselblad 1,250 Hasselblad 1,250"
         for (name, role, font, points, share, hang) in roles {
@@ -125,8 +127,10 @@ struct TypeGrowthTests {
             ("titleLong", .titleLong, 36, 1.02, 0.8605),
             ("figure", .figure, 36, 1.15, 0.9255),
             ("heading", .heading, 25, 1.15, 0.9255),
+            ("sectionHeading", .sectionHeading, 22, 1.15, 0.9255),
             ("stat", .stat, 23, 1.15, 0.9255),
             ("rowFigure", .rowFigure, 19, 1.2, 0.9505),
+            ("smallFigure", .smallFigure, 18, 1.35, 1.0255),
         ]
         for size in [DynamicTypeSize.large, Self.largest] {
             for (name, role, points, height, baseline) in roles {

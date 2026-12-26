@@ -5,7 +5,7 @@ import Testing
 import UIKit
 @testable import Trove
 
-/// A real screen on a 375 pt wide phone, and every text the system drew on it
+/// A real screen on a 375 pt wide phone, unless a test asks for another, and every text the system drew on it
 /// (`025` plan §6): which ones it shortened, and how tall their lines are.
 ///
 /// The screen sits in a `UIHostingController` in a window of its own, inside
@@ -24,6 +24,10 @@ import UIKit
 ///   the middle, a text no wider than the phone pushed past its edge, or a
 ///   screen too long for a real phone.
 ///
+/// - **A text that shrinks to fit, in a `picture` after a change of text size.**
+///   A recorded one is then drawn unshrunk, over what is beside it. The app
+///   draws it right, as a host that isn't recording does.
+///
 /// It drives the screens and never the network: a screen that searches as it
 /// opens is given one of the service spies.
 @MainActor
@@ -36,11 +40,15 @@ final class ScreenHost {
     private let model = Model()
     private let log = TextRecorder.Log()
 
+    /// - Parameter isRecording: false for a host that is only looked at, which
+    ///   has no `texts()`.
     init(
         over container: ModelContainer,
         router: AppRouter = AppRouter(),
         inSheet: Bool = false,
+        width: CGFloat = ScreenHost.width,
         height: CGFloat = 9_000,
+        isRecording: Bool = true,
         @ViewBuilder content: () -> some View
     ) throws {
         let scene = try #require(
@@ -50,15 +58,17 @@ final class ScreenHost {
         let appearanceStore = try Self.automaticAppearance()
 
         window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: Self.width, height: height)
+        window.frame = CGRect(x: 0, y: 0, width: width, height: height)
         window.rootViewController = UIHostingController(rootView: Root(
             model: model,
             log: log,
             inSheet: inSheet,
+            isRecording: isRecording,
             content: content()
                 .environment(router)
                 .environment(SyncMonitor.notSyncing)
                 .environment(appearanceStore)
+                .environment(Self.freshChoices())
                 .modelContainer(container),
             appearanceStore: appearanceStore
         ))
@@ -75,6 +85,14 @@ final class ScreenHost {
         let store = AppearanceStore(defaults: try #require(UserDefaults(suiteName: "TroveTests.ScreenHost")))
         store.choice = .system
         return store
+    }
+
+    /// Nothing chosen yet, whatever the last screen left.
+    static func freshChoices() -> BrowseChoices {
+        let suite = "TroveTests.ScreenHost.choices"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return BrowseChoices(defaults: defaults)
     }
 
     /// Takes the window down. A test calls it in a `defer`.
@@ -110,6 +128,18 @@ final class ScreenHost {
 
     /// What VoiceOver would find on the screen.
     func elements() async -> [NSObject] { await window.accessibilityElementsAtRest() }
+
+    /// Taps the first element VoiceOver says this of, or whose words start so,
+    /// once it is there.
+    func tap(_ label: String) async throws {
+        var found: NSObject?
+        for _ in 0..<20 where found == nil {
+            let elements = await elements()
+            found = elements.first { $0.accessibilityLabel == label }
+                ?? elements.first { $0.accessibilityLabel?.hasPrefix("\(label), ") == true }
+        }
+        #expect(try #require(found, "nothing says \"\(label)\"").accessibilityActivate())
+    }
 
     /// Types into the screen's first text field, focusing it if it isn't.
     func type(_ text: String) async throws {
@@ -166,6 +196,27 @@ final class ScreenHost {
     private static func menuButtons(in view: UIView) -> [UIButton] {
         ((view as? UIButton).map { $0.menu == nil ? [] : [$0] } ?? []) + view.subviews.flatMap(menuButtons(in:))
     }
+
+    /// What the system's back button does. The button itself takes no activation
+    /// from here.
+    func goBack() throws {
+        func stacks(under controller: UIViewController) -> [UINavigationController] {
+            ((controller as? UINavigationController).map { [$0] } ?? []) + controller.children.flatMap(stacks)
+        }
+        let open = window.rootViewController.map(stacks) ?? []
+        let stack = try #require(open.first { $0.viewControllers.count > 1 && $0.view.window != nil }, "nothing to go back from")
+        stack.popViewController(animated: true)
+    }
+
+    /// The alert that is up, if there is one.
+    var alert: UIAlertController? {
+        var shown = window.rootViewController
+        while let next = shown?.presentedViewController { shown = next }
+        return shown as? UIAlertController
+    }
+
+    /// Whether anything is shown over the screen.
+    var hasSheet: Bool { window.rootViewController?.presentedViewController != nil }
 
     var textField: UITextField? { Self.textField(in: window) }
 
@@ -228,6 +279,7 @@ final class ScreenHost {
         @Bindable var model: Model
         let log: TextRecorder.Log
         let inSheet: Bool
+        let isRecording: Bool
         let content: Content
         let appearanceStore: AppearanceStore
 
@@ -242,8 +294,13 @@ final class ScreenHost {
         }
 
         private var recorded: some View {
-            content
-                .textRenderer(TextRecorder(pass: model.pass, log: log))
+            Group {
+                if isRecording {
+                    content.textRenderer(TextRecorder(pass: model.pass, log: log))
+                } else {
+                    content
+                }
+            }
                 // A view on its way out is still drawn: the word the side
                 // toggle has just replaced would be read as on the screen.
                 .transaction { $0.disablesAnimations = true }
@@ -269,6 +326,8 @@ extension UIWindow {
     }
 
     private func elements(in object: NSObject) -> [NSObject] {
+        // A list keeps the cells of rows that have gone, hidden.
+        if (object as? UIView)?.isHidden == true { return [] }
         if object.isAccessibilityElement { return [object] }
         let count = object.accessibilityElementCount()
         if count != NSNotFound, count > 0 {

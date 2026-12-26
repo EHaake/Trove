@@ -36,17 +36,25 @@ struct ThemeTypography: Sendable, Equatable {
     let figure: Font
     /// A heading.
     let heading: Font
+    /// The name of a section of rows.
+    let sectionHeading: Font
     /// The rating numerals.
     let numeral: Font
     /// A figure in a pair.
     let stat: Font
     /// A row's money.
     let rowFigure: Font
+    /// Money beside a bar, or under a square.
+    let smallFigure: Font
     /// A money field.
     let moneyInput: Font
+    /// The search page's field.
+    let searchInput: Font
 
     /// Supporting lines.
     let italic: Font
+    /// A sentence on a page with nothing else to show yet.
+    let lead: Font
     /// A row's supporting line.
     let rowItalic: Font
     /// The number beside a row.
@@ -59,6 +67,10 @@ struct ThemeTypography: Sendable, Equatable {
     /// Text buttons and links.
     let textButton: Font
     let body: Font
+    /// Small words to choose from, and a category's types.
+    let bodySmall: Font
+    /// Under a chart.
+    let axis: Font
     let chip: Font
     let chipChosen: Font
     let note: Font
@@ -100,11 +112,15 @@ extension ThemeTypography {
         barTitle: font(.serifRegular, size: 18, relativeTo: .subheadline),
         figure: font(.serifDisplay, .figure),
         heading: font(.serifSubhead, .heading),
+        sectionHeading: font(.serifSubhead, .sectionHeading),
         numeral: font(.serifSubhead, size: 27, relativeTo: .title),
         stat: font(.serifSubhead, .stat),
         rowFigure: font(.serifSubhead, .rowFigure),
+        smallFigure: font(.serifSubhead, .smallFigure),
         moneyInput: font(.serifSubhead, size: 19, relativeTo: .title3),
+        searchInput: font(.serifSubhead, size: 22, relativeTo: .title3),
         italic: font(.serifItalic, size: 14.5, relativeTo: .subheadline),
+        lead: font(.serifItalic, size: 17, relativeTo: .body),
         rowItalic: font(.serifItalic, size: 13, relativeTo: .footnote),
         marginNumber: font(.serifItalic, size: 11, relativeTo: .caption2),
         rowTitle: font(.sansMedium, size: 15, relativeTo: .subheadline),
@@ -112,6 +128,8 @@ extension ThemeTypography {
         buttonSmall: font(.sansMedium, size: 13.5, relativeTo: .footnote),
         textButton: font(.sansMedium, size: 14.5, relativeTo: .subheadline),
         body: font(.sansRegular, size: 15, relativeTo: .subheadline),
+        bodySmall: font(.sansRegular, size: 13.5, relativeTo: .footnote),
+        axis: font(.sansRegular, size: 12, relativeTo: .caption),
         chip: font(.sansRegular, size: 14, relativeTo: .subheadline),
         chipChosen: font(.sansMedium, size: 14, relativeTo: .subheadline),
         note: font(.sansRegular, size: 14.5, relativeTo: .subheadline),
@@ -145,8 +163,10 @@ struct SerifRole {
     static let titleLong = SerifRole(font: \.titleLong, size: 36, growsLike: .largeTitle, tracking: -0.022, lineHeight: 1.02, hang: 2)
     static let figure = SerifRole(font: \.figure, size: 36, growsLike: .largeTitle, tracking: -0.012, lineHeight: 1.15)
     static let heading = SerifRole(font: \.heading, size: 25, growsLike: .title, tracking: -0.012, lineHeight: 1.15)
+    static let sectionHeading = SerifRole(font: \.sectionHeading, size: 22, growsLike: .title, tracking: -0.012, lineHeight: 1.15)
     static let stat = SerifRole(font: \.stat, size: 23, growsLike: .title2, tracking: -0.012, lineHeight: 1.15)
     static let rowFigure = SerifRole(font: \.rowFigure, size: 19, growsLike: .title3, tracking: -0.012, lineHeight: 1.2)
+    static let smallFigure = SerifRole(font: \.smallFigure, size: 18, growsLike: .title3, tracking: -0.012, lineHeight: 1.35)
 }
 
 private struct SerifStyle: ViewModifier {

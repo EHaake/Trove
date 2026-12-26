@@ -41,8 +41,6 @@ struct ThemeMetrics: Sendable, Equatable {
     let barRadius: CGFloat
     let checkboxSize: CGFloat
 
-    /// The + button above the tab bar. Its trailing inset is `gutter`.
-    let addButtonBottom: CGFloat
     /// Under an empty state, so it sits a little above the true center.
     let emptyStateFoot: CGFloat
 
@@ -80,7 +78,6 @@ extension ThemeMetrics {
         barHeight: 5,
         barRadius: 3,
         checkboxSize: 24,
-        addButtonBottom: 24,
         emptyStateFoot: 48,
         curve: .timingCurve(0.2, 0.7, 0.2, 1, duration: 0.2)
     )

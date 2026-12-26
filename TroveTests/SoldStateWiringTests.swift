@@ -279,8 +279,8 @@ struct SoldStateWiringTests {
     /// green for it itself or names a colour literal. What is actually drawn is
     /// `GainOrLossTests`' business.
     ///
-    /// Every surface on the list now exists — the Sold mark, the Dashboard's
-    /// card and the Sold side's summary line; the row takes no color — so none
+    /// Every surface on the list now exists — the Sold mark and the Sold
+    /// side's summary line; the row takes no color — so none
     /// of them is skipped by name any more (T017a/B2). A path that can't be
     /// read throws out of `SourceScan.production` instead of being passed
     /// over, and the `#require` below is the second lock: it records what was
@@ -289,7 +289,6 @@ struct SoldStateWiringTests {
     @Test func everySoldSurfaceTakesItsColourFromTheOneRule() throws {
         let surfaces = [
             "Trove/Views/Items/SoldMark.swift",
-            "Trove/Views/Dashboard/SoldCard.swift",
             "Trove/Views/Items/ItemListView.swift",
         ]
         var scanned: [String] = []

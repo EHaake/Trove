@@ -206,11 +206,13 @@ struct SettingsWiringTests {
         "Trove/Views/Wishlist/WishlistView.swift",
     ]
 
-    /// The screens that reach Settings — both lists, since 013 Amendment A
-    /// the root Dashboard, and since 009 Amendment A the Plans tab (G32).
+    private nonisolated static let collection = "Trove/Views/Collection/CollectionView.swift"
+
+    /// The screens that reach Settings — both lists, Collection, and since 009
+    /// Amendment A the Plans tab (G32).
     /// `everyTabsRootReachesSettings` holds every tab's root to membership.
     private nonisolated static let settingsHosts = lists + [
-        "Trove/Views/Dashboard/DashboardView.swift",
+        collection,
         "Trove/Views/Plans/PlansView.swift",
     ]
 
@@ -247,10 +249,11 @@ struct SettingsWiringTests {
     /// `struct <Name>: View` declaration, and must be a Settings host (so the
     /// sheet and threading tests above run over it), and draw exactly one
     /// `OverflowMenu(` — in its `overflowControl` — whose content writes
-    /// `isShowingSettings = true` (`018` plan §2, G9). Which screen composes
+    /// `isShowingSettings = true` (`018` plan §2, G9). Collection has a button
+    /// for it in its header instead. Which screen composes
     /// what is a view-body fact no view model can observe — the
     /// `MenuPolicyTests` shape; the behavioural half is the UI test that opens
-    /// Settings from all four tabs.
+    /// Settings from every tab.
     /// Mutations (T019): Plans' bespoke "…" badge removed → red; `PlansView`
     /// taken out of `settingsHosts` → red; the Plans tab's root swapped for
     /// `SellPlanView(…)` in `ContentView` → red. Rewritten at `018` T005 for
@@ -275,6 +278,12 @@ struct SettingsWiringTests {
             let code = try SourceScan.production(path)
 
             #expect(Self.settingsHosts.contains(path), "\(root) is a tab's root but not a Settings host (\(path))")
+            if path == Self.collection {
+                let buttons = SourceScan.closureBodies(after: "private var settingsButton: some View", in: code)
+                #expect(buttons.count == 1 && buttons[0].contains("Button { isShowingSettings = true }"), "Collection's Settings button opens nothing: \(buttons)")
+                #expect(code.ranges(of: "settingsButton").count == 2, "Collection doesn't draw its one Settings button once")
+                continue
+            }
             #expect(
                 code.ranges(of: "OverflowMenu(").count == 1,
                 "\(root) draws \(code.ranges(of: "OverflowMenu(").count) \"…\" menus, expected exactly 1"

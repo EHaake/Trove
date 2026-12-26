@@ -47,9 +47,9 @@ struct ThemeColors: Sendable {
     let brassFill: Color
     let neutralFill: Color
 
-    /// A gear drawing's ground and its lines. Only `GearDrawingView` draws them.
-    let tile: Color
-    let drawing: Color
+    /// A gear drawing's ground and its lines, for each category. `CategoryTints`
+    /// says which a category has, and only `GearDrawingView` draws them.
+    let tints: [CategoryTint: (tile: Color, line: Color)]
 
     /// The category bar's swatches, in assignment order: brass and two paler
     /// steps of it. Every later category takes `label`. Green and red stay out,
@@ -93,8 +93,17 @@ extension ThemeColors {
         brassFill: Color(hex: "#86581A"),
         neutralFill: Color(hex: "#6A6153"),
 
-        tile: Color(hex: "#383024"),
-        drawing: Color(hex: "#DDB87A"),
+        tints: [
+            .brass: (tile: Color(hex: "#383024"), line: Color(hex: "#DDB87A")),
+            .slate: (tile: Color(hex: "#2E333A"), line: Color(hex: "#A9BCD8")),
+            .green: (tile: Color(hex: "#2D362B"), line: Color(hex: "#A3CBA8")),
+            .teal: (tile: Color(hex: "#263737"), line: Color(hex: "#82C6C8")),
+            .rose: (tile: Color(hex: "#392D31"), line: Color(hex: "#DBAEBD")),
+            .plum: (tile: Color(hex: "#312D39"), line: Color(hex: "#C9AFE5")),
+            .olive: (tile: Color(hex: "#39372A"), line: Color(hex: "#CDD096")),
+            .clay: (tile: Color(hex: "#3F302C"), line: Color(hex: "#E0A68E")),
+            .neutral: (tile: Color(hex: "#302D28"), line: Color(hex: "#B8AE9D")),
+        ],
 
         categorySwatches: [Color(hex: "#DBA850"), Color(hex: "#A07A3B"), Color(hex: "#6E5730")]
     )
@@ -122,8 +131,17 @@ extension ThemeColors {
         brassFill: Color(hex: "#86581A"),
         neutralFill: Color(hex: "#6A6153"),
 
-        tile: Color(hex: "#F4E8D3"),
-        drawing: Color(hex: "#7A4E14"),
+        tints: [
+            .brass: (tile: Color(hex: "#F4E8D3"), line: Color(hex: "#7A4E14")),
+            .slate: (tile: Color(hex: "#E7E9EA"), line: Color(hex: "#44566F")),
+            .green: (tile: Color(hex: "#E6ECDF"), line: Color(hex: "#3F6246")),
+            .teal: (tile: Color(hex: "#D9ECE9"), line: Color(hex: "#0C6166")),
+            .rose: (tile: Color(hex: "#F3E3E6"), line: Color(hex: "#7E475A")),
+            .plum: (tile: Color(hex: "#E9E4F2"), line: Color(hex: "#644B76")),
+            .olive: (tile: Color(hex: "#E6E7D0"), line: Color(hex: "#5B5813")),
+            .clay: (tile: Color(hex: "#F5E1D6"), line: Color(hex: "#8E4E3D")),
+            .neutral: (tile: Color(hex: "#F4EEE4"), line: Color(hex: "#6A6153")),
+        ],
 
         categorySwatches: [Color(hex: "#86581A"), Color(hex: "#B98B4C"), Color(hex: "#DDC08E")]
     )

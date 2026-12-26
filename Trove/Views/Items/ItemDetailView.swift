@@ -21,8 +21,16 @@ struct ItemDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
-    init(modelContext: ModelContext, itemID: UUID) {
-        _viewModel = State(initialValue: ItemDetailViewModel(modelContext: modelContext, itemID: itemID))
+    /// - Parameters:
+    ///   - row: which stored item, as two can share an id.
+    ///   - saveContext: the view model's own, for a test whose store refuses.
+    init(
+        modelContext: ModelContext, itemID: UUID, row: PersistentIdentifier? = nil,
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
+    ) {
+        _viewModel = State(initialValue: ItemDetailViewModel(
+            modelContext: modelContext, itemID: itemID, row: row, saveContext: saveContext
+        ))
     }
 
     var body: some View {
@@ -121,6 +129,7 @@ struct ItemDetailView: View {
             Text(ItemDeleteCopy.message(isSold: viewModel.item?.isSold ?? false,
                                         picturesACompletedPlan: viewModel.picturesACompletedPlan))
         }
+        .refusedDeleteAlert(of: viewModel.item?.name, reason: $viewModel.deleteFailureMessage)
         .onAppear(perform: viewModel.load)
     }
 
@@ -345,6 +354,7 @@ struct ItemDetailView: View {
         PhotoCarousel(
             photos: viewModel.photos,
             drawing: .matching(categoryPath: item.categoryPath, name: item.name),
+            categoryPath: item.categoryPath,
             selectedIndex: $selectedPhotoIndex,
             isSold: viewModel.isSold
         )

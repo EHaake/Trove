@@ -97,6 +97,69 @@ struct ItemDetailViewModelTests {
         #expect(try context.fetch(FetchDescriptor<Item>()).isEmpty)
     }
 
+    /// Of two that share an id, the page holds and deletes the one it was opened
+    /// on. That one gone, it doesn't turn to the other.
+    @Test(arguments: ["Synced", "Imported"])
+    func thePageIsOfTheRowThatWasOpened(chosen: String) throws {
+        let context = try makeInMemoryContext()
+        let twins = ["Synced", "Imported"].map { Item(name: $0) }
+        twins[1].id = twins[0].id
+        twins.forEach(context.insert)
+        try context.save()
+        let opened = try #require(twins.first { $0.name == chosen })
+
+        let viewModel = ItemDetailViewModel(modelContext: context, itemID: opened.id, row: opened.persistentModelID)
+        viewModel.load()
+        #expect(viewModel.item?.name == chosen)
+        #expect(viewModel.delete())
+        viewModel.load()
+        #expect(viewModel.item == nil && viewModel.hasLoaded)
+        #expect(try context.fetch(FetchDescriptor<Item>()).map(\.name) == ["Synced", "Imported"].filter { $0 != chosen })
+    }
+
+    /// The page says why, goes on with the same item, and leaves nothing for a
+    /// later save to carry out. The next try works.
+    @Test func aRefusedDeleteIsUndoneAndSaysSo() throws {
+        struct Refused: LocalizedError { var errorDescription: String? { "The store refused." } }
+        let container = try makeInMemoryContainer()
+        let setup = ModelContext(container)
+        let made = Item(name: "Blues Junior", photos: [Photo(imageData: Data([0x01]), source: .device)])
+        made.setCurrentValue(54_000, at: .now)
+        let plan = WishlistItem(name: "Leica M6"), from = WishlistItem(name: "Bought from")
+        for wish in [plan, from] { setup.insert(wish) }
+        setup.insert(made)
+        plan.plannedSaleItems = [made]
+        from.boughtItem = made
+        try seedMarketRows(for: made.id, in: setup)
+        try setup.save()
+
+        // Fetched, so nothing is loaded: the state a delete in the app starts from.
+        let context = ModelContext(container)
+        var refuses = true
+        let viewModel = ItemDetailViewModel(modelContext: context, itemID: made.id, saveContext: { context in
+            if refuses { throw Refused() }
+            try context.save()
+        })
+        viewModel.load()
+        #expect(!viewModel.delete())
+
+        #expect(viewModel.deleteFailureMessage == "Nothing was changed. The store refused.")
+        #expect(!context.hasChanges)
+        try context.save()
+        #expect(try marketRowsRemain(for: made.id, in: container))
+        let elsewhere = ModelContext(container)
+        for item in [viewModel.item, try elsewhere.fetch(FetchDescriptor<Item>()).first] {
+            let item = try #require(item)
+            #expect(item.name == "Blues Junior" && item.boughtFromWishlistItem?.name == "Bought from")
+            #expect(item.plannedForWishlistItems?.map(\.name) == ["Leica M6"])
+            #expect(item.photos?.map(\.imageData) == [Data([0x01])] && item.valueHistory?.count == 1)
+        }
+
+        refuses = false
+        #expect(viewModel.delete() && viewModel.deleteFailureMessage == nil)
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<Item>()) == 0)
+    }
+
     @Test func deleteLeavesOtherItemsAlone() throws {
         let context = try makeInMemoryContext()
         let doomed = Item(name: "Fender Telecaster", categoryPath: "Music/Guitars")

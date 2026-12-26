@@ -1,11 +1,7 @@
 import SwiftUI
 
 /// A row in a list: its content, a rule that stops short of the right edge,
-/// and its number in the margin (`025` plan §3), two digits at least.
-///
-/// Its leading edge is the screen's gutter. The number hangs to the left of
-/// that edge, so whatever holds the row has to leave the gutter empty and not
-/// clip it.
+/// and its number in the margin (`025` plan §3).
 struct RuledRow<Content: View>: View {
     /// The row's place in the list as shown, or nil in a list without numbers.
     let number: Int?
@@ -15,56 +11,17 @@ struct RuledRow<Content: View>: View {
     @ViewBuilder let content: Content
 
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// From the content's edge back to the left of the number's room.
-    private let numberOutset: CGFloat = 21
-    private let numberWidth: CGFloat = 15
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            // The margin has no room for a number anyone could read at these
-            // sizes, so it takes a line of its own.
-            if typeSize.isAccessibilitySize, let number {
-                numeral(number)
-            }
-            content
-        }
-        .padding(.vertical, isSlim ? 9 : theme.metrics.rowPadding)
-        .frame(maxWidth: .infinity, minHeight: isSlim ? 58 : theme.metrics.rowMinHeight, alignment: .leading)
-        // With no card behind it, the space between a row's texts would take
-        // no tap.
-        .contentShape(Rectangle())
-        // An overlay takes no room, so no number can push the content.
-        .overlay(alignment: Alignment(horizontal: .leading, vertical: .rowNumber)) {
-            if !typeSize.isAccessibilitySize, let number {
-                numeral(number)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.2)
-                    .frame(width: numberWidth, alignment: .trailing)
-                    .offset(x: -numberOutset)
-            }
-        }
-        .rowRule(isLast: isLast)
+        content
+            .marginNumber(number)
+            .padding(.vertical, isSlim ? 9 : theme.metrics.rowPadding)
+            .frame(maxWidth: .infinity, minHeight: isSlim ? 58 : theme.metrics.rowMinHeight, alignment: .leading)
+            // With no card behind it, the space between a row's texts would take
+            // no tap.
+            .contentShape(Rectangle())
+            .rowRule(isLast: isLast)
     }
-
-    /// Hidden from VoiceOver, because it says nothing about the item.
-    private func numeral(_ number: Int) -> some View {
-        Text(verbatim: number < 10 ? "0\(number)" : "\(number)")
-            .font(theme.typography.marginNumber)
-            .foregroundStyle(theme.colors.brass)
-            .accessibilityHidden(true)
-    }
-}
-
-extension VerticalAlignment {
-    private enum RowNumber: AlignmentID {
-        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
-    }
-
-    /// Where a row's number stands: its middle, unless its content says
-    /// otherwise.
-    static let rowNumber = VerticalAlignment(RowNumber.self)
 }
 
 extension View {
@@ -128,7 +85,7 @@ struct StackingRow<Content: View>: View {
             ForEach([1, 12, 1284], id: \.self) { number in
                 RuledRow(number: number, isLast: number == 1284) {
                     StackingRow(spacing: Theme.dark.metrics.rowGap) {
-                        RowThumbnail(photos: [], drawing: .lens)
+                        RowThumbnail(photos: [], drawing: .lens, categoryPath: "Photography")
                         Text("Leica Noctilux-M 50mm f/0.95 ASPH.")
                             .font(Theme.dark.typography.rowTitle)
                             .frame(maxWidth: .infinity, alignment: .leading)

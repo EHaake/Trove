@@ -50,7 +50,7 @@ struct ValueHistoryUpgradeTests {
     private func itemsCSV(in container: ModelContainer) throws -> Data {
         let items = try ModelContext(container).fetch(FetchDescriptor<Item>())
         let owned = items.filter { !$0.isSold }.sorted(by: ManualOrderHelper.areInCustomOrder)
-        let sold = items.filter(\.isSold).sorted(by: ItemListViewModel.areInSoldOrder)
+        let sold = items.filter(\.isSold).sorted(by: SaleOrder.newestFirst)
         let table = ExportSchema.itemsTable((owned + sold).map { ItemExportRecord(item: $0) }, timeZone: utc)
         return Data(CSVWriter.write(table).utf8)
     }

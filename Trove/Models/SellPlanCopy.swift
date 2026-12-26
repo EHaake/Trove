@@ -23,6 +23,16 @@ nonisolated enum SellPlanCopy {
     static let completed = "Completed"
     static let sideSwitchLabel = "Active or completed"
 
+    // MARK: - Starting one from +
+
+    static let startPlan = "Start a plan"
+    static let addWish = "Add a wish"
+    static let startTitle = "What are you saving for?"
+    /// True with no wish at all, and with a plan for every one.
+    static let startNeedsAWish = "A plan starts from a wish that doesn't have one yet."
+    /// Only for a save that was rolled back.
+    static let startFailed = "Something went wrong saving the plan. Nothing was changed."
+
     // MARK: - The wanted item's entry point
 
     static let createPlan = "Create a sell plan"

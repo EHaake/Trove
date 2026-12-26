@@ -24,7 +24,7 @@ struct PhotoCarouselTests {
     private static let renderWidth: CGFloat = 320
 
     private func carousel(_ photos: [Photo]) -> some View {
-        PhotoCarousel(photos: photos, drawing: .range, selectedIndex: .constant(0))
+        PhotoCarousel(photos: photos, drawing: .range, categoryPath: "Photography", selectedIndex: .constant(0))
             .frame(width: Self.renderWidth)
     }
 
@@ -82,7 +82,7 @@ struct PhotoCarouselTests {
         let photos = try (0..<3).map { Photo(imageData: try makePNG(white: white), sortOrder: $0) }
         let host = try ScreenHost(over: makeInMemoryContainer(), height: 400) {
             VStack {
-                PhotoCarousel(photos: photos, drawing: .range, selectedIndex: .constant(0))
+                PhotoCarousel(photos: photos, drawing: .range, categoryPath: "Photography", selectedIndex: .constant(0))
                 Text("Contax T2")
             }
         }
@@ -126,8 +126,9 @@ struct PhotoCarouselTests {
     @Test(arguments: [false, true], [false, true])
     func anEmptyFrameIsADrawingOnItsTile(isDark: Bool, isSold: Bool) throws {
         let theme: Theme = isDark ? .dark : .light
+        let brass = try #require(theme.colors.tints[.brass])
         let frame = try Drawing(
-            PhotoCarousel(photos: [], drawing: .range, selectedIndex: .constant(0), isSold: isSold)
+            PhotoCarousel(photos: [], drawing: .range, categoryPath: "Photography", selectedIndex: .constant(0), isSold: isSold)
                 .frame(width: Self.renderWidth),
             theme, .large
         )
@@ -135,7 +136,7 @@ struct PhotoCarouselTests {
         #expect(frame.size == CGSize(width: Self.renderWidth, height: height))
 
         let tile = frame.pixel(atX: 160, y: 8)
-        #expect(Perceptual.distance(tile, theme.colors.tile) < 0.004, "the frame is \(tile)")
+        #expect(Perceptual.distance(tile, brass.tile) < 0.004, "the frame is \(tile)")
         #expect(frame.pixel(atX: 0.2, y: height / 2) == tile, "the frame has an outline")
         // 2.8 pt in from both edges is outside a 12 pt corner and inside an 8,
         // so a smaller corner or a card behind the frame would show there.
@@ -145,7 +146,7 @@ struct PhotoCarouselTests {
 
         // The line under the camera's top plate, at 51 of 120, from side to side.
         let (width, strength): (CGFloat, Double) = isSold ? (240, 0.6) : (286, 1)
-        let color = GearDrawingAssetTests.blend(theme.colors.drawing, [strength], over: theme.colors.tile)
+        let color = GearDrawingAssetTests.blend(brass.line, [strength], over: brass.tile)
         let y = height / 2 + (51 - 60) * width / 160
         let line = stride(from: CGFloat(0), to: Self.renderWidth, by: 1 / 3)
             .filter { GearDrawingAssetTests.difference(frame.pixel(atX: $0, y: y), color) <= 3 }
@@ -161,7 +162,7 @@ struct PhotoCarouselTests {
         let corrupt = Photo(imageData: Data([0xDE, 0xAD, 0xBE, 0xEF]))
         let host = try ScreenHost(over: makeInMemoryContainer(), height: 400) {
             VStack {
-                PhotoCarousel(photos: [corrupt], drawing: .range, selectedIndex: .constant(0))
+                PhotoCarousel(photos: [corrupt], drawing: .range, categoryPath: "Photography", selectedIndex: .constant(0))
                 Text("Contax T2")
             }
         }
@@ -169,8 +170,9 @@ struct PhotoCarouselTests {
         host.set(.large)
         _ = try await host.texts(awaiting: ["Contax T2"])
         let picture = try Drawing(host.picture())
-        #expect(picture.box(of: ThemeColors.light.tile, within: 0.004)?.height == 236)
-        #expect(picture.box(of: ThemeColors.light.drawing) != nil, "no drawing in its place")
+        let brass = try #require(ThemeColors.light.tints[.brass])
+        #expect(picture.box(of: brass.tile, within: 0.004)?.height == 236)
+        #expect(picture.box(of: brass.line) != nil, "no drawing in its place")
     }
 
     /// The badge region: the top-leading corner of the hero, where the

@@ -47,7 +47,7 @@ struct ItemListSidesWiringTests {
         let given = try body(of: "private var soldRows: some View")
         #expect(given.contains("items: viewModel.soldItems"), "the Sold rows are built from something other than `soldItems`")
         #expect(given.contains("openPage: openPage(of:)"), "a sold row doesn't open its item's page")
-        #expect(try body(of: "private func openPage(of item: Item)").contains("router.itemsPath.append(item.id)"))
+        #expect(try body(of: "private func openPage(of item: Item)").contains("router.collectionPath.append(.piece(item.id, row: item.persistentModelID))"))
         let sold = try body(of: "var body: some View", in: Self.soldRows)
         #expect(sold.contains("SoldItemRow("), "the Sold side doesn't compose SoldItemRow")
         #expect(sold.contains(".onTapGesture { openPage(item) }"), "a sold row doesn't open its item's page")
@@ -58,13 +58,11 @@ struct ItemListSidesWiringTests {
     /// model's rule rather than the side; the search field and the sort control
     /// are each composed once and both sit inside it; the sort control is one
     /// `SortMenu` per side, each writing its own selection, the Owned one
-    /// alone carrying the manual order (`018` G6); and `apply` writes nothing
-    /// before it has crossed to the side it is narrowing.
+    /// alone carrying the manual order (`018` G6).
     ///
     /// Mutations: put a `viewModel.side == .owned` clause back on either gate
     /// → red (the gate count and the no-side-in-the-header expectation);
-    /// move `viewModel.searchText = ""` back above `switch request` → red
-    /// (the pre-switch span); `manualOrder:` on the Sold menu → red; the
+    /// `manualOrder:` on the Sold menu → red; the
     /// Sold menu writing `viewModel.sortOrder` → red (T001); the Sold menu
     /// writing both orders → red (T004).
     @Test func oneNarrowingGateCoversBothSidesAndEachSideBringsItsOwnSort() throws {
@@ -156,17 +154,6 @@ struct ItemListSidesWiringTests {
         #expect(
             soldSelect.contains("viewModel.soldSortOrder = $0") && !soldSelect.contains("viewModel.sortOrder"),
             "the Sold menu writes something other than the Sold side's order: \(soldSelect)"
-        )
-
-        // Nothing in `apply` runs before the switch: a clear up here would
-        // reach the Sold side's query on the way to an Owned request (Q3).
-        let apply = try body(of: "private func apply(_ request: AppRouter.ItemsRequest?)")
-        let guardEnd = try #require(apply.range(of: "guard let request"), "`apply` no longer guards its request — wrong span?")
-        let switchStart = try #require(apply.range(of: "switch request"), "`apply` no longer switches on the request — wrong span?")
-        let before = apply[guardEnd.upperBound..<switchStart.lowerBound]
-        #expect(
-            !before.contains("viewModel."),
-            "`apply` writes to the view model before it knows which side the request is for: \(before)"
         )
     }
 
@@ -330,45 +317,10 @@ struct ItemListSidesWiringTests {
         #expect(branch.contains("emptyState(reason)"), "the empty-state branch no longer shows the empty state — wrong span?")
     }
 
-    /// The Dashboard's Sold card lands here, and the side carries no
-    /// narrowing to ask for: one call, nothing else in the case.
-    @Test func theSoldRequestIsExactlyOneShowCall() throws {
-        let apply = try body(of: "private func apply(_ request: AppRouter.ItemsRequest?)")
-
-        let marker = try #require(apply.range(of: "case .sold:"), "`apply` no longer handles the Sold request")
-        // The `.sold` case is written last, so its statements run to the
-        // switch's own closing brace.
-        let rest = apply[marker.upperBound...]
-        let end = try #require(rest.firstIndex(of: "}"), "the switch in `apply` never closes")
-        let statements = rest[..<end].trimmingCharacters(in: .whitespacesAndNewlines)
-
-        #expect(
-            statements == "viewModel.show(.sold)",
-            "the Sold request does more (or less) than one `show(.sold)`: \(statements)"
-        )
-
-        // Its two neighbours cross to the Owned side *before* writing the
-        // narrowing they came to set (plan Q15).
-        for request in ["case .category(let path):", "case .unvalued:"] {
-            let start = try #require(apply.range(of: request), "`apply` no longer handles \(request)")
-            let branch = apply[start.upperBound...]
-            let show = try #require(branch.range(of: "viewModel.show(.owned)"), "\(request) doesn't cross to the Owned side")
-            let write = try #require(
-                branch.range(of: "viewModel.categoryFilter"),
-                "\(request) no longer sets the category filter — wrong span?"
-            )
-            #expect(
-                show.upperBound < write.lowerBound,
-                "\(request) writes its narrowing before `show(.owned)`, which would clear it again"
-            )
-        }
-    }
-
     // MARK: - The summary and the empty state
 
     /// The line above the Sold rows is the view model's — the same
-    /// `SaleTotals` the Dashboard card reads (criterion 7's "its summary
-    /// matches the card"), never a sum composed here.
+    /// `SaleTotals` the exports read, never a sum composed here.
     @Test func theSoldSideReadsTheViewModelsSummaryLine() throws {
         let meta = try body(of: "private var metaLine: some View")
 
@@ -430,7 +382,7 @@ struct ItemListSidesWiringTests {
 
         #expect(state.contains("SaleCopy.everythingSoldDetail"), "the everything-sold state types its own detail line")
         #expect(state.contains(".asset(\"TabItems\")"), "the everything-sold state doesn't carry the Items mark")
-        #expect(state.contains("isAddingItem = true"), "the everything-sold state offers no way to add something new")
+        #expect(state.contains("router.adding = .piece("), "the everything-sold state offers no way to add something new")
     }
 
     // MARK: - The control itself

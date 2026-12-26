@@ -188,7 +188,8 @@ struct MarketCandidateCard: View {
                 image.resizable().scaledToFill()
             } else if candidate.imageURL == nil || phase.error != nil {
                 GearDrawingView(
-                    drawing: .matching(categoryPath: "", name: candidate.title), size: theme.metrics.thumbnailSize.width
+                    drawing: .matching(categoryPath: "", name: candidate.title), categoryPath: "",
+                    size: theme.metrics.thumbnailSize.width
                 )
             } else {
                 theme.colors.soft

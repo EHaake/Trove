@@ -390,6 +390,9 @@ actually useful once the app is in daily use.
   Collection, leaving Collection, Wishlist and Plans, and puts the + button beside the bar.
   Icons, if any, are a spec of their own after that, in the style of
   `design/elements/025-new-look/illustrations/`.
+- **Redesign stage 6: two links to a piece** — added 2026-12-25 while planning `026`. From a
+  sell plan to a piece on it, and from a bought wish to the piece it became. Neither exists
+  today; they belong with stage 6's Wishlist and Plans pages.
 - **Reverb matches and refreshes fail** — found 2026-12-24 at `025`'s device pass, in merged
   code; its own branch (`fix/reverb-product-address`). Reverb now answers 404 at
   `/api/comparison_shopping_pages/{id}`, which `ReverbMarketService.product(id:)` asks for, so a
@@ -437,10 +440,8 @@ actually useful once the app is in daily use.
      Save again and let it succeed. `WishlistFormViewModel.save` makes and inserts a
      second `WishlistItem` beside the pending first, and both are stored. Read from the
      code, not run. `016` fixed the same case in the item form; copy that.
-  3. **A refused delete that happens later.** Delete from an item's or an entry's own
-     page and have the save refused; then make any change that saves. The delete goes
-     through with it (`ItemDetailViewModel.delete`, `WishlistDetailViewModel.delete`).
-     Read from the code, not run.
+  3. **A refused delete that happened later.** Fixed in `026`: a delete refused on an
+     item's or an entry's own page is undone, and an alert says why.
 
   A bare `rollback()` isn't enough everywhere: `toggle` and `move` change what is on
   screen before saving, so they must also reload, and anything that rolls back must
@@ -448,8 +449,10 @@ actually useful once the app is in daily use.
   **Partly fixed in `025`**: the wishlist form now undoes a refused save, so number 2
   is gone, and the form no longer leaves its own change pending. `toggle` and `move`
   still do, and show no message. Because the form now rolls back, the stop in number 1 may come at the
-  second refusal instead of the third; that is from reading, not tried. Number 3 stands. A refused
-  Keep or wanted level, set on a page, is the same kind: silent, and left pending.
+  second refusal instead of the third; that is from reading, not tried. **What remains** is number 1,
+  and a refused Keep or wanted level set on a page, which is the same kind: silent, and left pending.
+  Delete on a page now rolls back too, so it is one more place where that stop could come (from
+  reading, not tried).
 - **`007-auto-categorization`** — Suggest a category path from a photo
   instead of typing it. The category field being a plain string path
   (not a fixed enum) since `001` is what keeps this a pure addition.

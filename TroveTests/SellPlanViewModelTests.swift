@@ -929,7 +929,7 @@ struct SellPlanSalesTests {
         #expect(viewModel.candidates.isEmpty)
     }
 
-    /// Most recent sale first — `ItemListViewModel.areInSoldOrder`, the Sold
+    /// Most recent sale first — `SaleOrder.newestFirst`, the Sold
     /// side's comparator, not a second one written here.
     @Test func soldItemsReadMostRecentSaleFirst() throws {
         let context = try makeInMemoryContext()

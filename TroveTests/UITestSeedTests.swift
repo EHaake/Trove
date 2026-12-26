@@ -222,7 +222,7 @@ struct UITestSeedTests {
         let seeded = try seedSold()
 
         #expect(seeded.items.count == 3)
-        let sold = seeded.items.values.filter(\.isSold).sorted(by: ItemListViewModel.areInSoldOrder)
+        let sold = seeded.items.values.filter(\.isSold).sorted(by: SaleOrder.newestFirst)
         #expect(sold.map(\.name) == ["Telecaster", "Blues Junior"], "the Sold side's order is most recent first")
         #expect(seeded.items["Leica M6"]?.sale == nil, "the owned item must not be sold")
 
@@ -697,7 +697,131 @@ struct UITestSeedTests {
         }
     }
 
+    // MARK: - 026, ninety pieces and five hundred
+
+    /// Mutation: gate either on the arguments alone, and the two stores on disk
+    /// go red.
+    @Test func bothCollectionSeedsTakeTheInMemoryStoreAndTheirOwnArgument() {
+        let others = ["-uiTesting", UITestSeed.argument, UITestSeed.soldArgument, UITestSeed.plansArgument, UITestSeed.sharedIDArgument, UITestSeed.importArgument, UITestSeed.lookArgument]
+        let seeds: [(argument: String, isAsked: (StorageMode, [String]) -> Bool)] = [
+            ("-seedCollection", UITestSeed.shouldSeedCollection(mode:arguments:)),
+            ("-seedCollectionLarge", UITestSeed.shouldSeedLargeCollection(mode:arguments:)),
+        ]
+        let everyFlag = others + seeds.map(\.argument)
+
+        for (index, seed) in seeds.enumerated() {
+            let other = seeds[1 - index].argument
+            #expect(seed.isAsked(.ephemeral, ["-uiTesting", seed.argument]))
+            #expect(!seed.isAsked(.cloudKit, everyFlag), "a synced store would be seeded with example data")
+            #expect(!seed.isAsked(.localOnly, everyFlag), "an on-disk store would be seeded with example data")
+            #expect(!seed.isAsked(.ephemeral, others + [other]), "another seed's argument must not fire \(seed.argument)")
+
+            let own = ["-uiTesting", seed.argument]
+            #expect(!UITestSeed.shouldSeed(mode: .ephemeral, arguments: own))
+            #expect(!UITestSeed.shouldSeedSold(mode: .ephemeral, arguments: own))
+            #expect(!UITestSeed.shouldSeedPlans(mode: .ephemeral, arguments: own))
+            #expect(!UITestSeed.shouldSeedSharedID(mode: .ephemeral, arguments: own))
+            #expect(!UITestSeed.shouldSeedImport(mode: .ephemeral, arguments: own))
+            #expect(!UITestSeed.shouldSeedLook(mode: .ephemeral, arguments: own))
+        }
+    }
+
+    @Test func theCollectionSeedHoldsNinetyPiecesInSevenCategories() throws {
+        let context = try seedCollection(UITestSeed.collection)
+        let items = try context.fetch(FetchDescriptor<Item>())
+        let owned = items.filter { !$0.isSold }
+        let sold = items.filter(\.isSold)
+        #expect(owned.count == 90)
+        #expect(sold.count == 12)
+        #expect(Set(items.map(\.name)).count == 102)
+
+        let places = owned.map { CategoryPlace(path: $0.categoryPath) }
+        let types = Dictionary(grouping: places, by: \.categoryKey).mapValues { Set($0.map(\.typeKey)).count }
+        #expect(Set(types.keys) == ["photo", "audio", "instruments", "microphones", "displays", "pc components", "computers"])
+        #expect(types.values.allSatisfy { (2...3).contains($0) })
+        #expect(owned.contains { $0.categorySegments.count == 3 })
+        #expect(owned.contains { $0.categoryPath.first?.isLowercase == true }, "one spelled in lower case")
+
+        let unvalued = owned.filter { $0.currentValueCents == nil }
+        #expect(unvalued.count == 6)
+        #expect(unvalued.filter { !$0.valueEntries.isEmpty }.count == 1, "one of them cleared")
+        #expect(Set(owned.map(\.desireToKeep)) == Set(1...5))
+        #expect(Set(owned.map(\.condition)) == Set(Condition.allCases))
+        #expect(owned.contains { ($0.valueDeltaCents ?? 0) > 0 } && owned.contains { ($0.valueDeltaCents ?? 0) < 0 })
+        #expect(sold.contains { ($0.saleOutcome?.deltaCents ?? 0) > 0 } && sold.contains { ($0.saleOutcome?.deltaCents ?? 0) < 0 })
+
+        let drawn = owned.filter { ($0.photos ?? []).isEmpty }
+            .map { GearDrawing.matching(categoryPath: $0.categoryPath, name: $0.name) }
+        #expect(Set(drawn).count >= 15, "the drawings differ")
+        #expect(items.flatMap { $0.photos ?? [] }.count == 6)
+    }
+
+    /// Nothing in the example is dated in an order the app couldn't write.
+    @Test func theCollectionSeedsDatesAreInOrder() throws {
+        let items = try seedCollection(UITestSeed.collection).fetch(FetchDescriptor<Item>())
+        let bought = items.map(\.purchaseDate)
+        let first = try #require(bought.min())
+        let latest = try #require(bought.max())
+        #expect(first < now - 9 * 365 * day)
+        #expect(latest > now - 30 * day)
+        for item in items {
+            let boughtOn = ExportSchema.day(from: item.purchaseDate)
+            let last = ExportSchema.day(from: item.soldDate ?? now)
+            let entries = item.valueEntries
+            #expect(entries.allSatisfy { $0.day >= boughtOn && $0.day <= last }, "\(item.name)")
+            #expect(entries.last?.valueCents == item.currentValueCents, "\(item.name)")
+            #expect(entries.isEmpty || (2...6).contains(entries.count), "\(item.name) has \(entries.count)")
+            #expect(boughtOn < last, "\(item.name)")
+        }
+    }
+
+    @Test func theCollectionSeedHasFiveWishesAndThreePlans() throws {
+        let entries = try seedCollection(UITestSeed.collection).fetch(FetchDescriptor<WishlistItem>())
+        let wishes = entries.filter { !$0.isBought }
+        #expect(wishes.count == 5)
+        #expect(Set(wishes.map(\.desireToOwn)) == [1, 2, 3])
+
+        let active = wishes.filter(\.hasSellPlan)
+        #expect(active.count == 2)
+        #expect(active.allSatisfy { ($0.plannedSaleItems ?? []).count == 2 })
+        #expect(active.flatMap { $0.itemsSoldToward ?? [] }.map(\.name) == ["Gibson ES-335"])
+
+        let completed = try #require(entries.first { $0.isBought })
+        #expect(entries.count == 6)
+        #expect(completed.hasSellPlan)
+        #expect(Set((completed.itemsSoldToward ?? []).map(\.name)) == ["Contax G2", "Focal Clear"])
+        #expect(completed.boughtItem?.name == completed.name)
+        #expect(completed.boughtItem?.currentValueCents == 172_500)
+    }
+
+    @Test func theLargeCollectionHasFiveHundredPiecesAndSixtyLargePhotos() throws {
+        let context = try seedCollection(UITestSeed.largeCollection)
+        let items = try context.fetch(FetchDescriptor<Item>())
+        #expect(items.filter { !$0.isSold }.count == 500)
+        #expect(Set(items.map(\.name)).count == items.count, "every copy is renamed")
+        #expect(try context.fetchCount(FetchDescriptor<WishlistItem>()) == 6)
+
+        // The six small ones are the ninety's own.
+        let photos = items.flatMap { $0.photos ?? [] }
+        #expect(photos.count == 66)
+        let sizes = try photos.map { photo in
+            let source = try #require(CGImageSourceCreateWithData(photo.imageData as CFData, nil))
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+            return try #require(properties?[kCGImagePropertyPixelWidth] as? Int)
+        }
+        #expect(sizes.filter { $0 == 4_000 }.count == 60)
+    }
+
     // MARK: - Private
+
+    /// One of the two collections through the container the app builds for a UI
+    /// test launch, on a second context for the reason `seed()` gives.
+    private func seedCollection(_ seed: (ModelContext, Date) throws -> Void) throws -> ModelContext {
+        let store = try TroveStore.make(isUITesting: true)
+        try #require(store.mode == .ephemeral)
+        try seed(ModelContext(store.container), now)
+        return ModelContext(store.container)
+    }
 
     /// The example collection through the container the app builds for a UI test
     /// launch, on a second context for the reason `seed()` gives.
