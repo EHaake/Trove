@@ -8,10 +8,11 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
     case slr, range, compact, lens, tripod, head, clamp, bag
     case strat, lespaul, amp, pedal, keyboard, mic
     case headphones, turntable, speaker, hifi
-    case computer, display, `case`
+    case computer, display, graphicscard, `case`
 
     /// The category decides, from its last part outward, and then the name. A
-    /// part that only says "camera" or "guitar" leaves which one to the name.
+    /// part that only says "camera", "guitar" or "PC components" leaves which one
+    /// to the name.
     static func matching(categoryPath: String, name: String) -> GearDrawing {
         let path = CategoryPathHelper.trailingSegments(of: categoryPath, limit: .max).map(words(of:))
         let name = words(of: name)
@@ -26,9 +27,9 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
             guard let found = lastNamed(in: path[index], from: candidates) else { continue }
 
             if found.isGeneral {
-                let family = cameras.contains(found.drawing) ? cameras : guitars
+                let family = [cameras, guitars, components].first { $0.contains(found.drawing) } ?? []
                 let variants = phrases.filter { family.contains($0.drawing) }
-                if let variant = longest(in: name, from: variants) { return variant.drawing }
+                if let variant = longest(in: name, from: variants) { return drawing(for: variant, under: path) }
             }
             return drawing(for: found, under: path)
         }
@@ -106,6 +107,8 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
 
     private static let cameras: Set<GearDrawing> = [.slr, .range, .compact]
     private static let guitars: Set<GearDrawing> = [.strat, .lespaul]
+    /// Not the computer: a "desktop processor" is a part of one.
+    private static let components: Set<GearDrawing> = [.graphicscard, .display, .keyboard]
 
     private static let audioSettings = [["audio"], ["audiophile"], ["hifi"], ["hi", "fi"], ["stereo"]]
     private static let computerSettings = [
@@ -114,6 +117,7 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
 
     private static let generalPhrases: Set<String> = [
         "camera", "film body", "medium format", "large format", "guitar", "electric guitar",
+        "pc component",
     ]
 
     private static let phrases: [Phrase] = [(things, false), (models, true)].flatMap { table, isModel in
@@ -167,6 +171,7 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
         ("imac", .computer), ("tablet", .computer),
         ("display", .display), ("monitor", .display), ("screen", .display), ("tv", .display),
         ("television", .display),
+        ("graphics card", .graphicscard), ("gpu", .graphicscard), ("pc component", .graphicscard),
         ("case", .case), ("flight case", .case),
     ]
 

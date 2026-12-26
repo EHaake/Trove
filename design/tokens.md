@@ -73,11 +73,11 @@ colors.
 | brass | `#F4E8D3` | `#7A4E14` | `#383024` | `#DDB87A` | Photo; Photography while there is no Photo |
 | slate | `#E7E9EA` | `#44566F` | `#2E333A` | `#A9BCD8` | Music |
 | green | `#E6ECDF` | `#3F6246` | `#2D362B` | `#A3CBA8` | Audio |
-| teal | `#D8EDEB` | `#076166` | `#253737` | `#82CBCF` | Displays |
-| rose | `#F5E1E6` | `#8A3F5A` | `#3B2B31` | `#E5A6BC` | Microphones |
-| plum | `#E9E3F2` | `#654A80` | `#342D3B` | `#CBAEE1` | Instruments |
-| olive | `#E8ECCF` | `#5E5C13` | `#34341D` | `#C9CF85` | PC Components |
-| clay | `#F8E0D5` | `#92422A` | `#3F2B25` | `#EBA383` | Computers |
+| teal | `#D9ECE9` | `#0C6166` | `#263737` | `#82C6C8` | Displays |
+| rose | `#F3E3E6` | `#7E475A` | `#392D31` | `#DBAEBD` | Microphones |
+| plum | `#E9E4F2` | `#644B76` | `#312D39` | `#C9AFE5` | Instruments |
+| olive | `#E6E7D0` | `#5B5813` | `#39372A` | `#CDD096` | PC Components |
+| clay | `#F5E1D6` | `#8E4E3D` | `#3F302C` | `#E0A68E` | Computers |
 | neutral | `#F4EEE4` | `#6A6153` | `#302D28` | `#B8AE9D` | no category |
 
 - **A tint comes from the names in use**, never from a value, a date or an
@@ -87,6 +87,8 @@ colors.
   drawing sits.
 - **Any two lines are at least 0.06 apart and any two tiles 0.019** (Oklab), just under the
   prototype's own closest pair, slate and green in light.
+- **None has a stronger color than brass**: no tile or line has more chroma (Oklab)
+  than brass's in the same mode.
 
 ### Contrast
 
@@ -358,9 +360,10 @@ height, so that the condition shows.
 | Checkbox | a 24 pt circle: `brass` with a check in `onBrass` when chosen, so it doesn't rest on color; else a 1.5 outline in `label` |
 | Empty state | its mark, headline, sentence and button as before, in the new type. It scrolls when it doesn't fit |
 
-**The gear drawings.** `GearDrawingView` draws one of 21 (`GearDrawing`),
+**The gear drawings.** `GearDrawingView` draws one of 22 (`GearDrawing`),
 chosen from the category, from its last part outward, and then the name. A
-general category such as Cameras or Guitars leaves which one to the name.
+general category such as Cameras, Guitars or PC Components leaves which one to
+the name.
 
 | Property | Value |
 |---|---|

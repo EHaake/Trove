@@ -231,6 +231,24 @@ struct ContrastTests {
         }
     }
 
+    /// The later five are as quiet as the prototype's own: no stronger a color
+    /// than brass, which is one of those.
+    ///
+    /// Its mutation: dark clay's line at EBA383 → red.
+    @Test(arguments: Palette.allCases)
+    func noTintIsStrongerThanBrass(palette: Palette) throws {
+        func chroma(_ color: Color) -> Double {
+            let (_, a, b) = Perceptual.oklab(color)
+            return hypot(a, b)
+        }
+        let brass = try #require(palette.colors.tints[.brass])
+        for tint in CategoryTint.allCases where tint != .brass {
+            let (tile, line) = try #require(palette.colors.tints[tint])
+            #expect(chroma(tile) <= chroma(brass.tile), "\(tint)'s tile has \(chroma(tile)) in \(palette.rawValue)")
+            #expect(chroma(line) <= chroma(brass.line), "\(tint)'s line has \(chroma(line)) in \(palette.rawValue)")
+        }
+    }
+
     /// The category bar's neighbours, the tail's `label` included, are at least
     /// 0.06 apart.
     @Test(arguments: Palette.allCases)

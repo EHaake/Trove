@@ -110,6 +110,21 @@ struct GearDrawingTests {
         ("Computers/Displays", "Studio Display", .display),
         ("Computers/Batteries", "Anker", .computer),
 
+        // Parts for a computer. One with no drawing of its own is a graphics card.
+        ("PC Components", "Something", .graphicscard),
+        ("PC Components/Graphics Cards", "Nvidia GeForce RTX 4090", .graphicscard),
+        ("Computers/Graphics card", "Nvidia GeForce RTX 4090", .graphicscard),
+        ("Computers/GPUs", "Nvidia GeForce RTX 4090", .graphicscard),
+        ("GPU", "Nvidia GeForce RTX 4090", .graphicscard),
+        ("PC Components/Processors", "AMD Ryzen 9 7950X", .graphicscard),
+        ("PC Components/Processors", "AMD Ryzen 9 desktop processor", .graphicscard),
+        ("", "Nvidia graphics card", .graphicscard),
+        ("Bits and pieces", "Two GPUs", .graphicscard),
+        ("PC Components/Monitors", "Dell U2720Q", .display),
+        ("PC Components", "Dell monitor", .display),
+        ("PC Components/Keyboards", "HHKB", .computer),
+        ("PC Components", "HHKB keyboard", .computer),
+
         // No category that says anything, so the name does.
         ("Photography", "Leica M6", .range),
         ("Photography", "Nikon camera", .slr),

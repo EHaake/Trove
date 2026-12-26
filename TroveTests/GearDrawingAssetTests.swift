@@ -18,7 +18,7 @@ struct GearDrawingAssetTests {
         let originals = Self.root.appending(path: "design/elements/025-new-look/illustrations/\(size == "medium" ? "large" : size)")
         let names = try FileManager.default.contentsOfDirectory(atPath: originals.path())
             .filter { $0.hasSuffix(".svg") }.map { String($0.dropLast(4)) }
-        #expect(Set(names) == Set(GearDrawing.allCases.map(\.rawValue)) && names.count == 21)
+        #expect(Set(names) == Set(GearDrawing.allCases.map(\.rawValue)) && names.count == 22)
 
         for name in names {
             let asset = "\(name)-\(size)"
