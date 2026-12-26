@@ -268,7 +268,12 @@ final class CollectionUITests: XCTestCase {
             XCTAssertTrue(app.buttons[row].waitForExistence(timeout: 5), "no \(row)")
             XCTAssertTrue(app.buttons[row].isEnabled, "\(row) can't be tapped")
         }
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.8)).tap()
+        // Under the menu's last row, wherever the menu ends: at the largest size on
+        // a small phone it reaches far down, and a tap on Import covers the list
+        // with the system's file picker.
+        let end = app.buttons["Import from CSV\u{2026}"].frame.maxY
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: app.frame.width * 0.08, dy: (end + app.frame.maxY) / 2)).tap()
         XCTAssertTrue(app.buttons["Export as CSV"].waitForNonExistence(timeout: 5))
 
         let hint = "Search name or serial"

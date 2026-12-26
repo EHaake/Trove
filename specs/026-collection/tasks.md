@@ -202,6 +202,9 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Done: (3) was the test host's fault, not the app's: its text recorder draws shrunk text unshrunk after a live size change. The app is unchanged there; a test over four screens guards it, drawn without the recorder.
   **Verify:** `scripts/verify.sh HeaderBarTests CollectionScreenTests CategoryScreenTests RuledRowTests ScreenFitTests` green; the sheets exist.
 
+- [x] **T014b — The old list's menu on the small phone.** `CollectionUITests` on "Trove SE", largest size: 19 of 20. The test closed the "..." menu by tapping a fixed point that lies on "Import from CSV" there. The test now taps under the menu's last row; the app is unchanged.
+  The same fixed point is in `TextSizeUITests.swift:89` and `TroveUITests.swift:1310` (`tapOutsideMenu`): change both in T028 before the full UI run, if they still exist.
+
   **Phase 2 closes here — review, then PAUSE for the person**, with the sheets. The report says: search, export of a part, sorting and import are for now under
   "All items (temporary)" at the foot of Collection; Settings opens from the header; words still say "item" in places; an empty collection still shows a plain page.
   It also tells them how a sale moves the chart (the spec's amendment of 2026-12-25, which they haven't seen), and what selling a never-valued piece does to earlier days (plan §3), and the five questions settled at the end of `plan.md`.
@@ -379,3 +382,4 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | T012b and T013 (`sdd-implementer`) | `opus` | 264,152 | Done. The suspicion was a real fault: three cases red without `.id(value)`, green with it. The new UI suite is 20 tests, 21 minutes. At the largest size "From sales" switches to Sold but leaves the page scrolled: T014a |
 | T012b re-review (`skeptical-reviewer`) | `opus` | 302,579 | Resolved, signed off. Voice Control's words went into T014a |
 | T014a (`sdd-implementer`) | `opus` | (in the session's log) | Done, 72 tests in 10 suites. One of the five points was a fault of the test host |
+| T014b (`sdd-implementer`) | `opus` | (in the session's log) | A test's fault: its closing tap landed on a menu row. Both sizes pass on the small phone |
