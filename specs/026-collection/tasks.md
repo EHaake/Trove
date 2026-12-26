@@ -210,7 +210,11 @@ new `Trove*.ips` in `~/Library/Logs/DiagnosticReports`. Implementers have no sim
   Files: `ThemeColors`, `GearDrawing`, `Assets.xcassets/Gear` (by `scripts/gear-drawings.sh`), their tests, `design/tokens.md`.
   **Verify:** `scripts/verify.sh CategoryTintTests ContrastTests ThemeTests GearDrawingTests GearDrawingAssetTests` green.
   Done: rose is the coordinator's value; the others moved the least that passes. Teal and plum stay near what they were: the floors hold them away from slate, green and rose. A computer's keyboard keeps the computer drawing (025), the only keyboard drawn being a piano's.
-  Left: under PC Components a type called Cases gives the suitcase.
+  Left: under PC Components a type called Cases gives the suitcase (T014d).
+
+- [x] **T014d — A computer keyboard and a PC tower** (the coordinator's, 2026-12-26). `computerkeyboard.svg` for keyboards under PC Components or Computers; a music keyboard keeps the piano's. `pctower.svg` for PC cases, desktops and any PC component with no better match, in place of the suitcase and of T014c's graphics card, which stays for graphics cards and GPUs.
+  Files and pattern: as T014c. **Verify:** `scripts/verify.sh GearDrawingTests GearDrawingAssetTests` green, and any suite that pins a drawing.
+  Done: filed as plain Computers, the name picks only a tower or a keyboard, and the laptop stays if it names anything else. A keyboard with no context still gets the piano's. `design/tokens.md` has the rule; 025's plan is history.
 
   **Phase 2 closes here — review, then PAUSE for the person**, with the sheets. The report says: search, export of a part, sorting and import are for now under
   "All items (temporary)" at the foot of Collection; Settings opens from the header; words still say "item" in places; an empty collection still shows a plain page.
@@ -391,3 +395,4 @@ Reports to the person are in plain words: what can be tried, what differs from t
 | T014a (`sdd-implementer`) | `opus` | (in the session's log) | Done, 72 tests in 10 suites. One of the five points was a fault of the test host |
 | T014b (`sdd-implementer`) | `opus` | (in the session's log) | A test's fault: its closing tap landed on a menu row. Both sizes pass on the small phone |
 | T014c (`sdd-implementer`) | `opus` | (in the session's log) | Done, 85 tests in 11 suites. The colors searched for numerically |
+| T014d (`sdd-implementer`) | `opus` | (in the session's log) | Done, 45 tests in 5 suites |

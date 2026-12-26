@@ -8,28 +8,37 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
     case slr, range, compact, lens, tripod, head, clamp, bag
     case strat, lespaul, amp, pedal, keyboard, mic
     case headphones, turntable, speaker, hifi
-    case computer, display, graphicscard, `case`
+    case computer, display, graphicscard, computerkeyboard, pctower, `case`
 
     /// The category decides, from its last part outward, and then the name. A
-    /// part that only says "camera", "guitar" or "PC components" leaves which one
-    /// to the name.
+    /// part that only says "camera", "guitar", "computer" or "PC components"
+    /// leaves which one to the name.
     static func matching(categoryPath: String, name: String) -> GearDrawing {
         let path = CategoryPathHelper.trailingSegments(of: categoryPath, limit: .max).map(words(of:))
         let name = words(of: name)
 
         for index in path.indices.reversed() {
-            // "Lenses/Leica M" holds lenses for a Leica M, not the camera.
-            let namesOtherGear = path.indices.contains { other in
-                guard other != index, let found = lastNamed(in: path[other], from: phrases) else { return false }
-                return !cameras.contains(found.drawing)
+            // "Lenses/Leica M" holds lenses for a Leica M, not the camera, and
+            // "Microphones/Desktop" microphones for a desk.
+            let others = path.indices.filter { $0 != index }
+                .compactMap { lastNamed(in: path[$0], from: phrases)?.drawing }
+            let candidates = phrases.filter { phrase in
+                if phrase.isModel { return others.allSatisfy(cameras.contains) }
+                if phrase.words.first == "desktop" { return others.allSatisfy([.computer, .pctower].contains) }
+                return true
             }
-            let candidates = namesOtherGear ? phrases.filter { !$0.isModel } : phrases
             guard let found = lastNamed(in: path[index], from: candidates) else { continue }
 
-            if found.isGeneral {
-                let family = [cameras, guitars, components].first { $0.contains(found.drawing) } ?? []
-                let variants = phrases.filter { family.contains($0.drawing) }
-                if let variant = longest(in: name, from: variants) { return drawing(for: variant, under: path) }
+            if let choices = found.choices {
+                // Under Computers an "iMac with a keyboard" or a "desktop
+                // microphone" is neither a keyboard nor a tower.
+                let isSomethingElse = found.drawing == .computer && longest(in: name, from: phrases.filter {
+                    !choices.contains($0.drawing) && $0.drawing != .case && $0.words != found.words
+                }) != nil
+                let variants = phrases.filter { choices.contains($0.drawing) }
+                if !isSomethingElse, let variant = longest(in: name, from: variants) {
+                    return drawing(for: variant, under: path)
+                }
             }
             return drawing(for: found, under: path)
         }
@@ -41,9 +50,12 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
     private struct Phrase: Sendable {
         let words: [String]
         let drawing: GearDrawing
-        /// Says what a thing is, and not which drawing of it.
-        let isGeneral: Bool
+        /// For a word that says what a thing is and not which drawing of it: the
+        /// ones its name may choose.
+        let choices: Set<GearDrawing>?
         let isModel: Bool
+
+        var isGeneral: Bool { choices != nil }
     }
 
     private static func words(of text: String) -> [String] {
@@ -89,8 +101,8 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
             .phrase
     }
 
-    /// Two kinds of word mean another thing beside others: an amp and a monitor
-    /// in hi-fi, and a keyboard among computers.
+    /// Some words mean another thing beside others: an amp and a monitor in
+    /// hi-fi, and a keyboard and a case among computers.
     private static func drawing(for phrase: Phrase, under path: [[String]]) -> GearDrawing {
         func isUnder(_ settings: [[String]]) -> Bool {
             settings.contains { setting in path.contains { end(of: setting, in: $0) != nil } }
@@ -98,7 +110,9 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
         switch phrase.words {
         case ["amp"], ["amplifier"]: return isUnder(audioSettings) ? .hifi : phrase.drawing
         case ["monitor"]: return isUnder(audioSettings) ? .speaker : phrase.drawing
-        case ["keyboard"]: return isUnder(computerSettings) ? .computer : phrase.drawing
+        case ["keyboard"]: return isUnder(computerSettings) ? .computerkeyboard : phrase.drawing
+        // Cases for a laptop are for carrying it.
+        case ["case"]: return isUnder(towerSettings) && !isUnder(carried) ? .pctower : phrase.drawing
         default: return phrase.drawing
         }
     }
@@ -107,24 +121,33 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
 
     private static let cameras: Set<GearDrawing> = [.slr, .range, .compact]
     private static let guitars: Set<GearDrawing> = [.strat, .lespaul]
-    /// Not the computer: a "desktop processor" is a part of one.
-    private static let components: Set<GearDrawing> = [.graphicscard, .display, .keyboard]
+    /// Not the laptop: "laptop memory" is a part of one.
+    private static let components: Set<GearDrawing> = [
+        .pctower, .graphicscard, .display, .keyboard, .computerkeyboard,
+    ]
+    private static let computers: Set<GearDrawing> = [.pctower, .keyboard, .computerkeyboard]
 
     private static let audioSettings = [["audio"], ["audiophile"], ["hifi"], ["hi", "fi"], ["stereo"]]
     private static let computerSettings = [
         ["computer"], ["laptop"], ["desktop"], ["pc"], ["mac"], ["imac"], ["macbook"],
     ]
+    private static let towerSettings = [["computer"], ["desktop"], ["pc"]]
+    private static let carried = [["laptop"], ["macbook"], ["tablet"], ["keyboard"]]
 
-    private static let generalPhrases: Set<String> = [
-        "camera", "film body", "medium format", "large format", "guitar", "electric guitar",
-        "pc component",
+    /// "Desktop" leaves nothing to the name. It is here to give way to whatever
+    /// stands on one: a desktop monitor is a monitor.
+    private static let generalPhrases: [String: Set<GearDrawing>] = [
+        "camera": cameras, "film body": cameras, "medium format": cameras, "large format": cameras,
+        "guitar": guitars, "electric guitar": guitars,
+        "computer": computers, "pc component": components,
+        "desktop": [], "desktop computer": [], "desktop pc": [],
     ]
 
     private static let phrases: [Phrase] = [(things, false), (models, true)].flatMap { table, isModel in
         table.map { text, drawing in
             Phrase(
                 words: words(of: text), drawing: drawing,
-                isGeneral: generalPhrases.contains(text), isModel: isModel
+                choices: generalPhrases[text], isModel: isModel
             )
         }
     }
@@ -153,6 +176,7 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
         ("pedal", .pedal), ("stompbox", .pedal), ("effect", .pedal), ("pedalboard", .pedal),
         ("keyboard", .keyboard), ("synth", .keyboard), ("synthesizer", .keyboard), ("piano", .keyboard),
         ("organ", .keyboard),
+        ("music keyboard", .keyboard), ("midi keyboard", .keyboard),
         ("mic", .mic), ("microphone", .mic),
 
         ("headphone", .headphones), ("earphone", .headphones), ("earbud", .headphones), ("iem", .headphones),
@@ -167,11 +191,14 @@ nonisolated enum GearDrawing: String, CaseIterable, Sendable {
         ("dac", .hifi), ("streamer", .hifi), ("cd player", .hifi), ("tuner", .hifi), ("tape deck", .hifi),
         ("cassette deck", .hifi),
 
-        ("computer", .computer), ("laptop", .computer), ("desktop", .computer), ("macbook", .computer),
+        ("computer", .computer), ("laptop", .computer), ("macbook", .computer),
         ("imac", .computer), ("tablet", .computer),
         ("display", .display), ("monitor", .display), ("screen", .display), ("tv", .display),
         ("television", .display),
-        ("graphics card", .graphicscard), ("gpu", .graphicscard), ("pc component", .graphicscard),
+        ("graphics card", .graphicscard), ("gpu", .graphicscard),
+        ("computer keyboard", .computerkeyboard),
+        ("desktop", .pctower), ("desktop computer", .pctower), ("desktop pc", .pctower),
+        ("pc case", .pctower), ("computer case", .pctower), ("pc component", .pctower),
         ("case", .case), ("flight case", .case),
     ]
 

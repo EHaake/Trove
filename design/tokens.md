@@ -360,10 +360,10 @@ height, so that the condition shows.
 | Checkbox | a 24 pt circle: `brass` with a check in `onBrass` when chosen, so it doesn't rest on color; else a 1.5 outline in `label` |
 | Empty state | its mark, headline, sentence and button as before, in the new type. It scrolls when it doesn't fit |
 
-**The gear drawings.** `GearDrawingView` draws one of 22 (`GearDrawing`),
+**The gear drawings.** `GearDrawingView` draws one of 24 (`GearDrawing`),
 chosen from the category, from its last part outward, and then the name. A
-general category such as Cameras, Guitars or PC Components leaves which one to
-the name.
+general category such as Cameras, Guitars, Computers or PC Components leaves
+which one to the name. A PC component with no drawing of its own has the tower.
 
 | Property | Value |
 |---|---|
